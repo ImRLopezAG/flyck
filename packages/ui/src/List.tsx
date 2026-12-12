@@ -22,7 +22,6 @@ import {
   List as NitroList,
   ListDataSource,
   registerView,
-  type ListBindInfo,
   type ListProps as NitroListProps,
   type ListRenderers,
   type ScrollEvent,
@@ -303,7 +302,20 @@ type ListSourceItem<Types> = ReturnType<ListDataSource<Types>["getItem"]>;
 /** Props for {@linkcode List}: the FlashList / Legend List form, or NitroUI's data-source form. */
 export type ListProps<T> = ListDataProps<T> | ListSourceProps<T>;
 
-export type { ListBindInfo, ListRenderers } from "nitro-ui-renderer";
+export type { ListRenderers } from "nitro-ui-renderer";
+
+/**
+ * One row bind, as {@linkcode ListProps.onBind} reports it. Declared here rather than imported:
+ * the type comes from flyck's Nitro UI patch, and apps on stock Nitro UI must still type-check.
+ */
+export interface ListBindInfo {
+  readonly type: string;
+  readonly index: number;
+  /** React render, commit and native view updates of the bind, in milliseconds. */
+  readonly durationMs: number;
+  /** The bind mounted the row into a new cell, creating its native views, rather than updating a recycled one. */
+  readonly created: boolean;
+}
 
 // ---------------------------------------------------------------------------------------------
 // useRecyclingState
