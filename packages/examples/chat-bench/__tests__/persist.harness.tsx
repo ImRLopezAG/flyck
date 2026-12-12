@@ -1,16 +1,16 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { onlineManager } from "@tanstack/query-core";
-import database from "../src/database";
-import { chatFor, send } from "../src/chat/conversation";
-import type { MessageRow } from "../src/chat/engine";
-import { flushWrites, persistedStateLoaded, storedMessages, storageUsage } from "../src/app/persist";
-import { latency } from "../src/app/mockServer";
-import { columnText } from "../src/app/persistRules";
-import { READ_AFTER_MS } from "../src/app/outbox";
-import { setPreference } from "../src/app/preferences";
-import { saveProfile } from "../src/app/profile";
-import { chatStore, updateChat } from "../src/app/store";
+import database from "../src/lib/database";
+import { chatFor, send } from "../src/app/modules/chat/conversation";
+import type { MessageRow } from "../src/app/modules/chat/engine";
+import { flushWrites, persistedStateLoaded, storedMessages, storageUsage } from "../src/lib/persist";
+import { latency } from "../src/app/modules/chat/mockServer";
+import { columnText } from "../src/lib/persistRules";
+import { READ_AFTER_MS } from "../src/app/modules/chat/outbox";
+import { setPreference } from "../src/lib/preferences";
+import { saveProfile } from "../src/lib/profile";
+import { chatStore, updateChat } from "../src/lib/store";
 
 // The local database and the outbox: what the user changes is stored, and sends wait while
 // offline, then go out, with the bubble's status following.

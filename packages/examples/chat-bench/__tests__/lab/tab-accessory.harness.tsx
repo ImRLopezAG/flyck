@@ -14,7 +14,7 @@ import { renderRouter, withTheme } from "@flyck/testing";
 import { tabsSlots, tabsTree as routeTree } from "./fixtures/tabsTree";
 import theme from "./fixtures/labTheme";
 
-// The app entry registers src/theme.ts; the player reads its primary colour.
+// The app entry registers src/lib/theme.ts; the player reads its primary colour.
 withTheme(theme);
 
 // The lab's tabs show the player slot as the tab bar's accessory: above the tab bar on every
