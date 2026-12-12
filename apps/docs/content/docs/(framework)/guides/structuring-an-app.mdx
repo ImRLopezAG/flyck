@@ -23,11 +23,11 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
 
 <Files>
   <Folder name="src" defaultOpen>
-    <File name="index.tsx" />
-    <File name="router.tsx" />
+    <File name="router.ts" note={"exports getRouter(); the only entry file"} />
     <File name="routeTree.gen.ts" note={"generated"} />
     <File name="widgets.gen.ts" note={"generated from *.widget.tsx"} />
     <Folder name="app" note={"routesDirectory"} defaultOpen>
+      <File name="global.css" note={"the global stylesheet; never a route"} />
       <File name="__root.tsx" />
       <File name="index.tsx" note={"\"/\""} />
       <File name="today.widget.tsx" note={"an app-wide widget: \"today\""} />
@@ -68,6 +68,8 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
   </Folder>
 </Files>
 
+`src/router.ts` is the app's only entry file: there is no `src/index.tsx`, because `flyck/plugin` serves the bundle entry from the router (see [Entry file](/docs/guides/configuration#entry-file)).
+
 ## Rules of thumb
 
 **A route folder owns its feature.** Components, hooks, constants and helpers that only `orders` uses go in `app/orders/modules/`. They are ordinary modules: they never become routes, and their `.ios` and `.android` variants still resolve.
@@ -87,6 +89,8 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
   }
 ]
 ```
+
+**Global CSS lives with the routes.** `app/global.css` is the app's stylesheet, as `app/globals.css` is in Next.js. It is the Tailwind plugin's default, so the plugin needs no `css` option; a file that is not a script is never a route. See [Styling](/docs/features/styling).
 
 Import across folders with the `@/*` alias (`@/lib/db`, `@/app/orders/modules/eta`), so moving a file up a level doesn't break relative paths.
 

@@ -75,7 +75,7 @@ Wires a Turso or Drizzle database into the router entry and bundles Drizzle migr
   type={{
     "database": { type: "string", required: true, description: <>{"App module default-exporting a Turso database, a Drizzle database, or a promise for either."}</> },
     "migrations": { type: "string", default: "\"drizzle\"", description: <><code>{"drizzle-kit generate"}</code>{" output directory. Migrations are read at build time; drizzle-kit never runs on device."}</> },
-    "routerEntry": { type: "string", default: "\"./router.tsx\"", description: <>{"Relative to "}<code>{"srcDirectory"}</code>{". Must match "}<code>{"flyck/plugin"}</code>{"'s "}<code>{"routerEntry"}</code>{"."}</> },
+    "routerEntry": { type: "string", default: "\"router.ts\"", description: <>{"Relative to "}<code>{"srcDirectory"}</code>{". Must match "}<code>{"flyck/plugin"}</code>{"'s "}<code>{"routerEntry"}</code>{"."}</> },
     "srcDirectory": { type: "string", default: "\"src\"", description: <>{"Must match "}<code>{"flyck/plugin"}</code>{"'s "}<code>{"srcDirectory"}</code>{" when that is not the default."}</> },
   }}
 />
