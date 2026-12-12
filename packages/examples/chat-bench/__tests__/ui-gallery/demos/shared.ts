@@ -3,8 +3,11 @@
 import type { ComponentType } from "react";
 import { ActionSheetDemo } from "./action-sheet";
 import { AlertDemo } from "./alert";
+import { BadgeDemo } from "./badge";
 import { BottomSheetDemo } from "./bottom-sheet";
 import { ButtonDemo } from "./button";
+import { CardDemo } from "./card";
+import { ChipDemo } from "./chip";
 import { CollapsibleSectionDemo } from "./collapsible-section";
 import { ContextMenuDemo } from "./context-menu";
 import { DatePickerDemo } from "./date-picker";
@@ -15,6 +18,7 @@ import { LabelDemo } from "./label";
 import { ListDemo } from "./list";
 import { ListItemDemo } from "./list-item";
 import { MenuDemo } from "./menu";
+import { OverlayDemo } from "./overlay";
 import { PagerDemo } from "./pager";
 import { PickerDemo } from "./picker";
 import { ProgressViewDemo } from "./progress-view";
@@ -29,23 +33,14 @@ import { SwitchDemo } from "./switch";
 import { TextFieldDemo } from "./text-field";
 import { ToastDemo } from "./toast";
 
-// badge, card, chip, overlay
-import { BadgeDemo } from "./badge";
-import { CardDemo } from "./card";
-import { ChipDemo } from "./chip";
-import { OverlayDemo } from "./overlay";
-
-// button group, toggle button, collapsible
-
-// carousel
-
-// checkbox, radio group
-
 export const sharedDemos: Record<string, ComponentType> = {
   "action-sheet": ActionSheetDemo,
   alert: AlertDemo,
+  badge: BadgeDemo,
   "bottom-sheet": BottomSheetDemo,
   button: ButtonDemo,
+  card: CardDemo,
+  chip: ChipDemo,
   "collapsible-section": CollapsibleSectionDemo,
   "context-menu": ContextMenuDemo,
   "date-picker": DatePickerDemo,
@@ -56,6 +51,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   list: ListDemo,
   "list-item": ListItemDemo,
   menu: MenuDemo,
+  overlay: OverlayDemo,
   pager: PagerDemo,
   picker: PickerDemo,
   "progress-view": ProgressViewDemo,
@@ -69,16 +65,4 @@ export const sharedDemos: Record<string, ComponentType> = {
   switch: SwitchDemo,
   "text-field": TextFieldDemo,
   toast: ToastDemo,
-
-  // badge, card, chip, overlay
-  badge: BadgeDemo,
-  card: CardDemo,
-  chip: ChipDemo,
-  overlay: OverlayDemo,
-
-  // button group, toggle button, collapsible
-
-  // carousel
-
-  // checkbox, radio group
 };

@@ -1,0 +1,35 @@
+---
+title: DisclosureGroup
+description: "A title row with a chevron that shows or hides its children."
+platforms: [ios]
+source: packages/ui/src/ios/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="disclosure-group" title="DisclosureGroup" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/disclosure-group.ios.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { DisclosureGroup } from "@flyck/ui/ios";
+```
+
+```tsx
+<DisclosureGroup title="Advanced" expanded={open} onExpandedChange={setOpen}>
+  <Text>…</Text>
+</DisclosureGroup>
+```
+
+It is SwiftUI's `DisclosureGroup`. Pass `expanded` and `onExpandedChange` to control it, or leave them out to let it keep its own state. For a cross-platform equivalent in a form, use [CollapsibleSection](/docs/ui/collapsible-section).
+
+## API reference
+
+### DisclosureGroup
+
+<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="DisclosureGroupProps" />
+
+See [`DisclosureGroup`](/docs/reference/ui-ios#disclosuregroup) in the API reference for every export.

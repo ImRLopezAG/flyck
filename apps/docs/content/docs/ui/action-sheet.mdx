@@ -1,0 +1,44 @@
+---
+title: ActionSheet
+description: "A list of actions that slides up: a UIAlertController action sheet on iOS and a bottom sheet of choices on Android."
+platforms: [ios, android]
+source: packages/ui/src/dialogs.ts
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="action-sheet" title="ActionSheet">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/action-sheet.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { ActionSheet } from "@flyck/ui";
+```
+
+```tsx
+const action = await ActionSheet.show({
+  title: "Share note",
+  actions: [{ title: "Copy link" }, { title: "Delete", role: "destructive" }, { title: "Cancel", role: "cancel" }],
+});
+```
+
+`ActionSheet.show` resolves with the action the user picked, or `null` when they dismissed the sheet. Each action also takes an `onPress`, which runs before the promise resolves.
+
+On iPad the sheet shows as a popover. On Android it is a modal bottom sheet, and the `cancel` action becomes the sheet's dismiss gesture.
+
+For a confirmation with two or three buttons, use an [Alert](/docs/ui/alert).
+
+## API reference
+
+### ActionSheet.show
+
+<auto-type-table path="../../../../../packages/ui/src/dialogs.ts" name="DialogOptions" />
+
+### DialogAction
+
+<auto-type-table path="../../../../../packages/ui/src/dialogs.ts" name="DialogAction" />
+
+See [`ActionSheet`](/docs/reference/ui#actionsheet) in the API reference for every export.
