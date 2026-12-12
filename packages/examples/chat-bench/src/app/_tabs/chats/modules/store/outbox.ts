@@ -1,21 +1,15 @@
-import { QueryClient } from "@tanstack/query-core";
 import { createOutbox } from "@flyck/db";
-import type { SendStatus } from "../helpers/engine";
 import { wallNow } from "../helpers/format";
 import { deliver } from "../helpers/mock-server";
-import { insertMessage, setMessageStatus, type StoredMessage } from "../../../lib/persist";
-import { getPreferences } from "../../../lib/preferences";
+import { insertMessage, setMessageStatus, type SendStatus, type StoredMessage } from "../../../../../lib/persist";
+import { getPreferences } from "../../../../../lib/preferences";
+import { queryClient } from "../../../../../lib/query-client";
 
 // Sending: a message is written to the database as pending, then goes through the outbox. While
 // offline the send waits in flyck's paused-mutation queue, which survives the app being killed,
 // and goes out in order when the network returns. Each change of status is stored and shown as
 // the bubble's ticks: a clock while pending, grey ticks once sent, accent ticks once read, a red
 // mark when the server refused it.
-
-export const queryClient = new QueryClient();
-// Mounted, the client follows the network: paused sends resume when it comes back, even before
-// the router (which also mounts it) exists, as in device harnesses.
-queryClient.mount();
 
 const statusListeners = new Set<(id: string, status: SendStatus) => void>();
 

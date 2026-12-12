@@ -1,6 +1,7 @@
 import { ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
 import type { ShareAnchorView } from "@flyck/share";
-import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow, SendStatus } from "./engine";
+import type { SendStatus } from "../../../../../lib/persist";
+import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow } from "./engine";
 
 /** The list's bottom anchor. See ChatController.pinBottom for why the alignment alternates. */
 export type BottomAnchor = { type: keyof ChatRows; key: string; alignment: number };
