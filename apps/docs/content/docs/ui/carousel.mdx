@@ -1,0 +1,37 @@
+---
+title: Carousel
+description: "A Material carousel: a RecyclerView with CarouselLayoutManager."
+platforms: [android]
+source: packages/ui/src/android/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="carousel" title="Carousel" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/carousel.android.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Carousel } from "@flyck/ui/android";
+```
+
+```tsx
+<Carousel items={[{ title: "Lisbon" }, { title: "Kyoto" }]} strategy="hero" />
+```
+
+`strategy` is Material's `multiBrowse` (the default), `hero` or `uncontained`. The carousel is 196dp tall unless laid out otherwise.
+
+## API reference
+
+### Carousel
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="CarouselProps" />
+
+### CarouselItem
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="CarouselItem" />
+
+See [`Carousel`](/docs/reference/ui-android#carousel) in the API reference for every export.

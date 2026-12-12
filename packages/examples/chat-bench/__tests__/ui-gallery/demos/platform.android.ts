@@ -1,5 +1,6 @@
 // The Android-only examples of the docs; the bundler picks this file on Android.
 import type { ComponentType } from "react";
+import { CarouselDemo } from "./carousel.android";
 import { FloatingActionButtonDemo } from "./floating-action-button.android";
 import { MaterialThemeDemo } from "./material-theme.android";
 import { RadioButtonDemo } from "./radio-button.android";
@@ -8,20 +9,8 @@ import { SplitButtonLayoutDemo } from "./split-button-layout.android";
 import { SurfaceDemo } from "./surface.android";
 import { TooltipDemo } from "./tooltip.android";
 
-// badge, card, chip, overlay
-import { BadgeDemo } from "./badge.android";
-import { CardDemo } from "./card.android";
-import { ChipDemo } from "./chip.android";
-
-// button group, toggle button, collapsible
-import { ToggleButtonDemo } from "./toggle-button.android";
-
-// carousel
-import { CarouselDemo } from "./carousel.android";
-
-// checkbox, radio group
-
 export const platformDemos: Record<string, ComponentType> = {
+  carousel: CarouselDemo,
   "floating-action-button": FloatingActionButtonDemo,
   "material-theme": MaterialThemeDemo,
   "radio-button": RadioButtonDemo,
@@ -29,17 +18,4 @@ export const platformDemos: Record<string, ComponentType> = {
   "split-button-layout": SplitButtonLayoutDemo,
   surface: SurfaceDemo,
   tooltip: TooltipDemo,
-
-  // badge, card, chip, overlay
-  badge: BadgeDemo,
-  card: CardDemo,
-  chip: ChipDemo,
-
-  // button group, toggle button, collapsible
-  "toggle-button": ToggleButtonDemo,
-
-  // carousel
-  carousel: CarouselDemo,
-
-  // checkbox, radio group
 };

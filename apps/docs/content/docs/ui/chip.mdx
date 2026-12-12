@@ -1,0 +1,33 @@
+---
+title: Chip
+description: "A Material Chip: assist, filter, input or suggestion."
+platforms: [ios, android]
+source: packages/ui/src/Chip.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="chip" title="Chip" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/chip.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Chip } from "@flyck/ui";
+```
+
+```tsx
+<Chip label="Unread" variant="filter" selected={unread} onPress={toggle} />
+```
+
+`variant` is `assist` (the default), `filter`, `input` or `suggestion`. `onClose` shows the input chip's close icon.
+
+## API reference
+
+### Chip
+
+<auto-type-table path="../../../../../packages/ui/src/Chip.tsx" name="ChipProps" />
+
+See [`Chip`](/docs/reference/ui#chip) in the API reference for every export.

@@ -1,9 +1,8 @@
 import { processColor, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useControlTint } from "../base/controls";
 import {
   NativeColorPicker,
-  NativeDisclosure,
   NativeGauge,
   NativePopover,
 } from "./native";
@@ -65,61 +64,9 @@ export function Gauge(props: GaugeProps): ReactNode {
   );
 }
 
-/** Props for a {@link ControlGroup}. */
-export interface ControlGroupProps extends ViewProps {
-  children?: ReactNode;
-}
-
-/** Related controls, usually buttons, side by side on one rounded platter. */
-export function ControlGroup(props: ControlGroupProps): ReactNode {
-  const { layout, style, children, ...view } = props;
-  return (
-    <View
-      {...view}
-      layout={{
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-evenly",
-        padding: 4,
-        ...layout,
-      }}
-      style={{ background: "#7676801F", cornerRadius: 12, ...style }}
-    >
-      {children}
-    </View>
-  );
-}
-
-/** Props for a {@link DisclosureGroup}. */
-export interface DisclosureGroupProps extends ViewProps {
-  title: string;
-  /** Whether the content shows; without it the group keeps its own state. */
-  expanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  children?: ReactNode;
-}
-
-/** A title row with a chevron that shows or hides its children. */
-export function DisclosureGroup(props: DisclosureGroupProps): ReactNode {
-  const { title, expanded, onExpandedChange, children, ...view } = props;
-  const [own, setOwn] = useState(false);
-  const shown = expanded ?? own;
-  const tintColor = useControlTint();
-  return (
-    <View {...view}>
-      <NativeDisclosure
-        title={title}
-        expanded={shown}
-        tintColor={tintColor}
-        onToggle={(next) => {
-          setOwn(next);
-          onExpandedChange?.(next);
-        }}
-      />
-      {shown ? <View layout={{ paddingLeft: 16 }}>{children}</View> : null}
-    </View>
-  );
-}
+// ControlGroup and DisclosureGroup have Android counterparts, so they live in the shared layer.
+export { ControlGroup, type ControlGroupProps } from "../ButtonGroup";
+export { DisclosureGroup, type DisclosureGroupProps } from "../Collapsible";
 
 /** Props for a {@link Popover}. */
 export interface PopoverProps extends ViewProps {
@@ -150,63 +97,8 @@ export function Popover(props: PopoverProps): ReactNode {
   );
 }
 
-/** Where {@link Overlay} places its overlay over the content. */
-export type OverlayAlignment =
-  | "center"
-  | "top"
-  | "bottom"
-  | "leading"
-  | "trailing"
-  | "topLeading"
-  | "topTrailing"
-  | "bottomLeading"
-  | "bottomTrailing";
-
-/** Props for an {@link Overlay}. */
-export interface OverlayProps extends ViewProps {
-  /** Drawn over the children, sized by them. */
-  overlay: ReactNode;
-  /** Defaults to `center`. */
-  alignment?: OverlayAlignment;
-  children?: ReactNode;
-}
-
-const MAIN = { top: "flex-start", bottom: "flex-end" } as const;
-const CROSS = { leading: "flex-start", trailing: "flex-end" } as const;
-
-/** Its children with `overlay` drawn on top of them, like SwiftUI's `.overlay(alignment:)`. */
-export function Overlay(props: OverlayProps): ReactNode {
-  const { overlay, alignment, children, ...view } = props;
-  const name = alignment ?? "center";
-  const vertical = name.startsWith("top")
-    ? "top"
-    : name.startsWith("bottom")
-      ? "bottom"
-      : undefined;
-  const horizontal = /leading$/i.test(name)
-    ? "leading"
-    : /trailing$/i.test(name)
-      ? "trailing"
-      : undefined;
-  return (
-    <View {...view}>
-      {children}
-      <View
-        layout={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          justifyContent: vertical ? MAIN[vertical] : "center",
-          alignItems: horizontal ? CROSS[horizontal] : "center",
-        }}
-      >
-        {overlay}
-      </View>
-    </View>
-  );
-}
+// Overlay is a layout primitive that works the same on both platforms; it lives in the shared layer.
+export { Overlay, type OverlayAlignment, type OverlayProps } from "../Overlay";
 
 // Laid out hidden at a fixed width from the top-left, wherever the popover is declared. Its
 // parent clamps the height of an absolute child, so it is tall and the popover fits itself to
