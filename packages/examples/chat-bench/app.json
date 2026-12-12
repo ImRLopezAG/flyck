@@ -159,6 +159,10 @@
       {
         "command": ["bun", "scripts/file-server.ts"],
         "port": 8125
+      },
+      {
+        "command": ["bun", "scripts/image-server.ts"],
+        "port": 8126
       }
     ]
   }

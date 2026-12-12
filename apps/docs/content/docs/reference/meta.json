@@ -81,6 +81,7 @@
     "devtools-devtools-panel",
     "device-file-system",
     "device-location",
+    "image",
     "---Testing utilities---",
     "testing",
     "kit-testing",

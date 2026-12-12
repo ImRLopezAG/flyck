@@ -100,6 +100,21 @@ function Button<TRouter extends AnyRouter = RegisteredRouter, const TTo extends 
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### ButtonGroup
+
+<ApiMeta kind="component" path="packages/ui/src/ButtonGroup.tsx" line={15} />
+
+Related buttons side by side: SwiftUI's ControlGroup on iOS (one rounded platter behind them)
+and Material 3's standard button group on Android (a row with 8dp between the buttons).
+
+```ts
+function ButtonGroup(props: ButtonGroupProps): ReactNode
+```
+
+<ApiTable id="buttongroup-props" title="Props" rows={[{"name":"children","type":"ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### Card
 
 <ApiMeta kind="component" path="packages/ui/src/Card.tsx" line={44} />
@@ -130,9 +145,25 @@ function Chip(props: ChipProps): ReactNode
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### Collapsible
+
+<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={99} />
+
+A title row that shows or hides its children: SwiftUI's DisclosureGroup on iOS (a chevron in the
+accent colour that turns, over indented content) and Material's expandable row on Android (an
+expand icon at the row's end).
+
+```ts
+function Collapsible(props: CollapsibleProps): ReactNode
+```
+
+<ApiTable id="collapsible-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
+
+Also takes `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### CollapsibleSection
 
-<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={74} />
+<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={76} />
 
 A Section under a DisclosureHeader: its rows show only while it is expanded.
 The open state is the app's, so it can live in a store and survive the screen.
@@ -177,6 +208,20 @@ function ContextMenu<
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
 
+### ControlGroup
+
+<ApiMeta kind="component" path="packages/ui/src/ButtonGroup.tsx" line={39} />
+
+ButtonGroup under SwiftUI's name.
+
+```ts
+const ControlGroup: (props: ButtonGroupProps) => ReactNode
+```
+
+<ApiTable id="controlgroup-props" title="Props" rows={[{"name":"children","type":"ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### DatePicker
 
 <ApiMeta kind="component" path="packages/ui/src/DatePicker.tsx" line={32} />
@@ -206,9 +251,23 @@ const DateTimePicker: (props: DatePickerProps) => ReactNode
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### DisclosureGroup
+
+<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={128} />
+
+Collapsible under SwiftUI's name.
+
+```ts
+const DisclosureGroup: (props: CollapsibleProps) => ReactNode
+```
+
+<ApiTable id="disclosuregroup-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
+
+Also takes `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### DisclosureHeader
 
-<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={23} />
+<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={25} />
 
 A tappable group header with a chevron that opens and closes the rows under it, as Updates'
 Recent, Viewed and Hidden groups do.
@@ -820,6 +879,21 @@ const Toggle: (props: SwitchProps) => ReactNode
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### ToggleButton
+
+<ApiMeta kind="component" path="packages/ui/src/ToggleButton.tsx" line={28} />
+
+A button that stays on or off: SwiftUI's `Toggle` in the `.button` style on iOS (a borderless
+button, tinted while on) and a checkable MaterialButton on Android (tonal off, primary on).
+
+```ts
+function ToggleButton(props: ToggleButtonProps): ReactNode
+```
+
+<ApiTable id="togglebutton-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","description":"Whether it is on; the button shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false},{"name":"android","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
 ### VStack
 
 <ApiMeta kind="component" path="packages/ui/src/layout.tsx" line={27} />
@@ -1083,6 +1157,20 @@ interface BottomSheetProps extends Omit<SharedViewProps, "layout"> { … }
 
 Also has `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### ButtonGroupProps
+
+<ApiMeta kind="interface" path="packages/ui/src/ButtonGroup.tsx" line={6} />
+
+Props for a ButtonGroup.
+
+```ts
+interface ButtonGroupProps extends ViewProps { … }
+```
+
+<ApiTable id="buttongroupprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### ButtonOptions
 
 <ApiMeta kind="interface" path="packages/ui/src/Button.tsx" line={13} />
@@ -1175,9 +1263,28 @@ ChipOptions & { ios?: Partial<ChipOptions>; android?: AndroidChipOptions }
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### CollapsibleProps
+
+<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={86} />
+
+Props for a Collapsible.
+
+```ts
+type CollapsibleProps = ViewProps & {
+  title: string;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  children?: ReactNode;
+}
+```
+
+<ApiTable id="collapsibleprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
+
+Also has `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### CollapsibleSectionProps
 
-<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={64} />
+<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={66} />
 
 Props for a CollapsibleSection.
 
@@ -1212,6 +1319,20 @@ type ContextMenuProps<
 <ApiTable id="contextmenuprops-properties" title="Properties" rows={[{"name":"items","type":"tuple","fullType":"readonly [...{ [K in keyof TTos]: MenuItem<TRouter, TTos[K]>; }]","required":true}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
+### ControlGroupProps
+
+<ApiMeta kind="type" path="packages/ui/src/ButtonGroup.tsx" line={42} />
+
+Props for a ControlGroup.
+
+```ts
+type ControlGroupProps = ButtonGroupProps
+```
+
+<ApiTable id="controlgroupprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### CustomToastOptions
 
@@ -1282,9 +1403,23 @@ interface DialogOptions<Action extends DialogAction = DialogAction> { … }
 
 <ApiTable id="dialogoptions-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","required":false},{"name":"message","type":"string","fullType":"string | undefined","required":false},{"name":"actions","type":"readonly Action[]","fullType":"readonly Action[] | undefined","description":"Defaults to a single OK.","required":false}]} />
 
+### DisclosureGroupProps
+
+<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={131} />
+
+Props for a DisclosureGroup.
+
+```ts
+type DisclosureGroupProps = CollapsibleProps
+```
+
+<ApiTable id="disclosuregroupprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
+
+Also has `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### DisclosureHeaderProps
 
-<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={9} />
+<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={11} />
 
 Props for a DisclosureHeader.
 
@@ -2188,6 +2323,33 @@ interface ToastVariant<TProps = any> extends ToastAppearance { … }
 ```
 
 <ApiTable id="toastvariant-properties" title="Properties" rows={[{"name":"render","type":"ComponentType<TProps & ToastRenderProps>","fullType":"ComponentType<TProps & ToastRenderProps> | undefined","required":false},{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"An SF Symbol name on iOS and a drawable name on Android, or one per platform, as tab icons take.","required":false},{"name":"position","type":"ToastPosition","fullType":"ToastPosition | undefined","required":false},{"name":"offset","type":"number","fullType":"number | undefined","description":"Distance from the safe area's edge, in points.","required":false},{"name":"width","type":"number | \"fill\" | \"fit\"","fullType":"number | \"fill\" | \"fit\" | undefined","description":"`fill` spans the screen, `fit` hugs the content, a number is points.","required":false},{"name":"maxWidth","type":"number","fullType":"number | undefined","required":false},{"name":"style","type":"ToastStyle","fullType":"ToastStyle | undefined","required":false},{"name":"duration","type":"number | \"infinite\"","fullType":"number | \"infinite\" | undefined","description":"Milliseconds on screen, or `infinite` until dismissed.","required":false},{"name":"haptic","type":"ToastHaptic","fullType":"ToastHaptic | undefined","required":false},{"name":"swipeToDismiss","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+### ToggleButtonOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/ToggleButton.tsx" line={10} />
+
+Props a toggle button has on both platforms.
+
+```ts
+interface ToggleButtonOptions { … }
+```
+
+<ApiTable id="togglebuttonoptions-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","description":"Whether it is on; the button shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+### ToggleButtonProps
+
+<ApiMeta kind="type" path="packages/ui/src/ToggleButton.tsx" line={21} />
+
+Props for a ToggleButton; `ios` and `android` win over the shared props.
+
+```ts
+type ToggleButtonProps = Omit<SharedViewProps, "children"> &
+ToggleButtonOptions & { ios?: Partial<ToggleButtonOptions>; android?: Partial<ToggleButtonOptions> }
+```
+
+<ApiTable id="togglebuttonprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","description":"Whether it is on; the button shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false},{"name":"android","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### ViewabilityConfig
 

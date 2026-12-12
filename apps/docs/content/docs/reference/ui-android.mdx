@@ -58,7 +58,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Carousel
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={241} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={215} />
 
 A Material carousel: a RecyclerView with CarouselLayoutManager, 196dp tall unless laid out otherwise.
 
@@ -72,7 +72,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Checkbox
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={78} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={77} />
 
 A MaterialCheckBox; it shows `checked` and reports taps through `onChange`.
 
@@ -100,7 +100,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### FloatingActionButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={133} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={132} />
 
 A Material FloatingActionButton, or an ExtendedFloatingActionButton with `text`.
 
@@ -127,7 +127,7 @@ function MaterialTheme(props: MaterialThemeProps): ReactNode
 
 ### RadioButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={102} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={101} />
 
 A MaterialRadioButton; select it in `onPress`, and deselect the others of its group.
 
@@ -141,7 +141,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### SplitButtonLayout
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={202} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={176} />
 
 A MaterialSplitButton: a leading action and a trailing chevron that opens a menu.
 
@@ -155,7 +155,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Surface
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={49} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={48} />
 
 A Material surface: a background in the surface colour, with an optional shape, outline and shadow.
 
@@ -169,21 +169,22 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### ToggleButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={172} />
+<ApiMeta kind="component" path="packages/ui/src/ToggleButton.tsx" line={28} />
 
-A checkable MaterialButton: tonal when off, in the primary colour when on.
+A button that stays on or off: SwiftUI's `Toggle` in the `.button` style on iOS (a borderless
+button, tinted while on) and a checkable MaterialButton on Android (tonal off, primary on).
 
 ```ts
 function ToggleButton(props: ToggleButtonProps): ReactNode
 ```
 
-<ApiTable id="togglebutton-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"A drawable resource name.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+<ApiTable id="togglebutton-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","description":"Whether it is on; the button shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false},{"name":"android","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### Tooltip
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={156} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={155} />
 
 Shows `text` in the platform tooltip when its children are long-pressed.
 
@@ -211,7 +212,7 @@ function useMaterialTheme(): MaterialThemeValue
 
 ### Snackbar
 
-<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={279} />
+<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={253} />
 
 Material snackbars at the bottom of the screen.
 
@@ -267,7 +268,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CarouselItem
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={220} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={194} />
 
 One item of a Carousel.
 
@@ -279,7 +280,7 @@ interface CarouselItem { … }
 
 ### CarouselProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={229} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={203} />
 
 Props for a Carousel.
 
@@ -293,7 +294,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CheckboxProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={70} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={69} />
 
 Props for a Checkbox.
 
@@ -321,7 +322,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### FloatingActionButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={118} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={117} />
 
 Props for a FloatingActionButton.
 
@@ -383,7 +384,7 @@ interface MaterialThemeValue { … }
 
 ### RadioButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={94} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={93} />
 
 Props for a RadioButton.
 
@@ -397,7 +398,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SnackbarOptions
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={268} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={242} />
 
 What Snackbar.show shows.
 
@@ -409,7 +410,7 @@ interface SnackbarOptions { … }
 
 ### SplitButtonLayoutProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={189} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={163} />
 
 Props for a SplitButtonLayout.
 
@@ -423,7 +424,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SurfaceProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={37} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={36} />
 
 Props for a Surface.
 
@@ -437,21 +438,22 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### ToggleButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={162} />
+<ApiMeta kind="type" path="packages/ui/src/ToggleButton.tsx" line={21} />
 
-Props for a ToggleButton.
+Props for a ToggleButton; `ios` and `android` win over the shared props.
 
 ```ts
-interface ToggleButtonProps extends Omit<SharedViewProps, "children"> { … }
+type ToggleButtonProps = Omit<SharedViewProps, "children"> &
+ToggleButtonOptions & { ios?: Partial<ToggleButtonOptions>; android?: Partial<ToggleButtonOptions> }
 ```
 
-<ApiTable id="togglebuttonprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"A drawable resource name.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+<ApiTable id="togglebuttonprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"checked","type":"boolean","description":"Whether it is on; the button shows what this says.","required":true},{"name":"onChange","type":"(checked: boolean) => void","fullType":"((checked: boolean) => void) | undefined","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"ios","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false},{"name":"android","type":"Partial<ToggleButtonOptions>","fullType":"Partial<ToggleButtonOptions> | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### TooltipProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={150} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={149} />
 
 Props for a Tooltip.
 

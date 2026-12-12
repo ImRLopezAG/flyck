@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/ui/ios";
 
 ### ColorPicker
 
-<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={24} />
+<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={23} />
 
 A UIColorWell: tapping it opens the system colour picker.
 
@@ -29,35 +29,35 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### ControlGroup
 
-<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={74} />
+<ApiMeta kind="component" path="packages/ui/src/ButtonGroup.tsx" line={39} />
 
-Related controls, usually buttons, side by side on one rounded platter.
+ButtonGroup under SwiftUI's name.
 
 ```ts
-function ControlGroup(props: ControlGroupProps): ReactNode
+const ControlGroup: (props: ButtonGroupProps) => ReactNode
 ```
 
-<ApiTable id="controlgroup-props" title="Props" rows={[{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="controlgroup-props" title="Props" rows={[{"name":"children","type":"React.ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
 
 Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### DisclosureGroup
 
-<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={103} />
+<ApiMeta kind="component" path="packages/ui/src/Collapsible.tsx" line={128} />
 
-A title row with a chevron that shows or hides its children.
+Collapsible under SwiftUI's name.
 
 ```ts
-function DisclosureGroup(props: DisclosureGroupProps): ReactNode
+const DisclosureGroup: (props: CollapsibleProps) => ReactNode
 ```
 
-<ApiTable id="disclosuregroup-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false},{"name":"children","type":"React.ReactNode","required":false}]} />
+<ApiTable id="disclosuregroup-props" title="Props" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
 
-Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+Also takes `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### Gauge
 
-<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={52} />
+<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={51} />
 
 A value within a range, as a SwiftUI Gauge tinted with the theme.
 
@@ -85,7 +85,7 @@ Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedS
 
 ### Popover
 
-<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={137} />
+<ApiMeta kind="component" path="packages/ui/src/ios/components.tsx" line={84} />
 
 Shows `content` in a popover pointing at its children. Set `open` to false in `onDismiss`.
 
@@ -101,7 +101,7 @@ Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedS
 
 ### ColorPickerProps
 
-<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={12} />
+<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={11} />
 
 Props for a ColorPicker.
 
@@ -115,35 +115,35 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### ControlGroupProps
 
-<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={69} />
+<ApiMeta kind="type" path="packages/ui/src/ButtonGroup.tsx" line={42} />
 
 Props for a ControlGroup.
 
 ```ts
-interface ControlGroupProps extends ViewProps { … }
+type ControlGroupProps = ButtonGroupProps
 ```
 
-<ApiTable id="controlgroupprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","required":false}]} />
+<ApiTable id="controlgroupprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","description":"Usually `Button`s, `IconButton`s or `ToggleButton`s.","required":false}]} />
 
 Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### DisclosureGroupProps
 
-<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={94} />
+<ApiMeta kind="type" path="packages/ui/src/Collapsible.tsx" line={131} />
 
 Props for a DisclosureGroup.
 
 ```ts
-interface DisclosureGroupProps extends ViewProps { … }
+type DisclosureGroupProps = CollapsibleProps
 ```
 
-<ApiTable id="disclosuregroupprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false},{"name":"children","type":"ReactNode","required":false}]} />
+<ApiTable id="disclosuregroupprops-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"expanded","type":"boolean","fullType":"boolean | undefined","description":"Whether the content shows; without it the group keeps its own state, starting closed.","required":false},{"name":"onExpandedChange","type":"(expanded: boolean) => void","fullType":"((expanded: boolean) => void) | undefined","required":false}]} />
 
-Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+Also has `children` from `@types/react`; and `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### GaugeProps
 
-<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={40} />
+<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={39} />
 
 Props for a Gauge.
 
@@ -190,7 +190,7 @@ Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedSty
 
 ### PopoverProps
 
-<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={125} />
+<ApiMeta kind="interface" path="packages/ui/src/ios/components.tsx" line={72} />
 
 Props for a Popover.
 
