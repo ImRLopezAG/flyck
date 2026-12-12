@@ -23,8 +23,12 @@ export interface ChatSummary {
   members: readonly string[];
   /** The newest message, as the list previews it. */
   last: { author: string; type: "text" | "photo" | "voice"; text: string; ticks: "sent" | "read" | "none" };
-  /** Minutes before now the newest message arrived. */
+  /** Minutes before launch the newest message arrived. */
   minutesAgo: number;
+  /** When the user sent the newest message, in milliseconds since the epoch, once they send one. */
+  lastAt?: number;
+  /** The stored id of the newest message, when the user sent it. */
+  lastId?: string;
   unread: number;
   mentioned: boolean;
   pinned: boolean;
@@ -49,7 +53,7 @@ const NAMES = [
   ["kai", "Kai Nakamura", "Battery about to die"],
 ] as const;
 
-/** The people with a status update today that isn't hidden; app/updates.ts has their stories. */
+/** The people with a status update today that isn't hidden; app/modules/store/updates.ts has their stories. */
 const POSTING = new Set(["maya", "teo", "june", "kai", "noor", "rafa"]);
 
 export const PEOPLE: readonly Person[] = NAMES.map(([id, name, about], index) => ({

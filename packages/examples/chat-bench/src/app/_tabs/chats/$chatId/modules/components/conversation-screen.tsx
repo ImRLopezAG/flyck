@@ -3,7 +3,7 @@ import { Platform } from "nitro-ui-core";
 import { useFlag } from "@flyck/flags";
 import { usePreferences } from "../../../../../../lib/preferences";
 import { useLocale, useT } from "@flyck/i18n";
-import type { DayWords } from "../../../../../modules/helpers/format";
+import type { DayWords } from "../../../modules/helpers/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useTheme } from "flyck";
 import { ActionSheet, Icon, List, toast, type DialogAction, type PlatformIcon } from "@flyck/ui";
@@ -24,13 +24,13 @@ import { Avatar, Secondary, Title } from "../../../../../../components/ui";
 import type { Avatar as AvatarImage } from "../../../../../../lib/directory";
 import { wallpaper } from "../../../../../../lib/assets";
 import { composerAction, composerHeight, composerTextWidth, type ComposerAction } from "../helpers/composer";
-import { LIST_PADDING, type ChatController } from "../../../../../modules/helpers/controller";
-import { retrySent, send, sendVoiceNote, textMetrics } from "../../../../../modules/helpers/conversation";
+import { LIST_PADDING, type ChatController } from "../../../modules/helpers/controller";
+import { retrySent, send, sendVoiceNote, textMetrics } from "../../../modules/helpers/conversation";
 import { useHoldToRecord, useVoiceRecorder, type VoiceRecording } from "@flyck/device/audio";
 import { VoiceLockHint, VoiceRecorderBar, type VoiceColors, type VoiceLabels } from "@flyck/device/audio/ui";
-import { metaRoom } from "../../../../../modules/helpers/format";
+import { metaRoom } from "../../../modules/helpers/format";
 import { sharePhoto } from "../helpers/share-photo";
-import { usePickMedia } from "../../../../../modules/hooks/pick-media";
+import { useOpenCamera } from "../../../../../modules/hooks/open-camera";
 import { chatRenderers } from "./rows";
 import { paletteFor, type ChatPalette } from "../helpers/theme";
 
@@ -170,7 +170,7 @@ export function Composer({
 }) {
   const t = useT();
   const stickers = useFlag("stickers");
-  const pick = usePickMedia(chatId);
+  const openCamera = useOpenCamera(chatId);
   const palette = useChatPalette();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
@@ -286,12 +286,7 @@ export function Composer({
               ) : null}
             </View>
             {action === "mic" ? (
-              <GlyphButton
-                glyph={GLYPHS.camera}
-                tint={palette.accent}
-                label={t("Camera")}
-                onPress={() => void pick()}
-              />
+              <GlyphButton glyph={GLYPHS.camera} tint={palette.accent} label={t("Camera")} onPress={openCamera} />
             ) : null}
           </>
         )}

@@ -25,13 +25,22 @@ class HostedContent {
     measure(width, widthMode, height, heightMode)
   })
 
-  /** Shows `view` in place of the current content and asks Yoga to measure it. */
-  fun host(view: View) {
+  /**
+   * Shows `view` in place of the current content and asks Yoga to measure it.
+   *
+   * With `remeasureAfterLayout`, the content is measured again after each layout and grows if it
+   * needs more height. A view whose measure itself requests a layout, as a Material button group's
+   * does (it resets its buttons' margins and shapes each time), must turn it off: measured inside
+   * every layout pass, it requests another and the window lays out on every frame (Android 13 logs
+   * "requestLayout() improperly called … during second layout pass").
+   */
+  fun host(view: View, remeasureAfterLayout: Boolean = true) {
     content?.let(container::removeView)
     content = view
     val fill = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     container.addView(view, fill)
     state.layoutNode.markDirty()
+    if (!remeasureAfterLayout) return
     // A control that grows after Yoga sized it, as an outlined field does at a large font scale once
     // its label and text are laid out, is measured again instead of being clipped.
     view.addOnLayoutChangeListener { laid, _, _, _, _, _, _, _, _ ->

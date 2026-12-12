@@ -58,6 +58,14 @@ abstract class HybridNotificationsSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun clearConversation(id: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun finishReply(notificationId: String, text: String?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun addForegroundListener(listener: Callback<(notification: NativeForegroundNotification) -> Unit>): PushTokenSubscription
 
   @DoNotStrip

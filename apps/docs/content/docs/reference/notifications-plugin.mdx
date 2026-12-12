@@ -25,7 +25,7 @@ function plugin(context: BuildContext, options?: unknown): Plugin<any>[]
 
 ### parseNotifications
 
-<ApiMeta kind="function" path="packages/notifications/src/plugin/notifications.ts" line={78} />
+<ApiMeta kind="function" path="packages/notifications/src/plugin/notifications.ts" line={85} />
 
 Validates the notifications plugin's JSON options from app.json.
 
@@ -69,7 +69,7 @@ The options of the `@flyck/notifications/plugin` entry in app.json.
 interface NotificationsPluginOptions { … }
 ```
 
-<ApiTable id="notificationspluginoptions-properties" title="Properties" rows={[{"name":"icon","type":"string","fullType":"string | undefined","description":"Android's notification and Live Updates small icon: a white, alpha-only square PNG.","required":false},{"name":"ios","type":"object","fullType":"{ mode?: \"development\" | \"production\"; provisional?: boolean; } | undefined","required":false},{"name":"android","type":"object","fullType":"{ provider?: \"fcm\"; channels?: NotificationChannel[]; } | undefined","required":false}]} />
+<ApiTable id="notificationspluginoptions-properties" title="Properties" rows={[{"name":"icon","type":"string","fullType":"string | undefined","description":"Android's notification and Live Updates small icon: a white, alpha-only square PNG.","required":false},{"name":"ios","type":"object","fullType":"{ mode?: \"development\" | \"production\"; provisional?: boolean; communicationNotifications?: boolean; } | undefined","required":false},{"name":"android","type":"object","fullType":"{ provider?: \"fcm\"; channels?: NotificationChannel[]; } | undefined","required":false}]} />
 
 ## Undocumented
 

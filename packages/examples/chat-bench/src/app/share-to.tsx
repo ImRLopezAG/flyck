@@ -8,7 +8,7 @@ import { signedIn } from "./modules/helpers/guard";
 import { clearIncomingShare, useIncomingShare } from "./modules/store/incoming";
 import { useChats } from "../lib/store";
 import { Avatar } from "../components/ui";
-import { chatFor, send, sendPicked } from "./modules/helpers/conversation";
+import { sendMediaToChat, sendTextToChat } from "./modules/helpers/send-to-chat";
 import type { PickedMedia } from "flyck/device";
 
 // "Share to…": what another app shared, and the chats to send it to. Picking one sends it through
@@ -40,8 +40,8 @@ export const Route = createFileRoute("/share-to")({
     });
     const words = { title: t("Sending to Flyck Chat"), photo: t("Uploading a photo"), video: t("Uploading a video") };
     const pick = (chatId: string) => {
-      if (text !== "") send(chatFor(chatId), chatId, text);
-      if (media.length > 0) sendPicked(chatFor(chatId), chatId, media, words);
+      if (text !== "") sendTextToChat(chatId, text);
+      if (media.length > 0) sendMediaToChat(chatId, media, words);
       clearIncomingShare();
       router.history.replace(`/chats/${chatId}`);
     };

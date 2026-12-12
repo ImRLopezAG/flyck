@@ -36,6 +36,7 @@ internal object LocalNotifications {
   const val URL_EXTRA = "url"
   const val ACTION_EXTRA = "actionId"
   const val REPLY_KEY = "reply"
+  const val CONVERSATION_EXTRA = "conversationId"
   // notifications-routing — begin
   const val DATA_EXTRA = "data"
   // notifications-routing — end
@@ -74,7 +75,7 @@ internal object LocalNotifications {
   }
 
   fun schedule(context: Context, request: NativeNotificationRequest) {
-    val json = toJson(request)
+    val json = toJson(context, request)
     preferences(context).edit().putString(request.id, json.toString()).apply()
     val at = nextTime(json)
     if (at == null) deliver(context, request.id) else setAlarm(context, request.id, at)
@@ -95,6 +96,7 @@ internal object LocalNotifications {
 
   fun cancel(context: Context, id: String) {
     preferences(context).edit().remove(id).apply()
+    ConversationNotifications.forget(context, id)
     context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context, id))
     NotificationManagerCompat.from(context).cancel(id, 0)
   }
@@ -115,23 +117,43 @@ internal object LocalNotifications {
 
   // notifications-routing — begin
   /** Posts a notification now, as a push arriving: in the foreground, the app decides how it shows. */
-  fun showPush(context: Context, title: String, body: String?, url: String?, data: String) {
+  fun showPush(
+    context: Context,
+    title: String,
+    body: String?,
+    url: String?,
+    data: String,
+    conversation: JSONObject? = null,
+    id: String? = null,
+  ) {
     val request = JSONObject().put("title", title).put("data", data)
     body?.let { request.put("body", it) }
     url?.let { request.put("url", it) }
-    present(context, "flyck-push-${System.currentTimeMillis()}", request)
+    conversation?.let { request.put("conversation", it) }
+    present(context, id ?: "flyck-push-${System.currentTimeMillis()}", request)
   }
 
   private fun present(context: Context, id: String, request: JSONObject) {
     val url = request.optString("url").ifEmpty { null }
     val data = request.optString("data").ifEmpty { "{}" }
-    ForegroundNotifications.present(id, request.getString("title"), request.optString("body").ifEmpty { null }, url, data) {
+    val conversationId = request.optJSONObject("conversation")?.optString("id")
+    ForegroundNotifications.present(
+      id,
+      request.getString("title"),
+      request.optString("body").ifEmpty { null },
+      url,
+      data,
+      conversationId,
+    ) {
       post(context, id, request)
     }
   }
+
+  /** Posts a conversation notification again without sound or a heads-up, as after a reply. */
+  fun repost(context: Context, id: String, request: JSONObject) = post(context, id, request, silent = true)
   // notifications-routing — end
 
-  private fun post(context: Context, id: String, request: JSONObject) {
+  private fun post(context: Context, id: String, request: JSONObject, silent: Boolean = false) {
     if (Build.VERSION.SDK_INT >= 33 &&
       ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) {
@@ -140,12 +162,15 @@ internal object LocalNotifications {
     val fallback = ensureChannels(context)
     val channel = request.optString("channel").ifEmpty { fallback }
     val url = request.optString("url").ifEmpty { null }
+    val conversationId = request.optJSONObject("conversation")?.optString("id")
     val builder =
       NotificationCompat.Builder(context, channel)
         .setSmallIcon(notificationSmallIcon(context, android.R.drawable.ic_dialog_info))
         .setContentTitle(request.getString("title"))
         .setAutoCancel(true)
-        .setContentIntent(openIntent(context, id, url, null, mutable = false, data = request.optString("data")))
+        .setContentIntent(
+          openIntent(context, id, url, null, mutable = false, data = request.optString("data"), conversationId = conversationId),
+        )
     request.optString("body").ifEmpty { null }?.let { builder.setContentText(it) }
     if (request.has("badge")) builder.setNumber(request.getInt("badge"))
     val actions = request.optJSONArray("actions") ?: JSONArray()
@@ -153,12 +178,19 @@ internal object LocalNotifications {
       val action = actions.getJSONObject(index)
       val actionId = action.getString("id")
       val textInput = action.optBoolean("textInput")
-      val pending = openIntent(context, id, url, actionId, mutable = textInput, data = request.optString("data"))
+      val pending =
+        openIntent(context, id, url, actionId, mutable = textInput, data = request.optString("data"), conversationId = conversationId)
       val button = NotificationCompat.Action.Builder(0, action.getString("title"), pending)
       if (textInput) {
         button.addRemoteInput(RemoteInput.Builder(REPLY_KEY).setLabel(action.optString("placeholder")).build())
+        // Lets Android Auto, Wear OS and the system's smart replies know this action replies.
+        if (conversationId != null) button.setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
       }
       builder.addAction(button.build())
+    }
+    if (conversationId != null) {
+      ConversationNotifications.post(context, id, request, builder, silent)
+      return
     }
     NotificationManagerCompat.from(context).notify(id, 0, builder.build())
   }
@@ -171,6 +203,7 @@ internal object LocalNotifications {
     actionId: String?,
     mutable: Boolean,
     data: String = "",
+    conversationId: String? = null,
   ): PendingIntent {
     val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.component
     val intent =
@@ -181,6 +214,7 @@ internal object LocalNotifications {
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
     if (url != null) intent.putExtra(URL_EXTRA, url)
     if (actionId != null) intent.putExtra(ACTION_EXTRA, actionId)
+    if (conversationId != null) intent.putExtra(CONVERSATION_EXTRA, conversationId)
     // notifications-routing — begin
     if (data.isNotEmpty()) intent.putExtra(DATA_EXTRA, data)
     // The activity is exported; the install's secret shows the intent came from this app.
@@ -233,7 +267,7 @@ internal object LocalNotifications {
     }
   }
 
-  private fun toJson(request: NativeNotificationRequest): JSONObject {
+  private fun toJson(context: Context, request: NativeNotificationRequest): JSONObject {
     val json = JSONObject().put("title", request.title)
     request.body?.let { json.put("body", it) }
     request.url?.let { json.put("url", it) }
@@ -246,6 +280,7 @@ internal object LocalNotifications {
     request.dailyMinute?.let { json.put("dailyMinute", it.toInt()) }
     request.channel?.let { json.put("channel", it) }
     request.badge?.let { json.put("badge", it.toInt()) }
+    request.conversation?.let { json.put("conversation", ConversationNotifications.conversationJson(it, context)) }
     val actions = JSONArray()
     for (action in request.actions) {
       val entry = JSONObject().put("id", action.id).put("title", action.title).put("textInput", action.textInput)

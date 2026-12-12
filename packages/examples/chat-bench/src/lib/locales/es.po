@@ -77,17 +77,17 @@ msgstr "No se pudo compartir tu perfil"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "1HGbXh"
 msgid "Explore more"
-msgstr ""
+msgstr "Explorar más"
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "1JLYxc"
 msgid "Viewed updates"
-msgstr ""
+msgstr "Actualizaciones vistas"
 
 #: app.json
 msgctxt "1_9G2F"
 msgid "Flyck Chat finds friends in your contacts."
-msgstr ""
+msgstr "Flyck Chat busca a tus amigos entre tus contactos."
 
 #: src/app/_tabs/chats/_lists/index.tsx
 msgctxt "1kF9Bd"
@@ -118,7 +118,7 @@ msgstr "Añadir"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "2dn_6f"
 msgid "Group chats and people into lists."
-msgstr ""
+msgstr "Agrupa chats y personas en listas."
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "2eQSom"
@@ -204,7 +204,7 @@ msgstr "Contactos"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "4Txj8-"
 msgid "Events you create or join show here."
-msgstr ""
+msgstr "Los eventos que crees o a los que te unas aparecen aquí."
 
 #: src/app/share-to.tsx
 msgctxt "4Yxidz"
@@ -224,12 +224,12 @@ msgstr "Copiar"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "4nYh1F"
 msgid "{count} followers"
-msgstr ""
+msgstr "{count} seguidores"
 
 #: src/app/accounts.tsx
 msgctxt "5IaD5H"
 msgid "Switching accounts isn't part of this example"
-msgstr ""
+msgstr "Cambiar de cuenta no forma parte de este ejemplo"
 
 #: src/app/settings/$page.tsx
 msgctxt "5JnqzW"
@@ -239,7 +239,7 @@ msgstr "Bloqueo de la app"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "5dakE_"
 msgid "Status privacy"
-msgstr ""
+msgstr "Privacidad del estado"
 
 #: src/app/sign-in.tsx
 msgctxt "5p8hiN"
@@ -270,12 +270,18 @@ msgstr "Ayer"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "6fUcfD"
 msgid "Send one message to many people at once."
-msgstr ""
+msgstr "Envía un mensaje a muchas personas a la vez."
 
 #: src/app/__root.tsx
 msgctxt "6uf9BU"
 msgid "Back to the chats"
 msgstr "Volver a los chats"
+
+#: src/app/camera.$chatId.tsx
+#: src/app/modules/hooks/open-camera.ts
+msgctxt "75dxxh"
+msgid "This device has no camera"
+msgstr "Este dispositivo no tiene cámara"
 
 #: src/app/_tabs/chats/$chatId/modules/components/rows.tsx
 msgctxt "77c38U"
@@ -323,7 +329,12 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr "Temas de chat personalizados"
 
-#: src/app/modules/components/root-effects.tsx
+#: src/app/camera.$chatId.tsx
+msgctxt "9GvlpZ"
+msgid "Open Settings"
+msgstr "Abrir Ajustes"
+
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -334,8 +345,13 @@ msgctxt "9LwukY"
 msgid "last seen recently"
 msgstr "últ. vez recientemente"
 
+#: src/app/camera.$chatId.tsx
+msgctxt "9P2yzU"
+msgid "Allow the camera"
+msgstr "Permitir la cámara"
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr "Enviar"
@@ -394,7 +410,7 @@ msgstr "Aún no disponible"
 #: src/app/story.$id.tsx
 msgctxt "Bst2wC"
 msgid "Unlike"
-msgstr ""
+msgstr "Ya no me gusta"
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "C4ENlv"
@@ -439,7 +455,7 @@ msgid "Storage"
 msgstr "Almacenamiento"
 
 #: src/app/_tabs/you/profile.tsx
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
 msgctxt "DbcXpC"
 msgid "Could not open your photos"
 msgstr "No se pudieron abrir tus fotos"
@@ -453,7 +469,7 @@ msgstr "Ayuda y comentarios"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "EHgS4b"
 msgid "Recent updates"
-msgstr ""
+msgstr "Actualizaciones recientes"
 
 #: src/app/settings/$page.tsx
 msgctxt "Ed112w"
@@ -494,18 +510,18 @@ msgstr "Compartir foto"
 #: src/app/accounts.tsx
 msgctxt "FvanT6"
 msgid "Accounts"
-msgstr ""
+msgstr "Cuentas"
 
 #: src/app/_tabs/you/index.tsx
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "G5_5eb"
 msgid "What's new"
-msgstr ""
+msgstr "Qué hay de nuevo"
 
 #: src/app/modules/hooks/time.ts
 msgctxt "GGkrk7"
 msgid "{count}h ago"
-msgstr ""
+msgstr "hace {count} h"
 
 #: src/app/settings/$page.tsx
 msgctxt "GLbxFS"
@@ -594,9 +610,10 @@ msgctxt "J3kbjz"
 msgid "Chat wallpaper"
 msgstr "Fondo de chat"
 
-#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
+#: src/app/_tabs/chats/_lists/index.tsx
 #: src/app/attach.$chatId.tsx
+#: src/app/camera.$chatId.tsx
 msgctxt "J6ywQ3"
 msgid "Camera"
 msgstr "Cámara"
@@ -620,12 +637,12 @@ msgstr "Recibirás una notificación a esta hora."
 #: src/app/story.$id.tsx
 msgctxt "JeoS4y"
 msgid "Repost"
-msgstr ""
+msgstr "Republicar"
 
 #: app.json
 msgctxt "K1yhv6"
 msgid "Flyck Chat shares your live location while you are away."
-msgstr ""
+msgstr "Flyck Chat comparte tu ubicación en tiempo real mientras no estás."
 
 #: src/app/settings/$page.tsx
 msgctxt "KeqASB"
@@ -658,7 +675,7 @@ msgstr "Videollamada"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "LbVgZa"
 msgid "Add photo status"
-msgstr ""
+msgstr "Añadir estado con foto"
 
 #: src/app/share-to.tsx
 msgctxt "Lf81FX"
@@ -693,7 +710,7 @@ msgstr "Flyck Chat"
 #: app.json
 msgctxt "NA7EwL"
 msgid "Flyck Chat shares your location in a chat."
-msgstr ""
+msgstr "Flyck Chat comparte tu ubicación en un chat."
 
 #: src/app/settings/$page.tsx
 #: src/app/settings/modules/helpers/settings-pages.ts
@@ -724,7 +741,7 @@ msgstr "Llamada programada"
 #: src/app/usernames.tsx
 msgctxt "OJv8zZ"
 msgid "Usernames"
-msgstr ""
+msgstr "Nombres de usuario"
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 #: src/app/_tabs/you/index.tsx
@@ -741,7 +758,7 @@ msgstr "nov"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "OPIp6Z"
 msgid "Dismiss {name}"
-msgstr ""
+msgstr "Descartar {name}"
 
 #: src/app/modules/components/root-effects.tsx
 msgctxt "OYIp8J"
@@ -766,7 +783,7 @@ msgstr "Cómoda"
 #: src/app/story.$id.tsx
 msgctxt "P8OjAO"
 msgid "Reacted {emoji}"
-msgstr ""
+msgstr "Reaccionó con {emoji}"
 
 #: src/app/settings/$page.tsx
 msgctxt "Pby-O1"
@@ -781,7 +798,12 @@ msgstr "Tema"
 #: src/app/modules/hooks/time.ts
 msgctxt "PrTWWM"
 msgid "{count}m ago"
-msgstr ""
+msgstr "hace {count} min"
+
+#: src/app/camera.$chatId.tsx
+msgctxt "Ps0OY3"
+msgid "Flyck Chat needs access to the camera to take photos."
+msgstr "Flyck Chat necesita acceso a la cámara para tomar fotos."
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "QQmaeF"
@@ -806,7 +828,7 @@ msgstr "Guardar en Fotos"
 #: src/app/_tabs/you/index.tsx
 msgctxt "RMjOzT"
 msgid "@{username} and {count} more"
-msgstr ""
+msgstr "@{username} y {count} más"
 
 #: src/app/settings/$page.tsx
 msgctxt "RuOmpr"
@@ -858,7 +880,7 @@ msgstr "Se eliminan de este dispositivo."
 
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr "Mensaje"
@@ -871,7 +893,7 @@ msgstr "lun"
 #: app.json
 msgctxt "TBEAxc"
 msgid "Flyck Chat takes photos to send in a chat."
-msgstr ""
+msgstr "Flyck Chat hace fotos para enviarlas en un chat."
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "Tk0HD_"
@@ -910,7 +932,8 @@ msgctxt "Usub64"
 msgid "{name}, {count, plural, =0 {} one {# unread message,} other {# unread messages,}} {time}, {preview}"
 msgstr "{name}, {count, plural, =0 {} one {# mensaje sin leer,} other {# mensajes sin leer,}} {time}, {preview}"
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "V0D7AM"
 msgid "Uploading a video"
@@ -983,12 +1006,12 @@ msgstr "Adjuntar"
 #: src/app/story.$id.tsx
 msgctxt "YsNCcv"
 msgid "Replies to your own status open in Chats"
-msgstr ""
+msgstr "Las respuestas a tu estado se abren en Chats"
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "Z8971h"
 msgid "Verified"
-msgstr ""
+msgstr "Verificado"
 
 #: src/app/settings/$page.tsx
 msgctxt "ZZ7VZC"
@@ -1086,12 +1109,12 @@ msgstr "Mensaje de voz ({duration})"
 #: src/app/modules/hooks/time.ts
 msgctxt "bxv59V"
 msgid "Just now"
-msgstr ""
+msgstr "Ahora mismo"
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "cPIKU2"
 msgid "Following"
-msgstr ""
+msgstr "Siguiendo"
 
 #: src/app/settings/$page.tsx
 #: src/app/settings/modules/helpers/settings-pages.ts
@@ -1102,12 +1125,12 @@ msgstr "Privacidad"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "d02G5t"
 msgid "Add text status"
-msgstr ""
+msgstr "Añadir estado de texto"
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "dISyHX"
 msgid "Find channels to follow"
-msgstr ""
+msgstr "Buscar canales para seguir"
 
 #: src/app/modules/components/root-effects.tsx
 msgctxt "dUCA4K"
@@ -1118,7 +1141,7 @@ msgstr "Ahora no"
 #: src/app/story.$id.tsx
 msgctxt "df9Ebm"
 msgid "My status"
-msgstr ""
+msgstr "Mi estado"
 
 #: src/app/_tabs/calls/index.tsx
 #: src/app/_tabs/calls/keypad.tsx
@@ -1134,7 +1157,7 @@ msgstr "Desliza hacia arriba para bloquear"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "e61Jf3"
 msgid "Coming soon"
-msgstr ""
+msgstr "Próximamente"
 
 #: src/app/settings/$page.tsx
 msgctxt "eKkv-H"
@@ -1155,7 +1178,7 @@ msgstr "Dispositivos vinculados"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "ezUjjn"
 msgid "Stay updated on topics that matter to you. Find channels to follow below."
-msgstr ""
+msgstr "Mantente al día de los temas que te importan. Busca canales para seguir a continuación."
 
 #: src/app/_tabs/calls/index.tsx
 #: src/app/_tabs/calls/keypad.tsx
@@ -1316,7 +1339,7 @@ msgstr "Restaurar compras"
 #: src/app/_tabs/updates/index.tsx
 msgctxt "ieGrWo"
 msgid "Follow"
-msgstr ""
+msgstr "Seguir"
 
 #: src/app/settings/$page.tsx
 msgctxt "iqfwTn"
@@ -1328,7 +1351,8 @@ msgctxt "itPgxd"
 msgid "Profile"
 msgstr "Perfil"
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "iuv1Hg"
 msgid "Sending to Flyck Chat"
@@ -1356,7 +1380,7 @@ msgstr "Número de teléfono"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "jfpkFU"
 msgid "Tap and hold a message to star it."
-msgstr ""
+msgstr "Mantén pulsado un mensaje para destacarlo."
 
 #: src/app/settings/$page.tsx
 msgctxt "kCZBrb"
@@ -1378,7 +1402,7 @@ msgstr "Invitar a un amigo"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "kYrr51"
 msgid "This phone is your only linked device."
-msgstr ""
+msgstr "Este teléfono es tu único dispositivo vinculado."
 
 #: src/app/settings/$page.tsx
 msgctxt "kc7szF"
@@ -1410,6 +1434,11 @@ msgctxt "lFK6jq"
 msgid "Doodles"
 msgstr "Dibujos"
 
+#: src/app/camera.$chatId.tsx
+msgctxt "leu3Fa"
+msgid "Take photo"
+msgstr "Tomar foto"
+
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "lsI6-i"
 msgid "Feb"
@@ -1428,22 +1457,27 @@ msgstr "Miércoles"
 #: src/app/usernames.tsx
 msgctxt "lzCGeB"
 msgid "People can find you by any of these usernames."
-msgstr ""
+msgstr "Pueden encontrarte por cualquiera de estos nombres de usuario."
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "m7iCgA"
 msgid "Create channel"
-msgstr ""
+msgstr "Crear canal"
 
 #: app.json
 msgctxt "mGwyjW"
 msgid "Flyck Chat sends photos you pick."
-msgstr ""
+msgstr "Flyck Chat envía las fotos que elijas."
 
 #: src/app/modules/hooks/time.ts
 msgctxt "mJR06P"
 msgid "Sunday"
 msgstr "Domingo"
+
+#: src/app/camera.$chatId.tsx
+msgctxt "mLAwre"
+msgid "Could not take a photo"
+msgstr "No se pudo tomar la foto"
 
 #: src/app/share-to.tsx
 msgctxt "ngyB8X"
@@ -1458,7 +1492,7 @@ msgstr "Quién"
 #: src/app/story.$id.tsx
 msgctxt "oNVSVF"
 msgid "Reposted to your status"
-msgstr ""
+msgstr "Republicado en tu estado"
 
 #: src/app/_tabs/calls/schedule.tsx
 msgctxt "oZUVwM"
@@ -1493,12 +1527,12 @@ msgstr "Copiado"
 #: src/app/_tabs/you/index.tsx
 msgctxt "p6yhik"
 msgid "1 device"
-msgstr ""
+msgstr "1 dispositivo"
 
 #: src/app/_tabs/updates/index.tsx
 msgctxt "p_LP6H"
 msgid "Hidden updates"
-msgstr ""
+msgstr "Actualizaciones ocultas"
 
 #: src/app/settings/$page.tsx
 msgctxt "pjj28P"
@@ -1539,12 +1573,12 @@ msgstr "Enlaces"
 #: src/app/accounts.tsx
 msgctxt "qJcduu"
 msgid "Add account"
-msgstr ""
+msgstr "Añadir cuenta"
 
 #: src/app/_tabs/you/index.tsx
 msgctxt "qs1y2y"
 msgid "Switch account"
-msgstr ""
+msgstr "Cambiar de cuenta"
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
 msgctxt "qs4xBq"
@@ -1554,9 +1588,10 @@ msgstr "Reenviar"
 #: src/app/story.$id.tsx
 msgctxt "qtWLmt"
 msgid "Like"
-msgstr ""
+msgstr "Me gusta"
 
-#: src/app/modules/hooks/pick-media.ts
+#: src/app/attach.$chatId/modules/hooks/pick-media.ts
+#: src/app/camera.$chatId.tsx
 #: src/app/share-to.tsx
 msgctxt "r3ZaEo"
 msgid "Uploading a photo"
@@ -1567,6 +1602,7 @@ msgctxt "r_nzDi"
 msgid "Messages you sent"
 msgstr "Mensajes enviados"
 
+#: src/app/camera.$chatId.tsx
 #: src/app/settings/index.tsx
 #: src/app/story.$id.tsx
 msgctxt "rbrahO"
@@ -1612,7 +1648,7 @@ msgstr "Archivar chat"
 #: src/app/usernames.tsx
 msgctxt "t2Wr8I"
 msgid "Primary"
-msgstr ""
+msgstr "Principal"
 
 #: src/app/_tabs/calls/index.tsx
 msgctxt "t6rucp"
@@ -1639,6 +1675,11 @@ msgctxt "toklG_"
 msgid "Video call with {name}"
 msgstr "Videollamada con {name}"
 
+#: src/app/camera.$chatId.tsx
+msgctxt "tyiW1C"
+msgid "Switch camera"
+msgstr "Cambiar de cámara"
+
 #: src/app/_tabs/updates/index.tsx
 msgctxt "tzMNF3"
 msgid "Status"
@@ -1662,7 +1703,7 @@ msgstr "¿Cerrar sesión?"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "urXHcu"
 msgid "The latest features in Flyck Chat."
-msgstr ""
+msgstr "Las últimas funciones de Flyck Chat."
 
 #: src/app/premium.tsx
 msgctxt "uxLsqj"
@@ -1728,7 +1769,7 @@ msgstr "Compartir contacto"
 #: src/app/_tabs/you/page.$page.tsx
 msgctxt "wbe8Ao"
 msgid "You aren't sharing your live location in any chat."
-msgstr ""
+msgstr "No estás compartiendo tu ubicación en tiempo real en ningún chat."
 
 #: src/app/_tabs/you/index.tsx
 msgctxt "wiPcrN"

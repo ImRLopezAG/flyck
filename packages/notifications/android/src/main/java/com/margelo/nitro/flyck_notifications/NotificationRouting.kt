@@ -26,7 +26,15 @@ internal object ForegroundNotifications {
   private var nextId = 0
 
   /** Calls `show` unless JavaScript answers `none` for a notification arriving in the foreground. */
-  fun present(id: String, title: String?, body: String?, url: String?, data: String, show: () -> Unit) {
+  fun present(
+    id: String,
+    title: String?,
+    body: String?,
+    url: String?,
+    data: String,
+    conversationId: String?,
+    show: () -> Unit,
+  ) {
     val requestId = UUID.randomUUID().toString()
     val current: List<(NativeForegroundNotification) -> Unit>
     synchronized(this) {
@@ -34,7 +42,7 @@ internal object ForegroundNotifications {
       if (current.isNotEmpty()) pending[requestId] = show
     }
     if (current.isEmpty()) return show()
-    val event = NativeForegroundNotification(requestId, id, title, body, url, data)
+    val event = NativeForegroundNotification(requestId, id, title, body, url, data, conversationId)
     mainHandler.post { for (listener in current) listener(event) }
     mainHandler.postDelayed({ answer(requestId, "banner") }, ANSWER_TIMEOUT_MS)
   }
@@ -100,7 +108,7 @@ internal object NotificationResponses {
 internal fun notificationData(values: Map<String, String>): String {
   val json = JSONObject()
   for ((key, value) in values) {
-    if (key == "url" || key == "title" || key == "body" || key.startsWith("google.") || key.startsWith("gcm.")) continue
+    if (key == "url" || key == "title" || key == "body" || key == "conversation" || key.startsWith("google.") || key.startsWith("gcm.")) continue
     json.put(key, value)
   }
   return json.toString()

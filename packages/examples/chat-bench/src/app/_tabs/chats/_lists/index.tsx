@@ -12,6 +12,7 @@ import { person, type ChatSummary } from "../../../../lib/directory";
 import {
   CHAT_LISTS,
   badgeCount,
+  minutesSince,
   readAll,
   unreadChats,
   updateChat,
@@ -248,7 +249,7 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
             {
               name: chat.title,
               count: chat.unread,
-              time: listTime(chat.minutesAgo),
+              time: listTime(minutesSince(chat)),
               preview: preview(chat, body),
             },
           )}
@@ -269,10 +270,10 @@ function ChatRow({ chat }: { chat: ChatSummary }) {
               </View>
               {unread ? (
                 <Text fontSize={14} color={ACCENT} numberOfLines={1} iosRenderer="core-text">
-                  {listTime(chat.minutesAgo)}
+                  {listTime(minutesSince(chat))}
                 </Text>
               ) : (
-                <Secondary size={14}>{listTime(chat.minutesAgo)}</Secondary>
+                <Secondary size={14}>{listTime(minutesSince(chat))}</Secondary>
               )}
             </View>
             <View className="flex-row items-center gap-1 min-h-[22px]">

@@ -79,6 +79,20 @@ namespace margelo::nitro::flyck_notifications {
     return std::move(__result.value());
   }
 
+  void HybridNotificationsSpecSwift::clearConversation(const swift::String& id) {
+    auto __result = _swiftPart.clearConversation(id);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridNotificationsSpecSwift::finishReply(const swift::String& notificationId, const swift::Optional<swift::String>& text) {
+    auto __result = _swiftPart.finishReply(notificationId, text);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   ::FlyckNotifications::PushTokenSubscription HybridNotificationsSpecSwift::addForegroundListener(const Callback<void(const ::FlyckNotifications::NativeForegroundNotification&)>& listener) {
     auto __result = ([&](const void* listener) {
       return receiveSwiftResult<::FlyckNotifications::PushTokenSubscription>([&](const void* __onResult) {
@@ -146,6 +160,8 @@ namespace margelo::nitro::flyck_notifications {
       clazz.registerHybridMethod("schedule", &HybridNotificationsSpecSwift::schedule);
       clazz.registerHybridMethod("cancel", &HybridNotificationsSpecSwift::cancel);
       clazz.registerHybridMethod("setBadge", &HybridNotificationsSpecSwift::setBadge);
+      clazz.registerHybridMethod("clearConversation", &HybridNotificationsSpecSwift::clearConversation);
+      clazz.registerHybridMethod("finishReply", &HybridNotificationsSpecSwift::finishReply);
       clazz.registerHybridMethod("addForegroundListener", &HybridNotificationsSpecSwift::addForegroundListener);
       clazz.registerHybridMethod("presentForeground", &HybridNotificationsSpecSwift::presentForeground);
       clazz.registerHybridMethod("addResponseListener", &HybridNotificationsSpecSwift::addResponseListener);
