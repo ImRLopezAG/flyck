@@ -25,10 +25,14 @@ class NotificationsActivityListener : FlyckActivityListener {
     }
     val text =
       androidx.core.app.RemoteInput.getResultsFromIntent(intent)?.getCharSequence(LocalNotifications.REPLY_KEY)?.toString()
-    // An action leaves its notification up; a reply's would show a spinner until it is replaced.
-    androidx.core.app.NotificationManagerCompat.from(activity).cancel(id, 0)
+    // An action leaves its notification up; a reply's would show a spinner until it is replaced. A
+    // conversation's is posted again with the reply once the app handled it (`finishReply`).
+    val conversationId = intent.getStringExtra(LocalNotifications.CONVERSATION_EXTRA)
+    if (conversationId == null || text == null) {
+      androidx.core.app.NotificationManagerCompat.from(activity).cancel(id, 0)
+    }
     val data = intent.getStringExtra(LocalNotifications.DATA_EXTRA) ?: "{}"
-    NotificationResponses.receive(NativeNotificationResponse(id, actionId, text, url, data))
+    NotificationResponses.receive(NativeNotificationResponse(id, actionId, text, url, data, conversationId))
   }
 
   /**

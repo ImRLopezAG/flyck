@@ -13,7 +13,7 @@ namespace margelo::nitro {
 
   ::FlyckNotifications::NativeNotificationResponse JSIConverter<::FlyckNotifications::NativeNotificationResponse>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
     auto object = value.asObject(runtime);
-    return ::FlyckNotifications::NativeNotificationResponse::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "notificationId"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "actionId"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "text"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))));
+    return ::FlyckNotifications::NativeNotificationResponse::init_cxx(JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "notificationId"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "actionId"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "text"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))), JSIConverter<swift::String>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))), JSIConverter<swift::Optional<swift::String>>::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "conversationId"))));
   }
 
   jsi::Value JSIConverter<::FlyckNotifications::NativeNotificationResponse>::toJSI(jsi::Runtime& runtime, const ::FlyckNotifications::NativeNotificationResponse& value) {
@@ -23,6 +23,7 @@ namespace margelo::nitro {
     object.setProperty(runtime, PropNameIDCache::get(runtime, "text"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getText_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "url"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getUrl_cxx()));
     object.setProperty(runtime, PropNameIDCache::get(runtime, "data"), JSIConverter<swift::String>::toJSI(runtime, value.getData_cxx()));
+    object.setProperty(runtime, PropNameIDCache::get(runtime, "conversationId"), JSIConverter<swift::Optional<swift::String>>::toJSI(runtime, value.getConversationId_cxx()));
     return object;
   }
 
@@ -30,7 +31,7 @@ namespace margelo::nitro {
     if (!value.isObject()) return false;
     auto object = value.getObject(runtime);
     if (!isPlainObject(runtime, object)) return false;
-    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "notificationId"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "actionId"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "text"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data")));
+    return JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "notificationId"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "actionId"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "text"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "url"))) && JSIConverter<swift::String>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "data"))) && JSIConverter<swift::Optional<swift::String>>::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "conversationId")));
   }
 
 } // namespace margelo::nitro

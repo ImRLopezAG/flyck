@@ -16,19 +16,21 @@ public struct NativeForegroundNotification: Equatable, Hashable, Sendable {
   public let body: String?
   public let url: String?
   public let data: String
+  public let conversationId: String?
 
-  public init(requestId: String, notificationId: String, title: String?, body: String?, url: String?, data: String) {
+  public init(requestId: String, notificationId: String, title: String?, body: String?, url: String?, data: String, conversationId: String?) {
     self.requestId = requestId
     self.notificationId = notificationId
     self.title = title
     self.body = body
     self.url = url
     self.data = data
+    self.conversationId = conversationId
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ requestId: String, _ notificationId: String, _ title: String?, _ body: String?, _ url: String?, _ data: String) -> Self {
-    return Self(requestId: requestId, notificationId: notificationId, title: title, body: body, url: url, data: data)
+  public static func init_cxx(_ requestId: String, _ notificationId: String, _ title: String?, _ body: String?, _ url: String?, _ data: String, _ conversationId: String?) -> Self {
+    return Self(requestId: requestId, notificationId: notificationId, title: title, body: body, url: url, data: data, conversationId: conversationId)
   }
 
   @_spi(NitroCxx)
@@ -59,5 +61,10 @@ public struct NativeForegroundNotification: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getData_cxx() -> String {
     return self.data
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getConversationId_cxx() -> String? {
+    return self.conversationId
   }
 }

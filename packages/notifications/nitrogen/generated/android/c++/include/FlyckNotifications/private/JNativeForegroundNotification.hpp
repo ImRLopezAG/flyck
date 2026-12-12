@@ -22,10 +22,10 @@ namespace margelo::nitro::flyck_notifications {
   struct JNativeForegroundNotification final : public jni::JavaClass<JNativeForegroundNotification> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_notifications/NativeForegroundNotification;";
 
-    static jni::local_ref<JNativeForegroundNotification> create(jni::alias_ref<jni::JString> requestId, jni::alias_ref<jni::JString> notificationId, jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> body, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JString> data) {
+    static jni::local_ref<JNativeForegroundNotification> create(jni::alias_ref<jni::JString> requestId, jni::alias_ref<jni::JString> notificationId, jni::alias_ref<JOptional<jni::JString>> title, jni::alias_ref<JOptional<jni::JString>> body, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JString> data, jni::alias_ref<JOptional<jni::JString>> conversationId) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JNativeForegroundNotification(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>)>("fromCpp");
-      return create(clazz, requestId, notificationId, title, body, url, data);
+      static const auto create = clazz->getStaticMethod<JNativeForegroundNotification(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, requestId, notificationId, title, body, url, data, conversationId);
     }
 
     jni::local_ref<jni::JString> getRequestId() const {
@@ -55,6 +55,11 @@ namespace margelo::nitro::flyck_notifications {
 
     jni::local_ref<jni::JString> getData() const {
       static const auto field = javaClassStatic()->getField<jni::JString>("data");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getConversationId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("conversationId");
       return getFieldValue(field);
     }
   };

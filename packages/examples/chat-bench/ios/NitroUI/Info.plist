@@ -58,6 +58,7 @@
 	<array>
 		<string>dev.flyck.route</string>
 		<string>dev.flyck.window</string>
+		<string>INSendMessageIntent</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
@@ -69,6 +70,8 @@
 	<dict>
 		<key>provisional</key>
 		<false/>
+		<key>communicationNotifications</key>
+		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Flyck Chat records voice messages with the microphone.</string>

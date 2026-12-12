@@ -16,6 +16,10 @@ const ENTRY = "@flyck/notifications/plugin";
 /** The Info.plist key `setup` owns: the native module reads `provisional` from it. */
 export const NOTIFICATIONS_KEY = "FlyckNotifications";
 const APS = "aps-environment";
+/** The entitlement that lets a notification's content be updated from a message intent. */
+export const COMMUNICATION = "com.apple.developer.usernotifications.communication";
+const ACTIVITY_TYPES = "NSUserActivityTypes";
+const SEND_MESSAGE = "INSendMessageIntent";
 const BACKGROUND_MODES = "UIBackgroundModes";
 const REMOTE = "remote-notification";
 const PERMISSION = "android.permission.POST_NOTIFICATIONS";
@@ -67,24 +71,45 @@ export function readNotificationsEntry(root: string): NotificationsPluginOptions
  */
 export function withNotificationKeys(plist: Dict, options: NotificationsPluginOptions | undefined): Dict {
   const modes = (Array.isArray(plist[BACKGROUND_MODES]) ? plist[BACKGROUND_MODES] : []) as PlistValue[];
+  const recorded = plist[NOTIFICATIONS_KEY];
+  const owned = (isDict(recorded) ? recorded : undefined) as Dict | undefined;
+  const communication = options?.ios?.communicationNotifications === true;
+  const withActivityTypes = (dict: Dict): Dict => {
+    const types = (Array.isArray(dict[ACTIVITY_TYPES]) ? dict[ACTIVITY_TYPES] : []) as PlistValue[];
+    if (communication) {
+      return types.includes(SEND_MESSAGE) ? dict : { ...dict, [ACTIVITY_TYPES]: [...types, SEND_MESSAGE] };
+    }
+    // Only an entry an earlier run added goes, recorded under the key `setup` owns.
+    if (owned?.["communicationNotifications"] !== true || !types.includes(SEND_MESSAGE)) return dict;
+    const { [ACTIVITY_TYPES]: _types, ...rest } = dict;
+    const others = types.filter((type) => type !== SEND_MESSAGE);
+    return others.length === 0 ? rest : { ...rest, [ACTIVITY_TYPES]: others };
+  };
   if (options === undefined) {
     if (!(NOTIFICATIONS_KEY in plist)) return plist;
-    const { [NOTIFICATIONS_KEY]: _owned, [BACKGROUND_MODES]: _modes, ...rest } = plist;
+    const { [NOTIFICATIONS_KEY]: _owned, [BACKGROUND_MODES]: _modes, ...rest } = withActivityTypes(plist);
     const others = modes.filter((mode) => mode !== REMOTE);
     return others.length === 0 ? rest : { ...rest, [BACKGROUND_MODES]: others };
   }
   return {
-    ...plist,
+    ...withActivityTypes(plist),
     [BACKGROUND_MODES]: modes.includes(REMOTE) ? modes : [...modes, REMOTE],
-    [NOTIFICATIONS_KEY]: { provisional: options.ios?.provisional === true },
+    [NOTIFICATIONS_KEY]: {
+      provisional: options.ios?.provisional === true,
+      ...(communication ? { communicationNotifications: true } : {}),
+    },
   };
 }
 
 /** Entitlements with `aps-environment` from the options, or without it once `setup` owned it. */
 export function withPushEntitlement(entitlements: Dict, options: NotificationsPluginOptions | undefined): Dict {
-  if (options !== undefined) return { ...entitlements, [APS]: options.ios?.mode ?? "development" };
-  const { [APS]: _previous, ...rest } = entitlements;
-  return rest;
+  const { [APS]: _previous, [COMMUNICATION]: _communication, ...rest } = entitlements;
+  if (options === undefined) return rest;
+  return {
+    ...rest,
+    [APS]: options.ios?.mode ?? "development",
+    ...(options.ios?.communicationNotifications === true ? { [COMMUNICATION]: true } : {}),
+  };
 }
 
 /** `source` without the lines between `markers`, and where they were (or -1). */
@@ -302,6 +327,11 @@ export function doctorNotifications(root: string): string[] {
   const current = entitlements === undefined ? {} : (parsePlist(readFileSync(entitlements, "utf8")) as Dict);
   if (current[APS] !== mode) problems.push(`ios: the entitlements lack "${APS}" = "${mode}".`);
   const plist = parsePlist(readFileSync(join(ios, "Info.plist"), "utf8")) as Dict;
+  if (options.ios?.communicationNotifications === true) {
+    if (current[COMMUNICATION] !== true) problems.push(`ios: the entitlements lack "${COMMUNICATION}".`);
+    const types = Array.isArray(plist[ACTIVITY_TYPES]) ? plist[ACTIVITY_TYPES] : [];
+    if (!types.includes(SEND_MESSAGE)) problems.push(`ios: Info.plist's ${ACTIVITY_TYPES} lacks "${SEND_MESSAGE}".`);
+  }
   const modes = Array.isArray(plist[BACKGROUND_MODES]) ? plist[BACKGROUND_MODES] : [];
   if (!modes.includes(REMOTE)) problems.push(`ios: Info.plist lacks the "${REMOTE}" background mode.`);
 

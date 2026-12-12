@@ -15,18 +15,20 @@ public struct NativeNotificationResponse: Equatable, Hashable, Sendable {
   public let text: String?
   public let url: String?
   public let data: String
+  public let conversationId: String?
 
-  public init(notificationId: String, actionId: String, text: String?, url: String?, data: String) {
+  public init(notificationId: String, actionId: String, text: String?, url: String?, data: String, conversationId: String?) {
     self.notificationId = notificationId
     self.actionId = actionId
     self.text = text
     self.url = url
     self.data = data
+    self.conversationId = conversationId
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ notificationId: String, _ actionId: String, _ text: String?, _ url: String?, _ data: String) -> Self {
-    return Self(notificationId: notificationId, actionId: actionId, text: text, url: url, data: data)
+  public static func init_cxx(_ notificationId: String, _ actionId: String, _ text: String?, _ url: String?, _ data: String, _ conversationId: String?) -> Self {
+    return Self(notificationId: notificationId, actionId: actionId, text: text, url: url, data: data, conversationId: conversationId)
   }
 
   @_spi(NitroCxx)
@@ -52,5 +54,10 @@ public struct NativeNotificationResponse: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getData_cxx() -> String {
     return self.data
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getConversationId_cxx() -> String? {
+    return self.conversationId
   }
 }
