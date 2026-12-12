@@ -63,13 +63,26 @@ player.current?.currentTime; // seconds
 player.current?.duration; // seconds, 0 until known
 ```
 
-`seek` resolves once the player is at the new time. A seek made before the video is ready waits and applies when it is.
+- **`seek`** resolves once the player is at the new time.
+  - A seek made before the video is ready waits, and applies when the video is ready. A newer seek replaces it.
+  - It rejects when there is no source or after an error.
+- **`play`** after an error loads the source again, such as once the network is back.
 
-The player stops decoding when its view leaves the window, such as when the screen is popped, and starts again when the view comes back.
+## On and off screen
+
+- **Leaving the window**, such as when the screen is popped, releases the player and its decoder. Coming back creates the player again at the same position, playing if it was.
+- **Off-screen views** that never appear don't create a player.
+- **On Android**, playback pauses while the app is in the background and resumes when the app returns.
+- **Audio:** an unmuted video takes audio focus on Android. On iOS it switches the audio session to playback, so it plays with the ring switch on silent; an audio category the app set for something else, such as recording, is left alone. A muted video leaves other apps' audio playing.
 
 ## Size
 
-Media3's ExoPlayer, its UI and its HLS support add to the Android download. iOS uses AVKit, which is part of the system. Each package page lists what it measured. Its pull request has the numbers for hello-world with and without `Video`.
+Media3's ExoPlayer, its UI and its HLS support add to the Android download. iOS uses AVKit, which is part of the system. Measured on the hello-world example in a release build, with one `Video` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 714 KB |
+| iOS app (zipped) | 61 KB |
 
 ## Not supported yet
 

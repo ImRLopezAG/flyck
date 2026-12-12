@@ -41,9 +41,13 @@ export interface VideoProps extends Omit<SharedViewProps, "children"> {
 
 /** Controls a `Video` from a ref. */
 export interface VideoRef {
+  /** Plays. After an error, it loads the source again first, such as once the network is back. */
   play(): void;
   pause(): void;
-  /** Seeks to `seconds`, clamped to the video, and resolves once there. Before the video is ready, it applies when it is. */
+  /**
+   * Seeks to `seconds`, clamped to the video, and resolves once there. Before the video is ready,
+   * it applies when it is; a newer seek replaces it. Rejects with no source or after an error.
+   */
   seek(seconds: number): Promise<void>;
   /** Seeks to the start and plays. */
   replay(): Promise<void>;

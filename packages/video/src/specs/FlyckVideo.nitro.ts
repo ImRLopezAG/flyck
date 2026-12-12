@@ -12,8 +12,8 @@ export type VideoStatus = "idle" | "loading" | "ready" | "playing" | "buffering"
 /**
  * A video player view: `AVPlayer` on iOS, shown through `AVPlayerViewController`'s view when
  * `controls` is on and an `AVPlayerLayer` when it is off, and Media3 ExoPlayer with `PlayerView`
- * on Android. Times are in seconds. The player is released when the view leaves the screen for
- * good and is created again when it returns.
+ * on Android. Times are in seconds. The player exists only while the view is in a window: it is
+ * released when the view leaves and created again, at the same position, when it returns.
  */
 @iOS({ language: "swift", implementation: { className: "HybridFlyckVideoView" } })
 @Android({ language: "kotlin", implementation: { className: "HybridFlyckVideoView" } })
@@ -36,9 +36,10 @@ export declare class FlyckVideoView extends View {
   /** Called when playback reaches the end; with `loop` it starts again right after. */
   onEnd?: () => void;
 
+  /** Plays; after an error, loads the source again first. */
   play(): void;
   pause(): void;
-  /** Seeks to `seconds`, clamped to the video, and resolves once the frame there shows. Before the video is ready, it applies when it is. */
+  /** Seeks to `seconds`, clamped to the video, and resolves once the frame there shows. Before the video is ready, it applies when it is. Rejects with no source or after an error. */
   seek(seconds: number): Promise<void>;
   readonly currentTime: number;
   readonly duration: number;

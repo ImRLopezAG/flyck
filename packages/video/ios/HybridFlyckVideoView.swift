@@ -43,6 +43,13 @@ final class VideoContainerView: UIView {
   }
 }
 
+/// A seek waiting for the video to be ready: one from JavaScript, or the position to restore after
+/// the view comes back to the window.
+private struct PendingSeek {
+  let seconds: Double
+  let promise: (any Promise<Void>)?
+}
+
 /// A video player: `AVPlayer`, with the system controls or none.
 final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   typealias AllowedChildrenType = Never
@@ -55,9 +62,11 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   private var player: AVPlayer?
   private var observations: [NSKeyValueObservation] = []
   private var timeObserver: Any?
-  private var endObserver: NSObjectProtocol?
+  private var itemObservers: [NSObjectProtocol] = []
   private var status: VideoStatus = .idle
-  private var pendingSeek: (Double, any Promise<Void>)?
+  private var pendingSeek: PendingSeek?
+  /// Plays once the video is ready: after a retry from play(), or to resume after the window.
+  private var playWhenReady = false
   private var needsLoad = false
 
   var source = "" { didSet { if source != oldValue { needsLoad = true } } }
@@ -76,21 +85,23 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     view.onWindowChange = { [weak self] inWindow in
       guard let self else { return }
       if inWindow {
-        if self.player == nil, !self.source.isEmpty { self.load() }
+        if self.needsLoad || (self.player == nil && !self.source.isEmpty) { self.load() }
       } else {
-        // Off screen for good, or moving: stop decoding until it is back.
-        self.player?.pause()
+        self.leaveWindow()
       }
     }
   }
 
   deinit {
-    unload()
+    pendingSeek?.promise?.resolve()
+    if let timeObserver, let player { player.removeTimeObserver(timeObserver) }
+    for observer in itemObservers { NotificationCenter.default.removeObserver(observer) }
+    player?.pause()
   }
 
   func afterUpdate() throws {
-    guard needsLoad else { return }
-    needsLoad = false
+    // A video off screen loads when it gets there, so views that never show hold no player.
+    guard needsLoad, view.window != nil else { return }
     load()
   }
 
@@ -105,34 +116,54 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   }
 
   func play() throws {
-    if status == .ended { player?.seek(to: .zero) }
-    player?.play()
+    if status == .error {
+      // Try the source again, such as after the network came back.
+      playWhenReady = true
+      return load()
+    }
+    guard let player else {
+      // Not loaded yet, such as off screen: plays once it is.
+      playWhenReady = !source.isEmpty
+      return
+    }
+    if status == .ended { player.seek(to: .zero) }
+    prepareAudioSession()
+    player.play()
   }
 
   func pause() throws {
+    playWhenReady = false
     player?.pause()
   }
 
   func seek(seconds: Double) throws -> any Promise<Void> {
     let promise: any Promise<Void> = .pending()
+    if source.isEmpty || status == .error {
+      promise.reject(error: RuntimeError("There is no video to seek in."))
+      return promise
+    }
     guard let player, player.currentItem?.status == .readyToPlay else {
-      // Applied once the item is ready.
-      pendingSeek = (seconds, promise)
+      // Applied once the item is ready; a newer seek replaces this one, which settles now.
+      pendingSeek?.promise?.resolve()
+      pendingSeek = PendingSeek(seconds: seconds, promise: promise)
       return promise
     }
     perform(seek: seconds, on: player, promise: promise)
     return promise
   }
 
-  private func perform(seek seconds: Double, on player: AVPlayer, promise: any Promise<Void>) {
+  private func perform(seek seconds: Double, on player: AVPlayer, promise: (any Promise<Void>)?) {
     let clamped = max(0, duration > 0 ? min(seconds, duration) : seconds)
     let time = CMTime(seconds: clamped, preferredTimescale: 600)
     player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
       DispatchQueue.main.async {
-        guard let self else { return promise.resolve() }
+        guard let self else {
+          promise?.resolve()
+          return
+        }
         if self.status == .ended { self.setStatus(player.rate > 0 ? .playing : .paused) }
         self.reportProgress()
-        promise.resolve()
+        promise?.resolve()
       }
     }
   }
@@ -148,6 +179,20 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     let current = currentTime
     let total = duration
     report { try onProgress?.callSync((current, total)) }
+  }
+
+  /// Unmuted playback needs a playback category to be heard with the ring switch on silent; muted
+  /// playback should not stop other apps' audio. A category another part of the app chose, such as
+  /// for recording, is left alone.
+  private func prepareAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    let category = session.category
+    guard category == .soloAmbient || category == .ambient || category == .playback else { return }
+    if muted {
+      if category == .soloAmbient { try? session.setCategory(.ambient) }
+    } else if category != .playback {
+      try? session.setCategory(.playback, mode: .moviePlayback)
+    }
   }
 
   private func applyPresentation() {
@@ -173,12 +218,28 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     }
   }
 
+  /// Off screen: the player and its buffers go, keeping where it was to pick up from on return.
+  private func leaveWindow() {
+    guard let player else { return }
+    let position = currentTime
+    let wasPlaying = player.rate > 0 || playWhenReady
+    let waiting = pendingSeek
+    unload()
+    if let waiting {
+      pendingSeek = waiting
+    } else if position > 0 {
+      pendingSeek = PendingSeek(seconds: position, promise: nil)
+    }
+    playWhenReady = wasPlaying
+    needsLoad = true
+  }
+
   private func unload() {
     if let timeObserver, let player { player.removeTimeObserver(timeObserver) }
     timeObserver = nil
     observations = []
-    if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-    endObserver = nil
+    for observer in itemObservers { NotificationCenter.default.removeObserver(observer) }
+    itemObservers = []
     player?.pause()
     player = nil
     view.playerLayer.player = nil
@@ -186,9 +247,12 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   }
 
   private func load() {
+    needsLoad = false
     unload()
-    status = .idle
     guard !source.isEmpty, let url = URL(string: source) else {
+      pendingSeek?.promise?.reject(error: RuntimeError("The video was unloaded."))
+      pendingSeek = nil
+      playWhenReady = false
       setStatus(.idle)
       return
     }
@@ -198,6 +262,7 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     player.isMuted = muted
     self.player = player
     applyPresentation()
+    status = .idle
     setStatus(.loading)
 
     observations = [
@@ -213,17 +278,39 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
       guard let self, self.player?.rate ?? 0 > 0 else { return }
       self.reportProgress()
     }
-    endObserver = NotificationCenter.default.addObserver(
-      forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main
-    ) { [weak self] _ in
-      guard let self else { return }
-      self.reportProgress()
-      self.setStatus(.ended)
-      report { try self.onEnd?.callSync(()) }
-      if self.loop {
-        self.player?.seek(to: .zero)
-        self.player?.play()
-      }
+    let center = NotificationCenter.default
+    itemObservers = [
+      center.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
+        self?.reachedEnd()
+      },
+      // A stream that stops partway, such as when the network drops, fails without changing the
+      // item's status.
+      center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) {
+        [weak self] notification in
+        let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+        self?.failed(error?.localizedDescription ?? "The video stopped before its end.")
+      },
+    ]
+  }
+
+  private func reachedEnd() {
+    reportProgress()
+    report { try onEnd?.callSync(()) }
+    if loop {
+      // Looping goes on playing, as on Android: no `ended` in between.
+      player?.seek(to: .zero)
+      player?.play()
+    } else {
+      setStatus(.ended)
+    }
+  }
+
+  private func failed(_ message: String) {
+    playWhenReady = false
+    setStatus(.error, error: message)
+    if let waiting = pendingSeek {
+      pendingSeek = nil
+      waiting.promise?.reject(error: RuntimeError("The video could not be played."))
     }
   }
 
@@ -233,18 +320,18 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     case .readyToPlay:
       if status == .loading || status == .idle {
         setStatus(.ready)
-        if let (seconds, promise) = pendingSeek, let player {
+        if let waiting = pendingSeek, let player {
           pendingSeek = nil
-          perform(seek: seconds, on: player, promise: promise)
+          perform(seek: waiting.seconds, on: player, promise: waiting.promise)
         }
-        if autoplay { player?.play() }
+        if autoplay || playWhenReady {
+          playWhenReady = false
+          prepareAudioSession()
+          player?.play()
+        }
       }
     case .failed:
-      setStatus(.error, error: item.error?.localizedDescription ?? "The video could not be played.")
-      if let (_, promise) = pendingSeek {
-        pendingSeek = nil
-        promise.reject(error: RuntimeError("The video could not be played."))
-      }
+      failed(item.error?.localizedDescription ?? "The video could not be played.")
     default:
       break
     }

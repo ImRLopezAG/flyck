@@ -5,6 +5,10 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -25,6 +29,7 @@ import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.NitroViewGroup
 import com.margelo.nitro.renderer.ViewOperations
 import com.margelo.nitro.renderer.ViewState
+import java.io.IOException
 
 /** Runs a JavaScript callback, reporting what it throws instead of crashing the player. */
 private inline fun report(call: () -> Unit) {
@@ -36,8 +41,19 @@ private inline fun report(call: () -> Unit) {
 }
 
 /**
+ * A seek waiting for the video to be ready: one from JavaScript, or the position to restore after
+ * the view comes back to the window.
+ */
+private class PendingSeek(val seconds: Double, val promise: Promise<Unit>?)
+
+private val MEDIA_AUDIO: AudioAttributes =
+  AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build()
+
+/**
  * A video player: Media3 ExoPlayer drawn by a `PlayerView`, with its controller when `controls`
- * is on. The player is released when the view leaves the window and created again when it returns.
+ * is on. The player exists only while the view is in a window: it is released when the view
+ * leaves, and created again, at the same position, when it returns. It pauses while the app is
+ * in the background.
  */
 @OptIn(UnstableApi::class)
 class HybridFlyckVideoView private constructor(
@@ -48,8 +64,13 @@ class HybridFlyckVideoView private constructor(
   private val main = Handler(Looper.getMainLooper())
   private var player: ExoPlayer? = null
   private var status = VideoStatus.IDLE
-  private var pendingSeek: Pair<Double, Promise<Unit>>? = null
+  private var pendingSeek: PendingSeek? = null
+  /** Plays once the video is ready: after a retry from play(), or to resume after the window. */
+  private var playWhenReady = false
+  /** Paused because the app went to the background, so it resumes when the app returns. */
+  private var resumeOnStart = false
   private var needsLoad = false
+  private var closed = false
 
   override var source: String = ""
     set(value) {
@@ -76,7 +97,11 @@ class HybridFlyckVideoView private constructor(
   override var muted: Boolean = false
     set(value) {
       field = value
-      player?.volume = if (value) 0f else 1f
+      player?.let {
+        it.volume = if (value) 0f else 1f
+        // Muted video doesn't take audio focus, so it doesn't stop music playing in another app.
+        it.setAudioAttributes(MEDIA_AUDIO, !value)
+      }
     }
   override var contentFit: VideoContentFit = VideoContentFit.CONTAIN
     set(value) {
@@ -109,11 +134,14 @@ class HybridFlyckVideoView private constructor(
           Player.STATE_READY -> {
             if (status == VideoStatus.LOADING || status == VideoStatus.IDLE) {
               setStatus(VideoStatus.READY)
-              pendingSeek?.let { (seconds, promise) ->
+              pendingSeek?.let {
                 pendingSeek = null
-                performSeek(seconds, promise)
+                performSeek(it.seconds, it.promise)
               }
-              if (autoplay) player?.play()
+              if (autoplay || playWhenReady) {
+                playWhenReady = false
+                player?.play()
+              }
             } else if (status == VideoStatus.BUFFERING) {
               setStatus(if (player?.isPlaying == true) VideoStatus.PLAYING else VideoStatus.PAUSED)
             }
@@ -145,9 +173,24 @@ class HybridFlyckVideoView private constructor(
       }
 
       override fun onPlayerError(error: PlaybackException) {
+        playWhenReady = false
         setStatus(VideoStatus.ERROR, error.message ?: "The video could not be played.")
-        pendingSeek?.second?.reject(error)
+        pendingSeek?.promise?.reject(error)
         pendingSeek = null
+      }
+    }
+
+  private val lifecycle =
+    object : DefaultLifecycleObserver {
+      override fun onStop(owner: LifecycleOwner) {
+        val player = player ?: return
+        resumeOnStart = player.isPlaying
+        player.pause()
+      }
+
+      override fun onStart(owner: LifecycleOwner) {
+        if (resumeOnStart) player?.play()
+        resumeOnStart = false
       }
     }
 
@@ -159,17 +202,18 @@ class HybridFlyckVideoView private constructor(
     shell.addView(playerView)
     shell.onAttached = { attached ->
       if (attached) {
-        if (player == null && source.isNotEmpty()) load()
+        if (needsLoad || (player == null && source.isNotEmpty())) load()
       } else {
-        release()
+        leaveWindow()
       }
     }
+    AndroidHost.activity.lifecycle.addObserver(lifecycle)
   }
 
   override fun afterUpdate() {
     nativeState.afterUpdate()
-    if (!needsLoad) return
-    needsLoad = false
+    // A video off screen loads when it gets there, so views that never show hold no player.
+    if (!needsLoad || !shell.isAttachedToWindow) return
     load()
   }
 
@@ -180,12 +224,23 @@ class HybridFlyckVideoView private constructor(
     get() = player?.duration?.takeIf { it > 0 }?.let { it / 1000.0 } ?: 0.0
 
   override fun play() {
-    val player = player ?: return
+    if (status == VideoStatus.ERROR) {
+      // Try the source again, such as after the network came back.
+      playWhenReady = true
+      return load()
+    }
+    val player = player
+    if (player == null) {
+      // Not loaded yet, such as off screen: plays once it is.
+      playWhenReady = source.isNotEmpty()
+      return
+    }
     if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
     player.play()
   }
 
   override fun pause() {
+    playWhenReady = false
     player?.pause()
   }
 
@@ -193,18 +248,21 @@ class HybridFlyckVideoView private constructor(
     val promise = Promise<Unit>()
     main.post {
       val player = player
-      if (player == null || player.playbackState == Player.STATE_IDLE || status == VideoStatus.LOADING) {
-        pendingSeek?.second?.resolve()
-        pendingSeek = seconds to promise
-      } else {
-        performSeek(seconds, promise)
+      when {
+        source.isEmpty() || status == VideoStatus.ERROR -> promise.reject(IOException("There is no video to seek in."))
+        player == null || player.playbackState == Player.STATE_IDLE || status == VideoStatus.LOADING -> {
+          // Applied once the video is ready; a newer seek replaces this one, which settles now.
+          pendingSeek?.promise?.resolve()
+          pendingSeek = PendingSeek(seconds, promise)
+        }
+        else -> performSeek(seconds, promise)
       }
     }
     return promise
   }
 
-  private fun performSeek(seconds: Double, promise: Promise<Unit>) {
-    val player = player ?: return promise.resolve()
+  private fun performSeek(seconds: Double, promise: Promise<Unit>?) {
+    val player = player ?: return run { promise?.resolve() }
     val total = duration
     val clamped = (if (total > 0) minOf(seconds, total) else seconds).coerceAtLeast(0.0)
     player.seekTo((clamped * 1000).toLong())
@@ -212,7 +270,7 @@ class HybridFlyckVideoView private constructor(
     // ExoPlayer applies a seek asynchronously; the position reads back at once.
     main.post {
       reportProgress()
-      promise.resolve()
+      promise?.resolve()
     }
   }
 
@@ -229,20 +287,43 @@ class HybridFlyckVideoView private constructor(
     report { onProgress?.callSync(current, total) }
   }
 
-  private fun load() {
+  /** Off screen: the player and its decoder go, keeping where it was to pick up from on return. */
+  private fun leaveWindow() {
+    val player = player ?: return
+    val position = currentTime
+    val wasPlaying = player.isPlaying || playWhenReady
+    val waiting = pendingSeek
     release()
-    status = VideoStatus.IDLE
-    if (source.isEmpty()) return setStatus(VideoStatus.IDLE)
+    pendingSeek = waiting ?: if (position > 0) PendingSeek(position, null) else null
+    playWhenReady = wasPlaying
+    needsLoad = true
+  }
+
+  private fun load() {
+    needsLoad = false
+    release()
+    if (source.isEmpty()) {
+      pendingSeek?.promise?.reject(IOException("The video was unloaded."))
+      pendingSeek = null
+      playWhenReady = false
+      return setStatus(VideoStatus.IDLE)
+    }
     val context = shell.context
     val http = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setDefaultRequestProperties(headers)
     val factory = DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http))
-    val player = ExoPlayer.Builder(context).setMediaSourceFactory(factory).build()
+    val player =
+      ExoPlayer.Builder(context)
+        .setMediaSourceFactory(factory)
+        .setAudioAttributes(MEDIA_AUDIO, !muted)
+        .setHandleAudioBecomingNoisy(true)
+        .build()
     player.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     player.volume = if (muted) 0f else 1f
     player.addListener(listener)
     player.setMediaItem(MediaItem.fromUri(Uri.parse(source)))
     this.player = player
     playerView.player = player
+    status = VideoStatus.IDLE
     setStatus(VideoStatus.LOADING)
     player.prepare()
   }
@@ -258,7 +339,21 @@ class HybridFlyckVideoView private constructor(
   }
 
   override fun close() {
+    if (Looper.myLooper() != Looper.getMainLooper()) {
+      main.post { close() }
+      return
+    }
+    if (closed) return
+    closed = true
     release()
+    pendingSeek?.promise?.resolve()
+    pendingSeek = null
+    runCatching { AndroidHost.activity.lifecycle.removeObserver(lifecycle) }
+  }
+
+  override fun dispose() {
+    close()
+    super.dispose()
   }
 
   /** The view Nitro lays out; the player view fills it. */

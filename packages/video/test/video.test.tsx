@@ -9,14 +9,19 @@ class FakeVideoView {
   calls: unknown[][] = [];
   currentTime = 12.5;
   duration = 60;
+  /** Settles the latest seek; until then it is pending, as a seek before the video is ready is. */
+  settleSeek: () => void = () => {};
   play() {
     this.calls.push(["play"]);
   }
   pause() {
     this.calls.push(["pause"]);
   }
-  async seek(seconds: number) {
+  seek(seconds: number) {
     this.calls.push(["seek", seconds]);
+    return new Promise<void>((resolve) => {
+      this.settleSeek = resolve;
+    });
   }
 }
 
@@ -89,13 +94,39 @@ describe("Video", () => {
     ]);
   });
 
-  it("drives the native view from the ref", async () => {
+  it("sets the props on the native view", () => {
+    render({
+      source: { uri: "https://example.com/a.mp4", headers: { authorization: "x" } },
+      controls: true,
+      autoplay: true,
+      loop: true,
+      muted: true,
+      contentFit: "cover",
+    });
+    expect(fakeViews.at(-1)).toMatchObject({
+      source: "https://example.com/a.mp4",
+      headers: { authorization: "x" },
+      controls: true,
+      autoplay: true,
+      loop: true,
+      muted: true,
+      contentFit: "cover",
+    });
+  });
+
+  it("drives the native view from the ref, playing a replay only once its seek is done", async () => {
     const { ref } = render({ source: "https://example.com/a.mp4" });
     const native = fakeViews.at(-1) as unknown as FakeVideoView;
     ref.current!.play();
     ref.current!.pause();
-    await ref.current!.seek(30);
-    await ref.current!.replay();
+    const seeking = ref.current!.seek(30);
+    native.settleSeek();
+    await seeking;
+    const replaying = ref.current!.replay();
+    await Promise.resolve();
+    expect(native.calls.at(-1)).toEqual(["seek", 0]);
+    native.settleSeek();
+    await replaying;
     expect(native.calls).toEqual([["play"], ["pause"], ["seek", 30], ["seek", 0], ["play"]]);
     expect(ref.current!.currentTime).toBe(12.5);
     expect(ref.current!.duration).toBe(60);

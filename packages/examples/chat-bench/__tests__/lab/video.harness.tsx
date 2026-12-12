@@ -6,7 +6,8 @@ import { Video, type VideoProgressEvent, type VideoRef, type VideoStatusEvent } 
 // @flyck/video on the device, playing scripts/fixtures/clip.mp4 (4 s, 320x240) from
 // scripts/video-server.ts on 127.0.0.1:8127. Playback runs muted in a small view.
 
-const CLIP = "http://127.0.0.1:8127/clip.mp4";
+const SERVER = "http://127.0.0.1:8127";
+const CLIP = `${SERVER}/clip.mp4`;
 const SLOW = 30_000;
 
 async function mount(props: Partial<Parameters<typeof Video>[0]> = {}) {
@@ -14,7 +15,7 @@ async function mount(props: Partial<Parameters<typeof Video>[0]> = {}) {
   const statuses: VideoStatusEvent[] = [];
   const progress: VideoProgressEvent[] = [];
   const ends: number[] = [];
-  await render(
+  const element = (next: Partial<Parameters<typeof Video>[0]> = props) => (
     <Video
       ref={ref}
       source={CLIP}
@@ -23,12 +24,21 @@ async function mount(props: Partial<Parameters<typeof Video>[0]> = {}) {
       onStatus={(event) => statuses.push(event)}
       onProgress={(event) => progress.push(event)}
       onEnd={() => ends.push(Date.now())}
-      {...props}
-    />,
+      {...next}
+    />
   );
+  const screen = await render(element());
   const ready = () =>
     waitFor(() => expect(statuses.some((event) => event.status === "ready")).toBe(true), { timeout: 15_000 });
-  return { ref, statuses, progress, ends, ready };
+  return {
+    ref,
+    statuses,
+    progress,
+    ends,
+    ready,
+    rerender: (next: typeof props) => screen.rerender(element(next)),
+    screen,
+  };
 }
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(() => resolve(), ms));
@@ -81,14 +91,75 @@ describe("@flyck/video", () => {
   );
 
   it(
-    "applies a seek made before the video is ready",
+    "applies the newest seek made before the video is ready, settling the one it replaced",
     async () => {
-      const { ref, ready } = await mount();
-      const seeked = ref.current!.seek(3);
+      const { ref, statuses, ready } = await mount({ source: `${SERVER}/slow.mp4` });
+      // The server holds each response, so the video is still loading here.
+      expect(statuses.some((event) => event.status === "ready")).toBe(false);
+      const first = ref.current!.seek(1);
+      const second = ref.current!.seek(3);
+      await first;
       await ready();
-      await seeked;
+      await second;
       expect(Math.abs(ref.current!.currentTime - 3)).toBeLessThan(0.25);
       cleanup();
+    },
+    SLOW,
+  );
+
+  it(
+    "clamps a seek past the end to the duration",
+    async () => {
+      const { ref, ready } = await mount();
+      await ready();
+      await ref.current!.seek(60);
+      expect(Math.abs(ref.current!.currentTime - 4)).toBeLessThan(0.25);
+      cleanup();
+    },
+    SLOW,
+  );
+
+  it(
+    "sends the source's headers",
+    async () => {
+      const allowed = await mount({ source: { uri: `${SERVER}/private.mp4`, headers: { "x-flyck-test": "yes" } } });
+      await allowed.ready();
+      cleanup();
+      const denied = await mount({ source: `${SERVER}/private.mp4` });
+      await waitFor(() => expect(denied.statuses.at(-1)!.status).toBe("error"), { timeout: 15_000 });
+      cleanup();
+    },
+    SLOW,
+  );
+
+  it(
+    "reports idle when the source is cleared, and loads again when it is set",
+    async () => {
+      const { ref, statuses, ready, rerender } = await mount();
+      await ready();
+      await rerender({ source: null });
+      await waitFor(() => expect(statuses.at(-1)!.status).toBe("idle"), { timeout: 5000 });
+      expect(ref.current!.duration).toBe(0);
+      await expect(ref.current!.seek(1)).rejects.toThrow();
+      await rerender({ source: CLIP });
+      await waitFor(() => expect(statuses.at(-1)!.status).toBe("ready"), { timeout: 15_000 });
+      cleanup();
+    },
+    SLOW,
+  );
+
+  it(
+    "stops playing when the view is removed",
+    async () => {
+      const { ref, progress, ready, screen } = await mount();
+      await ready();
+      ref.current!.play();
+      await waitFor(() => expect(progress.length).toBeGreaterThan(1), { timeout: 5000 });
+      await screen.unmount();
+      await pause(100);
+      const after = progress.length;
+      await pause(800);
+      expect(progress.length).toBe(after);
     },
     SLOW,
   );
@@ -118,6 +189,7 @@ describe("@flyck/video", () => {
       await waitFor(() => expect(ends.length).toBeGreaterThanOrEqual(1), { timeout: 10_000 });
       // Looping starts again instead of stopping at the end.
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("playing"), { timeout: 5000 });
+      expect(statuses.some((event) => event.status === "ended")).toBe(false);
       cleanup();
     },
     SLOW,
@@ -126,8 +198,12 @@ describe("@flyck/video", () => {
   it(
     "shows the system controls when asked",
     async () => {
-      const { ready } = await mount({ controls: true, contentFit: "cover" });
+      const { ref, statuses, ready } = await mount({ controls: true, contentFit: "cover" });
       await ready();
+      ref.current!.play();
+      await waitFor(() => expect(statuses.at(-1)!.status).toBe("playing"), { timeout: 5000 });
+      ref.current!.pause();
+      await waitFor(() => expect(statuses.at(-1)!.status).toBe("paused"), { timeout: 5000 });
       cleanup();
     },
     SLOW,
@@ -136,9 +212,21 @@ describe("@flyck/video", () => {
   it(
     "reports an error for a missing video",
     async () => {
-      const { statuses } = await mount({ source: "http://127.0.0.1:8127/missing.mp4" });
+      const { ref, statuses } = await mount({ source: `${SERVER}/missing.mp4` });
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("error"), { timeout: 15_000 });
       expect(statuses.at(-1)!.error).toBeTruthy();
+      // A seek has nothing to wait for, and play() tries the source again.
+      await expect(ref.current!.seek(1)).rejects.toThrow();
+      const errors = statuses.filter((event) => event.status === "error").length;
+      ref.current!.play();
+      await waitFor(() => expect(statuses.filter((event) => event.status === "error").length).toBe(errors + 1), {
+        timeout: 15_000,
+      });
+      expect(
+        statuses.some(
+          (event, index) => index > 0 && event.status === "loading" && statuses[index - 1]!.status === "error",
+        ),
+      ).toBe(true);
       cleanup();
     },
     SLOW,

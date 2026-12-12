@@ -19,11 +19,4 @@ describe("video native sources", () => {
       .filter((name) => !kotlin.includes(`companion object : ${name}Spec.Companion`));
     expect(broken).toEqual([]);
   });
-
-  it("release the player when the view leaves the window", () => {
-    expect(read(join(kotlinDir, "HybridFlyckVideoView.kt"))).toMatch(
-      /onDetachedFromWindow[\s\S]*onAttached\?\.invoke\(false\)/,
-    );
-    expect(read(join(root, "ios/HybridFlyckVideoView.swift"))).toMatch(/didMoveToWindow[\s\S]*onWindowChange/);
-  });
 });
