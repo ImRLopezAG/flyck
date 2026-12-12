@@ -2,6 +2,7 @@ import { applySplash, type CliGenerator, type SetupStep } from "flyck/cli-kit";
 import { planWidget } from "./widget";
 import { planActivity } from "./activity";
 import { planReactWidgets } from "./reactWidgets";
+import { planNotificationViews } from "./notificationViews";
 import { planShortcuts } from "./shortcuts";
 import { readActivityEntry } from "./entries";
 export const setup: readonly SetupStep[] = [
@@ -26,6 +27,15 @@ export const setup: readonly SetupStep[] = [
     after: ["activity"],
     run: (root) => {
       const plan = planReactWidgets(root);
+      return { written: applySplash(root, plan.outputs), notes: plan.notes };
+    },
+  },
+  {
+    // The Notification Content Extension drawing the expanded views of *.notification.tsx files.
+    name: "notification-views",
+    after: ["widgets"],
+    run: (root) => {
+      const plan = planNotificationViews(root);
       return { written: applySplash(root, plan.outputs), notes: plan.notes };
     },
   },

@@ -32,7 +32,12 @@ export interface Primitive<TProps> {
   displayName: string;
 }
 
-function primitive<TProps>(
+/**
+ * Makes a layout primitive: a component the renderer turns into a node with `toNode` instead of
+ * calling it. For flyck packages that add primitives to the shared layout, such as notifications'
+ * `Image`.
+ */
+export function primitive<TProps>(
   name: string,
   toNode: (props: TProps, context: PrimitiveContext) => LayoutNode | undefined,
 ): Primitive<TProps> {
@@ -48,7 +53,7 @@ function primitive<TProps>(
 }
 
 /** Copies the defined fields only, so the layout holds no `undefined` keys. */
-function defined<T extends object>(node: T): T {
+export function defined<T extends object>(node: T): T {
   return Object.fromEntries(Object.entries(node).filter(([, value]) => value !== undefined)) as T;
 }
 

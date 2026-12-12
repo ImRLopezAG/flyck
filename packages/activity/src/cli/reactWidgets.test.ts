@@ -116,6 +116,7 @@ describe("flyck setup: react widgets", () => {
     expect(pbxproj).toContain("name = FlyckWidgets;");
     expect(pbxproj).toContain("PRODUCT_BUNDLE_IDENTIFIER = com.example.fixture.widgets;");
     expect(read("ios/FlyckWidgets/FlyckWidgetRenderer.swift")).toContain("struct FlyckWidgetView: View");
+    expect(read("ios/FlyckWidgets/FlyckLayoutRenderer.swift")).toContain("struct FlyckNodeView: View");
     const bundle = read("ios/FlyckWidgets/FlyckWidgets.swift");
     expect(bundle).toContain('StaticConfiguration(kind: "TodayWidget", provider: FlyckWidgetProvider(id: "today"))');
     expect(bundle).toContain(".supportedFamilies([.systemSmall, .systemMedium])");

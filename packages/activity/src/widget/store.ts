@@ -5,6 +5,8 @@ import { getTheme, type RouteTarget } from "flyck/kit";
 import type { AnyWidget, Widget } from "./createWidget";
 import {
   LAYOUT_VERSION,
+  THEME_COLOR_KEYS,
+  layoutPalette,
   widgetKind,
   widgetStorageKey,
   type LayoutNode,
@@ -66,15 +68,12 @@ interface Entry {
   handle: WidgetHandle<unknown, unknown>;
 }
 
-const THEME_KEYS = ["primary", "background", "card", "text", "border", "notification", "secondaryText"] as const;
-
 /** The theme colours of `defineTheme` in both schemes, keyed as layouts name them (`theme.card`). */
 export function themePalette(): Record<string, PaletteColor> | undefined {
-  const light = getTheme("light");
-  const dark = getTheme("dark");
-  if (light === undefined || dark === undefined) return undefined;
-  return Object.fromEntries(
-    THEME_KEYS.map((key) => [`theme.${key}`, { light: light.colors[key], dark: dark.colors[key] }]),
+  return layoutPalette(
+    JSON.stringify(THEME_COLOR_KEYS.map((key) => `theme.${key}`)),
+    getTheme("light"),
+    getTheme("dark"),
   );
 }
 

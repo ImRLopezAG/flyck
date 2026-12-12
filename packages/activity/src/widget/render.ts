@@ -54,7 +54,7 @@ function renderNodes(node: ReactNode, options: RenderOptions): LayoutNode[] {
       return visit(rendered);
     }
     throw new Error(
-      `flyck: <${String(element.type)}> can't draw in a widget. Use the primitives from @flyck/activity/widget: VStack, HStack, Text, Gauge, ProgressView, Spacer and Link.`,
+      `flyck: <${String(element.type)}> can't draw in a widget or a notification view. Use the layout primitives: VStack, HStack, Text, Gauge, ProgressView, Spacer, Link (widgets) and Image (notifications).`,
     );
   };
   return visit(node);
