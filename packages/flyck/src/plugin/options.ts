@@ -17,8 +17,12 @@ export interface RouterPluginOptions {
   routeFileIgnorePrefix: string;
   /** A regex matched against paths relative to `routesDirectory`; matching files are not routes. */
   routeFileIgnorePattern?: string | undefined;
-  /** The module exporting `getRouter`, relative to `srcDirectory`. */
-  routerEntry: string;
+  /**
+   * The module exporting `getRouter`, relative to `srcDirectory`. Defaults to `router.ts`, or
+   * `router.tsx` when only that exists. It is also the app's entry: flyck serves the bundle entry
+   * that loads it, so an app has no `index.tsx`.
+   */
+  routerEntry?: string | undefined;
   /** The theme file, relative to `srcDirectory`; detected when unset, off when `false`. */
   themeEntry?: string | false | undefined;
   /** The flag declaration, relative to `srcDirectory`; detected when unset, off when `false`. */
@@ -53,13 +57,13 @@ export const defaultOptions: RouterPluginOptions = {
   routesDirectory: "routes",
   generatedRouteTree: "routeTree.gen.ts",
   routeFileIgnorePrefix: "-",
-  routerEntry: "./router.tsx",
   platformRoutes: "notFound",
 };
 
 /**
  * The absolute path of the module exporting `getRouter`. `routerEntry` is relative to
- * `srcDirectory`, so the defaults resolve to `<root>/src/router.tsx`.
+ * `srcDirectory`, so the defaults resolve to `<root>/src/router.ts`
+ * (or `router.tsx` when only that exists).
  */
 export function resolveRouterEntry(
   root: string,

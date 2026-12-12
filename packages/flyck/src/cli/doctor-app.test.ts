@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Fixture } from "../../test/doctorFixture";
-import { doctorPlugins, doctorUsageStrings, manifestPermissions, pluginPackage } from "./doctor-app";
+import { doctorEntry, doctorPlugins, doctorUsageStrings, manifestPermissions, pluginPackage } from "./doctor-app";
 import type { DiscoveredModule } from "./discover";
 
 const fixtures: Fixture[] = [];
@@ -132,5 +132,44 @@ describe("doctorUsageStrings", () => {
         '<uses-permission android:name="android.permission.CAMERA" tools:node="remove" />\n<uses-permission android:name="android.permission.RECORD_AUDIO"/>',
       ),
     ]).toEqual(["android.permission.RECORD_AUDIO"]);
+  });
+});
+
+describe("doctorEntry", () => {
+  it("passes an app with only src/router.ts", () => {
+    const fixture = app(["flyck/plugin"]);
+    fixture.file("src/router.ts", "export function getRouter() {}\n");
+    expect(doctorEntry(fixture.root)).toEqual([
+      expect.objectContaining({ status: "pass", message: "flyck serves the app's entry from src/router.ts." }),
+    ]);
+  });
+
+  it("notes a one-line index.tsx that can be deleted", () => {
+    const fixture = app(["flyck/plugin"]);
+    fixture.file("src/router.tsx", "export function getRouter() {}\n");
+    fixture.file("src/index.tsx", 'import "flyck/entry";\n');
+    const [entry] = doctorEntry(fixture.root);
+    expect(entry).toMatchObject({
+      status: "warn",
+      message: "src/index.tsx only imports flyck/entry, which flyck now provides from src/router.tsx.",
+      fix: "Delete src/index.tsx",
+    });
+  });
+
+  it("passes a custom entry with its own code", () => {
+    const fixture = app(["flyck/plugin"]);
+    fixture.json("app.json", { name: "App", entry: "src/main.ts", bundler: { plugins: ["flyck/plugin"] } });
+    fixture.file("src/router.ts", "export function getRouter() {}\n");
+    fixture.file("src/main.ts", 'import "./polyfills";\nimport "flyck/entry";\n');
+    expect(doctorEntry(fixture.root)[0]).toMatchObject({
+      status: "pass",
+      message: "The app bundles from its own entry, src/main.ts.",
+    });
+  });
+
+  it("fails when the router file is missing", () => {
+    const fixture = app([["flyck/plugin", { routerEntry: "setup/router.ts" }]]);
+    expect(doctorEntry(fixture.root)[0]).toMatchObject({ status: "fail" });
+    expect(doctorEntry(fixture.root)[0]!.message).toContain("src/setup/router.ts is missing");
   });
 });

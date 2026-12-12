@@ -65,6 +65,15 @@ function entryFile(srcDirectory: string, option: string | false | undefined, nam
   };
 }
 
+/**
+ * `src/router.ts`, or `src/router.tsx` when only that exists. A router file has no JSX, so `.ts` is
+ * the convention, and the path it names when neither exists yet.
+ */
+function defaultRouterEntry(srcDirectory: string): string {
+  const tsx = join(srcDirectory, "router.tsx");
+  return !existsSync(join(srcDirectory, "router.ts")) && existsSync(tsx) ? tsx : join(srcDirectory, "router.ts");
+}
+
 /** Resolves every convention path from `srcDirectory`, which resolves from the app root. */
 export function resolveConventions(root: string, options: ConventionOptions = {}): ConventionPaths {
   const srcDirectory = resolve(root, options.srcDirectory ?? "src");
@@ -82,7 +91,8 @@ export function resolveConventions(root: string, options: ConventionOptions = {}
     srcDirectory,
     routesDirectory,
     generatedRouteTree: resolve(srcDirectory, options.generatedRouteTree ?? "routeTree.gen.ts"),
-    routerEntry: resolve(srcDirectory, options.routerEntry ?? "router.tsx"),
+    routerEntry:
+      options.routerEntry === undefined ? defaultRouterEntry(srcDirectory) : resolve(srcDirectory, options.routerEntry),
     themeEntry: entryFile(srcDirectory, options.themeEntry, "themeEntry", "theme"),
     flagsEntry: entryFile(srcDirectory, options.flagsEntry, "flagsEntry", "flags"),
     tasksDirectory,

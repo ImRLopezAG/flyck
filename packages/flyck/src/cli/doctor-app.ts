@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { readRouterPluginEntry, resolveConventions } from "../plugin/conventions";
+import { isOneLineEntry, NITRO_DEFAULT_ENTRY } from "../plugin/virtualEntry";
 import { iosAppFolder } from "../cli-kit/paths";
 import { parsePlist, type PlistValue } from "../cli-kit/plist";
 import { check, type Check } from "./doctor-report";
@@ -116,6 +118,53 @@ export function doctorPlugins(root: string, modules: readonly DiscoveredModule[]
       ),
     );
   return checks;
+}
+
+/**
+ * The app's entry: flyck serves it from the router file, so an app needs only `src/router.ts`. A
+ * one-line `src/index.tsx` that imports flyck/entry still works, but can go.
+ */
+export function doctorEntry(root: string): Check[] {
+  const app = JSON.parse(readFileSync(join(root, "app.json"), "utf8")) as { entry?: unknown };
+  const options = readRouterPluginEntry(root) ?? {};
+  const named = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
+  const router = resolveConventions(root, {
+    srcDirectory: named(options.srcDirectory),
+    routerEntry: named(options.routerEntry),
+  }).routerEntry;
+  const shown = (file: string) => relative(root, file);
+  if (!existsSync(router))
+    return [
+      check(
+        "app.entry",
+        "app config",
+        "fail",
+        `The router file ${shown(router)} is missing, so the app has no getRouter() to start from.`,
+        `Create ${shown(router)} exporting getRouter(), or point flyck/plugin's "routerEntry" at the file that does`,
+      ),
+    ];
+  const configured = named(app.entry);
+  const entry = resolve(root, configured ?? NITRO_DEFAULT_ENTRY);
+  if (entry !== router && isOneLineEntry(entry))
+    return [
+      check(
+        "app.entry",
+        "app config",
+        "warn",
+        `${shown(entry)} only imports flyck/entry, which flyck now provides from ${shown(router)}.`,
+        `Delete ${shown(entry)}${configured === undefined ? "" : ' and the "entry" field in app.json'}`,
+      ),
+    ];
+  return [
+    check(
+      "app.entry",
+      "app config",
+      "pass",
+      existsSync(entry) && entry !== router
+        ? `The app bundles from its own entry, ${shown(entry)}.`
+        : `flyck serves the app's entry from ${shown(router)}.`,
+    ),
+  ];
 }
 
 interface Permission {
