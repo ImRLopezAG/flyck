@@ -1,5 +1,5 @@
 import defaultMdxComponents from "fumadocs-ui/mdx";
-import { DocsBody } from "fumadocs-ui/layouts/notebook/page";
+import { DocsBody } from "fumadocs-ui/layouts/spacious/page";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import type { MDXComponents } from "mdx/types";

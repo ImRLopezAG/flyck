@@ -1,4 +1,8 @@
 {
   "title": "Examples",
-  "pages": ["index", "chat-bench"]
+  "icon": "Smartphone",
+  "pages": [
+    "index",
+    "chat-bench"
+  ]
 }

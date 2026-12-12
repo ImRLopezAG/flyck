@@ -32,7 +32,7 @@
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.4.14",
     "fumadocs-core": "16.19.11",
-    "fumadocs-ui": "16.19.11",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
     "lucide-react": "1.87.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

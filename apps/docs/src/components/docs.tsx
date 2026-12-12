@@ -1,7 +1,7 @@
 import { type SerializedPageTree, useFumadocsLoader } from "fumadocs-core/source/client";
 import type { TOCItemType } from "fumadocs-core/toc";
-import { DocsLayout } from "fumadocs-ui/layouts/notebook";
-import { DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page";
+import { DocsLayout } from "fumadocs-ui/layouts/spacious";
+import { DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/spacious/page";
 import { Provider, type ProviderProps } from "@/components/provider";
 import { baseOptions } from "@/lib/layout.shared";
 
@@ -18,7 +18,7 @@ export function Docs({ tree, title, description, toc, children, ...props }: Docs
   return (
     <Provider {...props}>
       <DocsLayout {...baseOptions()} tree={data.tree}>
-        <DocsPage toc={toc} tableOfContent={{ style: "clerk" }} tableOfContentPopover={{ style: "clerk" }}>
+        <DocsPage toc={toc}>
           <DocsTitle>{title}</DocsTitle>
           <DocsDescription>{description}</DocsDescription>
           {children}

@@ -5,16 +5,14 @@
     "alpha-status",
     "---Getting started---",
     "...getting-started",
-    "---Routing---",
-    "...routing",
-    "---Features---",
-    "...features",
-    "---Examples---",
-    "...examples",
+    "---Build---",
+    "routing",
+    "features",
+    "examples",
     "---Configure and ship---",
     "...guides",
     "---Reference---",
-    "...reference",
+    "reference",
     "upstream-patches"
   ]
 }
