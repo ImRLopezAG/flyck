@@ -2,6 +2,23 @@
   "$schema": "https://turborepo.dev/schema.json",
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".astro/**"] },
+    "@flyck/docs#build": {
+      "outputs": ["dist/**", ".astro/**"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/packages/device/*/src/**",
+        "!$TURBO_ROOT$/packages/**/*.test.ts",
+        "!$TURBO_ROOT$/packages/**/*.test.tsx",
+        "$TURBO_ROOT$/packages/create-flyck/template/package.json",
+        "$TURBO_ROOT$/packages/examples/chat-bench/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/android/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/ios/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/Modules/**",
+        "$TURBO_ROOT$/patches/**"
+      ]
+    },
     "typecheck": { "dependsOn": ["^build"] },
     "test": { "dependsOn": ["^build"] },
     "dev": { "cache": false, "persistent": true }

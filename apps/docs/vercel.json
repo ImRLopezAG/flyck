@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && npx --yes turbo@$(node -p 'require(\"../../package.json\").devDependencies.turbo') query affected --packages @flyck/docs --tasks build --base \"$VERCEL_GIT_PREVIOUS_SHA\" --exit-code > /dev/null || exit 1"
+}

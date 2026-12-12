@@ -147,6 +147,8 @@ The example apps apply a few Nitro UI patches from `patches/` while those change
 
 CI runs the checks above on every pull request. It builds the starter natively on iOS and Android only on pushes to `main` and on manual runs, never on pull requests. To build a branch natively, run `gh workflow run ci.yml --ref <branch> -f platform=ios|android|both`.
 
+Vercel deploys the docs site (`apps/docs`), but only for pushes that can change it. The `ignoreCommand` in [`apps/docs/vercel.json`](apps/docs/vercel.json) runs `turbo query affected --tasks build` for `@flyck/docs` against the last deployed commit, and skips the build when `@flyck/docs#build` isn't affected. That task's `inputs` in [`turbo.json`](turbo.json) list what the docs read from outside `apps/docs`: package sources and `package.json` files (for type tables, Twoslash and the API pages), chat-bench (for `<include>` examples) and `patches/`. Native code, tests, `.github/`, changesets and `docs/` don't trigger a build. If the docs start reading another file outside `apps/docs`, add it to those `inputs`. To force a deploy, redeploy from the Vercel dashboard with the project's Ignored Build Step turned off.
+
 ## Releasing
 
 Releases go to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers): GitHub Actions proves its identity with OIDC, so no npm token is stored anywhere, and npm adds provenance to every package.
