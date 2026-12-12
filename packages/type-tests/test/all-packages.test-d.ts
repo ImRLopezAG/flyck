@@ -1,6 +1,7 @@
 import type {} from "@flyck/activity";
 import type {} from "@flyck/auth";
 import type {} from "@flyck/auth/register";
+import type {} from "@flyck/camera";
 import type {} from "@flyck/db";
 import type {} from "@flyck/db/register";
 import type {} from "@flyck/device/audio";
