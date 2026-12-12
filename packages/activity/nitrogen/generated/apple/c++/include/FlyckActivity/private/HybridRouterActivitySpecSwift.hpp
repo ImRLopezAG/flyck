@@ -61,9 +61,13 @@ namespace margelo::nitro::flyck_activity {
     void setUserActivity(const swift::String& windowId, const swift::Optional<::FlyckActivity::UserActivityOptions>& options);
     void setWidgetData(const swift::String& key, const swift::String& json);
     void reloadWidgets(const swift::Optional<swift::String>& kind);
-    swift::String startLiveActivity(const swift::String& name, const swift::String& stateJson, const swift::Optional<swift::String>& url);
-    void updateLiveActivity(const swift::String& id, const swift::String& stateJson);
+    swift::String startLiveActivity(const swift::String& name, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields, const swift::Optional<swift::String>& url, ::FlyckActivity::LivePresentation presentation);
+    void updateLiveActivity(const swift::String& id, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields);
     void endLiveActivity(const swift::String& id);
+    ::FlyckActivity::LiveSurface liveActivitySurface(const swift::String& id);
+    ::FlyckActivity::LiveActivitySubscription addLiveActivityListener(const Callback<void(const swift::String&, ::FlyckActivity::LiveSurface)>& listener);
+    bool canPromoteLiveActivities();
+    void openLiveActivitySettings();
     // Constructor
     static ::FlyckActivity::HybridRouterActivitySpec_cxx constructor();
 

@@ -14,12 +14,20 @@
 #include <FlyckActivity/private/JHybridRouterActivitySpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <FlyckActivity/private/JLiveSurface.hpp>
+#include <FlyckActivity/private/JLiveActivitySubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckActivity/private/JAppShortcut.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <FlyckActivity/private/JUserActivityOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <FlyckActivity/private/JLiveActivityFields.hpp>
+#include <FlyckActivity/private/JLivePresentation.hpp>
+#include <FlyckActivity/private/JCallback_void_std__string_LiveSurface.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <FlyckActivity/private/JHybridRouterActivitySpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -78,9 +86,13 @@ namespace margelo::nitro::flyck_activity {
     void setUserActivity(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<JOptional<JUserActivityOptions>>& options);
     void setWidgetData(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& json);
     void reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind);
-    jni::local_ref<jni::JString> startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JOptional<jni::JString>>& url);
-    void updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson);
+    jni::local_ref<jni::JString> startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields, const jni::local_ref<JOptional<jni::JString>>& url, const jni::local_ref<JLivePresentation>& presentation);
+    void updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields);
     void endLiveActivity(const jni::local_ref<jni::JString>& id);
+    jni::local_ref<JLiveSurface> liveActivitySurface(const jni::local_ref<jni::JString>& id);
+    jni::local_ref<JLiveActivitySubscription> addLiveActivityListener(const jni::local_ref<JCallback<margelo::nitro::flyck_activity::JCallback_void_std__string_LiveSurface::JavaPart>>& listener);
+    jboolean canPromoteLiveActivities();
+    void openLiveActivitySettings();
 
   public:
     // Constructor and static members
