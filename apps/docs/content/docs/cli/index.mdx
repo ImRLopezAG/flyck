@@ -1,0 +1,36 @@
+---
+icon: SquareTerminal
+title: Overview
+description: "The flyck command line: add, setup, doctor, prepare, release, size, and the commands feature packages add."
+---
+
+<Status kind="implemented" />
+
+The `flyck` binary ships with the `flyck` package (`bin` in `packages/flyck/package.json`). It reads the `flyck/plugin` entry in `app.json` and writes or checks the native files. Run it from the app's root:
+
+```npm
+npx flyck setup
+```
+
+## Scope rule
+
+`setup` edits only Flyck's own native settings. It never becomes a general native config system for permissions, usage strings, background modes or icons. Anything it can't do for you is printed as a `todo:` line. Commit what it writes.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| [`add <name>`](/docs/cli/add) | Installs a feature package, adds its `app.json` entry and runs setup. |
+| [`setup`](/docs/cli/setup) | Writes Flyck's native settings from `app.json`. |
+| [`doctor`](/docs/cli/doctor) | Reports where the native files differ from the `app.json` options. |
+| [`splash`](/docs/cli/splash) | Writes only the native launch layer from the `splash` option. |
+| [`prepare`](/docs/cli/prepare) | Syncs the native modules each package links into `app.json`, then runs `nitro-ui prepare`. |
+| [`release ios\|android`](/docs/cli/release) | Builds a signed `.ipa`, `.aab` or `.apk` into `dist/release/<platform>/`. |
+| [`size [artifact]`](/docs/cli/size) | Breaks a release build down by what it contains. |
+| [`links`](/docs/cli/links) | Exports universal link files and opens a path as a link on a device. |
+| [`i18n`](/docs/cli/i18n), [`sourcemaps`](/docs/cli/sourcemaps), [`update`](/docs/cli/update) | Exist only when `@flyck/i18n`, `@flyck/telemetry` and `@flyck/updates` are installed. |
+| `--help` or no command | Prints usage. An unknown command prints usage and exits 1. |
+
+## Trust
+
+Discovery imports every direct dependency that declares a `flyck` module, for every command, including `--help` and `doctor`. Installed Flyck plugins are trusted code: they run JavaScript at build and setup time and can declare native subscribers. Path containment guards against mistakes, not against a hostile plugin. Only install plugins you trust.

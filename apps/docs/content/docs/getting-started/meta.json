@@ -1,9 +1,0 @@
-{
-  "title": "Getting started",
-  "pages": [
-    "installation",
-    "setup-cli",
-    "project-structure",
-    "first-route"
-  ]
-}

@@ -90,7 +90,7 @@ The full guide, routing reference and feature docs live in [`apps/docs`](apps/do
 
 ## Coming from Expo Router?
 
-Flyck covers the same ground (file-based routes, native stacks and tabs, deep links) but runs on Nitro UI instead of React Native. `flyck setup` replaces `expo prebuild` and edits only its own settings. The migration guide is at [`apps/docs/content/docs/guides/migrating-from-expo-router.mdx`](apps/docs/content/docs/guides/migrating-from-expo-router.mdx).
+Flyck covers the same ground (file-based routes, native stacks and tabs, deep links) but runs on Nitro UI instead of React Native. `flyck setup` replaces `expo prebuild` and edits only its own settings. The migration guide is at [`apps/docs/content/docs/(framework)/guides/migrating-from-expo-router.mdx`](apps/docs/content/docs/%28framework%29/guides/migrating-from-expo-router.mdx).
 
 ## Packages
 

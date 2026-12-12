@@ -1,0 +1,19 @@
+---
+icon: Stethoscope
+title: flyck doctor
+description: "Report where the native files differ from the app.json options. Use it in CI."
+---
+
+<Status kind="implemented" />
+
+```npm
+npx flyck doctor
+```
+
+Fails first when the app has no `public/` folder. Then it checks linking, the generated subscribers and each installed package's native settings against `app.json`, and prints each mismatch with `run flyck setup to fix`. Use it in CI.
+
+It also checks that only one copy of `flyck` is installed, including in pnpm and bun isolated layouts, and that every `@flyck/*` package matches its version.
+
+It then lists each Flyck feature the installed Nitro UI lacks, with the release it needs and its upstream pull request. Doctor can't load native code, so it decides by the installed version. On stock Nitro UI 0.6.0 every gated feature is listed. These lines are warnings: they don't change the exit code.
+
+**Exit code:** 0 when the native files match, 1 otherwise.

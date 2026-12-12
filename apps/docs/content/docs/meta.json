@@ -1,18 +1,4 @@
 {
   "title": "Flyck",
-  "pages": [
-    "index",
-    "alpha-status",
-    "---Getting started---",
-    "...getting-started",
-    "---Build---",
-    "routing",
-    "features",
-    "examples",
-    "---Configure and ship---",
-    "...guides",
-    "---Reference---",
-    "reference",
-    "upstream-patches"
-  ]
+  "pages": ["(framework)", "ui", "cli", "reference"]
 }

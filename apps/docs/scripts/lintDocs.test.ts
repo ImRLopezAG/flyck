@@ -44,7 +44,7 @@ describe("docs lint", () => {
   });
 
   test("the compatibility page matches the capability table", () => {
-    const page = readFileSync(resolve(docsRoot, "content/docs/guides/nitro-ui-compatibility.mdx"), "utf8");
+    const page = readFileSync(resolve(docsRoot, "content/docs/(framework)/guides/nitro-ui-compatibility.mdx"), "utf8");
     expect(page).toBe(renderCompatibility());
   });
 });
