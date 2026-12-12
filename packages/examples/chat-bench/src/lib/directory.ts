@@ -53,7 +53,7 @@ const NAMES = [
   ["kai", "Kai Nakamura", "Battery about to die"],
 ] as const;
 
-/** The people with a status update today that isn't hidden; app/updates.ts has their stories. */
+/** The people with a status update today that isn't hidden; app/modules/store/updates.ts has their stories. */
 const POSTING = new Set(["maya", "teo", "june", "kai", "noor", "rafa"]);
 
 export const PEOPLE: readonly Person[] = NAMES.map(([id, name, about], index) => ({

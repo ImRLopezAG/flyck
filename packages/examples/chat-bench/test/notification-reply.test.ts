@@ -15,8 +15,8 @@ void mock.module("../src/lib/persist", () => ({
   setMessageStatus: async () => {},
 }));
 
-const { sendText } = await import("../src/app/modules/store/outbox");
-const { latency } = await import("../src/app/modules/helpers/mock-server");
+const { sendText } = await import("../src/app/_tabs/chats/modules/store/outbox");
+const { latency } = await import("../src/app/_tabs/chats/modules/helpers/mock-server");
 const { chatStore, findChat, listTime, minutesSince, resetChats, updateChat, visibleChats } =
   await import("../src/lib/store");
 

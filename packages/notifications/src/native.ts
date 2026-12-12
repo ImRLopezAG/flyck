@@ -50,6 +50,7 @@ export function createNativeNotificationEvents(): NotificationEvents | undefined
       );
       return () => subscription.remove();
     },
+    finishReply: (notificationId, text) => native.finishReply(notificationId, text),
   };
 }
 // notifications-routing — end

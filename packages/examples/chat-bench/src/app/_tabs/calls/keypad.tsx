@@ -3,7 +3,7 @@ import { createFileRoute, useRouter } from "flyck";
 import { Alert, Button, Form, Section, TextField } from "@flyck/ui";
 import { ScrollView, ScrollViewContent, View } from "nitro-ui-renderer";
 import { useState } from "react";
-import { phoneDigits } from "../../../lib/signIn";
+import { phoneDigits } from "../../../lib/sign-in";
 
 // Calls › Keypad: a number in a native phone field, which brings up the system's dial pad
 // keyboard, and Call. The app places no real calls.

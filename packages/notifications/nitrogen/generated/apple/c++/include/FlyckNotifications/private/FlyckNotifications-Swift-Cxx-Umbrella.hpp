@@ -39,6 +39,9 @@
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <FlyckNotifications/private/NativeNotificationAction-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <FlyckNotifications/private/NativeConversationPerson-Swift.hpp>
+#include <FlyckNotifications/private/NativeConversationMessage-Swift.hpp>
+#include <FlyckNotifications/private/NativeConversation-Swift.hpp>
 #include <FlyckNotifications/private/NativeNotificationRequest-Swift.hpp>
 #include <FlyckNotifications/private/NativeForegroundNotification-Swift.hpp>
 #include <FlyckNotifications/private/NativeNotificationResponse-Swift.hpp>

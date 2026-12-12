@@ -334,7 +334,7 @@ msgctxt "9GvlpZ"
 msgid "Open Settings"
 msgstr ""
 
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
 msgid "Reply"
@@ -351,7 +351,7 @@ msgid "Allow the camera"
 msgstr ""
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "9WRlF4"
 msgid "Send"
 msgstr ""
@@ -880,7 +880,7 @@ msgstr ""
 
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 msgctxt "T7Ry38"
 msgid "Message"
 msgstr ""

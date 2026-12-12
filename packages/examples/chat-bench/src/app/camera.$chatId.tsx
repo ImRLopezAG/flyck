@@ -6,7 +6,7 @@ import { AccessibleView, createFileRoute, notFound, useRouter } from "flyck";
 import { TapGestureRecognizer, Text, View, useSafeAreaInsets, type SharedViewProps } from "nitro-ui-renderer";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { findChat } from "../lib/store";
-import { chatFor, sendPicked } from "./modules/helpers/conversation";
+import { sendMediaToChat } from "./modules/helpers/send-to-chat";
 import { signedIn } from "./modules/helpers/guard";
 
 const WHITE = 0xffffffff;
@@ -61,8 +61,7 @@ export const Route = createFileRoute("/camera/$chatId")({
       try {
         const photo = await camera.current!.takePhoto({ quality: 0.8 });
         const fileName = photo.path.split("/").pop() ?? "photo.jpg";
-        sendPicked(
-          chatFor(chatId),
+        sendMediaToChat(
           chatId,
           [
             {

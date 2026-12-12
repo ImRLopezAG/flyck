@@ -54,7 +54,7 @@ While `bun run start` runs, the workspace packages (`@flyck/ui` and the rest) ar
 
 `@flyck/db` keeps what the user changes in a local Turso database (`src/lib/database.ts`, migrated on open): the chats' pinned, archived, favorite and unread flags, the messages they send with their status, the settings and the profile (`src/lib/persist.ts`). The root route waits for it, so a relaunch opens where the user left off. The generated conversation is never stored.
 
-Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/modules/store/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/modules/helpers/mock-server.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
+Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/_tabs/chats/modules/store/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/_tabs/chats/modules/helpers/mock-server.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
 
 ## Settings, languages and feature flags
 
@@ -66,7 +66,7 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 ## Notifications, search and the rest
 
-- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/modules/helpers/incoming-messages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
+- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/_tabs/chats/modules/helpers/incoming-messages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
 - **System search** (`@flyck/spotlight`): every chat that is not archived is in Spotlight / AppSearch, opening the conversation; sign-out clears it.
 - **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
 - **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
@@ -81,7 +81,7 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 - The native navigation bar: a round back button, the avatar (with its status ring) and name as the title view, which opens contact info, and the video and voice call buttons in one capsule (`group: "calls"`). Android shows the same in its Material top app bar.
 - Bubbles follow light and dark palettes (`src/app/_tabs/chats/$chatId/modules/helpers/theme.ts`): white or dark grey incoming, and outgoing tinted from the app's teal. A group's first bubble has a tail; the time and ticks sit inside the bubble, coloured once read.
-- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/app/modules/helpers/rich-text.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
+- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/app/_tabs/chats/modules/helpers/rich-text.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
 - Photos: rounded, with the time on a scrim, and a round share button beside the bubble that encodes the bundled photo, writes it to the cache folder and opens `@flyck/share`'s share sheet with the file.
 - The composer: "+" for the attach sheet, the pill field with the sticker button inside, the camera, and the round accent button: a microphone, and send once there is text (`src/app/_tabs/chats/$chatId/modules/helpers/composer.ts`).
 
@@ -95,8 +95,8 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 ## How it's built
 
-- `src/app/modules/helpers/engine.ts` turns messages into list rows, with exact heights, and owns the paging window. It is plain TypeScript with unit tests.
-- `src/app/modules/helpers/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`) in its NitroUI form (`dataSource` and `renderers`): data source, bottom anchor, paging, and whether the reader is at the bottom.
+- `src/app/_tabs/chats/modules/helpers/engine.ts` turns messages into list rows, with exact heights, and owns the paging window. It is plain TypeScript with unit tests.
+- `src/app/_tabs/chats/modules/helpers/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`) in its NitroUI form (`dataSource` and `renderers`): data source, bottom anchor, paging, and whether the reader is at the bottom.
 - `Modules/TextMetrics` is an app-local native module that measures text the way `<Text>` lays it out (UILabel on iOS, TextView on Android). Neither flyck nor NitroUI measures text from JavaScript, and exact row heights need text heights before rows are shown.
 - flyck's `List` takes FlashList v2 / Legend List props (`data`, `renderItem`, `keyExtractor` and the rest) and still accepts NitroUI's `dataSource` form, which this conversation uses. See the List page in the docs.
 

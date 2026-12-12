@@ -20,7 +20,7 @@ export interface TranslationProvider {
   translate(message: TranslationMessage, targetLanguage: string): Promise<string>;
 }
 
-const USAGE = "Usage: flyck i18n <extract|check|translate> [--locale <target> --provider <module-path>]";
+const USAGE = "Usage: flyck i18n <extract|check [--strict]|translate --locale <target> --provider <module-path>>";
 
 async function loadProvider(path: string, root: string): Promise<TranslationProvider> {
   const module = (await import(pathToFileURL(resolve(root, path)).href)) as { default?: Partial<TranslationProvider> };
@@ -101,10 +101,46 @@ export async function translateCatalog(input: {
   return { problems, translated };
 }
 
+/**
+ * `check --strict`: the active ids each target catalog leaves untranslated, as problems.
+ * The runtime shows English for an empty or fuzzy entry, so both count.
+ */
+export function untranslatedProblems(root: string, options: I18nConfig): string[] {
+  const { source: sourceFile, targets } = catalogFiles(root, options);
+  const source = readSourceSnapshot(sourceFile).catalog;
+  if (!source) return [];
+  const problems: string[] = [];
+  for (const file of targets) {
+    const target = readCatalogSnapshot(file.path, false).catalog;
+    if (!target) continue;
+    const empty: string[] = [];
+    const fuzzy: string[] = [];
+    for (const id of Object.keys(source.messages).sort()) {
+      if (source.messages[id]!.state !== "active") continue;
+      const record = target.messages[id];
+      if (!record || record.obsolete || record.message === "") empty.push(id);
+      else if (record.fuzzy) fuzzy.push(id);
+    }
+    const list = (ids: string[]) =>
+      ids.map((id) => `  ${id}: ${JSON.stringify(source.messages[id]!.message)}`).join("\n");
+    if (empty.length)
+      problems.push(`${file.name} has ${empty.length} untranslated ${file.locale} entries:\n${list(empty)}`);
+    if (fuzzy.length)
+      problems.push(`${file.name} has ${fuzzy.length} fuzzy ${file.locale} entries to review:\n${list(fuzzy)}`);
+  }
+  return problems;
+}
+
 function parseFlags(rest: readonly string[]) {
   const flags = new Map<string, string>();
   for (let index = 0; index < rest.length; index += 2) {
     const flag = rest[index]!;
+    if (flag === "--strict") {
+      if (flags.has(flag)) throw new Error(`Invalid argument: ${flag}`);
+      flags.set(flag, "");
+      index -= 1;
+      continue;
+    }
     const value = rest[index + 1];
     if (!["--locale", "--provider"].includes(flag) || !value || value.startsWith("--") || flags.has(flag)) {
       throw new Error(`Invalid argument: ${flag}`);
@@ -123,7 +159,10 @@ export async function runI18n(root: string, args: readonly string[]): Promise<nu
     if (command === "translate" && (!flags.has("--provider") || !flags.has("--locale"))) {
       throw new Error("translate needs --provider <module-path> and --locale <target>; no catalogs were written.");
     }
-    if (command !== "translate" && flags.size > 0) throw new Error("--provider and --locale are only for translate.");
+    if (command !== "translate" && (flags.has("--provider") || flags.has("--locale"))) {
+      throw new Error("--provider and --locale are only for translate.");
+    }
+    if (command !== "check" && flags.has("--strict")) throw new Error("--strict is only for check.");
     const options = readI18nEntry(root);
     if (options === undefined) throw new Error('app.json has no "@flyck/i18n/plugin" entry in bundler.plugins.');
     if (command === "translate") {
@@ -141,6 +180,7 @@ export async function runI18n(root: string, args: readonly string[]): Promise<nu
     const problems = [
       ...result.problems,
       ...result.diagnostics.map((item) => `${item.file}:${item.line}:${item.column} ${item.reason}`),
+      ...(flags.has("--strict") ? untranslatedProblems(root, options) : []),
     ];
     for (const problem of problems) console.error(problem);
     for (const warning of result.warnings) console.warn(warning);

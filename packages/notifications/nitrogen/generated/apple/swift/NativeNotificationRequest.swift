@@ -21,8 +21,9 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
   public let channel: String?
   public let badge: Double?
   public let actions: [NativeNotificationAction]
+  public let conversation: NativeConversation?
 
-  public init(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: [NativeNotificationAction]) {
+  public init(id: String, title: String, body: String?, url: String?, at: Double?, seconds: Double?, dailyHour: Double?, dailyMinute: Double?, channel: String?, badge: Double?, actions: [NativeNotificationAction], conversation: NativeConversation?) {
     self.id = id
     self.title = title
     self.body = body
@@ -34,11 +35,12 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
     self.channel = channel
     self.badge = badge
     self.actions = actions
+    self.conversation = conversation
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ id: String, _ title: String, _ body: String?, _ url: String?, _ at: Double?, _ seconds: Double?, _ dailyHour: Double?, _ dailyMinute: Double?, _ channel: String?, _ badge: Double?, _ actions: [NativeNotificationAction]) -> Self {
-    return Self(id: id, title: title, body: body, url: url, at: at, seconds: seconds, dailyHour: dailyHour, dailyMinute: dailyMinute, channel: channel, badge: badge, actions: actions)
+  public static func init_cxx(_ id: String, _ title: String, _ body: String?, _ url: String?, _ at: Double?, _ seconds: Double?, _ dailyHour: Double?, _ dailyMinute: Double?, _ channel: String?, _ badge: Double?, _ actions: [NativeNotificationAction], _ conversation: NativeConversation?) -> Self {
+    return Self(id: id, title: title, body: body, url: url, at: at, seconds: seconds, dailyHour: dailyHour, dailyMinute: dailyMinute, channel: channel, badge: badge, actions: actions, conversation: conversation)
   }
 
   @_spi(NitroCxx)
@@ -94,5 +96,10 @@ public struct NativeNotificationRequest: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getActions_cxx() -> [NativeNotificationAction] {
     return self.actions
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getConversation_cxx() -> NativeConversation? {
+    return self.conversation
   }
 }

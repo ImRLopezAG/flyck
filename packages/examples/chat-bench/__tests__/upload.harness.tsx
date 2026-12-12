@@ -1,11 +1,11 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
-import { chatFor, sendPicked } from "../src/app/modules/helpers/conversation";
-import type { MessageRow } from "../src/app/modules/helpers/engine";
+import { chatFor, sendPicked } from "../src/app/_tabs/chats/modules/helpers/conversation";
+import type { MessageRow } from "../src/app/_tabs/chats/modules/helpers/engine";
 import { photoFile } from "../src/app/_tabs/chats/$chatId/modules/helpers/share-photo";
-import { latency } from "../src/app/modules/helpers/mock-server";
+import { latency } from "../src/app/_tabs/chats/modules/helpers/mock-server";
 import { storedMessages } from "../src/lib/persist";
-import { transferSpeed } from "../src/app/modules/helpers/uploads";
+import { transferSpeed } from "../src/app/_tabs/chats/modules/helpers/uploads";
 
 // Sending a photo: it shows at once with its upload's progress, uploads through @flyck/tasks'
 // finishInBackground, then goes out through the outbox and is stored with its file.

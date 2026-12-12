@@ -1,16 +1,18 @@
 import { schedule } from "@flyck/notifications";
 import { permissions } from "@flyck/permissions";
 import { conversationMessages } from "./conversation";
-import { person } from "../../../lib/directory";
-import { getPreferences } from "../../../lib/preferences";
-import { chatStore, updateChat } from "../../../lib/store";
+import { ME, person } from "../../../../../lib/directory";
+import { getPreferences } from "../../../../../lib/preferences";
+import { chatStore, updateChat } from "../../../../../lib/store";
 
 // Messages from the other chats, simulated: the app has no server. Every so often one arrives in
 // a chat other than the benchmark conversation (which receives its own every second while open):
-// its unread count goes up and, with notifications on and allowed, a local notification shows
-// with a Reply action that sends through the outbox (see the conversation route's onAction).
+// its unread count goes up and, with notifications on and allowed, a message notification shows:
+// a conversation with the sender's name and picture (Android's Conversations section, an iOS
+// communication notification), whose Reply sends through the outbox (see the conversation
+// route's onAction) and then shows in the notification as the user's message.
 
-/** The words a notification shows, in the app's language, given by the root. */
+/** The words a notification shows, in the app's language, given by useChatsBackground (hooks/chats-background.ts). */
 export interface IncomingWords {
   reply: string;
   placeholder: string;
@@ -45,14 +47,20 @@ export async function deliverIncoming(words: IncomingWords, chatId?: string): Pr
   if (!wanted) return chat.id;
   const status = await permissions.check("notifications").catch(() => "denied");
   if (status !== "granted") return chat.id;
-  const sender = chat.kind === "group" ? person(chat.members[0] ?? "")?.name.split(" ")[0] : undefined;
-  const text = nextText();
+  // A group's message comes from one of its members, in turn; a direct chat's from its person.
+  const from =
+    chat.kind === "group" ? person(chat.members[replayed % Math.max(chat.members.length, 1)] ?? "") : person(chat.id);
+  const sender = from === undefined ? { id: chat.id, name: chat.title, avatar: chat.avatar } : from;
   await schedule({
-    title: chat.title,
-    body: sender === undefined ? text : `${sender}: ${text}`,
     to: "/chats/$chatId",
     params: { chatId: chat.id },
     channel: "messages",
+    conversation: {
+      id: chat.id,
+      ...(chat.kind === "group" ? { title: chat.title, isGroup: true, avatar: chat.avatar } : {}),
+      messages: [{ text: nextText() || "…", sender: { id: sender.id, name: sender.name, avatar: sender.avatar } }],
+      me: { name: ME.name, avatar: ME.avatar },
+    },
     actions: [
       { id: "reply", title: words.reply, textInput: { placeholder: words.placeholder, buttonTitle: words.send } },
     ],

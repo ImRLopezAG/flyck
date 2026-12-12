@@ -1,5 +1,4 @@
 import database from "./database";
-import type { SendStatus } from "../app/modules/helpers/engine";
 import { CHATS, type ChatSummary } from "./directory";
 import {
   DEFAULT_PREFERENCES,
@@ -10,7 +9,7 @@ import {
 } from "./preferences";
 import { getProfile, onProfileChange, replaceProfile } from "./profile";
 import { chatStore } from "./store";
-import { columnText, mergeChatState, parseStored, type ChatState } from "./persistRules";
+import { columnText, mergeChatState, parseStored, type ChatState } from "./persist-rules";
 
 // What the user changes, kept in the local database (src/database.ts) and read back on launch:
 // the chats' flags, the messages they send, the settings and the profile. Writes go one at a
@@ -120,6 +119,12 @@ export const persistedStateLoaded = load().catch((error: unknown) => {
 setPreferencesLoad(persistedStateLoaded);
 
 // ---------- messages ----------
+/**
+ * Where the reader's own message is: waiting in the outbox, sent, read by the other side, or
+ * refused. Messages from the conversation file have none: they were all read.
+ */
+export type SendStatus = "pending" | "sent" | "read" | "failed";
+
 export interface StoredMessage {
   id: string;
   chatId: string;

@@ -25,6 +25,13 @@ export interface NotificationsPluginOptions {
     mode?: "development" | "production";
     /** Asks for provisional authorization: notifications arrive quietly without a prompt. */
     provisional?: boolean;
+    /**
+     * Shows `conversation` notifications as communication notifications, with the sender's picture:
+     * adds the Communication Notifications entitlement and `INSendMessageIntent` to
+     * `NSUserActivityTypes`. The app's App ID needs the capability too, which Xcode's automatic
+     * signing adds.
+     */
+    communicationNotifications?: boolean;
   };
   android?: {
     /** `fcm` turns on Firebase Cloud Messaging push. Local notifications work without it. */
@@ -85,16 +92,22 @@ export function parseNotifications(input: unknown): NotificationsPluginOptions {
   // app-icons — end
   if (value.ios !== undefined) {
     const ios = record(value.ios, "ios");
-    only(ios, ["mode", "provisional"], "ios.");
+    only(ios, ["mode", "provisional", "communicationNotifications"], "ios.");
     if (ios.mode !== undefined && ios.mode !== "development" && ios.mode !== "production") {
       throw new Error(`${NAME} option ios.mode must be "development" or "production".`);
     }
     if (ios.provisional !== undefined && typeof ios.provisional !== "boolean") {
       throw new Error(`${NAME} option ios.provisional must be true or false.`);
     }
+    if (ios.communicationNotifications !== undefined && typeof ios.communicationNotifications !== "boolean") {
+      throw new Error(`${NAME} option ios.communicationNotifications must be true or false.`);
+    }
     options.ios = {
       ...(ios.mode === undefined ? {} : { mode: ios.mode }),
       ...(ios.provisional === undefined ? {} : { provisional: ios.provisional }),
+      ...(ios.communicationNotifications === undefined
+        ? {}
+        : { communicationNotifications: ios.communicationNotifications }),
     };
   }
   if (value.android !== undefined) {

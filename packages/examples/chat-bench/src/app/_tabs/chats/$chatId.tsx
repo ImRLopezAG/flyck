@@ -1,7 +1,9 @@
+import { clearConversation } from "@flyck/notifications";
+import { useEffect } from "react";
 import { usePreferences } from "../../../lib/preferences";
 import { useT } from "@flyck/i18n";
 import { createFileRoute, notFound } from "flyck";
-import { chatFor, send } from "../../modules/helpers/conversation";
+import { chatFor, send } from "./modules/helpers/conversation";
 import {
   ConversationScreen,
   ConversationTitle,
@@ -66,7 +68,8 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
     // This chat's own notifications stay quiet while it is open; others show as a toast.
     foreground: ({ params, notification }) =>
       notification.url?.endsWith(`/chats/${params.chatId}`) === true ? "none" : "toast",
-    // A reply typed in the notification goes out through the outbox, as from the composer.
+    // A reply typed in the notification goes out through the outbox, as from the composer; once
+    // it returns, the notification shows the reply as the user's message.
     onAction: ({ action, text, params }) => {
       if (action === "reply" && text !== undefined && text.trim() !== "")
         send(chatFor(params.chatId), params.chatId, text);
@@ -75,6 +78,8 @@ export const Route = createFileRoute("/_tabs/chats/$chatId")({
   component: function Conversation() {
     const { chatId } = Route.useParams();
     const t = useT();
+    // Opening the chat reads its messages, so its notification goes.
+    useEffect(() => clearConversation(chatId), [chatId]);
     // A new font size starts the conversation over at the new size (see chat/conversation.ts).
     usePreferences((preferences) => preferences.fontSize);
     const peer = peerOf(chatId, { online: t("online"), lastSeen: t("last seen recently") });
