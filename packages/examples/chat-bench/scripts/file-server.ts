@@ -48,3 +48,6 @@ Bun.serve({
 });
 
 console.error(`file-server: listening on 127.0.0.1:${PORT}`);
+
+// A module, so its top-level names stay out of the other harness servers' scope.
+export {};

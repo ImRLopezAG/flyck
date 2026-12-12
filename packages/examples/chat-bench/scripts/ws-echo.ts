@@ -22,3 +22,6 @@ Bun.serve({
 });
 
 console.error(`ws-echo: listening on 127.0.0.1:${PORT}`);
+
+// A module, so its top-level names stay out of the other harness servers' scope.
+export {};
