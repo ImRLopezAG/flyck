@@ -1,0 +1,36 @@
+---
+title: Icon
+description: "A symbol image: an SF Symbol in a UIImageView on iOS and a drawable in an ImageView on Android."
+platforms: [ios, android]
+source: packages/ui/src/Icon.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="icon" title="Icon">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/icon.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Icon } from "@flyck/ui";
+```
+
+```tsx
+<Icon icon="star.fill" size={24} color="#F59E0B" />
+<Icon icon={{ ios: "gearshape", android: "settings" }} />
+```
+
+`icon` is an SF Symbol name on iOS and a drawable resource name on Android, or `{ ios, android }` for different names on each. The icon takes the theme's `primary` colour unless `color` is set.
+
+An icon is decorative unless it has an `accessibilityLabel`.
+
+## API reference
+
+### Icon
+
+<auto-type-table path="../../../../../packages/ui/src/Icon.tsx" name="IconProps" />
+
+See [`Icon`](/docs/reference/ui#icon) in the API reference for every export.

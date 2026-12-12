@@ -1,0 +1,35 @@
+---
+title: Overlay
+description: "Its children with another view drawn on top of them, like SwiftUI's .overlay(alignment:)."
+platforms: [ios]
+source: packages/ui/src/ios/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="overlay" title="Overlay" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/overlay.ios.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Overlay } from "@flyck/ui/ios";
+```
+
+```tsx
+<Overlay overlay={<Badge />} alignment="topTrailing">
+  <Avatar />
+</Overlay>
+```
+
+`alignment` places the overlay: `center` by default, or an edge or corner such as `topTrailing`.
+
+## API reference
+
+### Overlay
+
+<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="OverlayProps" />
+
+See [`Overlay`](/docs/reference/ui-ios#overlay) in the API reference for every export.

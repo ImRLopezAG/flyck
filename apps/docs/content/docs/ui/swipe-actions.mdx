@@ -1,0 +1,44 @@
+---
+title: SwipeActions
+description: "A row whose content slides aside on a horizontal swipe to reveal its actions."
+platforms: [ios, android]
+source: packages/ui/src/SwipeActions.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="swipe-actions" title="SwipeActions">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/swipe-actions.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { SwipeActions } from "@flyck/ui";
+```
+
+```tsx
+<SwipeActions
+  leading={[{ title: "Read", icon: "envelope.open", onPress: markRead }]}
+  trailing={[{ title: "Delete", icon: "trash", destructive: true, onPress: remove }]}
+>
+  <ListItem title={note.title} />
+</SwipeActions>
+```
+
+`leading` and `trailing` are lists of `{ title, icon?, destructive?, color?, onPress }`, and each action's `onPress` runs when it is chosen.
+
+On iOS the actions show as buttons behind the row, and a full swipe runs the first one unless `fullSwipe` is `false`. On Android the row follows the finger over the first action's colour and runs it past half the row, as Gmail does. Every action is also a VoiceOver and TalkBack action on the row.
+
+## API reference
+
+### SwipeActions
+
+<auto-type-table path="../../../../../packages/ui/src/SwipeActions.tsx" name="SwipeActionsProps" />
+
+### SwipeAction
+
+<auto-type-table path="../../../../../packages/ui/src/SwipeActions.tsx" name="SwipeAction" />
+
+See [`SwipeActions`](/docs/reference/ui#swipeactions) in the API reference for every export.

@@ -18,6 +18,12 @@
 // The host's 1-minute load average is recorded with each run (`hostLoad`). Other work on the host
 // (a native build, another device) slows emulators and simulators for every list alike, so
 // `--max-load N` waits before each launch until the load is below N.
+//
+// Time to first rows comes two ways. `firstRowsSinceJsMs` is each app's own moment, the first
+// row's layout effect, which is not the same point for every list (see the sixth round in
+// docs/research/list-benchmark.md). On iOS, `firstRowsShownSinceJsMs` (from the bench screen's
+// first render) and `firstRowsShownMs` (from the launch) take the native probe's BENCH_FIRST_ROWS
+// instead: the first commit that puts a full viewport of rows on screen, the same for every list.
 
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
@@ -178,6 +184,8 @@ async function main() {
     maxBlank: number;
   }[] = [];
   const logLines: string[] = [];
+  /** iOS: epoch ms of each launch's first frame with rows covering the viewport at the list's end. */
+  const firstRowsShown: number[] = [];
   const logger =
     platform === "android"
       ? spawn("adb", ["-s", device, "logcat", "-v", "raw", "-T", "1"])
@@ -209,6 +217,8 @@ async function main() {
           blankArea: +frames[8]!,
           maxBlank: +frames[9]!,
         });
+      const shown = line.match(/BENCH_FIRST_ROWS epochMs=([\d.]+)/);
+      if (shown) firstRowsShown.push(Number(shown[1]));
       const result = line.match(/BENCH_RESULT (\{.*\})/);
       if (result) {
         logLines.push(result[1]!);
@@ -260,6 +270,17 @@ async function main() {
         }
         const metrics = { ...result.metrics };
         metrics.coldStartMs = metrics.firstRowsEpochMs! - clockSkew - launchedAt;
+        // The native probe's first frame showing rows over the whole viewport, from the same JS
+        // start as firstRowsSinceJsMs (the bench screen's first render). In React Native a row's
+        // layout effect runs at its JavaScript commit, before the UI thread mounts it; in flyck it
+        // runs when the native list binds the row. This one is the same moment for every list.
+        const jsStart = metrics.firstRowsEpochMs! - metrics.firstRowsSinceJsMs!;
+        const shownAt = firstRowsShown.find((epoch) => epoch >= launchedAt + clockSkew);
+        if (shownAt !== undefined) {
+          metrics.firstRowsShownSinceJsMs = Math.round(shownAt - jsStart);
+          metrics.firstRowsShownMs = Math.round(shownAt - clockSkew - launchedAt);
+        }
+        firstRowsShown.length = 0;
         delete metrics.firstRowsEpochMs;
         pid ||= platform === "android" ? androidPid(app.id, device) : iosPid(app.id, device);
         if (start && pid) {

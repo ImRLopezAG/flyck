@@ -152,6 +152,10 @@
         "port": 8123
       },
       {
+        "command": ["bun", "scripts/ws-echo.ts"],
+        "port": 8124
+      },
+      {
         "command": ["bun", "scripts/file-server.ts"],
         "port": 8125
       }

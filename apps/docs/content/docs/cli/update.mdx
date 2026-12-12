@@ -1,0 +1,18 @@
+---
+icon: CloudDownload
+title: flyck update
+description: "Make a signing key and publish over-the-air updates. Added by @flyck/updates."
+---
+
+<Status kind="implemented" />
+
+```bash
+bunx flyck update keygen [--out <dir>]
+bunx flyck update publish [--platform ios|android|all] [--out dist/updates] [--key <private.pem>]
+  [--runtime-version <v>] [--base-url <url>] [--message <text>]
+  [--bundle <file> [--framework-hash <sha256>]]
+```
+
+`keygen` writes `updates-private.pem` and prints the public key for `app.json`. `publish` builds the Release bundle and writes a signed static manifest and its assets for any static host. See [Updates](/docs/features/updates).
+
+The command exists only when `@flyck/updates` is installed.

@@ -32,13 +32,22 @@ export interface HeaderSearchOptions<TSearch = any> {
   param: SearchParam<TSearch>;
   /** Shown in the empty field: a string, or a function of `{ t }` for a translated one. */
   placeholder?: string | ((args: { t: SearchTranslate }) => string);
-  /** iOS: whether the bar slides away as the content scrolls up. Defaults to true. */
+  /**
+   * iOS: whether the bar slides away as the content scrolls up.
+   * @defaultValue true
+   */
   hideWhenScrolling?: boolean;
   /** The scopes and the search param holding the picked one's `value`. The first is picked when the param is empty. */
   scopes?: { param: SearchParam<TSearch>; items: readonly HeaderSearchScope[] };
-  /** Whether the field takes focus when the screen first shows. Defaults to false. */
+  /**
+   * Whether the field takes focus when the screen first shows.
+   * @defaultValue false
+   */
   autoFocus?: boolean;
-  /** How long typing pauses before the text is written to the URL. Defaults to 300 ms. */
+  /**
+   * How long typing pauses before the text is written to the URL.
+   * @defaultValue 300
+   */
   debounceMs?: number;
 }
 

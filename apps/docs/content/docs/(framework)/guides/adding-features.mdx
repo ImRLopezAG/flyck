@@ -1,0 +1,79 @@
+---
+icon: PackagePlus
+title: Adding features
+description: How flyck add installs a feature package, what it writes, how removing one cleans up, and why plugins are trusted code.
+---
+
+<Status kind="implemented" />
+
+`flyck` is the core: the router, navigation, theme and the `flyck` command. Every feature lives in its own `@flyck/*` package, so an app carries only what it uses. See [Packages](/docs/features/packages) for the full list.
+
+## `flyck add`
+
+Run it from the app folder:
+
+```bash
+bunx flyck add notifications
+```
+
+`flyck add <name>` takes a feature name (`notifications`) or its full package name (`@flyck/notifications`). It rejects URLs, git and file specifiers, and anything that isn't an `@flyck/*` package name.
+
+It does four things, in order:
+
+1. **Writes the dependency.** It adds `@flyck/<name>` to the app's own `package.json` `dependencies`. Inside a workspace, where the app takes `flyck` as `workspace:*`, it writes `workspace:*`. Anywhere else it pins the exact version of the installed `flyck`. The app needs the direct dependency because Nitro UI links native modules only from the app's own dependencies.
+2. **Installs.** It runs the app's package manager (`bun`, `npm`, `pnpm` or `yarn`, taken from `packageManager` or the lockfile) with no shell. It skips this when the right version is already installed.
+3. **Adds the `app.json` plugin entry.** If the package declares a default plugin, `flyck add` appends it to `bundler.plugins`, once. Running the command again changes nothing. Packages with no default plugin get no entry.
+4. **Runs setup.** The package's own setup steps write the native settings and generated files it needs, then the usual `flyck setup` output follows: the generated native subscriber list, manifest and `Info.plist` blocks. Commit what it writes.
+
+```json title="app.json (after flyck add notifications)"
+{
+  "bundler": {
+    "plugins": ["flyck/plugin", "@flyck/notifications/plugin"]
+  }
+}
+```
+
+### Which packages `flyck add` handles
+
+`flyck add` accepts every `@flyck/*` package. A package with no CLI declaration (`ui`, `style` and `forms`) is added as a dependency only: it is installed and setup runs, but there is no `app.json` entry to write. `@flyck/share` declares setup steps but no default entry; add `@flyck/share/plugin` yourself when the app receives shares.
+
+```bash
+bunx flyck add forms
+```
+
+The [Packages](/docs/features/packages) table lists the `app.json` entry for each package. Some things stay manual:
+
+- **`@flyck/telemetry`** doesn't get its plugin entry. Native crash reporting starts before your consent screen, so adding the plugin is a decision. `flyck add telemetry` installs the package and prints the entry to add yourself.
+- **`@flyck/devtools`** and **`@flyck/testing`** are devDependencies, and `flyck add` writes only `dependencies`. Install them with `bun add -d` (or your package manager's equivalent), and add the devtools plugin entry yourself.
+- **`@flyck/style`'s plugins.** `flyck add style` adds the dependency only. List `@flyck/style/plugin/tailwind` or `@flyck/style/plugin/stylex` in `bundler.plugins` yourself.
+- **`@flyck/auth`** gets a bare `"@flyck/auth/plugin"` entry, which needs its `callback` option before `flyck setup` passes. Add it to the entry yourself.
+
+## What setup writes
+
+`flyck setup` reads `app.json` and the installed packages, and writes only what each package declares: Android manifest blocks, `Info.plist` keys, usage strings, app delegate hooks and the generated subscriber lists. Setup is idempotent, so running it twice gives no diff. `flyck doctor` reports where the native files differ from what `app.json` and the installed packages ask for. See [Setup CLI](/docs/getting-started/setup-cli) and the [CLI guide](/docs/cli).
+
+## Removing a package
+
+There is no `flyck remove`. To remove a feature:
+
+1. Uninstall it with your package manager, for example `bun remove @flyck/share`.
+2. Delete its entry from `bundler.plugins` in `app.json`.
+3. Run `bunx flyck setup`.
+
+Setup records, in `.flyck/generated-blocks.json`, which blocks of native files each package wrote. When a package is gone, setup takes its generated blocks out of the Android manifest and `Info.plist` and drops its generated subscribers, so a leftover provider or delegate can't crash the next launch. Commit `.flyck/generated-blocks.json` with the rest of the setup output.
+
+Setup doesn't remove `UIBackgroundModes` entries a package added. Check `Info.plist` by hand after removing a package that used them (for example `@flyck/tasks`).
+
+Importing a package you removed fails the build. A route option that a removed package owned, such as `biometric`, fails closed. See below.
+
+## Protecting options fail closed
+
+Three route options protect a screen: `biometric`, `permissions` and `flag`. The core reserves them, and each is owned by a package: `biometric` by `@flyck/auth`, `permissions` by `@flyck/permissions`, `flag` by `@flyck/flags`.
+
+If a route uses one of these options and its package isn't registered, creating the router throws. It never ignores the option and opens the screen. This holds whatever Nitro UI version is installed. `variant` isn't reserved, because it only picks which screen to show.
+
+## Plugins are trusted code
+
+Flyck discovers CLI parts by importing every direct dependency that declares a `flyck` module, for every command, including `--help` and `doctor`. Those modules run JavaScript on your machine at build and setup time, and can declare native subscribers that ship in your app. The same goes for the bundler plugins in `app.json`.
+
+Path containment checks every file setup writes or deletes, which guards against mistakes. It doesn't protect against a hostile plugin. Only add packages you trust, and review a new package's `flyck` module before you install it. Flyck's own packages are all published as `@flyck/*`; `flyck add` refuses to install anything else.
