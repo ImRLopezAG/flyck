@@ -10,7 +10,7 @@ import { chatStore, updateChat } from "../../../../../lib/store";
 // its unread count goes up and, with notifications on and allowed, a local notification shows
 // with a Reply action that sends through the outbox (see the conversation route's onAction).
 
-/** The words a notification shows, in the app's language, given by the root. */
+/** The words a notification shows, in the app's language, given by useChatsBackground (hooks/chats-background.ts). */
 export interface IncomingWords {
   reply: string;
   placeholder: string;
