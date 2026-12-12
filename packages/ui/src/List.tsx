@@ -26,6 +26,7 @@ import {
   type ListRenderers,
   type ScrollEvent,
 } from "nitro-ui-renderer";
+import { createBindMonitor } from "./listBindMonitor";
 
 // TEMPORARY native view: flyck's List is NitroUI's List (same component, data source and cell
 // recycling) on flyck's own native list view, which adds fixes NitroUI 0.6.0 lacks: exact item
@@ -47,6 +48,9 @@ type NativeList = {
   simulateTouch?(touching: boolean): void;
   scrollToOffset?(offset: number, animated: boolean): void;
   setAnchorItemId?(id: string | undefined, alignment?: number): void;
+  /** The display's refresh rate in Hz now. */
+  readonly refreshRate?: number;
+  setPrewarmRowsPerType?(count: number): void;
 };
 type NativeListClass = new (queueMicrotask: (apply: () => void) => void) => NativeList;
 type Handle = { current: NativeList | undefined };
@@ -193,6 +197,19 @@ interface ListCommonProps<T> extends Omit<
   ref?: Ref<ListRef<T>>;
   /** Called on scroll and when the content size changes. */
   onScroll?: (event: ListScrollEvent) => void;
+  /**
+   * flyck extra: called after each row bind with its duration on the UI thread and whether it
+   * created the row's native views. For profiling; binds are timed only while it is set.
+   */
+  onBind?: (info: ListBindInfo) => void;
+  /**
+   * flyck extra, iOS: cells the list prepares ahead for each row type in the data that has fewer,
+   * so the first row of a type to scroll in (a photo in a chat of text) does not pay its first-use
+   * cost (6-16 ms in a Release build) inside the frame that shows it. While the list is idle, it
+   * renders the nearest offscreen row of the type into a spare cell. Default 1; 0 turns it off;
+   * at most 4. Android ignores it: a type's first bind costs no more there than any other.
+   */
+  prewarmRowsPerType?: number;
   /** Called once with how long the first rows took to appear after mount. */
   onLoad?: (info: { elapsedTimeInMs: number }) => void;
   onEndReached?: (info: { distanceFromEnd: number }) => void;
@@ -286,6 +303,19 @@ type ListSourceItem<Types> = ReturnType<ListDataSource<Types>["getItem"]>;
 export type ListProps<T> = ListDataProps<T> | ListSourceProps<T>;
 
 export type { ListRenderers } from "nitro-ui-renderer";
+
+/**
+ * One row bind, as {@linkcode ListProps.onBind} reports it. Declared here rather than imported:
+ * the type comes from flyck's Nitro UI patch, and apps on stock Nitro UI must still type-check.
+ */
+export interface ListBindInfo {
+  readonly type: string;
+  readonly index: number;
+  /** React render, commit and native view updates of the bind, in milliseconds. */
+  readonly durationMs: number;
+  /** The bind mounted the row into a new cell, creating its native views, rather than updating a recycled one. */
+  readonly created: boolean;
+}
 
 // ---------------------------------------------------------------------------------------------
 // useRecyclingState
@@ -550,6 +580,15 @@ function padding(style: ListContentContainerStyle | undefined, legacy: NitroList
   };
 }
 
+/** The row type as the app named it: the data form prefixes `getItemType`'s value. */
+function rowTypeName(type: string) {
+  if (type === HEADER) return "ListHeaderComponent";
+  if (type === FOOTER) return "ListFooterComponent";
+  if (type === EMPTY) return "ListEmptyComponent";
+  if (type.startsWith("t:")) return type.length > 2 ? type.slice(2) : "(no getItemType)";
+  return type;
+}
+
 let warnedInverted = false;
 const nextFrame = (run: () => void) =>
   typeof requestAnimationFrame === "function" ? requestAnimationFrame(run) : setTimeout(run, 16);
@@ -584,6 +623,8 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     stickyListIndices,
     toUser,
     indexOfItem,
+    onBind,
+    prewarmRowsPerType,
     ...nitroProps
   } = props;
   if (DEV && inverted && !warnedInverted) {
@@ -594,6 +635,9 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
   }
   const horizontal = nitroProps.horizontal === true;
   const [handle] = useState<Handle>(() => ({ current: undefined }));
+  const [monitor] = useState(() =>
+    DEV ? createBindMonitor({ refreshRate: () => handle.current?.refreshRate, displayType: rowTypeName }) : undefined,
+  );
   const [mount] = useState(() => performance.now());
   const metrics = useRef<Metrics>({ offset: 0, content: 0, viewport: 0, first: -1, last: -1 });
   const latestProps = useRef(props);
@@ -751,6 +795,14 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     [horizontal],
   );
 
+  const handleBind = useCallback(
+    (info: ListBindInfo) => {
+      monitor?.record(info);
+      latestProps.current.onBind?.(info);
+    },
+    [monitor],
+  );
+
   const scrollToIndex = (params: ScrollToIndexParams) => {
     const list = entries();
     const listIndex = params.index + (leading?.current ?? 0);
@@ -813,6 +865,15 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       if (entry !== undefined) stickyIds.push(entry.id);
     }
   }
+  const prewarm = prewarmRowsPerType ?? 1;
+  const sentPrewarm = useRef(1);
+  useLayoutEffect(() => {
+    // The native default is 1: only a change needs the call.
+    if (sentPrewarm.current === prewarm) return;
+    sentPrewarm.current = prewarm;
+    handle.current?.setPrewarmRowsPerType?.(prewarm);
+  }, [handle, prewarm]);
+
   const stickyKey = stickyIds.join("\u0000");
   const sentSticky = useRef("");
   useLayoutEffect(() => {
@@ -845,6 +906,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       contentPadding={pad}
       refreshControl={refresh as never}
       onScroll={handleScroll}
+      onBind={monitor !== undefined || onBind !== undefined ? handleBind : undefined}
       {...{ [FLYCK_NATIVE]: true, [FLYCK_HANDLE]: handle }}
     />
   );

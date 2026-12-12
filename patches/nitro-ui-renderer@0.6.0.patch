@@ -1858,12 +1858,12 @@ index 1559456fe3b692b628f844a0e2f2064ff443f685..180e75c532feed16de51f2420368d062
 +  },
  };
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
-index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d30282e1c 100644
+index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..af8bcfae397719bebd29b687acf6cdc04ce07f41 100644
 --- a/src/components/List/List.tsx
 +++ b/src/components/List/List.tsx
 @@ -1,4 +1,4 @@
 -import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
-+import { useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
++import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
  import { useOnScroll } from '../../hooks/useOnScroll'
  import type { ScrollEvent } from '../../specs/ScrollEvent'
  import { RendererContext } from '../../contexts/RendererContext'
@@ -1897,8 +1897,25 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
  }
  
  /** Props for a self-sizing native {@linkcode List}. */
-@@ -67,21 +84,64 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+@@ -65,23 +82,81 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+   showsVerticalScrollIndicator?: boolean
+   /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
    showsHorizontalScrollIndicator?: boolean
++  /**
++   * [flyck patch] Called after each row bind with its duration on the UI thread. When set, it
++   * replaces the list's own debug warning about slow binds, and binds are timed in release too.
++   */
++  onBind?: (info: ListBindInfo) => void
++}
++
++/** [flyck patch] One row bind, as {@linkcode ListProps.onBind} reports it. */
++export type ListBindInfo = {
++  readonly type: string
++  readonly index: number
++  /** React render, commit and native view updates of the bind, in milliseconds. */
++  readonly durationMs: number
++  /** The bind mounted the row into a new cell, creating its native views, rather than updating a recycled one. */
++  readonly created: boolean
  }
  
 -function renderItem<Types, Type extends keyof Types & string>(
@@ -1930,8 +1947,9 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
 -  index: number
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-+  renderers: ListRenderers<Types>
-+}) {
+   renderers: ListRenderers<Types>
+ }) {
+-  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
 +  // [flyck patch] Keyed by the row's identity and version, not its index: a page inserted above
 +  // shifts every index, and that used to re-render every visible row.
 +  return useMemo(() => {
@@ -1955,9 +1973,8 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
 +function ListSlot<Types>({ slot, lookup, renderers }: {
 +  slot: CellSlot<Types>
 +  lookup: IndexLookup
-   renderers: ListRenderers<Types>
- }) {
--  return useMemo(() => renderItem(renderers, entry.item, index), [entry, index, renderers])
++  renderers: ListRenderers<Types>
++}) {
 +  const [entry, setEntry] = useState(slot.entry)
 +  useLayoutEffect(() => {
 +    slot.rebind = setEntry
@@ -1972,7 +1989,18 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
  }
  
  /** A recycling native list driven by stable, typed data-source snapshots. */
-@@ -111,6 +171,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -101,7 +176,9 @@ export function List<Types>(props: ListProps<Types>) {
+ function ListInstance<Types>(props: ListProps<Types>) {
+   // The React Compiler skips this component, because it changes the slots Map in place.
+   'use no memo'
+-  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, ...viewProps } = props
++  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, onBind, ...viewProps } = props
++  const onBindRef = useRef(onBind)
++  onBindRef.current = onBind
+   const listRef = useOnScroll<ListView>(onScroll)
+   const contextRenderer = useContext(RendererContext)
+   if (contextRenderer === undefined) {
+@@ -111,6 +188,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
    const [slots] = useState(() => {
      return new Map<number, CellSlot<Types>>()
    })
@@ -1980,17 +2008,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
    const [, setRevision] = useState(0)
  
    const attachList = useCallback((view: ListView | null) => {
-@@ -120,6 +181,9 @@ function ListInstance<Types>(props: ListProps<Types>) {
-     }
-     const list = view
-     const warnedTypes = __DEV__ ? new Set<string>() : undefined
-+    // [flyck patch] Slow binds per row type. One slow bind in a debug build is usually a GC pause
-+    // or unoptimised JS; a type that keeps binding slowly is worth a warning.
-+    const slowBinds = __DEV__ ? new Map<string, number>() : undefined
-     let connected = true
-     let applying = false
-     let appliedEntries: readonly ListDataSourceEntry<Types>[] | undefined
-@@ -150,13 +214,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -150,13 +228,30 @@ function ListInstance<Types>(props: ListProps<Types>) {
            // reads the new payloads by index for cells that bind later.
            appliedEntries = snapshot.entries
            refreshedEntries = snapshot.entries
@@ -2022,7 +2040,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
        // UIKit can ask for outgoing cells while an animated snapshot is applying.
        // Those are rare, so the lookup of previous rows is built only on the first miss.
        let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
-@@ -166,7 +247,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -166,7 +261,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (refreshed !== undefined && refreshed.id === itemId) {
            return refreshed
          }
@@ -2032,7 +2050,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
          if (entry !== undefined || outgoingEntries === undefined) {
            return entry
          }
-@@ -178,21 +260,65 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -178,29 +274,76 @@ function ListInstance<Types>(props: ListProps<Types>) {
          }
          return outgoing.get(itemId)
        }
@@ -2109,7 +2127,19 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
          const entry = findEntry(itemId, index)
          if (entry === undefined) {
            throw new Error(`Native List requested an item outside its snapshot: ${itemId}`)
-@@ -209,26 +335,32 @@ function ListInstance<Types>(props: ListProps<Types>) {
+         }
+-        const start = __DEV__ ? performance.now() : 0
++        const observer = onBindRef.current
++        const start = __DEV__ || observer !== undefined ? performance.now() : 0
++        let created = false
+         renderer.flushSync(() => {
+           const existing = slots.get(cellId)
+           if (existing === undefined) {
++            created = true
+             const container: ReactRoot = { rootView: content }
+             const slot: CellSlot<Types> = {
+               id: cellId,
+@@ -209,13 +352,17 @@ function ListInstance<Types>(props: ListProps<Types>) {
                container: container,
              }
              slots.set(cellId, slot)
@@ -2122,23 +2152,14 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
            }
 -          setRevision((revision) => revision + 1)
          })
-         if (__DEV__ && warnedTypes !== undefined) {
+-        if (__DEV__ && warnedTypes !== undefined) {
++        if (observer !== undefined) {
++          observer({ type: entry.item.type, index, durationMs: performance.now() - start, created })
++        } else if (__DEV__ && warnedTypes !== undefined) {
            const elapsed = performance.now() - start
            const type = entry.item.type
--          if (elapsed > 1000 / 120 && !warnedTypes.has(type)) {
-+          const slow = elapsed > 1000 / 120 ? (slowBinds?.get(type) ?? 0) + 1 : 0
-+          if (slow > 0) slowBinds?.set(type, slow)
-+          if (slow >= 5 && !warnedTypes.has(type)) {
-             warnedTypes.add(type)
-             const duration = elapsed.toFixed(1)
-             console.warn(
--              `[List] Binding row type "${type}" at index ${index} took ${duration} ms on the UI thread. ` +
--              'A frame at 120 Hz is 8.3 ms. Profile the row render and commit in a Release build, ' +
--              'and move repeated work out of the row render.',
-+              `[List] Row type "${type}" took over 8.3 ms (a frame at 120 Hz) to bind ${slow} times; ` +
-+              `the last, at index ${index}, took ${duration} ms on the UI thread. Debug builds run ` +
-+              'unoptimised JavaScript and can be several times slower, so profile the row render and ' +
-+              'commit in a Release build, and move repeated work out of the row render.',
+           if (elapsed > 1000 / 120 && !warnedTypes.has(type)) {
+@@ -228,7 +375,8 @@ function ListInstance<Types>(props: ListProps<Types>) {
              )
            }
          }
@@ -2148,7 +2169,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
          if (connected === false) {
            return
          }
-@@ -237,7 +369,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -237,7 +385,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
          outgoing = undefined
          let removedSlot = false
          for (const [cellId, slot] of slots) {
@@ -2157,7 +2178,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
              slots.delete(cellId)
              removedSlot = true
            }
-@@ -251,7 +383,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -251,7 +399,14 @@ function ListInstance<Types>(props: ListProps<Types>) {
          if (next !== undefined) {
            apply(next)
          }
@@ -2173,7 +2194,7 @@ index 3956d4e77d583c65864e99f4451dbbb7b3c1e4cf..c13eb342ed2fce903115a0c1b8e2007d
      }
  
      const unsubscribe = dataSource.subscribe(apply)
-@@ -266,11 +405,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
+@@ -266,11 +421,11 @@ function ListInstance<Types>(props: ListProps<Types>) {
        list.clearDataSource()
        slots.clear()
      }
@@ -2493,7 +2514,7 @@ index 3a1dff45ef8eff8859fcd5bfb534b8e36ba716d5..d9cb947f2d834fd878dfd32e4cf59b69
  
  export type SharedViewProps = PropsWithChildren<ViewPropsFromViewPropSetters>;
 diff --git a/src/index.ts b/src/index.ts
-index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..9e766ebc89b1ec7c19b4b20525fc38b136329ff1 100644
+index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..93b5888e16dbd1f5529cadeaa98a2492ee6f9294 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -6,7 +6,8 @@ export * from './types/NitroUIReconcilerHostConfig'
@@ -2511,7 +2532,7 @@ index 3447d5a31fd4697b7b9af81f14036bd85223a5d5..9e766ebc89b1ec7c19b4b20525fc38b1
  export * from './components/ScrollViewContent'
  export type { RefreshControl } from './components/RefreshControl'
 -export { List, type ListProps, type ListRenderers } from './components/List/List'
-+export { List, type ListProps, type ListRenderers, type ListRenderInfo } from './components/List/List'
++export { List, type ListBindInfo, type ListProps, type ListRenderers, type ListRenderInfo } from './components/List/List'
  export {
    ListDataSource,
    type ListDataSourceConfig,

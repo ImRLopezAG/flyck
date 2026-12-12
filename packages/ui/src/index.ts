@@ -5,6 +5,7 @@ export {
   SectionList,
   simulateListTouch,
   useRecyclingState,
+  type ListBindInfo,
   type ListContentContainerStyle,
   type ListDataProps,
   type ListProps,
