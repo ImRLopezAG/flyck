@@ -9,14 +9,16 @@ create-flyck starter installs it, and flyck runs its base plugin with no app.jso
 List a front end in `app.json`'s bundler plugins:
 
 ```json
-["@flyck/style/plugin/tailwind", { "css": "global.css" }]
+"@flyck/style/plugin/tailwind"
 ```
 
 ```json
 "@flyck/style/plugin/stylex"
 ```
 
-`css` resolves from flyck's `srcDirectory` (`src` by default) and defaults to `global.css`.
+The stylesheet defaults to `global.css` in flyck's routes folder (`src/routes/global.css`, or
+`src/app/global.css` with `routesDirectory: "app"`), and falls back to `src/global.css` when the
+routes folder has none. `css` names another file, relative to flyck's `srcDirectory`.
 
 `className` type-checks on every component once the program loads `@flyck/style`. A file that
 imports from it is enough; a Tailwind-only app adds it to `tsconfig.json`'s
@@ -92,7 +94,7 @@ Both plugins can be listed in one app, and a file can use both. They compile int
 variables and colour-scheme condition.
 
 ```json
-["@flyck/style/plugin/tailwind", { "css": "global.css" }],
+"@flyck/style/plugin/tailwind",
 "@flyck/style/plugin/stylex"
 ```
 
