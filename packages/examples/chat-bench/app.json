@@ -25,6 +25,10 @@
       [
         "flyck/plugin",
         {
+          "routesDirectory": "app",
+          "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)",
+          "themeEntry": "lib/theme.ts",
+          "flagsEntry": "lib/flags.ts",
           "linking": {
             "schemes": ["chatbench"]
           },
@@ -53,7 +57,7 @@
       [
         "@flyck/style/plugin/tailwind",
         {
-          "css": "global.css"
+          "css": "lib/global.css"
         }
       ],
       "@flyck/style/plugin/stylex",
@@ -68,7 +72,8 @@
       [
         "@flyck/i18n/plugin",
         {
-          "locales": ["en", "es"]
+          "locales": ["en", "es"],
+          "catalogsDir": "lib/locales"
         }
       ],
       [
@@ -123,7 +128,12 @@
       "@flyck/spotlight/plugin",
       "@flyck/telemetry/plugin",
       "@flyck/devtools/plugin",
-      "@flyck/env/plugin",
+      [
+        "@flyck/env/plugin",
+        {
+          "schema": "lib/env.ts"
+        }
+      ],
       "@flyck/purchases/plugin",
       "@flyck/splash/plugin",
       [

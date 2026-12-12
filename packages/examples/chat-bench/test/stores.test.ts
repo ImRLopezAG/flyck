@@ -6,8 +6,8 @@ import {
   preferencesStore,
   replacePreferences,
   setPreference,
-} from "../src/app/preferences";
-import { chatStore, readAll, resetChats, unreadChats, unreadCount, updateChat } from "../src/app/store";
+} from "../src/lib/preferences";
+import { chatStore, readAll, resetChats, unreadChats, unreadCount, updateChat } from "../src/lib/store";
 
 describe("signal modules", () => {
   it("preferences: a store whose user changes are heard, while a restore is not", () => {

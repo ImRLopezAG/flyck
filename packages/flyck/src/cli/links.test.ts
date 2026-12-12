@@ -185,10 +185,10 @@ describe("route files and paths", () => {
       "utf8",
     );
     const { routes, rootModule } = parseRouteTree(real);
-    expect(rootModule).toBe("./routes/__root");
+    expect(rootModule).toBe("./app/__root");
     expect(routes.find((route) => route.id === "/contact/$chatId")).toMatchObject({
       fullPath: "/contact/$chatId",
-      module: "./routes/contact.$chatId",
+      module: "./app/contact.$chatId",
       parent: "__root__",
     });
   });

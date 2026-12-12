@@ -1,6 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
-import { phoneDigits, validateSignIn } from "../src/app/signIn";
+import { phoneDigits, validateSignIn } from "../src/lib/signIn";
 
 describe("local sign-in", () => {
   it("accepts a phone number of 7+ digits and a 6-digit code", () => {

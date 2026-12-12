@@ -1,8 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
-import { CHATS } from "../src/app/directory";
-import { mergeChatState, parseStored } from "../src/app/persistRules";
-import { formatBytes } from "../src/app/units";
+import { CHATS } from "../src/lib/directory";
+import { mergeChatState, parseStored } from "../src/lib/persistRules";
+import { formatBytes } from "../src/app/settings/modules/units";
 
 describe("stored state", () => {
   it("puts stored flags over the directory's chats and ignores unknown chats", () => {
