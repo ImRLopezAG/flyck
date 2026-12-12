@@ -113,6 +113,25 @@ describe("devtools server", () => {
     panel.socket.close();
   });
 
+  it("serves the panel and the fonts its bundle asks for, relative to the bundle", async () => {
+    const page = await (await fetch(base)).text();
+    const script = new URL(/<script type="module" src="([^"]+)"/.exec(page)![1]!, base);
+    const response = await fetch(script);
+    expect(response.status).toBe(200);
+    const bundle = await response.text();
+    const fonts = [...bundle.matchAll(/new URL\("([^"]+\.(?:ttf|woff2))", import\.meta\.url\)/g)].map(
+      (match) => new URL(match[1]!, script),
+    );
+    expect(fonts.length).toBeGreaterThan(0);
+    for (const font of fonts) {
+      const reply = await fetch(font);
+      expect(reply.status, font.pathname).toBe(200);
+      expect(reply.headers.get("content-type")).toMatch(/^font\//);
+    }
+    expect((await fetch(`${base}/assets/..%2F..%2Fpackage.json`)).status).toBe(404);
+    expect((await fetch(`${base}/assets/index.js`)).status).toBe(404);
+  }, 30_000);
+
   it("accepts the right token", async () => {
     const app = connect("app");
     await app.opened;
