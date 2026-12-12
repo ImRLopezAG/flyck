@@ -1,0 +1,16 @@
+---
+icon: Map
+title: flyck sourcemaps
+description: "Upload Release source maps and native debug symbols. Added by @flyck/telemetry."
+---
+
+<Status kind="implemented" />
+
+```npm
+npx flyck sourcemaps upload --release 1.4.0 --dist ios-42 \
+  --bundle main.hbc --map "$DERIVED_FILE_DIR/main.hbc.map"
+```
+
+Uploads the Release Hermes source map and native debug symbols with `sentry-cli`. `--release NAME` is required; the other options are `--dist BUILD`, `--bundle FILE`, `--map FILE`, `--dsym PATH` and `--symbols PATH`. Nitro UI 0.5.0 and later write one map per Release build, already composed to the original sources. Pass its path with `--map`, one per `--bundle` in the same order; without `--map` it reads `FILE.map`. See [Telemetry](/docs/features/telemetry).
+
+The command exists only when `@flyck/telemetry` is installed.

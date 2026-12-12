@@ -1,0 +1,178 @@
+---
+icon: TestTube
+title: Testing
+description: Test routed apps on a device with @flyck/testing and the nitro-ui-harness runner, as the chat-bench harness tests do.
+---
+
+<Status kind="implemented" />
+
+Flyck tests run on a real simulator or emulator through `nitro-ui-harness`, not in a DOM. `@flyck/testing` mounts an app with a route tree and lets you drive it as a user would: native back, swipe-back, tab taps, deep links, app state, network and process kills. Every driver sends the action the native navigator reports for that gesture, so the router sees it as user-initiated.
+
+## Install
+
+```npm
+npm i -D @flyck/testing
+```
+
+It is a devDependency, and `flyck add` writes only `dependencies`, so install it with your package manager. It has no `app.json` entry.
+
+## Run the tests
+
+Harness tests live in an app's `__tests__/*.harness.tsx`, in subfolders too. In chat-bench:
+
+```bash
+cd packages/examples/chat-bench
+bun run test:ios        # nitro-ui test --platform ios
+bun run test:android    # nitro-ui test --platform android
+```
+
+The runner starts the host processes listed under `harness.servers` in `app.json` after it installs the app and before it launches it. chat-bench lists four: the local OIDC provider (port 8099) and Better Auth server (port 8100) for the auth adapter tests, `scripts/updates-server.ts` (port 8123), which serves signed and broken over-the-air updates to `__tests__/updates.harness.ts`, and `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the freshly installed app on the booted simulators (`simctl privacy`) and connected Android devices (`pm grant`), so the voice tests pass on a fresh install without a prompt. The OIDC provider approves every sign-in at once as the user `alice`, with no login or consent page (`node scripts/auth-oidc.mjs --interactive` shows oidc-provider's pages instead).
+
+<Callout type="warn" title="Test builds replace the dev app">
+  A test build uses the app's own bundle id, so it replaces the dev build on the simulator or emulator. After a test run, run `nitro-ui ios` or `nitro-ui android` (with `--device` to pick one, and `adb reverse tcp:8081 tcp:8081` on Android) to put the dev app back.
+</Callout>
+
+<Callout type="warn" title="Microphone on the iOS Simulator">
+  The Simulator records through the Mac's microphone. Allow the Simulator in macOS System Settings › Privacy & Security › Microphone, or recording fails with "the microphone did not start" even after the app's permission is granted.
+</Callout>
+
+Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
+
+### In the workspace's CI
+
+Pull requests run the unit tests, lint, typecheck, the docs build and the packed-package checks (the `gate` job). Harness tests need a device, so CI doesn't run them: run them locally before you open a pull request that touches native code or navigation.
+
+CI builds the packed starter natively (the `minimal-app` job) only on pushes to `main` and on manual runs, never on pull requests. To build a branch natively, run the workflow by hand from the Actions tab or with:
+
+```bash
+gh workflow run ci.yml --ref <branch> -f platform=ios   # or android, or both
+```
+
+## `renderRouter`
+
+```tsx title="__tests__/testing.harness.tsx"
+import { describe, expect, it } from "nitro-ui-harness";
+import { Text } from "nitro-ui-renderer";
+import { createRootRoute, createRoute } from "flyck";
+import { renderRouter } from "@flyck/testing";
+
+function routeTree() {
+  const screen = (name: string) => () => <Text>{name}</Text>;
+  const root = createRootRoute();
+  const home = createRoute({ getParentRoute: () => root, path: "/", component: screen("home") });
+  const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" });
+  const inbox = createRoute({ getParentRoute: () => tabs, path: "inbox" });
+  const inboxIndex = createRoute({ getParentRoute: () => inbox, path: "/", component: screen("inbox") });
+  const message = createRoute({ getParentRoute: () => inbox, path: "$id", component: screen("message") });
+  const library = createRoute({ getParentRoute: () => tabs, path: "library" });
+  const libraryIndex = createRoute({ getParentRoute: () => library, path: "/", component: screen("library") });
+  return root.addChildren([
+    home,
+    tabs.addChildren([inbox.addChildren([inboxIndex, message]), library.addChildren([libraryIndex])]),
+  ]);
+}
+
+describe("testing", () => {
+  it("native back and tab switches are written back to the router", async () => {
+    const app = await renderRouter({ routeTree: routeTree(), initialUrl: "/inbox/42" });
+    await app.nativeBack();
+    expect(app.router.state.location.pathname).toBe("/inbox");
+    await app.switchTab("/_tabs/library");
+    expect(app.router.state.location.pathname).toBe("/library");
+    app.expectInSync();
+  });
+});
+```
+
+### Options
+
+<TypeTable
+  type={{
+    "routeTree": { type: "AnyRoute", required: true, description: <>{"The route tree to mount."}</> },
+    "initialUrl": { type: "string", description: <>{"Where the app starts. The target's outlet gets its root entry beneath it."}</> },
+    "incomingUrl": { type: "{ url, source }", description: <>{"A native URL available at cold start, before the router mounts."}</> },
+    "context": { type: "object", description: <>{"Router context."}</> },
+    "navigationFixes": { type: "boolean", description: <>{"The router opt-in for apps that apply the nitro-ui-navigation patch."}</> },
+    "linking": { type: "RouterLinkingOptions", description: <>{"Such as the "}<code>{"prefixes"}</code>{" "}<code>{"openUrl"}</code>{" accepts."}</> },
+    "restoreState": { type: "RestoreStateOptions", description: <>{"Lets "}<code>{"killAndRestore"}</code>{" hand saved state to the relaunched app."}</> },
+    "slots": { type: "SlotDefinition[]", description: <>{"The slots the app root attaches. Pass "}<code>{"appSlots"}</code>{", the app's generated slots, with the app's own route tree. Without it "}<code>{"router.slots"}</code>{" stays empty."}</> },
+  }}
+/>
+
+### The returned app
+
+| Member | What it does |
+| --- | --- |
+| `router` | The live router. |
+| `expectInSync()` | Throws a readable diff unless the router location, outlet stacks and native stacks agree. |
+| `settle({ timeout? })` | Waits until router and native agree. |
+| `nativeState()` | The navigation container's native state, as last reported. |
+| `dispatchNative(action)` | Sends an action to the navigation container, as a native gesture would. |
+| `nativeBack()` | System back: pops the focused stack, or dismisses a sheet or modal. |
+| `swipeBack({ cancel? })` | A swipe-back. A cancelled swipe never reaches JavaScript, so nothing changes. |
+| `dismissSheet()` | Swipes the top sheet or modal down. |
+| `switchTab(tab)` | Taps a tab. `tab` is the tab route's id, such as `/_tabs/library`. |
+| `openUrl(url, options?)` | Hands a URL to `router.openUrl`, as a deep link would, and waits for sync. |
+| `setAppState(state)` | Moves the window to `active`, `inactive` or `background`, passing through `inactive`. |
+| `setNetwork(state)` | Reports the network, as the native monitor would. |
+| `killAndRestore({ by? })` | Closes and relaunches the app. `by: "os"` (default) restores saved state; `by: "user"` starts fresh. |
+
+A failing `expectInSync()` message looks like `Router and native disagree` followed by one line per outlet, such as `/_tabs/inbox out-of-sync: router [...] native [...]`.
+
+### Restore after a kill
+
+```tsx title="__tests__/restore.harness.tsx"
+const app = await renderRouter({ routeTree: routeTree(), initialUrl: "/notes", restoreState: { enabled: true } });
+await app.router.navigate({ to: "/notes/1" } as never);
+await app.settle();
+
+const restored = await app.killAndRestore();
+await restored.settle({ timeout: 8000 });
+restored.expectInSync();
+
+const fresh = await restored.killAndRestore({ by: "user" });
+expect(fresh.router.state.location.pathname).toBe("/notes");
+```
+
+### Offline
+
+```tsx
+app.setNetwork({ isConnected: false });
+// useNetwork, TanStack Query's online state and offline routes follow.
+app.setNetwork({ isConnected: true });
+```
+
+## The lab harness suite
+
+`packages/examples/chat-bench/__tests__/lab` is the reference suite for the framework's features. Most files build their own route trees, so they test the framework rather than the chat app; `fixtures/` holds the few shared ones (the tab lab's tree and player slot, the raw-navigator lab, the prevent-remove lab and a theme). The app's own suite sits beside it in `__tests__`. The workspace applies the patches in the repository's root `patches/` folder, and the tests set `navigationFixes: true` where they need it.
+
+| File | Covers |
+| --- | --- |
+| `stack-sync.harness.tsx` | Regression cases for nitro-ui #932 and #955 on raw nitro-ui-navigation. |
+| `prevent-remove.harness.tsx` | #933: native back honours prevent-remove. |
+| `navigators.harness.tsx`, `events.harness.tsx` | Stacks, tabs and navigation events. |
+| `deep-links.harness.tsx`, `shortcuts.harness.tsx` | `openUrl` and home-screen shortcuts. |
+| `restore.harness.tsx`, `app-state.harness.tsx`, `offline.harness.tsx` | Kill and restore, app state, network. |
+| `status-orientation.harness.tsx`, `predictive-back.harness.tsx` | Patched screen controllers. |
+| `android-only.harness.tsx`, `ios-only.harness.tsx`, `platform-routes.harness.tsx` | Platform-only components, and a platform-only file route (`settings/lab/ios-only.ios.tsx`). |
+| `entry.harness.tsx`, `testing.harness.tsx` | The entry and `@flyck/testing` itself. |
+| `ui*.harness.tsx`, `bar-items.harness.tsx`, `shared-*.harness.tsx`, `theme.harness.tsx` | Native UI components and theming. |
+| `background.harness.tsx`, `notifications.harness.tsx`, `telemetry.harness.tsx`, `database.harness.tsx`, `sync.harness.tsx` | Tasks, notifications, telemetry and data. |
+
+## Helpers for the newer features
+
+`@flyck/testing` also exports:
+
+- `simulateDeepLink(app, url)`: reaches `openUrl` with `source: 'deepLink'` and resolves to whether the app opened it.
+- `mockScreenSecurity()`: records secure-screen requests and drives `useScreenCapture`, see [Secure screens](/docs/features/secure-screens#testing).
+- `withTheme(theme)`: sets the theme for a test and returns a function that restores the previous one.
+
+The feature packages ship their own helpers:
+
+- `simulateNotificationTap(app, url, { action, text })` from `@flyck/notifications/testing`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
+- `mockBiometrics()` from `@flyck/auth/testing`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
+- `withI18n(config)` from `@flyck/i18n/testing`: sets the locale for a test and returns a function that restores the previous one.
+
+<Callout type="warn" title="No foreground notification">
+  `@flyck/testing` cannot simulate a notification arriving while the app is in the foreground. See [Alpha status](/docs/alpha-status).
+</Callout>

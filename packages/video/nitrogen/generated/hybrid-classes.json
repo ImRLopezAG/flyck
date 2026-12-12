@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "FlyckVideoView": {
+      "android": {
+        "implementation": {
+          "className": "HybridFlyckVideoView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFlyckVideoView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

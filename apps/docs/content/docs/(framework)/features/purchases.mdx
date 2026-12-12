@@ -1,0 +1,95 @@
+---
+title: In-app purchases
+description: Subscriptions and one-time products with StoreKit 2 and Play Billing, and entitlement-gated routes.
+platforms: [ios, android]
+package: "@flyck/purchases"
+---
+
+<Status kind="implemented" />
+
+## Install
+
+```npm
+npx flyck add purchases
+```
+
+This installs `@flyck/purchases` and adds `@flyck/purchases/plugin` to `bundler.plugins` in `app.json`:
+
+```json title="app.json"
+"@flyck/purchases/plugin"
+```
+
+## Declare products
+
+`__root` declares `purchases`. Use `definePurchases` to keep the product and entitlement names literal, so `buy`, `useProducts` and `requireEntitlement` are checked against them:
+
+```tsx twoslash title="src/purchases.ts"
+import { definePurchases } from "@flyck/purchases";
+
+export const purchaseOptions = definePurchases({
+  products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins_100: "consumable" },
+  entitlements: { pro: ["pro_yearly", "lifetime"] },
+  verify: async (transaction) => (await api.verify(transaction.receipt)).ok,
+  deliver: async (transaction) => api.credit(transaction.id, "coins_100"),
+});
+```
+
+```tsx title="src/routes/__root.tsx"
+import { purchaseOptions } from "../purchases";
+
+export const Route = createRootRoute({ purchases: purchaseOptions });
+```
+
+<TypeTable
+  type={{
+    "products": { type: "Record<string, ProductType>", required: true, description: <>{"Product id to "}<code>{"'subscription'"}</code>{", "}<code>{"'nonConsumable'"}</code>{" or "}<code>{"'consumable'"}</code>{"."}</> },
+    "entitlements": { type: "Record<string, string[]>", required: true, description: <>{"Entitlement name to the product ids that grant it."}</> },
+    "verify": { type: "(transaction: PurchaseTransaction) => Promise<boolean>", description: <>{"Without it, purchases are verified on device (StoreKit 2 JWS on iOS, Play Billing on Android). With it, the receipt goes to your backend, which must check the signature, app identity, ownership, expiry and revocation. Its answer is cached for an hour per transaction and receipt, so a revocation on your backend shows within the hour."}</> },
+    "deliver": { type: "(transaction: PurchaseTransaction) => Promise<void>", description: <>{"Required to buy consumables. It runs before the purchase is finished, and may run again after a crash, so credit and de-duplicate by "}<code>{"transaction.id"}</code>{" atomically. Reject on failure and the store offers the transaction again. "}<code>{"buy"}</code>{" of a consumable without "}<code>{"deliver"}</code>{" rejects."}</> },
+  }}
+/>
+
+A `PurchaseTransaction` is `{ id, productId, receipt, verified, expiresAt?, revoked? }`. The receipt is store-signed. Never send it to telemetry or logs.
+
+## Buy and restore
+
+```tsx twoslash
+import { purchases, useEntitlements, useProducts } from "@flyck/purchases";
+
+const { products, loading, error } = useProducts(["pro_yearly"]); // localized store products
+const status = await purchases.buy("pro_yearly"); // 'purchased' | 'pending' | 'cancelled'
+await purchases.restore();
+await purchases.manageSubscriptions();
+const entitlements = useEntitlements(); // { pro: boolean }
+```
+
+`useProducts` keeps a failed store request (`error`) distinct from an empty list. A `StoreProduct` is `{ id, title, description, price, currency }`. `purchases.lastError()` reports where the latest ownership refresh failed.
+
+Renewals, refunds and revocations arrive through native transaction listeners while the app runs and on foreground, and update the entitlements. Play has no running-app refund callback, so on Android ownership also refreshes every 30 seconds while it is observed. Locally known expired grants are dropped at their deadline.
+
+## Gate a route
+
+`requireEntitlement(name, { redirectTo, presentation? })` is middleware:
+
+```tsx twoslash title="src/routes/_app/export.tsx"
+import { createFileRoute } from "flyck";
+import { requireEntitlement } from "@flyck/purchases";
+
+export const Route = createFileRoute("/_app/export")({
+  middleware: [requireEntitlement("pro", { redirectTo: "/paywall", presentation: "modal" })],
+});
+```
+
+A user without the entitlement is redirected to `redirectTo` with `purchaseRedirect` and `purchaseEntitlement` in the search params. After a purchase on the paywall, verified ownership dismisses it and the app continues to the original target. If the store has not answered since launch, the paywall opens. [Offline and revoked purchases](#offline-and-revoked-purchases) covers what happens when the store can't be reached.
+
+Purchases are recorded in telemetry automatically. The package defines a `PurchasesAdapter` interface for a later purchases service, and the alpha ships only the native adapter.
+
+## Offline and revoked purchases
+
+Access follows the store's last answer, and a missing answer doesn't take it away:
+
+- **The store can't be reached** (for example on returning to the app offline). A cached grant that hasn't expired is kept. A subscriber keeps access, including on a protected screen that is already open. A lifetime or non-consumable purchase is kept for as long as the app runs.
+- **The store gives a definite answer** that the entitlement is gone: refunded, revoked, expired or not owned. Access ends at once, and an open protected screen moves to the paywall.
+- **The grant has expired, or the store has never verified it.** An expired cached grant counts as not owned. An app the store hasn't answered since launch stays closed, and the paywall opens.
+- **Nothing is persisted.** Grants live in memory, taken from the last successful store answer, and are not written to app storage. Editing app storage can't extend a grant, and a cold start while offline opens the paywall until the store answers.
+- **Where the expiry comes from.** On iOS, StoreKit's `expirationDate`. Android's ownership data has no expiry, so a grant lasts until the store's next answer or an app restart.

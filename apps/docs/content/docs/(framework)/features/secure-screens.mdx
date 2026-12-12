@@ -1,0 +1,63 @@
+---
+title: Secure screens
+description: Screenshot blocking, app-switcher blur and capture detection per route.
+platforms: [ios, android]
+package: flyck
+---
+
+<Status kind="implemented" />
+
+## Secure a route
+
+```tsx
+export const Route = createFileRoute("/_app/card")({
+  secure: true,
+});
+
+export const Route = createFileRoute("/_app/balance")({
+  secure: { screenshots: false, switcher: "blur" },
+});
+```
+
+`secure: true` blocks screenshots and screen recordings of the screen and hides it in the app switcher. The object form picks each one:
+
+<TypeTable
+  type={{
+    "screenshots": { type: "boolean", description: <><code>{"false"}</code>{" blocks capture."}</> },
+    "switcher": { type: "\"blur\" | \"none\"", description: <><code>{"'blur'"}</code>{" hides the screen in the app switcher. "}<code>{"'none'"}</code>{" leaves it."}</> },
+  }}
+/>
+
+A child route's `secure` replaces its parent's, and `__root` sets the default for every screen. Leaving the secure screen restores normal capture.
+
+`secure` can also be a function, for screens that follow a user setting. It is read whenever the visible screens change and whenever the router invalidates, so call `router.invalidate()` after the setting changes:
+
+```tsx
+export const Route = createRootRoute({
+  secure: () => settings.secureScreens,
+});
+```
+
+- Android uses `FLAG_SECURE` on the focused screen.
+- iOS uses the secure text-layer technique, and blurs the switcher snapshot with the same overlay as the [biometric lock](/docs/features/auth#biometrics).
+
+## Detect captures
+
+```tsx twoslash
+import { useScreenCapture } from "flyck";
+
+const { recording, available } = useScreenCapture((event) => {
+  // a screenshot or recording started or ended
+});
+```
+
+`useScreenCapture(callback?)` reports captures while the component is mounted, and returns whether the screen is being recorded now. `available: false` means that cannot be known on this device. A capture of a screen whose capture the native module confirmed blocked is not reported, because it came out blank.
+
+| Platform | Reports |
+| --- | --- |
+| iOS | Screenshots and recordings. |
+| Android | Screenshots on Android 14 and later, and recordings on Android 15 and later. |
+
+## Testing
+
+`@flyck/testing` has `mockScreenSecurity()`, which replaces the native module. It reports what the visible screen asks for (`secure`) and every request in order (`requests`), and `screenshot()` and `record(active)` drive `useScreenCapture`. Call `restore()` to bring back the native module.

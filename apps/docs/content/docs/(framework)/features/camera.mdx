@@ -1,0 +1,126 @@
+---
+title: Camera
+description: A camera preview with photo capture and barcode and QR scanning, live or from an image, through @flyck/camera.
+platforms: [ios, android]
+package: "@flyck/camera"
+---
+
+<Status kind="implemented" />
+
+`@flyck/camera` shows the camera in a view, takes photos and scans barcodes and QR codes, live from the preview or from an image file. It uses `AVFoundation` and Vision on iOS, and CameraX and ZXing on Android, so it needs no Google Play Services.
+
+```npm
+npx flyck add camera
+```
+
+It is its own package because CameraX and ZXing add to an Android app's size (see [Size](#size)). Apps without a camera screen don't ship them.
+
+## Permission
+
+`CameraView` never asks for camera access itself. Ask with [`@flyck/permissions`](/docs/features/permissions), which also writes the usage string from `app.json`:
+
+```json
+["@flyck/permissions/plugin", { "camera": "Scan a code to join a chat." }]
+```
+
+Check that the device has a camera before asking: the iOS Simulator has none.
+
+```tsx
+import { CameraView, isCameraAvailable } from "@flyck/camera";
+import { usePermission } from "@flyck/permissions";
+
+function Scanner() {
+  const camera = usePermission("camera");
+  if (!isCameraAvailable()) return <Text>This device has no camera.</Text>;
+  if (camera.status !== "granted") return <Button title="Allow the camera" onPress={camera.request} />;
+  return <CameraView layout={{ flex: 1 }} onBarcodeScanned={(code) => open(code.data)} />;
+}
+```
+
+A route can also declare `permissions: ["camera"]` and let the permission screen handle it.
+
+A `CameraView` shown without access reports `onError` with the code `permission`. Once access is granted, it starts by itself when the app returns to the foreground, such as from the system prompt or Settings.
+
+## Showing the camera and taking photos
+
+```tsx
+import { useRef } from "react";
+import { CameraView, type CameraRef } from "@flyck/camera";
+
+function Capture() {
+  const camera = useRef<CameraRef>(null);
+  return (
+    <>
+      <CameraView ref={camera} facing="back" flash="auto" layout={{ flex: 1 }} />
+      <Button
+        title="Take photo"
+        onPress={async () => {
+          const photo = await camera.current!.takePhoto({ quality: 0.8 });
+          // { uri: "file:///…/flyck-camera/….jpg", path, width, height }
+        }}
+      />
+    </>
+  );
+}
+```
+
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `facing` | `"back"` | `back` or `front`. |
+| `flash` | `"off"` | The flash for photos: `off`, `on` or `auto`. |
+| `active` | `true` | Runs the camera. Turn it off to stop the camera while the view stays on screen. |
+| `onReady` | | Called once the preview runs, and again after each restart. |
+| `onError` | | Called with a `CameraError` whose `code` is `permission`, `unavailable` (no such camera) or `camera` (the system refused or lost it). |
+| `onBarcodeScanned` | | Turns on scanning; see below. |
+| `barcodeTypes` | `["qr"]` | The formats to scan for. |
+| `scanInterval` | `1000` | Milliseconds a barcode must be out of view before it is reported again. |
+
+The camera runs while the view is in a window and `active` is on, and stops when either changes. It also pauses while the app is in the background, or while another app or a call takes the camera, and `onReady` fires again when it runs again. On Android, an error after the camera started, such as another app taking it, is reported to `onError` with the code `camera`.
+
+`takePhoto` saves a JPEG in `flyck-camera/` in the app's cache directory and returns its `uri`, its `path` and its size in pixels as it displays.
+
+- The file keeps the sensor's pixels, with an EXIF orientation that shows the photo upright. `Image` and other viewers apply it.
+- On iOS 17 and later the orientation follows how the device is held. Earlier, and on Android, it follows the interface.
+- The folder is emptied before the first photo of each launch, and the system can clear the cache directory too. Move a photo somewhere else to keep it.
+
+## Scanning barcodes
+
+With `onBarcodeScanned` set, the view reads the formats in `barcodeTypes` from the preview. Each barcode is reported once while it stays in view, with its type, its text and its bounds in the view's points:
+
+```tsx
+<CameraView
+  barcodeTypes={["qr", "ean13"]}
+  onBarcodeScanned={({ type, data, x, y, width, height }) => console.log(type, data)}
+  layout={{ flex: 1 }}
+/>
+```
+
+`scanImage` reads barcodes from an image file, such as a photo the user picked. Its bounds are in the image's pixels:
+
+```ts
+import { scanImage } from "@flyck/camera";
+
+const codes = await scanImage(photo.uri, { types: ["qr"] });
+```
+
+Both platforms read `qr`, `aztec`, `datamatrix`, `pdf417`, `ean13`, `ean8`, `upc_e`, `code128`, `code39`, `code93`, `itf14` and `codabar`. Live scanning uses `AVCaptureMetadataOutput` on iOS and ZXing on frames from CameraX on Android. `scanImage` uses Vision on iOS and ZXing on Android. A UPC-A code reads as `ean13` with a leading 0.
+
+Bounds are approximate. On Android they enclose the points ZXing found, which for a QR code are its finder patterns rather than its outer corners.
+
+## Size
+
+CameraX and ZXing add to the Android download. iOS uses `AVFoundation` and Vision, which are part of the system. Measured on the hello-world example in a release build, with one `CameraView` on screen, against the same app without the package:
+
+| | Added |
+| --- | --- |
+| Android download (arm64, from the App Bundle) | 459 KB |
+| iOS app (zipped) | 106 KB |
+
+## Not supported yet
+
+- Video recording, zoom, focus by tap, torch and HDR.
+- Mirroring the front camera's photos: they are saved as the sensor sees them.
+
+## Testing
+
+The view needs the native runtime. In unit tests, render a stand-in or mock `@flyck/camera`. The iOS Simulator has no camera: `isCameraAvailable()` returns false there and a `CameraView` reports `unavailable`, while `scanImage` works. The Android emulator's emulated camera runs the preview and takes photos.

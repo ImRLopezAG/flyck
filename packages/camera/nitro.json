@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_camera"],
+  "apple": {
+    "moduleName": "FlyckCamera"
+  },
+  "android": {
+    "namespace": ["flyck_camera"],
+    "cxxLibName": "FlyckCamera"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm"]
+}

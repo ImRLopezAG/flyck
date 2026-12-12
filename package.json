@@ -49,6 +49,7 @@
     "nitro-ui-dev@0.6.0": "patches/nitro-ui-dev@0.6.0.patch",
     "nitro-ui-cli@0.6.0": "patches/nitro-ui-cli@0.6.0.patch",
     "nitro-ui-navigation@0.6.0": "patches/nitro-ui-navigation@0.6.0.patch",
-    "nitro-ui-renderer@0.6.0": "patches/nitro-ui-renderer@0.6.0.patch"
+    "nitro-ui-renderer@0.6.0": "patches/nitro-ui-renderer@0.6.0.patch",
+    "typescript@7.1.0-beta": "patches/typescript@7.1.0-beta.patch"
   }
 }

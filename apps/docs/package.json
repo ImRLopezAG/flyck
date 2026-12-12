@@ -18,9 +18,9 @@
   },
   "scripts": {
     "gen:api": "bun scripts/gen-api.ts",
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
+    "dev": "bun --bun astro dev",
+    "build": "bun --bun astro build",
+    "preview": "bun --bun astro preview",
     "typecheck": "astro sync && tsc --noEmit",
     "gen:compat": "bun scripts/gen-compat.ts",
     "lint:docs": "bun scripts/lint-docs.ts",
@@ -29,10 +29,11 @@
   "dependencies": {
     "@astrojs/react": "7.1.9",
     "@fumadocs/astro": "0.3.2",
+    "@fumadocs/satteri": "0.8.6",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.4.14",
     "fumadocs-core": "16.19.11",
-    "fumadocs-ui": "16.19.11",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
     "lucide-react": "1.87.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -45,6 +46,8 @@
     "@types/mdx": "2.0.14",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.2.3",
+    "fumadocs-twoslash": "4.0.5",
+    "fumadocs-typescript": "5.6.5",
     "typescript": "7.0.2",
     "vite-plus": "1.7.0"
   }

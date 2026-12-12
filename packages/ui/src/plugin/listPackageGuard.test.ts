@@ -8,11 +8,18 @@ const LIST = "/app/node_modules/@flyck/ui/dist/List.js";
 function app(entry: string): Plugin {
   const files: Record<string, string> = {
     "/app/src/entry.js": entry,
-    [LIST]: "export function List() { return globalThis.render('list'); }",
+    // Like the real module: top-level calls the bundler keeps even when no export is used.
+    [LIST]:
+      "const Row = globalThis.createContext(undefined);\n" +
+      "const anyType = new Proxy({}, { get: () => 1 });\n" +
+      "export function List() { return globalThis.render('list', Row, anyType); }\n" +
+      "export function SectionList() { return List(); }",
+    "/app/ui/index.js": `export * from "${LIST}";\nexport function Button() { return globalThis.render('button'); }`,
   };
   return {
     name: "fixture",
-    resolveId: (source) => (source === "list" ? LIST : source in files ? source : null),
+    resolveId: (source) =>
+      source === "list" ? LIST : source === "ui" ? "/app/ui/index.js" : source in files ? source : null,
     load: (id) => files[id] ?? null,
   };
 }
@@ -32,6 +39,16 @@ describe("@flyck/list guard", () => {
 
   test("the same bundle builds when @flyck/list is installed", async () => {
     await expect(build("import { List } from 'list'; List();", true)).resolves.toBeDefined();
+  });
+
+  test("SectionList counts as rendering List", async () => {
+    await expect(build("import { SectionList } from 'list'; SectionList();", false)).rejects.toThrow(
+      /bunx flyck add list/,
+    );
+  });
+
+  test("an app that imports other @flyck/ui components builds without @flyck/list", async () => {
+    await expect(build("import { Button } from 'ui'; Button();", false)).resolves.toBeDefined();
   });
 
   test("an app that never renders List builds without @flyck/list", async () => {

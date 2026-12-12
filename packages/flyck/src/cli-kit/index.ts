@@ -5,7 +5,7 @@ export * from "./plist";
 export * from "./manifest";
 export * from "./usageStrings";
 export * from "./declaredUsageStrings";
-export type { CliCommand, CliModule, SetupStep, SetupResult } from "../cli/discover";
+export type { CliCommand, CliGenerator, CliModule, SetupStep, SetupResult } from "../cli/discover";
 export { knownOwnedBlocks, type OwnedEntry } from "../cli/owned";
 
 export { findEntitlements, findMainActivity, withMainActivityBlock } from "../cli/linking";

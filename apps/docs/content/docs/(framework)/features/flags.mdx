@@ -1,0 +1,103 @@
+---
+title: Feature flags and experiments
+description: Typed feature flags and experiments from @flyck/flags, cached for cold start.
+platforms: [ios, android]
+package: "@flyck/flags"
+---
+
+<Status kind="implemented" />
+
+`@flyck/flags` gives routes and components typed feature flags and experiments. Values are cached in MMKV, so the first screen of a cold start already knows each flag.
+
+## Install
+
+```npm
+npx flyck add flags
+```
+
+This installs the package and adds `"@flyck/flags/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/flags/plugin"
+```
+
+Without this package, a route's `flag` option throws: it never opens the screen unchecked.
+
+## Declare flags
+
+Declare the app's flags in `src/flags.ts` and export the result as the default export. The plugin detects the file (see the `flagsEntry` option in [Configuration](/docs/guides/configuration)) and registers it on the route tree, so flag names are typed with no `declare module`.
+
+```ts twoslash title="src/flags.ts"
+import { defineFlags } from "@flyck/flags";
+
+export default defineFlags({
+  "new-editor": false,
+  "checkout-button": ["control", "green"],
+});
+```
+
+`false` or `true` declares an on/off flag with that default. A list of variants declares an experiment, and its first variant is what a user sees until the provider assigns one. An unknown flag name fails type-checking.
+
+## Configure the provider
+
+`__root` sets `flags`:
+
+```tsx twoslash title="src/routes/__root.tsx"
+import { createRootRoute } from "flyck";
+import { posthog } from "@flyck/flags";
+
+export const Route = createRootRoute({
+  flags: { adapter: posthog({ apiKey: "phc_..." }), cache: "mmkv", refresh: "onForeground" },
+});
+```
+
+<TypeTable
+  type={{
+    "adapter": { type: "FlagsAdapter", required: true, description: <><code>{"{ name, fetch({ userId }) }"}</code>{", where "}<code>{"fetch"}</code>{" resolves with every flag for the user. A rejected fetch keeps the cached values."}</> },
+    "cache": { type: "\"mmkv\"", description: <>{"Where values are kept for the next cold start. "}<code>{"'mmkv'"}</code>{" is the only value."}</> },
+    "refresh": { type: "\"onForeground\"", default: "\"onForeground\"", description: <>{"When values are fetched again. Flags are also fetched once at start."}</> },
+  }}
+/>
+
+Built-in adapters:
+
+| Adapter | Notes |
+| --- | --- |
+| `posthog({ apiKey, host?, anonymousId?, fetch? })` | PostHog feature flags. A multivariate flag's variant key is the experiment's variant. A flag that is off falls back to its default. |
+| `growthbook({ clientKey, apiHost?, attributes?, fetch? })` | GrowthBook through remote evaluation, so the app needs no SDK. The SDK connection must have remote evaluation turned on. |
+| `custom({ fetch, name? })` | Your own endpoint or SDK. |
+
+`userId` is the signed-in user's id from [`createAuth`](/docs/features/auth), or `undefined` when signed out. When the user changes, flags reset to their defaults until the new user's fetch answers, and experiment variants are not pinned across users.
+
+## Read flags
+
+```tsx twoslash
+import { useExperiment, useFlag } from "@flyck/flags";
+
+const enabled = useFlag("new-editor"); // boolean
+const variant = useExperiment("checkout-button"); // "control" | "green" | undefined
+```
+
+Exposure is sent through [telemetry](/docs/features/telemetry) automatically.
+
+`refreshFlags()` fetches every flag again now and resolves once the new values are in, for a screen that changes what the provider answers, such as a developer screen of local overrides. Otherwise flags are fetched at start, on each return to the foreground and when the user changes.
+
+## Route options
+
+```tsx
+export const Route = createFileRoute("/_app/editor-v2")({
+  flag: "new-editor",
+});
+
+export const Route = createFileRoute("/_app/checkout")({
+  variant: { experiment: "checkout-button", components: { control: Control, green: Green } },
+  component: Control,
+});
+```
+
+- `flag: name` makes the route resolve as not found while the flag is off, including through deep links. A flag that turns on or off while the app runs reloads the route.
+- `variant: { experiment, components }` renders the component for the user's variant, and the route's `component` while the provider has assigned none. The first screen shown sends one exposure event.
+
+A route that sets `flag` while `__root` sets no `flags` throws an error that names the flag.
+
+Cached values are read before the first loader on cold start, so the first screen never flashes the wrong variant. With `new-editor` off, `myapp://editor-v2` shows the not-found screen. After the flag turns on and is cached, a cold start opens the new editor directly.

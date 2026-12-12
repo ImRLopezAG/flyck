@@ -16,11 +16,20 @@ export interface PickedMedia {
 }
 
 export interface PickOptions {
-  /** What to offer. Defaults to `images`. */
+  /**
+   * What to offer.
+   * @defaultValue "images"
+   */
   media?: PickerMedia;
-  /** The most items to pick. Defaults to 1; the system picker may cap it lower. */
+  /**
+   * The most items to pick. The system picker may cap it lower.
+   * @defaultValue 1
+   */
   limit?: number;
-  /** JPEG quality from 0 to 1 for images, which re-encodes them; 1, the default, keeps the original. */
+  /**
+   * JPEG quality from 0 to 1 for images, which re-encodes them; 1 keeps the original.
+   * @defaultValue 1
+   */
   quality?: number;
 }
 

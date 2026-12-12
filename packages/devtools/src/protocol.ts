@@ -34,8 +34,20 @@ export interface TimelineEvent {
 export type { CatalogRoute, CatalogEnv, DevtoolsCatalog } from "flyck/plugin";
 import type { DevtoolsCatalog } from "flyck/plugin";
 
+/**
+ * A window's snapshot as the devtools client sends it: the router's inspection state plus what
+ * only this package knows, such as whether the URL overlay is shown.
+ */
+export interface DevtoolsAppSnapshot extends DevtoolsSnapshot {
+  /**
+   * Whether the on-device URL overlay is shown now. The device owns it, so after a relaunch the
+   * panel reads it here instead of remembering its own.
+   */
+  overlay?: boolean;
+}
+
 export type AppMessage =
-  | { type: "snapshot"; snapshot: DevtoolsSnapshot }
+  | { type: "snapshot"; snapshot: DevtoolsAppSnapshot }
   | { type: "event"; windowId: string; event: TimelineEvent }
   // telemetry-adapters — begin
   | { type: "telemetry"; windowId: string; event: import("flyck/kit").TelemetryEvent }

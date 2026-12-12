@@ -1,0 +1,138 @@
+---
+title: Devtools
+description: A browser devtools panel for navigators, routes, matches and timing, and an on-device URL overlay.
+platforms: [ios, android]
+package: "@flyck/devtools"
+---
+
+<Status kind="implemented" />
+
+In development, `@flyck/devtools` serves a devtools panel in your browser, connected to the running app over a WebSocket bus. It shows what the router is doing as you use the app, and lets you drive it from the browser. Release builds contain no devtools client code.
+
+## What you get
+
+The panel has one tab for each part of the app it can show. Each capture below comes from the chat example app running on the iOS Simulator.
+
+<Tabs items={["Navigators", "Routes", "Matches", "Timeline", "Telemetry", "Linking", "Accessibility", "Session", "Styles", "Actions", "Env"]}>
+  <Tab value="Navigators">
+Each window's live navigator tree, with every outlet's entries as the router sees them and as the native side has them. An outlet whose router and native entries disagree is flagged as out of sync. Open it when the screen on the device doesn't match the URL you expect.
+
+<Screenshot src="/media/devtools/navigators.webp" alt="The Navigators panel: the main window in sync, with the chats tab focused and its stack holding /chats and /chats/maya" />
+
+  </Tab>
+  <Tab value="Routes">
+The plugin's route scan: every route with its file, including platform variants, slots and navigators. Use it to check that a new file became the route you meant.
+
+<Screenshot src="/media/devtools/routes.webp" alt="The Routes panel: a table of routes, their navigator type, and the files under src/routes they come from" />
+
+  </Tab>
+  <Tab value="Matches">
+The current matches, with pathname, status, params and loader data. Look here when a screen gets the wrong params or a loader returns something unexpected.
+
+<Screenshot src="/media/devtools/matches.webp" alt="The Matches panel for /chats/maya: four matched routes, each with status success and the chatId param" />
+
+  </Tab>
+  <Tab value="Timeline">
+Router events with timings, `source` and middleware, newest first. Use it to see how long a navigation took and where it came from.
+
+<Screenshot src="/media/devtools/timeline.webp" alt="The Timeline panel: five navigations, newest first, each with its kind, from and to paths, duration and middleware time" />
+
+  </Tab>
+  <Tab value="Telemetry">
+Live consented telemetry and feature instrumentation, the last 200 records of each: screen views as each screen is entered, time on screen as it is left, navigation traces with their spans, and errors with their source and message. Shown when `@flyck/telemetry`, `@flyck/flags` or `@flyck/purchases` is installed. Open it to check what your adapters receive before you wire up a real service.
+
+<Screenshot src="/media/devtools/telemetry.webp" alt="The Telemetry panel: screen_view, screen_leave, trace and error records, with each record's details and each navigation trace broken into spans" />
+
+  </Tab>
+  <Tab value="Linking">
+Sends a URL to `router.openUrl` with a chosen `source`, as an incoming link would, or cold-starts the app at it. It also sends a test push to the simulator or emulator that opens the URL when tapped. Use it to test deep links without leaving the browser.
+
+<Screenshot src="/media/devtools/linking.webp" alt="The Linking panel: a URL field holding chatbench://chats/maya, a source menu set to notification, Open and Cold start buttons, and a test push form" />
+
+  </Tab>
+  <Tab value="Accessibility">
+Controls on screen with no accessibility label or a tap target under the platform minimum: 44 points on iOS, 48 dp on Android. It follows the screen as you navigate. See [Accessibility](/docs/features/accessibility).
+
+<Screenshot src="/media/devtools/accessibility.webp" alt="The Accessibility panel: an icon button with no label, and the same button with a 32 by 32 tap target" />
+
+  </Tab>
+  <Tab value="Session">
+Each window's auth status, user and expiry, never tokens. Shown when `@flyck/auth` is installed. Check it when a guard sends you somewhere you didn't expect.
+
+<Screenshot src="/media/devtools/session.webp" alt="The Session panel: the main window, signed in, with its user id" />
+
+  </Tab>
+  <Tab value="Styles">
+A mounted styled view's class names and the styles they resolve to. Pick a view from the list to see its layout and style values, with light and dark colors written as hex with a swatch.
+
+<Screenshot src="/media/devtools/styles.webp" alt="The Styles panel: the chat composer field selected, with its class names and the layout and style values they resolve to, its light and dark colors in hex" />
+
+  </Tab>
+  <Tab value="Actions">
+Runs `router.invalidate()`, relaunches as a cold start (optionally restoring saved state), moves the window to an app state, and toggles the overlay. Use it to test state restoration and app-state handling without touching the device.
+
+<Screenshot src="/media/devtools/actions.webp" alt="The Actions panel: Invalidate, Reset and Kill and restore buttons, Active, Inactive and Background app states, and Toggle URL overlay" />
+
+  </Tab>
+  <Tab value="Env">
+The public values from the [env plugin](/docs/features/env) and their source files. Check it when a value isn't the one you set.
+
+<Screenshot src="/media/devtools/env.webp" alt="The Env panel: two public variables with their values and the source each came from" />
+
+  </Tab>
+</Tabs>
+
+Panes can be split side by side: open a second tab while one is showing and the panel puts the two next to each other.
+
+### On-device overlay
+
+The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator, each cut to one line. Toggle it from the Actions panel.
+
+<DeviceShot
+  src="/media/devtools/overlay.webp"
+  alt="The chat list on iOS with the devtools overlay at the bottom, showing /chats and its route breadcrumb"
+  caption="The overlay on the chat list: the URL /chats, and the routes that matched it."
+/>
+
+## Open the panel
+
+Devtools is development-only and needs a session token: the panel and the app both present it, and the server refuses a connection without it.
+
+With the dev server running, open the link it writes to `.flyck/devtools-url` in your project. It looks like `http://localhost:8790/__flyck?token=…`. The dev server logs where the file is, never the link itself.
+
+## Install
+
+```npm
+npm i -D @flyck/devtools
+```
+
+Install it as a devDependency. `flyck add devtools` would write it to `dependencies`, which puts a development tool in your release dependencies, so use your package manager. The package has no CLI parts, so nothing writes the plugin entry either. Add it to `app.json` yourself:
+
+```json title="app.json"
+"@flyck/devtools/plugin"
+```
+
+The plugin also takes a port, as `["@flyck/devtools/plugin", { "port": 8790 }]`. The default port is `8790`.
+
+## Security
+
+Devtools runs only in development. Release builds get a plugin that does nothing and contain no client code.
+
+- The server listens on `127.0.0.1` only, and refuses browser pages from other origins.
+- Each dev-server run makes a new random session token. The app receives it in its development bundle; the panel receives it in its link. The server refuses any connection without it before sending anything, so a caller that doesn't have the token can't read your app's state or send it commands.
+- `.flyck/devtools-url` is readable only by your user, and `.flyck/` ignores itself in git. Don't share the link: it works until the dev server stops.
+- A window belongs to the first app connection that reports it, until that connection closes. Another connection can't take it over.
+
+The token protects your app from other users on the machine and from other machines. It doesn't protect it from software running as you: any process under your user account can read `.flyck/devtools-url` or fetch the development bundle, and so get the token. Only run devtools on a machine where you trust what runs under your account.
+
+Builds in the same dev-server process share one token for each port, so the iOS and Android builds of one dev server both connect. If a separate dev server already holds the port, this one doesn't start a server, and an app it bundles carries a token the running server doesn't accept. Stop the other dev server first.
+
+## Connecting by hand
+
+The router's native outlet connects for you in development. The client is also exported for tooling:
+
+```ts twoslash
+import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "@flyck/devtools";
+```
+
+`diffOutlets` and the snapshot types (`DevtoolsSnapshot`, `OutletDiff`, `OutletSyncStatus`) are exported from the same module for tooling.

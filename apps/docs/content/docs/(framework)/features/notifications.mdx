@@ -1,0 +1,149 @@
+---
+title: Notifications
+description: Push tokens, permission and typed local notifications from @flyck/notifications; tap routing, foreground handling and silent pushes.
+platforms: [ios, android]
+package: "@flyck/notifications"
+---
+
+<Status kind="implemented" />
+
+## Install
+
+```npm
+npx flyck add notifications
+```
+
+This installs the package and adds `"@flyck/notifications/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/notifications/plugin"
+```
+
+The plugin's options are below.
+
+## Enable notifications
+
+```json title="app.json"
+[
+  "@flyck/notifications/plugin",
+  {
+    "ios": { "mode": "production", "provisional": false },
+    "android": {
+      "provider": "fcm",
+      "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }]
+    }
+  }
+]
+```
+
+- `ios.mode`: `"development"` (the default) or `"production"`, the APNs environment.
+- `ios.provisional`: ask for provisional (quiet) authorization.
+- `android.provider: "fcm"` turns on FCM push. Local notifications work without it.
+- `android.channels`: each has an `id` (letters, digits, `.`, `_` or `-`), a `name`, an optional `importance` (`min`, `low`, `default`, `high`) and an optional `description`. `high` shows a heads-up banner.
+- `icon`: Android's notification small icon, a white, alpha-only square PNG. See [App icons](/docs/features/app-icons#notification-small-icon).
+
+Then run `flyck setup`. It writes, idempotently:
+
+- iOS: the `aps-environment` entitlement, the `remote-notification` background mode, and switches `AppDelegate` to subclass `FlyckAppDelegate`.
+- Android: the `POST_NOTIFICATIONS` permission, the alarm receiver, the channels, and with FCM the google-services Gradle plugin, `firebase-messaging` and the messaging service.
+
+`flyck doctor` reports problems such as a missing `android/app/google-services.json` with FCM on, or an `AppDelegate` that does not subclass `FlyckAppDelegate`.
+
+<Callout type="warn" title="FCM is not yet proven">
+  `setup` copies the FCM messaging service into the app, because Nitro UI's runtime project has no Firebase dependency. It hands messages to JS through `FlyckPush`. This path has not been compiled against a real Firebase project.
+</Callout>
+
+## Permission and push tokens
+
+```ts twoslash
+import { getPushToken, onTokenChange, requestPermission } from "@flyck/notifications";
+
+const permission = await requestPermission(); // "granted" | "denied" | "provisional"
+const { type, token } = await getPushToken(); // type is "apns" or "fcm"
+const stop = onTokenChange((next) => sendToServer(next));
+```
+
+<Callout type="warn" title="iOS simulator">
+  CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails on the iOS simulator. Whether to sign simulator builds ad hoc is an open question.
+</Callout>
+
+These functions throw when Flyck's native module is missing.
+
+## Local notifications
+
+```ts twoslash
+import { cancel, schedule, setBadge } from "@flyck/notifications";
+
+const id = await schedule({
+  title: "Reminder",
+  body: "Check your note",
+  to: "/notes/$id",
+  params: { id: "42" },
+  trigger: { seconds: 5 },
+  channel: "messages",
+  actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+});
+
+cancel(id);
+await setBadge(0);
+```
+
+- `to` and `params` are typed against the route tree like `Link`. The href they build is stored in the notification as its `url`.
+- `trigger` is `{ at: Date | number }`, `{ seconds }` (above 0) or `{ repeat: "daily", hour, minute? }`. Leave it out to show the notification now.
+- `id` replaces a pending notification with the same id. It is generated when left out, and `schedule` resolves to it.
+- `channel` defaults to the first channel in the plugin options.
+- `badge` is the app icon's count on iOS and the notification's count on Android.
+- Actions can take text input with `textInput: true` or `{ placeholder, buttonTitle }`.
+
+Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with channels on Android.
+
+## Tap routing
+
+- Tapping a notification calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply. A notification action goes through the same URL policy, and the target's `beforeLoad` and middleware run before `onAction`. A refused action is dropped silently.
+- On cold start, the tap becomes the initial URL. Native code buffers it until the router is ready.
+- One focused window owns each notification event.
+
+A route sets `notification` to decide how notifications meet it:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function sendReply(id: string, text: string | undefined): Promise<void>;
+// ---cut---
+export const Route = createFileRoute("/chat/$id")({
+  notification: {
+    foreground: ({ data, params }) => (data.chatId === params.id ? "none" : "toast"),
+    onAction: ({ action, text, params }) => {
+      if (action === "reply") void sendReply(params.id, text);
+    },
+  },
+});
+```
+
+<TypeTable
+  type={{
+    "foreground": { type: "({ data, params, notification }) => \"banner\" | \"toast\" | \"none\"", default: "\"banner\"", description: <>{"How a notification that arrives while this route is on screen shows: "}<code>{"'banner'"}</code>{" (the system banner), "}<code>{"'toast'"}</code>{" (an in-app "}<a href="/docs/ui/toast">{"toast"}</a>{" whose tap opens it like a notification tap) or "}<code>{"'none'"}</code>{". "}<code>{"params"}</code>{" are the route's."}</> },
+    "onAction": { type: "({ action, text, data, params, notificationId, url }) => void | Promise<void>", description: <>{"Hears action buttons and replies, including text input, on notifications whose URL opens this route."}</> },
+  }}
+/>
+
+The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
+
+`@flyck/notifications/testing` has `simulateNotificationTap(app, url, { action, text })`, and `simulateNotificationTap(renderOptions, url)` for a cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
+
+## Silent pushes
+
+```ts twoslash
+import { onSilentPush } from "@flyck/notifications";
+
+onSilentPush(async ({ data, signal }) => {
+  await syncDatabase(db, { signal });
+});
+```
+
+Silent and data-only pushes (`content-available` on iOS, data-only FCM on Android) run a JS handler headlessly, for example to trigger a database pull. `data` is the payload's custom data: for APNs every key except `aps`, for FCM the message's `data`. The app stays awake until the returned promise settles or the OS deadline arrives, about 30 seconds on iOS and 20 on Android, and `signal` aborts at the deadline.
+
+Register handlers while the bundle evaluates, such as in a route file or `src/tasks/`, not inside a component. A push that wakes the app finds a handler only if it was added during startup. A push that arrives in the foreground runs the handler once. `onSilentPush` returns a function that stops the handler. They use the same headless runtime as [background tasks](/docs/features/background-tasks).
+
+<Callout type="info" title="Not yet checked on a device">
+  Silent pushes have not been checked on a device. See [Alpha status](/docs/alpha-status).
+</Callout>

@@ -1,0 +1,88 @@
+---
+icon: Footprints
+title: Your first route
+description: Write a root layout and two screens, and navigate between them.
+---
+
+<Status kind="implemented" />
+
+<Steps>
+<Step>
+
+### The root layout
+
+```tsx twoslash title="src/routes/__root.tsx"
+import { createRootRoute, Outlet } from "flyck";
+import { View } from "nitro-ui-renderer";
+
+export const Route = createRootRoute({
+  component: () => (
+    <View layout={{ flex: 1 }}>
+      <Outlet />
+    </View>
+  ),
+});
+```
+
+</Step>
+<Step>
+
+### A home screen
+
+`screen` sets this route's options in its parent navigator. Screens are in a stack by default.
+
+```tsx twoslash title="src/routes/index.tsx"
+import { createFileRoute, Link } from "flyck";
+import { Text, View } from "nitro-ui-renderer";
+
+export const Route = createFileRoute("/")({
+  screen: { title: "Home" },
+  component: () => (
+    <View layout={{ flex: 1, padding: 12 }}>
+      <Text>Home</Text>
+      <Link to="/notes/$id" params={{ id: "42" }}>
+        <Text>Open note 42</Text>
+      </Link>
+    </View>
+  ),
+});
+```
+
+</Step>
+<Step>
+
+### A screen with a param and a loader
+
+```tsx twoslash title="src/routes/notes/$id.tsx"
+import { createFileRoute, notFound } from "flyck";
+import { Text } from "nitro-ui-renderer";
+
+export const Route = createFileRoute("/notes/$id")({
+  loader: ({ params }) => {
+    if (params.id === "missing") throw notFound();
+    return { title: `Note ${params.id}` };
+  },
+  screen: { title: "Note" },
+  component: function Note() {
+    const { title } = Route.useLoaderData();
+    return <Text>{title}</Text>;
+  },
+});
+```
+
+</Step>
+<Step>
+
+### Run it
+
+```npm
+npm run ios
+npm run android
+```
+
+The plugin regenerates `src/routeTree.gen.ts` when route files change. Pushing `/notes/42` pushes a native screen, and a back swipe or Android Back pops it and updates the router location.
+
+</Step>
+</Steps>
+
+`Link` is a pressable view that navigates on tap. To navigate from code, call `useNavigate()` and then `navigate({ to: "/notes/$id", params: { id: "42" } })`.

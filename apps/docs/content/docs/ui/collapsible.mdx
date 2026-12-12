@@ -1,0 +1,33 @@
+---
+title: Collapsible
+description: "A title row that shows or hides its children: SwiftUI's DisclosureGroup on iOS and Material's expandable row on Android."
+platforms: [ios, android]
+source: packages/ui/src/Collapsible.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="disclosure-group" title="Collapsible" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/collapsible.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Collapsible } from "@flyck/ui";
+```
+
+```tsx
+<Collapsible title="Advanced" expanded={open} onExpandedChange={setOpen}>
+  <Text>…</Text>
+</Collapsible>
+```
+
+Pass `expanded` and `onExpandedChange` to control it, or leave them out to let it keep its own state. On iOS it is SwiftUI's `DisclosureGroup`, also exported under that name. Inside a form, use [CollapsibleSection](/docs/ui/collapsible-section).
+
+## API reference
+
+<auto-type-table path="../../../../../packages/ui/src/Collapsible.tsx" name="CollapsibleProps" />
+
+See [`Collapsible`](/docs/reference/ui#collapsible) in the API reference for every export.

@@ -1,0 +1,93 @@
+---
+title: Background tasks
+description: File-based background tasks with defineTask, finishInBackground, and native background transfers.
+platforms: [ios, android]
+package: "@flyck/tasks"
+---
+
+<Status kind="implemented" />
+
+Flyck runs JS for background work with no visible screen. On iOS, background launches run the bundle before any scene connects, and navigators mount only when a scene connects. On Android, a process-scoped runtime host owned by the `Application` runs JS with no activity, and `NitroActivity` attaches to it when the app opens.
+
+## Install
+
+```npm
+npx flyck add tasks
+```
+
+This adds the dependency, writes the native settings, and appends `@flyck/tasks/plugin` to `bundler.plugins` in `app.json` once. The plugin is what finds your task files.
+
+```json title="app.json"
+"@flyck/tasks/plugin"
+```
+
+## Declare a task
+
+Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`. Test files and files starting with `-` are skipped. `flyck/plugin`'s `tasksDirectory` option moves the folder (see [Configuration](/docs/guides/configuration)).
+
+```ts twoslash title="src/tasks/sync.ts"
+import { defineTask } from "@flyck/tasks";
+
+export const Task = defineTask({
+  schedule: { every: "15m", network: "any" },
+  async run({ signal }) {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, 1000);
+      signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        resolve();
+      });
+    });
+  },
+});
+```
+
+- `schedule.every`: seconds as a number, or a duration such as `"30s"`, `"15m"`, `"1h"` or `"1d"`.
+- `schedule.network`: `"any"` or `"unmetered"`.
+- `schedule.charging`: run only while charging.
+- `run({ taskId, signal })`: `signal` aborts at the OS deadline.
+
+A task maps to `BGAppRefreshTask` or `BGProcessingTask` on iOS and to a periodic WorkManager job on Android. `every` is the shortest time between runs; the OS decides when it actually runs, and Android runs periodic work at most every 15 minutes.
+
+Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdentifiers` and the background modes on iOS, switches `AppDelegate` to `FlyckAppDelegate`, and adds the WorkManager wiring on Android.
+
+<Callout type="info" title="Debug builds">
+  In Debug, JS comes from the dev server. A headless wake-up runs its task only when a dev runtime is alive, and otherwise skips it and logs why. Release builds always run it.
+</Callout>
+
+## Finish work after backgrounding
+
+`finishInBackground(work)` keeps work running after the user leaves the app. It uses `beginBackgroundTask` on iOS (about 30 seconds) and expedited WorkManager on Android. The signal aborts when the time runs out.
+
+```ts twoslash
+import { finishInBackground } from "@flyck/tasks";
+
+await finishInBackground(async (signal) => {
+  await upload(draft, { signal });
+});
+```
+
+<Callout type="warn" title="Known issue on Android">
+  Finishing the Activity during a `finishInBackground` job still loses the job.
+</Callout>
+
+## Background transfers
+
+`transfers` runs uploads and downloads fully natively, through a background `URLSession` on iOS and WorkManager on Android. They continue while the app is killed.
+
+```ts twoslash
+import { transfers } from "@flyck/tasks";
+
+transfers.download({ id: "report", url: "https://example.com/report.pdf", file: "report.pdf" });
+transfers.upload({ id: "photo", url: "https://example.com/upload", file: "photo.jpg", method: "PUT", headers: { Authorization: token } });
+
+const stop = transfers.onComplete((result) => {
+  // { id, kind: "upload" | "download", ok, status, file, error? }
+});
+transfers.cancel("report");
+```
+
+- `url` must start with `http://` or `https://`.
+- `upload` takes `method`: `POST` (default), `PUT` or `PATCH`.
+- `status` is the HTTP status, or 0 when no response arrived.
+- Results that arrive before the first listener, including those from a past launch, are kept natively until a listener receives them. Subscribe early at startup.

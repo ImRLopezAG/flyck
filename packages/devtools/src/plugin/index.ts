@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { injectRegistration } from "flyck/plugin";
 import type { Plugin } from "rolldown";
 import { DEFAULT_DEVTOOLS_PORT } from "../port";
@@ -103,7 +104,7 @@ const page = `<!doctype html>
     <title>flyck devtools</title>
   </head>
   <body style="margin:0;background:#111;color:#eee;font-family:system-ui,sans-serif">
-    <script type="module" src="${BASE}/panel.js"></script>
+    <script type="module" src="${BASE}/panel/main.js"></script>
   </body>
 </html>`;
 
@@ -122,6 +123,23 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
       if (!result.success) throw new AggregateError(result.logs, "The devtools panel failed to build.");
       return result.outputs[0]!.text();
     });
+  }
+
+  // TanStack's devtools UI loads its fonts from `../assets/<file>` next to its own module. Bun inlines
+  // that module into the panel bundle, served from `${BASE}/panel/`, so the fonts are asked for at
+  // `${BASE}/assets/<file>` and come from the package's own assets folder.
+  const fontTypes: Record<string, string> = { ".ttf": "font/ttf", ".woff2": "font/woff2" };
+  let fontFolder: string | undefined;
+  async function serveFont(file: string) {
+    const type = fontTypes[file.slice(file.lastIndexOf("."))];
+    if (type === undefined || !/^[\w.-]+$/.test(file)) return new Response("Not found", { status: 404 });
+    try {
+      fontFolder ??= join(dirname(bun.resolveSync("@tanstack/devtools", import.meta.dirname)), "assets");
+      const body = await readFile(join(fontFolder, file));
+      return new Response(body, { headers: { "content-type": type, "cache-control": "max-age=86400" } });
+    } catch {
+      return new Response("Not found", { status: 404 });
+    }
   }
 
   function broadcast(message: string) {
@@ -148,7 +166,8 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
       if (pathname === BASE || pathname === `${BASE}/`) {
         return new Response(page, { headers: { "content-type": "text/html; charset=utf-8" } });
       }
-      if (pathname === `${BASE}/panel.js`) {
+      if (pathname.startsWith(`${BASE}/assets/`)) return serveFont(pathname.slice(`${BASE}/assets/`.length));
+      if (pathname === `${BASE}/panel/main.js`) {
         panelScript ??= buildPanel();
         try {
           return new Response(await panelScript, { headers: { "content-type": "text/javascript; charset=utf-8" } });

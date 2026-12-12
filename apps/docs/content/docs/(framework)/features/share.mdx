@@ -1,0 +1,76 @@
+---
+title: Sharing
+description: The system share sheet for route links, URLs and files, and receiving shares from other apps, from @flyck/share.
+platforms: [ios, android]
+package: "@flyck/share"
+---
+
+<Status kind="implemented" />
+
+```ts twoslash
+import { share } from "@flyck/share";
+
+// Shares the route's universal link
+await share({ to: "/notes/$id", params: { id: "42" }, title: "A note", message: "Look at this" });
+
+// Shares a URL and files
+const { completed, activity } = await share({
+  url: "https://example.com",
+  files: ["/path/to/photo.jpg"],
+  excludedActivities: ["print"],
+});
+```
+
+Both forms resolve to `{ completed, activity }`. `completed` is whether the user picked a target, and `activity` names it. Android cannot report whether the target then finished, so `completed` there means a target was picked. iOS uses `UIActivityViewController` and Android the share intent.
+
+<TypeTable
+  type={{
+    "to, params, search": { type: "RouteTarget", description: <>{"A route target, typed like a "}<code>{"Link"}</code>{"'s. Shares the route's universal link. Not combinable with "}<code>{"url"}</code>{" or "}<code>{"files"}</code>{"."}</> },
+    "url": { type: "string", description: <>{"A URL to share, alone or with "}<code>{"files"}</code>{"."}</> },
+    "files": { type: "string[]", description: <>{"Files to share: absolute paths or "}<code>{"file://"}</code>{" URLs, and a relative path throws."}</> },
+    "title": { type: "string", description: <>{"The preview's title (the sheet header on iOS, "}<code>{"EXTRA_TITLE"}</code>{" on Android) and the subject of mail-like targets."}</> },
+    "message": { type: "string", description: <>{"Text to share."}</> },
+    "excludedActivities": { type: "ShareActivity[]", default: "[]", description: <>{"iOS activities to hide, such as "}<code>{"print"}</code>{" or "}<code>{"airDrop"}</code>{", or another app's raw identifier. Android ignores it: its equivalent takes component names, not activity types."}</> },
+    "anchor": { type: "ShareAnchorView | ShareAnchor | null", description: <>{"iPad: what the share popover points at, such as the button that opened it: a view ref (anything with "}<code>{"getFrameInWindow()"}</code>{") or a rectangle in the window. Without one, the popover sits at the screen's centre. Phones ignore it."}</> },
+  }}
+/>
+
+On iOS a share extension that the user cancels leaves the sheet open; the promise resolves once, when the sheet closes. Android has no dismissal callback: a dismissal is the app resuming without a pick. Files of several types go out as their common type, such as `image/*` for a PNG and a JPEG.
+
+Sharing nothing, such as no route, URL, message or files, throws.
+
+## Install
+
+```npm
+npx flyck add share
+```
+
+This installs the package, then runs setup. Setup writes the Android file provider that file sharing needs. The `app.json` entry is only needed to receive shares.
+
+## Receiving shares
+
+```json title="app.json"
+["@flyck/share/plugin", { "receive": { "mimeTypes": ["text/plain", "image/*", "video/*"] } }]
+```
+
+With `receive`, `flyck setup` adds `ACTION_SEND` and `ACTION_SEND_MULTIPLE` intent filters for those types to the launcher activity, which must be `singleTask` (Nitro UI runs one activity). A share from another app opens the app; the package copies the shared files into the app's cache, since the sender's read grant ends with the share, and keeps the text and subject.
+
+```ts twoslash
+import { onIncomingShare, takeIncomingShare } from "@flyck/share";
+
+// A share that opened the app, read once at start.
+const first = takeIncomingShare();
+// Shares that arrive while the app runs.
+const stop = onIncomingShare(({ text, subject, files, mimeTypes }) => router.navigate({ to: "/share-to" }));
+```
+
+<Callout type="warn" title="Android only">
+  Receiving on iOS needs a Share Extension target, which `flyck setup` does not generate yet, so `takeIncomingShare()` returns `undefined` there. Android sharing shortcuts (a target per conversation) are not implemented either. See `packages/share/FINDINGS.md`.
+</Callout>
+
+## Sharing a route
+
+The link is the first `https` prefix the router answers plus the route's href. It needs two things:
+
+- The route opts in with `linking: { universal: true }`. Without it, a web link would not open the app, so `share` throws and names the route.
+- The app has an `https` domain in the plugin's `linking.domains`. See [Universal links and App Links](/docs/features/deep-links).

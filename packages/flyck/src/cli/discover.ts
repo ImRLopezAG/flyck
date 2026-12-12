@@ -20,6 +20,17 @@ export interface CliCommand {
   description: string;
   run(root: string, argv: readonly string[]): number | Promise<number>;
 }
+/**
+ * Something `flyck add <name> <argument>` creates in the app, such as `flyck add widget score`. The
+ * package that owns it contributes the generator, so the form only works once that package is installed.
+ */
+export interface CliGenerator {
+  name: string;
+  /** The argument it takes, for the usage line, such as `<name>`. */
+  argument: string;
+  description: string;
+  run(root: string, argument: string): SetupResult | Promise<SetupResult>;
+}
 /** What one `flyck prepare` step found: lines to print, errors that fail the command and files it wrote. */
 export interface PrepareStepResult {
   lines: readonly string[];
@@ -35,6 +46,8 @@ export interface PrepareStep {
 export interface CliModule {
   prepare?: readonly PrepareStep[];
   commands?: readonly CliCommand[];
+  /** What `flyck add <name> <argument>` creates. */
+  generators?: readonly CliGenerator[];
   setup?: readonly SetupStep[];
   doctor?: readonly ((root: string, options: SetupOptions) => readonly string[])[];
   linking?: (root: string) => LinkingPluginOptions | undefined;
@@ -49,6 +62,7 @@ export interface DiscoveredModule {
 export interface PackageManifest {
   name?: string;
   version?: string;
+  private?: boolean;
   packageManager?: string;
   flyck?: string;
   dependencies?: Record<string, string>;

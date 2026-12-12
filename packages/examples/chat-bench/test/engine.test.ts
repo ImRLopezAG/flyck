@@ -211,6 +211,42 @@ describe("send status", () => {
   });
 });
 
+describe("day separators", () => {
+  const DAY = 86_400;
+  const keys = (chat: ChatEngine) => {
+    const all = chat.items().map((item) => `${item.type}:${item.key}`);
+    return { all, days: all.filter((key) => key.startsWith("day:")) };
+  };
+
+  it("never repeats a day the history already shows when stored messages restore after an arrival", () => {
+    const chat = engine();
+    chat.items();
+    // A message arrives today before the stored messages have loaded.
+    chat.add(false, "hi", true);
+    // Then the stored messages restore: sent three days ago and yesterday, both days in the history,
+    // and one earlier today.
+    chat.add(true, "three days ago", true, { status: "read", at: NOW - 3 * DAY });
+    chat.add(true, "yesterday", true, { status: "read", at: NOW - DAY });
+    chat.add(true, "this morning", true, { status: "read", at: NOW - 3600 });
+    const { all, days } = keys(chat);
+    expect(new Set(all).size).toBe(all.length);
+    expect(days.filter((key) => key === `day:d${dayNumber(NOW)}`)).toHaveLength(1);
+  });
+
+  it("adds one separator at the boundary between the history and today's messages", () => {
+    const chat = engine();
+    chat.items();
+    // Stored from yesterday, the history's last day: no new separator.
+    expect(chat.add(true, "late last night", true, { status: "read", at: NOW - DAY }).kind).toBe("append");
+    const change = chat.add(false, "morning", true);
+    expect(change.kind === "append" && change.items.map((item) => item.type)).toEqual(["day", "text"]);
+    chat.add(true, "you up?", true);
+    const { all, days } = keys(chat);
+    expect(new Set(all).size).toBe(all.length);
+    expect(days.slice(-2)).toEqual([`day:d${dayNumber(NOW) - 1}`, `day:d${dayNumber(NOW)}`]);
+  });
+});
+
 describe("sent media", () => {
   it("adds a photo the user picked at its exact height, and shows its upload progress in place", () => {
     const chat = engine();

@@ -6,6 +6,12 @@
 ///
 #include <FlyckActivity/private/FlyckActivity-Swift-Cxx-Umbrella.hpp>
 #include <FlyckActivity/private/HybridRouterActivitySpecSwift.hpp>
+#include <NitroModules/Callback.hpp>
+#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+#include <NitroModules/JSIConverter+SwiftString.hpp>
+
+#include <FlyckActivity/private/LiveSurface-Swift.hpp>
+#include <NitroModules/SwiftResult.hpp>
 
 namespace margelo::nitro::flyck_activity::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_(void* NON_NULL pointer) {
@@ -16,5 +22,53 @@ namespace margelo::nitro::flyck_activity::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_activity::HybridRouterActivitySpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridRouterActivitySpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {
+    try {
+      callback.callSync();
+      return Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>()> closure) {
+    return Callback_void::make([closure = std::move(closure)]() -> void {
+      auto __result = closure();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag> callSync_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<::FlyckActivity::LiveSurface>(param1));
+      return Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<::FlyckActivity::LiveSurface>(param1));
+  }
+
+  void callAndForget_Callback_void_swift__String___FlyckActivity__LiveSurface(const Callback_void_swift__String___FlyckActivity__LiveSurface& callback, const void* NON_NULL param0, const void* NON_NULL param1) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0), NitroModules::copySwiftValue<::FlyckActivity::LiveSurface>(param1));
+  }
+
+  Callback_void_swift__String___FlyckActivity__LiveSurface create_Callback_void_swift__String___FlyckActivity__LiveSurface(std::function<Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag>(const void* NON_NULL param0, const void* NON_NULL param1)> closure) {
+    return Callback_void_swift__String___FlyckActivity__LiveSurface::make([closure = std::move(closure)](const swift::String& param0, ::FlyckActivity::LiveSurface param1) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return borrowSwiftValue(param1, [&](const void* param1) {
+          return closure(param0, param1);
+        });
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 } // namespace margelo::nitro::flyck_activity::swift_bridge

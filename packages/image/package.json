@@ -1,0 +1,60 @@
+{
+  "name": "@flyck/image",
+  "version": "0.0.1-alpha.0",
+  "description": "An image component for flyck with a disk and memory cache, blurhash and thumbhash placeholders, prefetch and contentFit, on Nitro UI's Image view.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ImRLopezAG/flyck.git",
+    "directory": "packages/image"
+  },
+  "files": [
+    "README.md",
+    "src",
+    "Package.swift",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json",
+    "!src/**/*.test.ts"
+  ],
+  "type": "module",
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vp test run",
+    "codegen": "nitrogen"
+  },
+  "dependencies": {
+    "blurhash": "2.0.5",
+    "thumbhash": "0.1.1"
+  },
+  "devDependencies": {
+    "@flyck/ts-config": "workspace:*",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-test-renderer": "19.1.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.6.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "react-test-renderer": "19.3.0",
+    "typescript": "7.0.2",
+    "vite-plus": "1.7.0"
+  },
+  "peerDependencies": {
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.6.0",
+    "react": "19.3.0"
+  }
+}

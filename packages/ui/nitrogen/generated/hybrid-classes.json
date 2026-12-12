@@ -341,6 +341,14 @@
         "language": "swift"
       }
     },
+    "IosCarousel": {
+      "apple": {
+        "implementation": {
+          "className": "HybridIosCarousel"
+        },
+        "language": "swift"
+      }
+    },
     "IosColorPicker": {
       "apple": {
         "implementation": {

@@ -1,0 +1,64 @@
+---
+title: Universal links and App Links
+description: Open the app from web links, export the hosting files, and test links on a device.
+platforms: [ios, android]
+package: flyck
+---
+
+<Status kind="implemented" />
+
+Custom schemes, `router.openUrl` and the URL pipeline are covered in [Deep links](/docs/routing/deep-links). This page covers web links and link tooling.
+
+## Domains (implemented)
+
+List the domains whose `https` links should open the app:
+
+```json title="app.json"
+[
+  "flyck/plugin",
+  { "linking": { "schemes": ["myapp"], "domains": ["example.com"] } }
+]
+```
+
+`flyck setup` writes the `applinks:` entries to the `com.apple.developer.associated-domains` entitlement and adds Android intent filters with `android:autoVerify="true"`. It replaces only the domains it wrote before. `flyck doctor` reports when the native files no longer match `app.json`.
+
+```npm
+npx flyck setup
+npx flyck doctor
+```
+
+You still host `apple-app-site-association` and `assetlinks.json` on the domain yourself.
+
+## Route `linking` option
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/notes/$id")({
+  linking: { universal: true },
+});
+```
+
+- `linking: { universal: true }` lets web links open the route. Web links reach only routes that opt in.
+- `linking: false` excludes the route from deep links entirely, including custom-scheme links.
+- Custom-scheme links reach every route not excluded.
+
+## `links export`
+
+```npm
+npx flyck links export --team-id ABCDE12345 --bundle-id com.example.app --package com.example.app --sha256 AA:BB:...
+```
+
+Generates `apple-app-site-association` and `assetlinks.json` from the route tree. Only opted-in routes are included: with `/notes/$id` opted in and `/settings/billing` set to `linking: false`, the files include `/notes/*` and leave out `/settings/billing`. Host the files on your domain yourself.
+
+## `links test`
+
+```npm
+npx flyck links test /notes/42
+```
+
+Opens the link on the running simulator or emulator. `@flyck/testing` has `simulateDeepLink`, which reaches `openUrl` with `source: 'deepLink'`.
+
+<Callout type="warn">
+  Universal links and App Links have not been checked against a hosted domain on a device.
+</Callout>
