@@ -2,7 +2,8 @@ import { ChevronDown, Moon, Smartphone, Sun } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import captures from "@/lib/ui-captures.json";
-import { DeviceFrame, platformLabels, type Platform } from "./device-media";
+import { canvas, DeviceFrame } from "./device-media";
+import { platformLabels, PlatformTabs, type Platform } from "./platform";
 
 type Appearance = "light" | "dark";
 
@@ -28,8 +29,10 @@ function Toggle<T extends string>({
   value,
   options,
   onChange,
+  className,
 }: {
   label: string;
+  className?: string;
   value: T;
   options: { value: T; label: ReactNode; disabled?: boolean }[];
   onChange: (value: T) => void;
@@ -38,7 +41,7 @@ function Toggle<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex items-center gap-0.5 rounded-lg border bg-fd-background p-0.5"
+      className={cn("flex items-center gap-0.5 rounded-lg border bg-fd-background p-0.5", className)}
     >
       {options.map((option) => (
         <button
@@ -64,7 +67,8 @@ function Toggle<T extends string>({
 
 /**
  * A component's preview, in the style of shadcn/ui's docs: a capture of the example on an iOS
- * simulator or Android emulator, then its code, collapsed until "View code" is pressed.
+ * simulator or Android emulator behind platform tabs, then its code, collapsed until "View code"
+ * is pressed.
  *
  * Nitro UI has no web renderer, so previews are screenshots of the real native views. `name` picks
  * `public/media/<platform>/ui/<name>.png` (and `<name>-dark.png`). A platform without a capture
@@ -96,21 +100,11 @@ export function ComponentPreview({
 
   return (
     <div className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-        {platforms.length > 1 ? (
-          <Toggle
-            label="Platform"
-            value={platform}
-            onChange={setPlatform}
-            options={platforms.map((value) => ({ value, label: platformLabels[value] }))}
-          />
-        ) : (
-          <span className="inline-flex h-7 items-center rounded-md border px-2.5 text-xs font-medium text-fd-muted-foreground">
-            {platformLabels[platform]} only
-          </span>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-b px-4">
+        <PlatformTabs value={platform} platforms={platforms} onChange={setPlatform} />
         {hasDark && (
           <Toggle
+            className="my-1.5"
             label="Appearance"
             value={shown ?? "light"}
             onChange={setAppearance}
@@ -121,15 +115,15 @@ export function ComponentPreview({
           />
         )}
       </div>
-      <div className="flex min-h-[360px] items-center justify-center bg-[radial-gradient(var(--color-fd-border)_1px,transparent_1px)] bg-size-[16px_16px] px-4 py-8">
+      <div className={cn(canvas, "px-4 py-6")}>
         {shown ? (
           <DeviceFrame
             src={`/media/${platform}/ui/${name}${shown === "dark" ? "-dark" : ""}.png`}
             alt={`${title} on ${platformLabels[platform]}${shown === "dark" ? " in dark mode" : ""}`}
-            className="w-[260px] shadow-lg"
+            className="w-[300px] shadow-lg"
           />
         ) : (
-          <div className="flex aspect-[440/956] w-[220px] flex-col items-center justify-center gap-3 rounded-[1.75rem] border border-dashed bg-fd-background p-6 text-center text-sm text-fd-muted-foreground">
+          <div className="flex aspect-[440/956] w-[240px] max-w-full flex-col items-center justify-center gap-3 rounded-[1.75rem] border border-dashed bg-fd-background p-6 text-center text-sm text-fd-muted-foreground">
             <Smartphone className="size-6" />
             <span>
               No {platformLabels[platform]} capture of {title} yet.
