@@ -24,7 +24,13 @@ class FakeSocket {
   }
   addOnOpenedListener = (listener: Listener<[]>) => this.add(this.opened, listener);
   addOnMessageReceivedListener = (listener: Listener<[string | ArrayBuffer]>) => this.add(this.messages, listener);
-  addOnClosedListener = (listener: Listener<[]>) => this.add(this.closes, listener);
+  /** When set, the socket is already closed: a close listener is called as soon as it is added, as nitro-networking does. */
+  closedBeforeListening = false;
+  addOnClosedListener = (listener: Listener<[]>) => {
+    const subscription = this.add(this.closes, listener);
+    if (this.closedBeforeListening) listener();
+    return subscription;
+  };
   addOnErrorListener = (listener: Listener<[Error]>) => this.add(this.errors, listener);
   send(data: unknown) {
     this.sent.push(data);
@@ -181,6 +187,24 @@ describe("createSocket", () => {
     reportNetwork({ isConnected: false, type: "none", isExpensive: false });
     reportNetwork({ isConnected: true, type: "cellular", isExpensive: true });
     expect(FakeSocket.created).toHaveLength(3);
+  });
+
+  it("retries a connection that closed while its listeners were added, and keeps none of them", () => {
+    const socket = createSocket(URL);
+    last().drop();
+    // The next native socket reports its close the moment a close listener is added.
+    vi.spyOn(FakeSocket.created, "push").mockImplementationOnce(function (this: FakeSocket[], created: FakeSocket) {
+      created.closedBeforeListening = true;
+      return Array.prototype.push.call(this, created);
+    });
+    vi.advanceTimersByTime(1_000);
+    const immediate = last();
+    expect(immediate.closedBeforeListening).toBe(true);
+    expect(immediate.listenerCount).toBe(0);
+    expect(socket.state).toBe("waiting");
+    vi.advanceTimersByTime(2_000);
+    expect(FakeSocket.created).toHaveLength(3);
+    socket.close();
   });
 
   it("reports errors before the close", () => {

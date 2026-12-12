@@ -34,13 +34,20 @@ export function useSocket(url: string | null, options?: SocketOptions): UseSocke
   optionsRef.current = options;
 
   useEffect(() => {
+    // A fresh snapshot only when it differs, so mounting does not render twice.
+    const reset = (state: SocketState) =>
+      setSnapshot((previous) =>
+        previous.state === state && previous.lastMessage === undefined && previous.lastError === undefined
+          ? previous
+          : { state, lastMessage: undefined, lastError: undefined },
+      );
     if (url === null) {
-      setSnapshot({ state: "closed", lastMessage: undefined, lastError: undefined });
+      reset("closed");
       return;
     }
     const socket = createSocket(url, optionsRef.current);
     socketRef.current = socket;
-    setSnapshot({ state: socket.state, lastMessage: undefined, lastError: undefined });
+    reset(socket.state);
     const update = (change: Partial<Snapshot>) => setSnapshot((previous) => ({ ...previous, ...change }));
     const stops = [
       socket.on("state", (state) => update(state === "open" ? { state, lastError: undefined } : { state })),

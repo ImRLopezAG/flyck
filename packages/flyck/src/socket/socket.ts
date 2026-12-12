@@ -81,8 +81,8 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
     state: new Set(),
   };
   let state: SocketState = "connecting";
-  let native: Native | undefined;
-  let nativeSubscriptions: { remove(): void }[] = [];
+  /** The live native socket and the listeners this socket added to it. */
+  let connection: { socket: Native; subscriptions: { remove(): void }[] } | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let attempt = 0;
   let appState: AppState = "active";
@@ -105,9 +105,8 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
   }
 
   function release() {
-    for (const subscription of nativeSubscriptions) subscription.remove();
-    nativeSubscriptions = [];
-    native = undefined;
+    for (const subscription of connection?.subscriptions ?? []) subscription.remove();
+    connection = undefined;
   }
 
   function cancelTimer() {
@@ -119,9 +118,9 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
     cancelTimer();
     setState("connecting");
     const socket = new WebSocket(url);
-    native = socket;
-    const current = () => native === socket;
-    nativeSubscriptions = [
+    const current = () => connection?.socket === socket;
+    connection = { socket, subscriptions: [] };
+    const subscriptions = [
       socket.addOnOpenedListener(() => {
         if (!current()) return;
         attempt = 0;
@@ -141,16 +140,21 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
         retry();
       }),
     ];
+    // A socket that failed at once may already have closed and been released while its listeners were added.
+    if (current()) connection!.subscriptions = subscriptions;
+    else for (const subscription of subscriptions) subscription.remove();
   }
 
   /** After a drop: pause in the background, wait for the network when offline, else wait the backoff. */
   function retry() {
     if (state === "closed") return;
     cancelTimer();
-    if (appState === "background") return setState("paused");
-    setState("waiting");
-    if (!networkState().isConnected) return;
-    timer = setTimeout(connect, reconnectDelay(attempt++));
+    if (appState === "background") {
+      setState("paused");
+    } else {
+      setState("waiting");
+      if (networkState().isConnected) timer = setTimeout(connect, reconnectDelay(attempt++));
+    }
   }
 
   /** Reconnects now, with the backoff reset, if the socket is waiting for its next try. */
@@ -180,16 +184,16 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
       return state;
     },
     send(data) {
-      if (state !== "open" || native === undefined)
+      if (state !== "open" || connection === undefined)
         return Promise.reject(new Error(`flyck: the socket to ${url} is ${state}, not open.`));
-      return native.send(data);
+      return connection.socket.send(data);
     },
     close() {
       if (state === "closed") return;
       cancelTimer();
       stopAppState();
       stopNetwork();
-      const socket = native;
+      const socket = connection?.socket;
       release();
       socket?.close();
       setState("closed");
