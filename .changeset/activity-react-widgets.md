@@ -1,0 +1,5 @@
+---
+"@flyck/activity": minor
+---
+
+Home-screen widgets written in React. A `*.widget.tsx` file under the routes folder declares a widget with `createWidget(id)({ families, validateData, component })` from the new `@flyck/activity/widget` entry. Its primitives are `VStack`, `HStack`, `Text`, `Gauge`, `ProgressView`, `Spacer` and a typed `Link`. `useWidget({ from })` and `getWidget(id)` use the widget by id, typed through a generated `widgets.gen.ts`. `setData` renders the component to a versioned JSON layout, stores it and reloads the widget. Calls in one tick are coalesced, and a widget is not reloaded when its layout is unchanged or nobody has installed it. `flyck setup` registers one native widget kind per file, drawn by prebuilt SwiftUI and Glance renderers that resolve colour names natively, so widgets follow dark mode. While the dev server runs, an empty widget file is filled with a template, and the build fails when a widget file imports a route or the router. The native module gains `getWidgetData` and `installedWidgetKinds`.

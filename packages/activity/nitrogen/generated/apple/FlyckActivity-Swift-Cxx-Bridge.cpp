@@ -6,9 +6,11 @@
 ///
 #include <FlyckActivity/private/FlyckActivity-Swift-Cxx-Umbrella.hpp>
 #include <FlyckActivity/private/HybridRouterActivitySpecSwift.hpp>
-#include <NitroModules/Callback.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <NitroModules/Promise.hpp>
+#include <NitroModules/Callback.hpp>
 
 #include <FlyckActivity/private/LiveSurface-Swift.hpp>
 #include <NitroModules/SwiftResult.hpp>
@@ -22,6 +24,24 @@ namespace margelo::nitro::flyck_activity::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_activity::HybridRouterActivitySpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridRouterActivitySpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise_swift__Array_swift__String_ create_Promise_swift__Array_swift__String_() { return Promise_swift__Array_swift__String_::pending(); }
+
+  void reject_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<swift::Array<swift::String>>(value));
+  }
+
+  void listen_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const swift::Array<swift::String>& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
   }
 
   Result<void, margelo::nitro::flyck_activity::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept {

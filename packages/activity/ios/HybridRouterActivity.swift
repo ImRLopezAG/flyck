@@ -59,6 +59,22 @@ final class HybridRouterActivity: HybridRouterActivitySpec {
     defaults.set(json, forKey: key)
   }
 
+  func getWidgetData(key: String) throws -> String? {
+    Self.widgetDefaults?.string(forKey: key)
+  }
+
+  /// The kinds of the app's widgets WidgetKit reports on a home screen.
+  func installedWidgetKinds() throws -> any Promise<[String]> {
+    let promise: any Promise<[String]> = .pending()
+    WidgetCenter.shared.getCurrentConfigurations { result in
+      switch result {
+      case .success(let infos): promise.resolve(result: Array(Set(infos.map(\.kind))))
+      case .failure(let error): promise.reject(error: error)
+      }
+    }
+    return promise
+  }
+
   func reloadWidgets(kind: String?) throws {
     if let kind {
       WidgetCenter.shared.reloadTimelines(ofKind: kind)

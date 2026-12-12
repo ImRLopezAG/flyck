@@ -81,8 +81,15 @@ export declare class RouterActivity extends HybridObject {
   setUserActivity(windowId: string, options: UserActivityOptions | undefined): void;
   /** Writes `json` under `key` in the storage the app shares with its widgets. */
   setWidgetData(key: string, json: string): void;
+  /** The JSON stored under `key` in the storage the app shares with its widgets, if any. */
+  getWidgetData(key: string): string | undefined;
   /** Asks the system to refresh the app's widgets of `kind`, or all of them. */
   reloadWidgets(kind: string | undefined): void;
+  /**
+   * The kinds of the app's widgets on a home screen now: `WidgetCenter.getCurrentConfigurations`
+   * on iOS, the receivers with `AppWidgetManager` ids on Android.
+   */
+  installedWidgetKinds(): Promise<string[]>;
   /**
    * Starts a Live Activity (iOS) or a Live Update notification (Android) of `name` with a JSON
    * content state, its typed fields, the URL a tap opens and the presentation it asks for.

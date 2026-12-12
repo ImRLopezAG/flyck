@@ -19,7 +19,9 @@ public protocol HybridRouterActivitySpec_protocol: HybridRouterActivitySpec_base
   func setShortcuts(shortcuts: [AppShortcut]) throws -> Void
   func setUserActivity(windowId: String, options: UserActivityOptions?) throws -> Void
   func setWidgetData(key: String, json: String) throws -> Void
+  func getWidgetData(key: String) throws -> String?
   func reloadWidgets(kind: String?) throws -> Void
+  func installedWidgetKinds() throws -> any Promise<[String]>
   func startLiveActivity(name: String, stateJson: String, fields: LiveActivityFields, url: String?, presentation: LivePresentation) throws -> String
   func updateLiveActivity(id: String, stateJson: String, fields: LiveActivityFields) throws -> Void
   func endLiveActivity(id: String) throws -> Void
