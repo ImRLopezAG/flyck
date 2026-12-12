@@ -1,21 +1,15 @@
 ---
 title: RadioButton
 description: "A MaterialRadioButton: select it in onPress, and deselect the others of its group."
+platforms: [android]
+source: packages/ui/src/android/components.tsx
 ---
-
-<Callout type="info" title="Android only">
-  Import it from `@flyck/ui/android` in a `.android.tsx` file or behind `Platform.OS === "android"`. A build for the other platform that still uses it fails and names the file.
-</Callout>
 
 <ComponentPreview name="radio-button" title="RadioButton" platforms={["android"]}>
 
 <include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/radio-button.android.tsx</include>
 
 </ComponentPreview>
-
-## Installation
-
-<include>../../../snippets/ui-installation.mdx</include>
 
 ## Usage
 

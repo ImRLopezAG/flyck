@@ -171,3 +171,12 @@ html.dark .astro-code span {
     @apply font-sans;
   }
 }
+
+/* A sidebar item with a platform badge: the name on the left, the badge on the right. */
+.fd-page-tree-item-name:has(> [data-sidebar-platform]) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}

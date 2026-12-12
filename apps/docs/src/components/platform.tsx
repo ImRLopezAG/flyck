@@ -47,7 +47,8 @@ export function PlatformBadge({ platform, size = "md" }: { platform: Platform; s
         badgeColors[platform],
       )}
     >
-      <PlatformIcon platform={platform} className={size === "md" ? "size-3.5" : "size-2.5"} />
+      {/* `!`: the sidebar sizes every svg in its items. */}
+      <PlatformIcon platform={platform} className={size === "md" ? "size-3.5" : "size-2.5!"} />
       {platformLabels[platform]}
     </span>
   );
