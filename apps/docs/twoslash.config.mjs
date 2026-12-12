@@ -117,15 +117,17 @@ function routeRegistry() {
   for (const file of mdxFiles(content)) {
     for (const [, id] of readFileSync(file, "utf8").matchAll(/createFileRoute\("(\/[^"@]*)"\)/g)) ids.add(id);
   }
-  const entries = [...ids].sort((a, b) => a.localeCompare(b)).map((id) => {
-    // Pathless (`_layout`) and group (`(group)`) segments add no URL segment.
-    const path = `/${id
-      .split("/")
-      .filter((segment) => segment && !segment.startsWith("_") && !segment.startsWith("("))
-      .join("/")}`;
-    const info = `id: ${JSON.stringify(id)}; path: ${JSON.stringify(path)}; fullPath: ${JSON.stringify(path)}`;
-    return `    ${JSON.stringify(id)}: { ${info}; preLoaderRoute: unknown; parentRoute: AnyRootRoute };`;
-  });
+  const entries = [...ids]
+    .sort((a, b) => a.localeCompare(b))
+    .map((id) => {
+      // Pathless (`_layout`) and group (`(group)`) segments add no URL segment.
+      const path = `/${id
+        .split("/")
+        .filter((segment) => segment && !segment.startsWith("_") && !segment.startsWith("("))
+        .join("/")}`;
+      const info = `id: ${JSON.stringify(id)}; path: ${JSON.stringify(path)}; fullPath: ${JSON.stringify(path)}`;
+      return `    ${JSON.stringify(id)}: { ${info}; preLoaderRoute: unknown; parentRoute: AnyRootRoute };`;
+    });
   return [
     'import type { AnyRootRoute } from "@tanstack/router-core";',
     ...pluginAugmentations().map((file) => `import type {} from ${JSON.stringify(file.replace(/\.ts$/, ""))};`),
