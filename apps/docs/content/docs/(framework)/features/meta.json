@@ -13,6 +13,7 @@
     "windows",
     "image",
     "video",
+    "camera",
     "---Data and state---",
     "store",
     "database",

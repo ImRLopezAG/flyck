@@ -83,6 +83,7 @@
     "device-location",
     "image",
     "video",
+    "camera",
     "---Testing utilities---",
     "testing",
     "kit-testing",

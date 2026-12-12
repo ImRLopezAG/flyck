@@ -117,6 +117,28 @@
         "better-auth",
       ],
     },
+    "packages/camera": {
+      "name": "@flyck/camera",
+      "version": "0.0.1-alpha.0",
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-test-renderer": "19.1.0",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "react": "19.3.0",
+      },
+    },
     "packages/create-flyck": {
       "name": "create-flyck",
       "version": "0.0.1-alpha.0",
@@ -276,6 +298,7 @@
       "dependencies": {
         "@flyck/activity": "workspace:*",
         "@flyck/auth": "workspace:*",
+        "@flyck/camera": "workspace:*",
         "@flyck/db": "workspace:*",
         "@flyck/device": "workspace:*",
         "@flyck/env": "workspace:*",
@@ -899,6 +922,7 @@
       "devDependencies": {
         "@flyck/activity": "workspace:*",
         "@flyck/auth": "workspace:*",
+        "@flyck/camera": "workspace:*",
         "@flyck/db": "workspace:*",
         "@flyck/device": "workspace:*",
         "@flyck/devtools": "workspace:*",
@@ -1279,6 +1303,8 @@
     "@flyck/activity": ["@flyck/activity@workspace:packages/activity"],
 
     "@flyck/auth": ["@flyck/auth@workspace:packages/auth"],
+
+    "@flyck/camera": ["@flyck/camera@workspace:packages/camera"],
 
     "@flyck/chat-bench": ["@flyck/chat-bench@workspace:packages/examples/chat-bench"],
 

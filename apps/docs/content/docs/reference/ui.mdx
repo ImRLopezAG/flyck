@@ -130,6 +130,22 @@ function Card(props: CardProps): ReactNode
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
 
+### Carousel
+
+<ApiMeta kind="component" path="packages/ui/src/Carousel.tsx" line={45} />
+
+A horizontal row of coloured tiles to browse, 196 tall unless laid out otherwise: a SwiftUI
+ScrollView that snaps to its tiles on iOS (iOS 17 and later; it scrolls freely on iOS 16) and
+Material's carousel, whose items shrink toward the edges, on Android.
+
+```ts
+function Carousel(props: CarouselProps): ReactNode
+```
+
+<ApiTable id="carousel-props" title="Props" rows={[{"name":"items","type":"readonly CarouselItem[]","required":true},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of an item; 186 by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 24 on iOS, the MaterialTheme's large shape on Android.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false},{"name":"ios","type":"Partial<CarouselOptions>","fullType":"Partial<CarouselOptions> | undefined","required":false},{"name":"android","type":"AndroidCarouselOptions","fullType":"AndroidCarouselOptions | undefined","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
 ### Checkbox
 
 <ApiMeta kind="component" path="packages/ui/src/Checkbox.tsx" line={27} />
@@ -1096,6 +1112,18 @@ interface AndroidCardOptions extends CardOptions { … }
 
 <ApiTable id="androidcardoptions-properties" title="Properties" rows={[{"name":"variant","type":"\"elevated\" | \"filled\" | \"outlined\"","fullType":"\"elevated\" | \"filled\" | \"outlined\" | undefined","description":"Material 3's card styles; defaults to `elevated`.","required":false},{"name":"strokeColor","type":"string","fullType":"string | undefined","description":"An outline colour; gives any variant a 1dp outline.","required":false},{"name":"elevation","type":"number","fullType":"number | undefined","description":"Shadow elevation in dp.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false}]} />
 
+### AndroidCarouselOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Carousel.tsx" line={31} />
+
+Android options; they win over the shared props.
+
+```ts
+interface AndroidCarouselOptions extends Partial<CarouselOptions> { … }
+```
+
+<ApiTable id="androidcarouseloptions-properties" title="Properties" rows={[{"name":"strategy","type":"\"hero\" | \"multiBrowse\" | \"uncontained\"","fullType":"\"hero\" | \"multiBrowse\" | \"uncontained\" | undefined","description":"Material's carousel strategies; defaults to `multiBrowse`.","required":false},{"name":"items","type":"readonly CarouselItem[]","fullType":"readonly CarouselItem[] | undefined","required":false},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of an item; 186 by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 24 on iOS, the MaterialTheme's large shape on Android.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false}]} />
+
 ### AndroidChipOptions
 
 <ApiMeta kind="interface" path="packages/ui/src/Chip.tsx" line={27} />
@@ -1266,6 +1294,45 @@ CardOptions & {
 <ApiTable id="cardprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"A heading above the content: GroupBox's label on iOS, a title-medium line on Android.","required":false},{"name":"containerColor","type":"string","fullType":"string | undefined","description":"The fill; the platform's grouped container colour by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 8 on iOS as SwiftUI's GroupBox, the MaterialTheme's medium shape (12dp) on Android.","required":false},{"name":"onPress","type":"() => void","fullType":"(() => void) | undefined","description":"Makes the card tappable; Android shows a ripple.","required":false},{"name":"ios","type":"Partial<CardOptions>","fullType":"Partial<CardOptions> | undefined","required":false},{"name":"android","type":"AndroidCardOptions","fullType":"AndroidCardOptions | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`; and `children` from `@types/react`.
+
+### CarouselItem
+
+<ApiMeta kind="interface" path="packages/ui/src/Carousel.tsx" line={12} />
+
+One item of a Carousel.
+
+```ts
+interface CarouselItem { … }
+```
+
+<ApiTable id="carouselitem-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"color","type":"string","fullType":"string | undefined","description":"The item's colour; the theme's primary (the MaterialTheme's on Android) by default.","required":false},{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"Drawn centred: an SF Symbol name on iOS, a drawable resource name on Android, or one per platform.","required":false}]} />
+
+### CarouselOptions
+
+<ApiMeta kind="interface" path="packages/ui/src/Carousel.tsx" line={21} />
+
+Props a carousel has on both platforms.
+
+```ts
+interface CarouselOptions { … }
+```
+
+<ApiTable id="carouseloptions-properties" title="Properties" rows={[{"name":"items","type":"readonly CarouselItem[]","required":true},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of an item; 186 by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 24 on iOS, the MaterialTheme's large shape on Android.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false}]} />
+
+### CarouselProps
+
+<ApiMeta kind="type" path="packages/ui/src/Carousel.tsx" line={37} />
+
+Props for a Carousel; `ios` and `android` win over the shared props.
+
+```ts
+type CarouselProps = Omit<SharedViewProps, "children"> &
+CarouselOptions & { ios?: Partial<CarouselOptions>; android?: AndroidCarouselOptions }
+```
+
+<ApiTable id="carouselprops-properties" title="Properties" rows={[{"name":"items","type":"readonly CarouselItem[]","required":true},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of an item; 186 by default.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius; 24 on iOS, the MaterialTheme's large shape on Android.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false},{"name":"ios","type":"Partial<CarouselOptions>","fullType":"Partial<CarouselOptions> | undefined","required":false},{"name":"android","type":"AndroidCarouselOptions","fullType":"AndroidCarouselOptions | undefined","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
 ### CheckboxProps
 

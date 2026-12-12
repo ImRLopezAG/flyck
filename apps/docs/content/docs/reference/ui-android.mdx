@@ -58,12 +58,12 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Carousel
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={192} />
+<ApiMeta kind="component" path="packages/ui/src/Carousel.tsx" line={89} />
 
 A Material carousel: a RecyclerView with CarouselLayoutManager, 196dp tall unless laid out otherwise.
 
 ```ts
-function Carousel(props: CarouselProps): ReactNode
+function MaterialCarousel(props: MaterialCarouselProps): ReactNode
 ```
 
 <ApiTable id="carousel-props" title="Props" rows={[{"name":"items","type":"readonly CarouselItem[]","required":true},{"name":"strategy","type":"\"hero\" | \"multiBrowse\" | \"uncontained\"","fullType":"\"hero\" | \"multiBrowse\" | \"uncontained\" | undefined","description":"Material's carousel strategies; defaults to `multiBrowse`.","required":false},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of a large item in dp; defaults to 186.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's large shape by default.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false}]} />
@@ -102,7 +102,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### FloatingActionButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={109} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={107} />
 
 A Material FloatingActionButton, or an ExtendedFloatingActionButton with `text`.
 
@@ -129,7 +129,7 @@ function MaterialTheme(props: MaterialThemeProps): ReactNode
 
 ### RadioButton
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={78} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={76} />
 
 A MaterialRadioButton; select it in `onPress`, and deselect the others of its group.
 
@@ -143,7 +143,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### SplitButtonLayout
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={153} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={151} />
 
 A MaterialSplitButton: a leading action and a trailing chevron that opens a menu.
 
@@ -157,7 +157,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Surface
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={47} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={45} />
 
 A Material surface: a background in the surface colour, with an optional shape, outline and shadow.
 
@@ -186,7 +186,7 @@ Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, 
 
 ### Tooltip
 
-<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={132} />
+<ApiMeta kind="component" path="packages/ui/src/android/components.tsx" line={130} />
 
 Shows `text` in the platform tooltip when its children are long-pressed.
 
@@ -214,7 +214,7 @@ function useMaterialTheme(): MaterialThemeValue
 
 ### Snackbar
 
-<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={230} />
+<ApiMeta kind="const" path="packages/ui/src/android/components.tsx" line={183} />
 
 Material snackbars at the bottom of the screen.
 
@@ -270,7 +270,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### CarouselItem
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={171} />
+<ApiMeta kind="interface" path="packages/ui/src/Carousel.tsx" line={12} />
 
 One item of a Carousel.
 
@@ -278,16 +278,16 @@ One item of a Carousel.
 interface CarouselItem { … }
 ```
 
-<ApiTable id="carouselitem-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"color","type":"string","fullType":"string | undefined","description":"The item's colour; the MaterialTheme's primary by default.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"A drawable resource name, drawn centred.","required":false}]} />
+<ApiTable id="carouselitem-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"color","type":"string","fullType":"string | undefined","description":"The item's colour; the theme's primary (the MaterialTheme's on Android) by default.","required":false},{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"Drawn centred: an SF Symbol name on iOS, a drawable resource name on Android, or one per platform.","required":false}]} />
 
 ### CarouselProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={180} />
+<ApiMeta kind="interface" path="packages/ui/src/Carousel.tsx" line={77} />
 
-Props for a Carousel.
+Props for a MaterialCarousel, `@flyck/ui/android`'s Carousel.
 
 ```ts
-interface CarouselProps extends Omit<SharedViewProps, "children"> { … }
+interface MaterialCarouselProps extends Omit<SharedViewProps, "children"> { … }
 ```
 
 <ApiTable id="carouselprops-properties" title="Properties" rows={[{"name":"items","type":"readonly CarouselItem[]","required":true},{"name":"strategy","type":"\"hero\" | \"multiBrowse\" | \"uncontained\"","fullType":"\"hero\" | \"multiBrowse\" | \"uncontained\" | undefined","description":"Material's carousel strategies; defaults to `multiBrowse`.","required":false},{"name":"itemWidth","type":"number","fullType":"number | undefined","description":"The width of a large item in dp; defaults to 186.","required":false},{"name":"radius","type":"number","fullType":"number | undefined","description":"Corner radius in dp; the MaterialTheme's large shape by default.","required":false},{"name":"onItemPress","type":"(index: number) => void","fullType":"((index: number) => void) | undefined","required":false}]} />
@@ -324,7 +324,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### FloatingActionButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={94} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={92} />
 
 Props for a FloatingActionButton.
 
@@ -386,7 +386,7 @@ interface MaterialThemeValue { … }
 
 ### RadioButtonProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={70} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={68} />
 
 Props for a RadioButton.
 
@@ -400,7 +400,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SnackbarOptions
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={219} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={172} />
 
 What Snackbar.show shows.
 
@@ -412,7 +412,7 @@ interface SnackbarOptions { … }
 
 ### SplitButtonLayoutProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={140} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={138} />
 
 Props for a SplitButtonLayout.
 
@@ -426,7 +426,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### SurfaceProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={35} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={33} />
 
 Props for a Surface.
 
@@ -455,7 +455,7 @@ Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `p
 
 ### TooltipProps
 
-<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={126} />
+<ApiMeta kind="interface" path="packages/ui/src/android/components.tsx" line={124} />
 
 Props for a Tooltip.
 

@@ -167,6 +167,10 @@
       {
         "command": ["bun", "scripts/video-server.ts"],
         "port": 8127
+      },
+      {
+        "command": ["bun", "scripts/camera-fixtures.ts"],
+        "port": 8128
       }
     ]
   }

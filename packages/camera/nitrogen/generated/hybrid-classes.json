@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "classes": {
+    "FlyckCamera": {
+      "android": {
+        "implementation": {
+          "className": "HybridFlyckCamera"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFlyckCamera"
+        },
+        "language": "swift"
+      }
+    },
+    "FlyckCameraView": {
+      "android": {
+        "implementation": {
+          "className": "HybridFlyckCameraView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFlyckCameraView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}
