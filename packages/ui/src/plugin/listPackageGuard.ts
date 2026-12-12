@@ -5,6 +5,9 @@ import type { Plugin } from "rolldown";
 /** `@flyck/ui`'s List module, from the built package or its sources. */
 const LIST_MODULE = /[\\/](?:@flyck[\\/]ui|packages[\\/]ui)[\\/](?:dist|src)[\\/]List\.(?:js|tsx)$/;
 
+/** The List module's exports that render the native list. */
+const LIST_EXPORTS = new Set(["List", "SectionList"]);
+
 /** True when the app can resolve `@flyck/list`, the native view behind `List`. */
 export function hasListPackage(root: string): boolean {
   try {
@@ -28,7 +31,9 @@ export function listPackageGuard(root: string, installed = hasListPackage(root))
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== "chunk") continue;
         for (const [id, module] of Object.entries(chunk.modules)) {
-          if (!LIST_MODULE.test(id) || module.renderedLength === 0) continue;
+          // The module's top-level code (a context, a proxy) can stay in any bundle that imports
+          // `@flyck/ui`, so only a kept `List` or `SectionList` export means the app renders one.
+          if (!LIST_MODULE.test(id) || !module.renderedExports.some((name) => LIST_EXPORTS.has(name))) continue;
           this.error(
             "This app renders List from @flyck/ui, but @flyck/list is not installed. " +
               "List needs it for exact item sizes, the kept reading position and anchoring. " +
