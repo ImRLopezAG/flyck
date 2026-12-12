@@ -8,9 +8,10 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/spacious/page";
-import { FileCode, Package } from "lucide-react";
+import { History, Package } from "lucide-react";
 import { Provider, type ProviderProps } from "@/components/provider";
-import { PlatformBadge, type Platform } from "@/components/platform";
+import { GitHubIcon, PlatformBadge, type Platform } from "@/components/platform";
+import type { PageLinks } from "@/lib/packages";
 import { baseOptions } from "@/lib/layout.shared";
 
 export interface DocsProps extends ProviderProps {
@@ -22,23 +23,36 @@ export interface DocsProps extends ProviderProps {
   markdownUrl: string;
   /** the page's source file on GitHub */
   githubUrl: string;
-  /** the platforms a component exists on, as badges under the title */
+  /** the platforms the page's component or package exists on, as badges under the title */
   platforms?: Platform[];
-  /** links under the title: the component's source and its npm packages */
-  links?: PageLink[];
+  /** GitHub, npm and changelog links under the title, from the page's `package` and `source` */
+  links?: PageLinks;
 }
 
-export interface PageLink {
-  kind: "source" | "npm";
-  label: string;
-  href: string;
-}
+const linkClass =
+  "inline-flex items-center gap-1.5 text-fd-muted-foreground transition-colors hover:text-fd-foreground [&_svg]:size-3.5";
 
-/** The platform badges and source and npm links of a component page, under its description. */
-function PageMeta({ platforms = [], links = [] }: { platforms?: Platform[]; links?: PageLink[] }) {
-  if (platforms.length === 0 && links.length === 0) return null;
+/**
+ * The top of a page, in the style of Expo's SDK pages: the title and description, the platform
+ * badges, then the GitHub, npm and changelog links with the Copy page actions on the right.
+ */
+function PageHeader({
+  title,
+  description,
+  platforms = [],
+  links = {},
+  markdownUrl,
+  githubUrl,
+}: Pick<DocsProps, "title" | "description" | "platforms" | "links" | "markdownUrl" | "githubUrl">) {
+  const items = [
+    links.github && { href: links.github, label: "GitHub", icon: <GitHubIcon /> },
+    links.npm && { href: links.npm, label: "npm", icon: <Package aria-hidden /> },
+    links.changelog && { href: links.changelog, label: "Changelog", icon: <History aria-hidden /> },
+  ].filter((item) => !!item);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <>
+      <DocsTitle>{title}</DocsTitle>
+      <DocsDescription className="mb-0">{description}</DocsDescription>
       {platforms.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Platforms">
           {platforms.map((platform) => (
@@ -46,26 +60,23 @@ function PageMeta({ platforms = [], links = [] }: { platforms?: Platform[]; link
           ))}
         </div>
       )}
-      {links.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          {links.map((link) => {
-            const Icon = link.kind === "source" ? FileCode : Package;
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-fd-muted-foreground transition-colors hover:text-fd-foreground"
-              >
-                <Icon className="size-3.5" aria-hidden />
-                {link.label}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b pb-6">
+        {items.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {items.map((item) => (
+              <a key={item.label} href={item.href} target="_blank" rel="noreferrer" className={linkClass}>
+                {item.icon}
+                {item.label}
               </a>
-            );
-          })}
+            ))}
+          </div>
+        )}
+        <div className="ms-auto flex items-center gap-2">
+          <MarkdownCopyButton markdownUrl={markdownUrl} />
+          <ViewOptionsPopover markdownUrl={markdownUrl} githubUrl={githubUrl} />
         </div>
-      )}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -87,13 +98,14 @@ export function Docs({
     <Provider {...props}>
       <DocsLayout {...baseOptions()} tree={data.tree}>
         <DocsPage toc={toc}>
-          <DocsTitle>{title}</DocsTitle>
-          <DocsDescription className="mb-0">{description}</DocsDescription>
-          <PageMeta platforms={platforms} links={links} />
-          <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
-            <MarkdownCopyButton markdownUrl={markdownUrl} />
-            <ViewOptionsPopover markdownUrl={markdownUrl} githubUrl={githubUrl} />
-          </div>
+          <PageHeader
+            title={title}
+            description={description}
+            platforms={platforms}
+            links={links}
+            markdownUrl={markdownUrl}
+            githubUrl={githubUrl}
+          />
           {children}
         </DocsPage>
       </DocsLayout>

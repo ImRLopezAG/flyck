@@ -9,10 +9,10 @@ export const collections = {
     schema: pageSchema.extend({
       /** The platforms a component exists on, shown as badges under the title and in the sidebar. */
       platforms: z.array(z.enum(["ios", "android"])).optional(),
-      /** The component's source file, from the repository root, linked under the title. */
+      /** The npm package the page documents: its npm page, folder and changelog are linked under the title. */
+      package: z.string().optional(),
+      /** The source file the page documents, from the repository root; GitHub links to it instead of the package folder. */
       source: z.string().optional(),
-      /** The npm packages linked under the title; UI pages default to `@flyck/ui`. */
-      packages: z.array(z.string()).optional(),
     }),
   }),
   meta: defineCollection({ loader: metaLoader() }),

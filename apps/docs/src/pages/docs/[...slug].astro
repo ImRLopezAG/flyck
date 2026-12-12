@@ -3,6 +3,7 @@ import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import Layout from "@/layouts/layout.astro";
 import { Docs } from "@/components/docs";
 import { source } from "@/lib/source";
+import { pageLinks, repoUrl } from "@/lib/packages";
 
 export const prerender = true;
 
@@ -19,14 +20,9 @@ const { page } = Astro.props as Props;
 const { body: Content, toc } = await page.data.load();
 const pageTree = await source.serializePageTree(source.getPageTree());
 const markdownUrl = `/llms.mdx/${page.slugs.length === 0 ? "index" : page.slugs.join("/")}.md`;
-const repo = "https://github.com/ImRLopezAG/flyck";
-const githubUrl = `${repo}/blob/main/apps/docs/content/docs/${page.path}`;
-const { platforms, source: sourcePath } = page.data;
-const packages = page.data.packages ?? (page.slugs[0] === "ui" && sourcePath ? ["@flyck/ui"] : []);
-const links = [
-  ...(sourcePath ? [{ kind: "source" as const, label: "Source", href: `${repo}/blob/main/${sourcePath}` }] : []),
-  ...packages.map((name) => ({ kind: "npm" as const, label: name, href: `https://www.npmjs.com/package/${name}` })),
-];
+const githubUrl = `${repoUrl}/blob/main/apps/docs/content/docs/${page.path}`;
+const { platforms } = page.data;
+const links = pageLinks(page.data);
 ---
 <Layout title={page.data.title} description={page.data.description}>
   <Docs
