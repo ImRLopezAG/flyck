@@ -181,9 +181,9 @@ internal object NotificationViews {
     /** One node; `vertical` is the parent stack's axis, which spacers and spacing follow. */
     fun node(node: JSONObject, vertical: Boolean, lead: Int = 0): RemoteViews? =
       when (node.optString("type")) {
-        "vstack", "hstack" -> stack(node, lead)
-        "text" -> text(node, lead)
-        "gauge" -> gauge(node, lead)
+        "vstack", "hstack" -> stack(node, vertical, lead)
+        "text" -> text(node, vertical, lead)
+        "gauge" -> gauge(node, vertical, lead)
         "spacer" -> RemoteViews(layouts.packageName, if (vertical) layouts.spacerV else layouts.spacerH).also {
           val min = px(node.optDouble("minLength", 0.0))
           if (vertical) it.setViewPadding(layouts.root, 0, min + lead, 0, 0) else it.setViewPadding(layouts.root, min + lead, 0, 0, 0)
@@ -214,15 +214,16 @@ internal object NotificationViews {
       }
     }
 
-    private fun stack(node: JSONObject, lead: Int): RemoteViews {
+    private fun stack(node: JSONObject, parentVertical: Boolean, lead: Int): RemoteViews {
       val vertical = node.optString("type") == "vstack"
       val stack = RemoteViews(layouts.packageName, if (vertical) layouts.vstack else layouts.hstack)
       val padding = px(node.optDouble("padding", 0.0))
       // Margins need API 31, so a stack's spacing becomes each later child's leading padding.
+      // The lead runs along the parent stack's axis.
       stack.setViewPadding(
         layouts.root,
-        padding + if (vertical) 0 else lead,
-        padding + if (vertical) lead else 0,
+        padding + if (parentVertical) 0 else lead,
+        padding + if (parentVertical) lead else 0,
         padding,
         padding,
       )
@@ -247,7 +248,7 @@ internal object NotificationViews {
       return stack
     }
 
-    private fun text(node: JSONObject, lead: Int): RemoteViews {
+    private fun text(node: JSONObject, parentVertical: Boolean, lead: Int): RemoteViews {
       val weight = node.optString("weight")
       val font = node.optString("font")
       val bold = weight == "semibold" || weight == "bold" || weight == "heavy" || (weight.isEmpty() && font == "headline")
@@ -256,13 +257,13 @@ internal object NotificationViews {
       views.setTextViewTextSize(layouts.root, TypedValue.COMPLEX_UNIT_SP, fontSize(font))
       if (node.has("lineLimit")) views.setInt(layouts.root, "setMaxLines", node.getInt("lineLimit"))
       colors.apply(views, layouts.root, "setTextColor", node.optString("color").ifEmpty { null })
-      applyLead(views, lead)
+      applyLead(views, parentVertical, lead)
       return views
     }
 
-    private fun gauge(node: JSONObject, lead: Int): RemoteViews {
+    private fun gauge(node: JSONObject, parentVertical: Boolean, lead: Int): RemoteViews {
       val column = RemoteViews(layouts.packageName, layouts.vstack)
-      applyLead(column, lead)
+      applyLead(column, parentVertical, lead)
       node.optString("label").ifEmpty { null }?.let { label ->
         val text = RemoteViews(layouts.packageName, layouts.text)
         text.setTextViewText(layouts.root, label)
@@ -289,15 +290,14 @@ internal object NotificationViews {
       val drawn = shape(bitmap, targetWidth, targetHeight, round, fit)
       val views = RemoteViews(layouts.packageName, if (wide) layouts.imageWide else layouts.image)
       views.setImageViewBitmap(layouts.root, drawn)
-      if (lead > 0) {
-        if (vertical) views.setViewPadding(layouts.root, 0, lead, 0, 0) else views.setViewPadding(layouts.root, lead, 0, 0, 0)
-      }
+      applyLead(views, vertical, lead)
       return views
     }
 
-    private fun applyLead(views: RemoteViews, lead: Int) {
-      // Text and gauges sit in vertical stacks far more often; a horizontal lead is set by the stack.
-      if (lead > 0) views.setViewPadding(layouts.root, 0, lead, 0, 0)
+    /** Spacing before a child, along its parent stack's axis. */
+    private fun applyLead(views: RemoteViews, parentVertical: Boolean, lead: Int) {
+      if (lead <= 0) return
+      if (parentVertical) views.setViewPadding(layouts.root, 0, lead, 0, 0) else views.setViewPadding(layouts.root, lead, 0, 0, 0)
     }
 
     /**

@@ -90,9 +90,13 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       return
     }
     let colors = FlyckColors(palette: payload.palette ?? [:])
+    // The layout draws at once; its images appear as they load, which can take a moment.
+    show(FlyckNotificationContent(node: node, colors: colors, images: [:]))
+    let urls = node.imageURLs
+    guard !urls.isEmpty else { return }
     Task { @MainActor in
-      let images = await flyckLoadImages(node.imageURLs)
-      self.show(FlyckNotificationContent(node: node, colors: colors, images: images))
+      let images = await flyckLoadImages(urls)
+      if !images.isEmpty { self.show(FlyckNotificationContent(node: node, colors: colors, images: images)) }
     }
   }
 

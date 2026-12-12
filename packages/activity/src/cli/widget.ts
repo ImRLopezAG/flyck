@@ -432,7 +432,16 @@ export function extensionTarget(
     title,
     appGroup,
     info,
-  }: { target: string; key: string; title: string; appGroup: string | undefined; info: (plist: Dict) => Dict },
+    extraSettings = {},
+  }: {
+    target: string;
+    key: string;
+    title: string;
+    appGroup: string | undefined;
+    info: (plist: Dict) => Dict;
+    /** Build settings beyond the shared ones, such as linker flags. */
+    extraSettings?: Readonly<Record<string, string | readonly string[]>>;
+  },
 ): { outputs: Output[]; notes: string[] } {
   const outputs: Output[] = [];
   const notes: string[] = [];
@@ -461,6 +470,7 @@ export function extensionTarget(
     SWIFT_VERSION: "5.0",
     TARGETED_DEVICE_FAMILY: setting("TARGETED_DEVICE_FAMILY") ?? "1,2",
   };
+  Object.assign(settings, extraSettings);
   const team = setting("DEVELOPMENT_TEAM");
   if (team !== undefined) settings.DEVELOPMENT_TEAM = team;
   const appFolder = iosAppFolder(root);

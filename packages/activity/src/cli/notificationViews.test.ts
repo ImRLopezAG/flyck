@@ -88,6 +88,7 @@ describe("flyck setup: notification views", () => {
     const pbxproj = read("ios/App.xcodeproj/project.pbxproj");
     expect(pbxproj).toContain("name = FlyckNotificationViews;");
     expect(pbxproj).toContain("PRODUCT_BUNDLE_IDENTIFIER = com.example.fixture.notification-views;");
+    expect(pbxproj).toContain("-needed_framework");
     expect(read("ios/FlyckNotificationViews/FlyckLayoutRenderer.swift")).toContain("struct FlyckNodeView: View");
     expect(read("ios/FlyckNotificationViews/NotificationViewController.swift")).toContain(
       "UNNotificationContentExtension",
