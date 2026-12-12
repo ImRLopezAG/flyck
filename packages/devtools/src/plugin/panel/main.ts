@@ -1,10 +1,17 @@
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
 import { diffOutlets, type DevtoolsSnapshot, type OutletDiff } from "../../model";
-import type { DevtoolsCatalog, DevtoolsCommand, PanelMessage, ServerMessage, TimelineEvent } from "../../protocol";
-import { colourSegments, panelId, panelNames, telemetryDetails } from "./panels";
+import type {
+  DevtoolsAppSnapshot,
+  DevtoolsCatalog,
+  DevtoolsCommand,
+  PanelMessage,
+  ServerMessage,
+  TimelineEvent,
+} from "../../protocol";
+import { colourSegments, overlayToggle, panelId, panelNames, telemetryDetails } from "./panels";
 
-const windows = new Map<string, DevtoolsSnapshot>();
+const windows = new Map<string, DevtoolsAppSnapshot>();
 let catalog: DevtoolsCatalog = {};
 const timeline: (TimelineEvent & { windowId: string })[] = [];
 const MAX_TIMELINE = 200;
@@ -44,7 +51,6 @@ function renderTelemetry(el: HTMLElement) {
 // telemetry-adapters — end
 let status = "Connecting to the bus…";
 let socket: WebSocket | undefined;
-let overlayShown = false;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
 const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
 
@@ -386,8 +392,18 @@ function renderStyles(el: HTMLElement) {
 }
 // styling — end
 
+/** The overlay toggle as the target window reports it: the device owns the state, not the page. */
+const overlayAction = () => {
+  const windowId = targetWindow();
+  return overlayToggle(windowId === undefined ? undefined : windows.get(windowId));
+};
+
 function renderActions(el: HTMLElement) {
-  if (el.dataset.ready === "true") return;
+  if (el.dataset.ready === "true") {
+    const overlay = el.querySelector<HTMLButtonElement>('button[data-action="overlay"]');
+    if (overlay !== null) overlay.textContent = overlayAction().label;
+    return;
+  }
   el.dataset.ready = "true";
   el.append(
     button("Invalidate", () => send({ type: "invalidate" }), "invalidate"),
@@ -398,14 +414,7 @@ function renderActions(el: HTMLElement) {
     button("Inactive", () => send({ type: "setAppState", state: "inactive" }), "state-inactive"),
     button("Background", () => send({ type: "setAppState", state: "background" }), "state-background"),
     element("div", "On-device overlay", "margin-top:8px;opacity:.7"),
-    button(
-      "Toggle URL overlay",
-      () => {
-        overlayShown = !overlayShown;
-        send({ type: "overlay", visible: overlayShown });
-      },
-      "overlay",
-    ),
+    button(overlayAction().label, () => send(overlayAction().command), "overlay"),
   );
 }
 
