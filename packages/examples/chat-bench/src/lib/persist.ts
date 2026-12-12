@@ -1,5 +1,4 @@
 import database from "./database";
-import type { SendStatus } from "../app/modules/helpers/engine";
 import { CHATS, type ChatSummary } from "./directory";
 import {
   DEFAULT_PREFERENCES,
@@ -120,6 +119,12 @@ export const persistedStateLoaded = load().catch((error: unknown) => {
 setPreferencesLoad(persistedStateLoaded);
 
 // ---------- messages ----------
+/**
+ * Where the reader's own message is: waiting in the outbox, sent, read by the other side, or
+ * refused. Messages from the conversation file have none: they were all read.
+ */
+export type SendStatus = "pending" | "sent" | "read" | "failed";
+
 export interface StoredMessage {
   id: string;
   chatId: string;

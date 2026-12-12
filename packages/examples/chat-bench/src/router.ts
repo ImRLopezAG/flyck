@@ -1,6 +1,6 @@
 import { createRouter } from "flyck";
 import { routeTree } from "./routeTree.gen";
-import { queryClient } from "./app/modules/store/outbox";
+import { queryClient } from "./lib/query-client";
 
 export function getRouter() {
   return createRouter({

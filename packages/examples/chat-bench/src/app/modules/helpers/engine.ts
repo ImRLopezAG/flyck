@@ -1,4 +1,5 @@
 import type { ListItem } from "nitro-ui-renderer";
+import type { SendStatus } from "../../../lib/persist";
 import { clock, dayNumber, duration, metaRoom, withMetaRoom } from "./format";
 import { isPlain, parseRich, shownText, withPlainTail, type RichRun } from "./rich-text";
 import {
@@ -24,11 +25,8 @@ export type Message = {
   duration?: number;
 };
 
-/**
- * Where the reader's own message is: waiting in the outbox, sent, read by the other side, or
- * refused. Messages from the file have none: they were all read.
- */
-export type SendStatus = "pending" | "sent" | "read" | "failed";
+// Where the reader's own message is; stored messages carry it, so it is defined with them.
+export type { SendStatus };
 
 export type DayRow = { readonly kind: "day"; readonly day: number };
 export type MessageRow = {
