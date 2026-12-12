@@ -63,6 +63,8 @@ namespace margelo::nitro::flyck_notifications {
     Promise<void> schedule(const ::FlyckNotifications::NativeNotificationRequest& request);
     void cancel(const swift::String& id);
     Promise<void> setBadge(double count);
+    void clearConversation(const swift::String& id);
+    void finishReply(const swift::String& notificationId, const swift::Optional<swift::String>& text);
     ::FlyckNotifications::PushTokenSubscription addForegroundListener(const Callback<void(const ::FlyckNotifications::NativeForegroundNotification&)>& listener);
     void presentForeground(const swift::String& requestId, const swift::String& presentation);
     ::FlyckNotifications::PushTokenSubscription addResponseListener(const Callback<void(const ::FlyckNotifications::NativeNotificationResponse&)>& listener);

@@ -94,6 +94,7 @@
       [
         "@flyck/notifications/plugin",
         {
+          "ios": { "communicationNotifications": true },
           "android": {
             "channels": [
               {

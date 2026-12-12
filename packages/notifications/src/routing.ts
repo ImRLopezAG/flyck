@@ -19,6 +19,8 @@ export interface ForegroundNotification {
   url?: string;
   /** The payload's custom data, such as a push's keys beside `aps` or an FCM data message. */
   data: Record<string, unknown>;
+  /** The conversation of a message notification. */
+  conversationId?: string;
 }
 
 /** The user chose a notification's action button, or sent a reply. */
@@ -29,6 +31,8 @@ export interface NotificationActionEvent {
   text?: string;
   url?: string;
   data: Record<string, unknown>;
+  /** The conversation of a message notification. */
+  conversationId?: string;
 }
 
 /** The native side of notification routing: foreground arrivals and action responses. */
@@ -37,6 +41,11 @@ export interface NotificationEvents {
   /** Tells the native side how to show the foreground arrival `requestId`: as a banner, or not. */
   present(requestId: string, presentation: "none" | "banner"): void;
   subscribeActions(listener: (event: NotificationActionEvent) => void): () => void;
+  /**
+   * The app finished handling a reply: a conversation notification shows `text` as the user's
+   * message, or stays as it was when the reply was not handled.
+   */
+  finishReply?(notificationId: string, text: string | undefined): void;
 }
 
 /** What a route's `notification.foreground` receives. */
@@ -45,7 +54,7 @@ export interface NotificationForegroundArgs<TParams = Record<string, string>> {
   data: Record<string, any>;
   /** The params of the route the user is looking at. */
   params: TParams;
-  notification: { id: string; title?: string; body?: string; url?: string };
+  notification: { id: string; title?: string; body?: string; url?: string; conversationId?: string };
 }
 
 /** What a route's `notification.onAction` receives. */
@@ -59,6 +68,8 @@ export interface NotificationActionArgs<TParams = Record<string, string>> {
   params: TParams;
   notificationId: string;
   url?: string;
+  /** The conversation of a message notification. */
+  conversationId?: string;
 }
 
 /**
@@ -137,6 +148,7 @@ function foregroundOf(router: RoutingRouter, notification: ForegroundNotificatio
         title: notification.title,
         body: notification.body,
         url: notification.url,
+        ...(notification.conversationId === undefined ? {} : { conversationId: notification.conversationId }),
       },
     });
     return presentation === "none" || presentation === "toast" ? presentation : "banner";
@@ -194,13 +206,14 @@ async function authorized(router: RoutingRouter, matches: readonly RouteMatchLik
   }
 }
 
-async function act(router: RoutingRouter, event: NotificationActionEvent) {
+/** Runs the target route's `onAction`; resolves to whether it ran without throwing. */
+async function handle(router: RoutingRouter, event: NotificationActionEvent): Promise<boolean> {
   const matches = targetMatches(router, event.url);
-  if (matches === undefined) return;
+  if (matches === undefined) return false;
   const found = nearest(router, matches, "onAction");
-  if (found === undefined) return;
+  if (found === undefined) return false;
   const href = event.url === undefined ? "/" : router.resolveIncomingUrl(event.url)!;
-  if (!(await authorized(router, matches, href))) return;
+  if (!(await authorized(router, matches, href))) return false;
   try {
     await found.handler({
       action: event.actionId,
@@ -209,9 +222,26 @@ async function act(router: RoutingRouter, event: NotificationActionEvent) {
       params: found.params,
       notificationId: event.notificationId,
       ...(event.url === undefined ? {} : { url: event.url }),
+      ...(event.conversationId === undefined ? {} : { conversationId: event.conversationId }),
     });
+    return true;
   } catch (error) {
     console.error("flyck: a route's notification.onAction threw.", error);
+    return false;
+  }
+}
+
+/**
+ * Hands the event to `onAction`. After a reply, the native side hears whether it was handled: a
+ * conversation notification then shows the reply as the user's message (or stays as it was),
+ * which also ends Android's reply spinner.
+ */
+async function act(router: RoutingRouter, event: NotificationActionEvent) {
+  let handled = false;
+  try {
+    handled = await handle(router, event);
+  } finally {
+    if (event.text !== undefined) events?.finishReply?.(event.notificationId, handled ? event.text : undefined);
   }
 }
 

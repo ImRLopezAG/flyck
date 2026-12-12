@@ -191,6 +191,24 @@ public final class HybridNotificationsSpec_cxx {
     }
   }
 
+  public final func clearConversation(id: String) -> bridge.Result_void {
+    do {
+      try __implementation.clearConversation(id: id)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func finishReply(notificationId: String, text: String?) -> bridge.Result_void {
+    do {
+      try __implementation.finishReply(notificationId: notificationId, text: text)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func addForegroundListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.addForegroundListener(listener: listener.load(as: margelo.nitro.flyck_notifications.swift_bridge.Callback_void___FlyckNotifications__NativeForegroundNotification.self))

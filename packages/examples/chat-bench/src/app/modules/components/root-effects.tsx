@@ -3,24 +3,25 @@ import { permissions } from "@flyck/permissions";
 import { Alert } from "@flyck/ui";
 import { useEffect, useRef } from "react";
 import { useAuth } from "../hooks/account";
-import { startIncomingMessages } from "../helpers/incoming-messages";
 import { getPreferences, setPreference } from "../../../lib/preferences";
 import { appRuntime } from "../helpers/runtime";
 import { clearChatIndex, indexChats } from "../helpers/search";
 import { chatStore } from "../../../lib/store";
 import { setTelemetryConsent } from "../../../lib/telemetry";
+// The root's one import from a feature's subtree: what the chats do on every tab.
+import { useChatsBackground } from "../../_tabs/chats/modules/hooks/chats-background";
 
 /**
- * What the app does around the signed-in session: indexes the chats for system search, asks once
- * for notification permission and for usage-data consent, and simulates messages arriving in the
- * other chats. Signing out clears the search index. Rendered once, by the root.
+ * What the app does around the signed-in session: indexes the chats for system search and asks
+ * once for notification permission and for usage-data consent. Signing out clears the search
+ * index. The chats feature's own background work (messages arriving in other chats, the outbox)
+ * runs through useChatsBackground. Rendered once, by the root.
  */
 export function RootEffects() {
   const t = useT();
   const state = useAuth();
   const signedIn = state.status === "signedIn";
-  const words = useRef({ reply: "", placeholder: "", send: "", photo: "" });
-  words.current = { reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") };
+  useChatsBackground(signedIn);
   const prompts = useRef({
     notificationsTitle: "",
     notificationsMessage: "",
@@ -51,12 +52,8 @@ export function RootEffects() {
     }
     void indexChats(chatStore.get());
     const index = chatStore.subscribe((all) => void indexChats(all));
-    const stopIncoming = appRuntime.simulateIncoming ? startIncomingMessages(() => words.current) : () => {};
     if (appRuntime.prompts) void ask();
-    return () => {
-      index.unsubscribe();
-      stopIncoming();
-    };
+    return () => index.unsubscribe();
   }, [signedIn, state.status]);
 
   async function ask() {

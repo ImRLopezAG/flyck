@@ -1,5 +1,5 @@
 import { review } from "flyck/device";
-import { getPreferences, setPreference } from "../../../lib/preferences";
+import { getPreferences, setPreference } from "../../../../../lib/preferences";
 
 /** How many messages the user sends before the app asks once for a review. */
 export const REVIEW_AFTER_SENDS = 10;

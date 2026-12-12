@@ -47,6 +47,39 @@ describe("flyck setup: notifications", () => {
     expect(setup()).toEqual([]);
   });
 
+  test("iOS: communication notifications add the entitlement and the message intent, and go when turned off", () => {
+    const info = read("ios/App/Info.plist").replace(
+      "</dict>\n</plist>",
+      "\t<key>NSUserActivityTypes</key>\n\t<array>\n\t\t<string>ViewNote</string>\n\t</array>\n</dict>\n</plist>",
+    );
+    writeFileSync(join(root, "ios/App/Info.plist"), info);
+    withNotifications({ ios: { communicationNotifications: true } });
+    setup();
+    expect(entitlements()["com.apple.developer.usernotifications.communication"]).toBe(true);
+    expect(plist().NSUserActivityTypes).toEqual(["ViewNote", "INSendMessageIntent"]);
+    expect(plist().FlyckNotifications).toEqual({ provisional: false, communicationNotifications: true });
+    expect(doctorNotifications(root)).toEqual([]);
+    expect(setup()).toEqual([]);
+
+    withNotifications({});
+    setup();
+    expect(entitlements()).not.toHaveProperty("com.apple.developer.usernotifications.communication");
+    expect(plist().NSUserActivityTypes).toEqual(["ViewNote"]);
+    expect(plist().FlyckNotifications).toEqual({ provisional: false });
+  });
+
+  test("doctor: reports a missing communication entitlement", () => {
+    withNotifications({});
+    setup();
+    withNotifications({ ios: { communicationNotifications: true } });
+    expect(doctorNotifications(root)).toEqual(
+      expect.arrayContaining([
+        'ios: the entitlements lack "com.apple.developer.usernotifications.communication".',
+        `ios: Info.plist's NSUserActivityTypes lacks "INSendMessageIntent".`,
+      ]),
+    );
+  });
+
   test("iOS: defaults to the development push environment and keeps other background modes", () => {
     const info = read("ios/App/Info.plist").replace(
       "</dict>\n</plist>",

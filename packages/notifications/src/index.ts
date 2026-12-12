@@ -9,8 +9,20 @@ import type {
   PushToken,
 } from "./specs/Notifications.nitro";
 import { nativeNotifications } from "./native";
+import {
+  conversationNotificationId,
+  conversationText,
+  nativeConversation,
+  type NotificationConversation,
+} from "./conversation";
 
 export type { NotificationPermission, PushToken };
+export type {
+  ConversationMessage,
+  ConversationPerson,
+  NotificationConversation,
+  NotificationImage,
+} from "./conversation";
 
 /** When a local notification shows: at a time, after a delay, or every day at an hour. */
 export type NotificationTrigger =
@@ -25,20 +37,41 @@ export interface NotificationAction {
   textInput?: boolean | { placeholder?: string; buttonTitle?: string };
 }
 
-/** What a notification shows, besides the route a tap opens; what a `*.notification.tsx` file's `content` returns. */
-export interface NotificationFields {
+/** A plain notification's text: `title` is required. */
+interface PlainContent {
   title: string;
   body?: string;
+  conversation?: undefined;
+}
+
+/**
+ * A message notification: the conversation gives the text, and `title` and `body` only replace
+ * what shows where the platform has no conversation style.
+ */
+interface ConversationContent {
+  title?: string;
+  body?: string;
+  conversation: NotificationConversation;
+}
+
+/**
+ * What a notification shows, besides the route a tap opens: what a `*.notification.tsx` file's
+ * `content` returns.
+ */
+export type NotificationFields = (PlainContent | ConversationContent) & {
   /** The Android channel id from the plugin's `android.channels`; the first one when left out. */
   channel?: string;
   /** The app icon's badge count on iOS; the notification's count on Android. */
   badge?: number;
   actions?: NotificationAction[];
-}
+};
 
 /** When and as what a notification shows. */
 export interface NotificationTiming {
-  /** Replaces a pending or shown notification with the same id. Generated when left out. */
+  /**
+   * Replaces a pending or shown notification with the same id. Generated when left out; a
+   * conversation's is `conversation:<id>`, so each message updates the chat's one notification.
+   */
   id?: string;
   /** Shows it now when left out. */
   trigger?: NotificationTrigger;
@@ -129,17 +162,34 @@ export async function schedule<
   TRouter extends AnyRouter = RegisteredRouter,
   const TTo extends string | undefined = undefined,
 >(options: ScheduleOptions<TRouter, TTo>): Promise<string> {
-  const request = toRequest(options as ScheduleOptions<AnyRouter, string | undefined>);
-  await required().schedule(request);
+  const native = required();
+  const request = await toRequest(options as ScheduleOptions<AnyRouter, string | undefined>);
+  await native.schedule(request);
   return request.id;
 }
 
 /** The native request of a notification's options. @internal */
-export function toRequest(
+export async function toRequest(
   options: ScheduleOptions<AnyRouter, string | undefined>,
   extra: Pick<NativeNotificationRequest, "kind" | "view"> = {},
-): NativeNotificationRequest {
-  const { id = newId(), title, body, trigger, channel, badge, actions = [], ...target } = options;
+): Promise<NativeNotificationRequest> {
+  const {
+    id: givenId,
+    title: givenTitle,
+    body: givenBody,
+    conversation: givenConversation,
+    trigger,
+    channel,
+    badge,
+    actions = [],
+    ...target
+  } = options;
+  const conversation = givenConversation === undefined ? undefined : await nativeConversation(givenConversation);
+  const fallback = conversation === undefined ? undefined : conversationText(conversation);
+  const title = givenTitle ?? fallback?.title;
+  if (typeof title !== "string") throw new Error("flyck: a notification needs a title.");
+  const body = givenBody ?? fallback?.body;
+  const id = givenId ?? (conversation === undefined ? newId() : conversationNotificationId(conversation.id));
   return {
     id,
     title,
@@ -158,6 +208,7 @@ export function toRequest(
         ...(input.buttonTitle === undefined ? {} : { buttonTitle: input.buttonTitle }),
       };
     }),
+    ...(conversation === undefined ? {} : { conversation }),
     ...(extra.kind === undefined ? {} : { kind: extra.kind }),
     ...(extra.view === undefined ? {} : { view: extra.view }),
   };
@@ -167,6 +218,15 @@ export function toRequest(
 export async function scheduleRequest(request: NativeNotificationRequest): Promise<string> {
   await required().schedule(request);
   return request.id;
+}
+
+/**
+ * Removes the conversation's notifications and the history they kept, as when its chat opens in
+ * the app. On Android it also reports the conversation's shortcut as used, which ranks it higher
+ * in the share sheet and the launcher.
+ */
+export function clearConversation(id: string): void {
+  nativeNotifications()?.clearConversation(id);
 }
 
 /** Removes the notification with `id`, whether pending or already shown. */

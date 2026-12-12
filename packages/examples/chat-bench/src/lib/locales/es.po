@@ -323,7 +323,7 @@ msgctxt "8xcozr"
 msgid "Custom chat themes"
 msgstr "Temas de chat personalizados"
 
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/settings/$page.tsx
 #: src/app/story.$id.tsx
 msgctxt "9HU8vw"
@@ -341,7 +341,7 @@ msgid "A photo from a chat arrives as a notification. Expand it to see the photo
 msgstr "Llega una foto de un chat como notificación. Despliégala para ver la foto."
 
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/settings/$page.tsx
 msgctxt "9WRlF4"
 msgid "Send"
@@ -865,7 +865,7 @@ msgstr "Se eliminan de este dispositivo."
 
 #: src/app/_tabs/calls/$callId.tsx
 #: src/app/_tabs/chats/$chatId/modules/components/conversation-screen.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/settings/$page.tsx
 msgctxt "T7Ry38"
 msgid "Message"
@@ -1042,7 +1042,7 @@ msgid "Clear"
 msgstr "Borrar"
 
 #: src/app/_tabs/chats/_lists/index.tsx
-#: src/app/modules/components/root-effects.tsx
+#: src/app/_tabs/chats/modules/hooks/chats-background.ts
 #: src/app/settings/$page.tsx
 msgctxt "_b3UL8"
 msgid "Photo"

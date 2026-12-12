@@ -11,9 +11,11 @@ native renderers draw.
 The note covers the API, the file conventions, the Android `RemoteViews` mapping and its limits,
 the iOS Notification Content Extension, the shared layout format, push, and open questions.
 Conversation notifications (Android `MessagingStyle` with `Person` and shortcuts, iOS
-communication notifications through `INSendMessageIntent`) come from a separate change to
-`@flyck/notifications`. A declaration passes them through `content`, and this note does not
-redesign them.
+communication notifications through `INSendMessageIntent`) came from a separate change to
+`@flyck/notifications` (#62). A declaration passes them through `content` (`conversation`), and
+this note does not redesign them. On Android a conversation notification keeps its messaging
+style: the renderer skips `expanded` when the request has a `conversation`, since a custom view
+would replace the conversation layout.
 
 ## Summary
 
@@ -104,8 +106,7 @@ export const Notification = createNotification("photo-message")({
 - **`validateData`** takes a function or a Standard Schema, as widgets do. It must validate
   synchronously.
 - **`content({ data })`** returns what `schedule` takes, minus `id` and `trigger`: `title`,
-  `body`, `to`/`params`/`search`/`hash`, `channel`, `badge` and `actions`. When the conversation
-  change lands, the conversation fields join this list. `to` is a type parameter inferred from the
+  `body`, `to`/`params`/`search`/`hash`, `channel`, `badge`, `actions` and `conversation`. `to` is a type parameter inferred from the
   returned object, so `params` is checked against that route, as in `schedule({ to, params })`.
 - **`expanded({ data })`** and **`collapsed({ data })`** are optional. They are pure functions
   drawn with the widget primitives plus `Image`. As in a widget, hooks, state and effects are not
@@ -357,6 +358,14 @@ step.
 | [Voltra](https://www.use-voltra.dev/)                                                     | JSX to JSON, native renderers, server rendering for pushes          | Server-side rendering as the push story                                            |
 
 ## Open questions
+
+- **One extension writer for both iOS extensions.** Message notifications pushed remotely need a
+  Notification Service Extension (`INSendMessageIntent`, `content.updating(from:)`), which #62
+  leaves for later. When it lands it should be scaffolded with the same `extensionTarget` writer
+  that adds `FlyckWidgets` and `FlyckNotificationViews` (in `@flyck/activity`'s CLI today). It can
+  also set `categoryIdentifier = "flyck.view.<id>"` from a push's `flyck.id`, so a server need not
+  know the category name. Should the writer move to `flyck/cli-kit` so `@flyck/notifications` can
+  own both notification extensions?
 
 - **A neutral layout package.** The layout types, `renderLayout` and the Swift renderer live in
   `@flyck/activity`, so notification files need `@flyck/activity` installed. A small

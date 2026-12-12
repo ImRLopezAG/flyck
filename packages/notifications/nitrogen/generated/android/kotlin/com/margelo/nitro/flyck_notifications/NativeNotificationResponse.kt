@@ -31,7 +31,10 @@ data class NativeNotificationResponse(
   val url: String?,
   @DoNotStrip
   @Keep
-  val data: String
+  val data: String,
+  @DoNotStrip
+  @Keep
+  val conversationId: String?
 ) {
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
@@ -41,6 +44,7 @@ data class NativeNotificationResponse(
       && (this.text == null && other.text == null || this.text != null && other.text != null && this.text == other.text)
       && (this.url == null && other.url == null || this.url != null && other.url != null && this.url == other.url)
       && this.data == other.data
+      && (this.conversationId == null && other.conversationId == null || this.conversationId != null && other.conversationId != null && this.conversationId == other.conversationId)
   }
 
   override fun hashCode(): Int {
@@ -49,6 +53,7 @@ data class NativeNotificationResponse(
     result = 31 * result + (if (this.text != null) this.text.hashCode() else 0)
     result = 31 * result + (if (this.url != null) this.url.hashCode() else 0)
     result = 31 * result + this.data.hashCode()
+    result = 31 * result + (if (this.conversationId != null) this.conversationId.hashCode() else 0)
     return result
   }
 
@@ -60,8 +65,8 @@ data class NativeNotificationResponse(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(notificationId: String, actionId: String, text: String?, url: String?, data: String): NativeNotificationResponse {
-      return NativeNotificationResponse(notificationId, actionId, text, url, data)
+    private fun fromCpp(notificationId: String, actionId: String, text: String?, url: String?, data: String, conversationId: String?): NativeNotificationResponse {
+      return NativeNotificationResponse(notificationId, actionId, text, url, data, conversationId)
     }
   }
 }

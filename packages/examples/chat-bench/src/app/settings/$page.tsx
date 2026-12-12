@@ -15,7 +15,10 @@ import { clearMessages, storageUsage } from "../../lib/persist";
 import { getPreferences, setPreference, usePreferences, type Preferences } from "../../lib/preferences";
 import { settingsPage, type SettingsPageId } from "./modules/helpers/settings-pages";
 import { formatBytes } from "./$page/modules/helpers/units";
-import { deliverIncoming } from "../modules/helpers/incoming-messages";
+import { notify } from "@flyck/notifications";
+import { photoMessage, type PhotoWords } from "../modules/helpers/photo-messages";
+import { person } from "../../lib/directory";
+import { chatStore } from "../../lib/store";
 
 const SCHEMES: ColorSchemePreference[] = ["system", "light", "dark"];
 const WALLPAPERS: Preferences["wallpaper"][] = ["doodles", "plain"];
@@ -312,6 +315,17 @@ function FeatureFlags() {
   );
 }
 
+let testPhotos = 0;
+
+/** Shows a photo arriving from a random chat, by the notification file's id. */
+function sendTestPhoto(words: PhotoWords) {
+  const chats = chatStore.get().filter((chat) => chat.benchmark !== true && !chat.archived);
+  const chat = chats[Math.floor(Math.random() * chats.length)];
+  if (chat === undefined) return;
+  const sender = chat.kind === "group" ? (person(chat.members[0] ?? "")?.name ?? chat.title) : chat.title;
+  void notify({ from: "photo-message", data: photoMessage(chat, sender, testPhotos++, words) }).catch(() => {});
+}
+
 function Notifications() {
   const t = useT();
   return (
@@ -328,11 +342,7 @@ function Notifications() {
           title={t("Send a test photo")}
           className="self-stretch"
           onPress={() =>
-            void deliverIncoming(
-              { reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") },
-              undefined,
-              "photo",
-            )
+            void sendTestPhoto({ reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") })
           }
         />
       </Section>

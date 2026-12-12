@@ -62,11 +62,11 @@ function find(id: string): AnyNotification {
 }
 
 /** The native request `notify` sends for a notification file and its data. */
-export function notificationRequest(
+export async function notificationRequest(
   notification: AnyNotification,
   input: unknown,
   timing: NotificationTiming = {},
-): NativeNotificationRequest {
+): Promise<NativeNotificationRequest> {
   const data = notification.validate(input);
   const content = notification.content({ data });
   const view = notification.render(data, { light: getTheme("light"), dark: getTheme("dark") });
@@ -90,13 +90,13 @@ export function notificationRequest(
  */
 export async function notify<const TId extends NotificationId>(options: NotifyOptions<TId>): Promise<string> {
   const { from, data, ...timing } = options;
-  return scheduler(notificationRequest(find(from), data, timing));
+  return scheduler(await notificationRequest(find(from), data, timing));
 }
 
 /** A notification file by id, outside React: in tasks, push handlers and stores. */
 export function getNotification<const TId extends NotificationId>(id: TId): NotificationHandle<NotificationInput<TId>> {
   return {
     id,
-    show: (data, timing) => scheduler(notificationRequest(find(id), data, timing)),
+    show: async (data, timing) => scheduler(await notificationRequest(find(id), data, timing)),
   };
 }

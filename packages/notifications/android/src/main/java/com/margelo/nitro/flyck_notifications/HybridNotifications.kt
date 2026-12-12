@@ -89,6 +89,14 @@ class HybridNotifications : HybridNotificationsSpec() {
     LocalNotifications.cancel(AndroidHost.context, id)
   }
 
+  override fun clearConversation(id: String) {
+    ConversationNotifications.clear(AndroidHost.context, id)
+  }
+
+  override fun finishReply(notificationId: String, text: String?) {
+    ConversationNotifications.finishReply(AndroidHost.context, notificationId, text)
+  }
+
   // notifications-routing — begin
   override fun addForegroundListener(
     listener: Callback<(notification: NativeForegroundNotification) -> Unit>,

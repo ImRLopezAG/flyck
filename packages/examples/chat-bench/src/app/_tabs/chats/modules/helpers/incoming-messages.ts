@@ -1,18 +1,21 @@
 import { notify, schedule } from "@flyck/notifications";
 import { permissions } from "@flyck/permissions";
 import { conversationMessages } from "./conversation";
-import { person } from "../../../lib/directory";
-import { getPreferences } from "../../../lib/preferences";
-import { chatStore, updateChat } from "../../../lib/store";
+import { photoMessage } from "../../../../modules/helpers/photo-messages";
+import { ME, person } from "../../../../../lib/directory";
+import { getPreferences } from "../../../../../lib/preferences";
+import { chatStore, updateChat } from "../../../../../lib/store";
 
 // Messages from the other chats, simulated: the app has no server. Every so often one arrives in
 // a chat other than the benchmark conversation (which receives its own every second while open):
-// its unread count goes up and, with notifications on and allowed, a local notification shows
-// with a Reply action that sends through the outbox (see the conversation route's onAction).
-// Every third arrival is a photo: it shows through chats/photo-message.notification.tsx, whose
-// expanded view draws the photo; the others keep the system's standard look.
+// its unread count goes up and, with notifications on and allowed, a message notification shows:
+// a conversation with the sender's name and picture (Android's Conversations section, an iOS
+// communication notification), whose Reply sends through the outbox (see the conversation
+// route's onAction) and then shows in the notification as the user's message. Every third
+// arrival is a photo instead: it shows through chats/photo-message.notification.tsx, whose
+// expanded view draws the photo (see app/modules/helpers/photo-messages.ts).
 
-/** The words a notification shows, in the app's language, given by the root. */
+/** The words a notification shows, in the app's language, given by useChatsBackground (hooks/chats-background.ts). */
 export interface IncomingWords {
   reply: string;
   placeholder: string;
@@ -25,11 +28,6 @@ export const incomingTiming = { firstMs: 25_000, everyMs: 90_000 };
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let replayed = 0;
-let arrivals = 0;
-
-/** A photo a server would send: stable web images, by number. */
-const photoUrl = (index: number) => `https://picsum.photos/id/${[10, 15, 28, 42, 57, 76][index % 6]}/640/400`;
-const avatarUrl = (id: string) => `https://picsum.photos/id/${[64, 65, 91, 177, 338, 433][id.length % 6]}/96/96`;
 
 /** The next text someone else wrote in the generated conversation, as a stand-in body. */
 function nextText(): string {
@@ -40,6 +38,8 @@ function nextText(): string {
   }
   return "";
 }
+
+let arrivals = 0;
 
 /**
  * Delivers one simulated message to `chatId` (or a random chat) now: a photo every third time, or
@@ -60,28 +60,24 @@ export async function deliverIncoming(
   if (!wanted) return chat.id;
   const status = await permissions.check("notifications").catch(() => "denied");
   if (status !== "granted") return chat.id;
-  const sender = chat.kind === "group" ? person(chat.members[0] ?? "")?.name.split(" ")[0] : undefined;
+  // A group's message comes from one of its members, in turn; a direct chat's from its person.
+  const from =
+    chat.kind === "group" ? person(chat.members[replayed % Math.max(chat.members.length, 1)] ?? "") : person(chat.id);
+  const sender = from === undefined ? { id: chat.id, name: chat.title, avatar: chat.avatar } : from;
   if (kind === "photo" || (kind === undefined && ++arrivals % 3 === 0)) {
-    await notify({
-      from: "photo-message",
-      data: {
-        chatId: chat.id,
-        chat: chat.title,
-        ...(sender === undefined ? {} : { from: sender }),
-        photo: photoUrl(replayed++),
-        avatar: avatarUrl(chat.kind === "group" ? (chat.members[0] ?? chat.id) : chat.id),
-        words,
-      },
-    }).catch(() => {});
+    await notify({ from: "photo-message", data: photoMessage(chat, sender.name, replayed++, words) }).catch(() => {});
     return chat.id;
   }
-  const text = nextText();
   await schedule({
-    title: chat.title,
-    body: sender === undefined ? text : `${sender}: ${text}`,
     to: "/chats/$chatId",
     params: { chatId: chat.id },
     channel: "messages",
+    conversation: {
+      id: chat.id,
+      ...(chat.kind === "group" ? { title: chat.title, isGroup: true, avatar: chat.avatar } : {}),
+      messages: [{ text: nextText() || "…", sender: { id: sender.id, name: sender.name, avatar: sender.avatar } }],
+      me: { name: ME.name, avatar: ME.avatar },
+    },
     actions: [
       { id: "reply", title: words.reply, textInput: { placeholder: words.placeholder, buttonTitle: words.send } },
     ],

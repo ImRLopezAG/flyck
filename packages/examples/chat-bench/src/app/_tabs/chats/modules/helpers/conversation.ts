@@ -1,14 +1,15 @@
 import { countSend } from "./review";
 import { TextMetrics } from "app-textmetrics";
-import { MESSAGES_JSON } from "../../../generated/messages";
+import { MESSAGES_JSON } from "../../../../../generated/messages";
 import { ChatController } from "./controller";
 import { ChatEngine, type ChatEngineOptions, type Message } from "./engine";
 import { wallNow } from "./format";
 import { chatLayout, FONT_SIZES } from "./metrics";
-import { getPreferences, onPreferencesChange } from "../../../lib/preferences";
-import { storedMessages } from "../../../lib/persist";
+import { getPreferences, onPreferencesChange } from "../../../../../lib/preferences";
+import { storedMessages } from "../../../../../lib/persist";
 import { failMessage, onMessageStatus, retry, sendText, sendVoice, type VoiceNote } from "../store/outbox";
-import { onUploadProgress, uploadMedia, type UploadWords } from "./uploads";
+import { onUploadProgress, uploadMedia } from "./uploads";
+import type { UploadWords } from "../../../../modules/helpers/send-to-chat";
 import type { PickedMedia } from "flyck/device";
 
 /** The benchmark conversation: 10,000 messages with Maya. */

@@ -2,7 +2,7 @@ import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { CONTACT, resetChat } from "../src/app/modules/helpers/conversation";
+import { CONTACT, resetChat } from "../src/app/_tabs/chats/modules/helpers/conversation";
 import { bindStats, resetBindStats } from "../src/app/_tabs/chats/$chatId/modules/helpers/bind-stats";
 
 // Bind cost on device (debug build): jumps through two pages of history a screen at a time, so

@@ -1,7 +1,7 @@
 import { createAuth, secureStore, type AuthAdapter, type AuthSession } from "@flyck/auth";
 import "./persist";
 import { getPreferences, preferencesLoaded } from "./preferences";
-import { phoneDigits, validateSignIn, type SignInOptions } from "./signIn";
+import { phoneDigits, validateSignIn, type SignInOptions } from "./sign-in";
 
 /** The signed-in user of the local provider. Generated, never a real person. */
 export interface ChatUser {
@@ -9,7 +9,7 @@ export interface ChatUser {
   phone: string;
 }
 
-export { CODE_LENGTH, SignInError, validateSignIn, type SignInOptions } from "./signIn";
+export { CODE_LENGTH, SignInError, validateSignIn, type SignInOptions } from "./sign-in";
 
 const SESSION_KEY = "flyck-chat.session";
 

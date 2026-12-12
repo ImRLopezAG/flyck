@@ -1,14 +1,14 @@
 ---
 icon: FolderTree
 title: Structuring an app
-description: A reference layout for a growing app, with routes in app/, per-route modules/ folders, feature-owned widgets, notifications and tasks, and global components, lib and server code.
+description: A reference layout for a growing app, with routes in app/, a modules/ folder per route placed by who imports it, feature-owned widgets, notifications and tasks, and global components, lib and server code.
 ---
 
 <Status kind="implemented" />
 
 [Project structure](/docs/getting-started/project-structure) lists the files every Flyck app has. This guide covers how to arrange your own code once an app has more than a few screens. It is a convention, not a requirement, and two `flyck/plugin` options turn it on.
 
-The repo's `chat-bench` example app uses this layout: routes in `src/app` with `modules/` folders, and `src/lib/` and `src/components/` for global code. Read its source alongside this guide.
+The repo's `chat-bench` example app (`packages/examples/chat-bench`) uses this layout, and a script checks it on every test run (see [Checking ownership](#checking-ownership)). Read its source alongside this guide.
 
 ## The options
 
@@ -32,36 +32,52 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
       <File name="__root.tsx" />
       <File name="index.tsx" note={"\"/\""} />
       <File name="today.widget.tsx" note={"an app-wide widget: \"today\""} />
-      <Folder name="modules" note={"what several features share"} defaultOpen>
-        <File name="EmptyState.tsx" />
-        <File name="useGreeting.ts" />
+      <Folder name="modules" note={"what unrelated features, or the root itself, share"} defaultOpen>
+        <Folder name="components" defaultOpen>
+          <File name="empty-state.tsx" />
+        </Folder>
+        <Folder name="hooks" defaultOpen>
+          <File name="greeting.ts" />
+        </Folder>
       </Folder>
       <Folder name="orders" defaultOpen>
+        <File name="route.tsx" note={"the orders layout; owns orders/modules/"} />
         <File name="index.tsx" note={"\"/orders/\""} />
         <File name="$id.tsx" note={"\"/orders/$id\""} />
         <File name="next-order.widget.tsx" note={"owned by orders: \"next-order\""} />
         <File name="shipped.notification.tsx" note={"owned by orders: \"shipped\""} />
         <File name="sync-orders.task.ts" note={"owned by orders: \"sync-orders\""} />
-        <Folder name="modules" note={"only orders uses these"} defaultOpen>
-          <File name="OrderRow.tsx" />
-          <File name="useOrders.ts" />
-          <File name="eta.ts" />
-          <File name="constants.ts" />
+        <Folder name="modules" note={"what both orders routes use"} defaultOpen>
+          <Folder name="components" defaultOpen>
+            <File name="order-row.tsx" />
+          </Folder>
+          <Folder name="store" defaultOpen>
+            <File name="orders.ts" />
+          </Folder>
+        </Folder>
+        <Folder name="$id" note={"no route of its own: $id.tsx's modules"} defaultOpen>
+          <Folder name="modules" defaultOpen>
+            <Folder name="helpers" defaultOpen>
+              <File name="eta.ts" />
+            </Folder>
+          </Folder>
         </Folder>
         <Folder name="__tests__" note={"ignored"} />
       </Folder>
       <Folder name="settings">
+        <File name="route.tsx" />
         <File name="index.tsx" />
         <Folder name="modules" />
       </Folder>
     </Folder>
     <Folder name="components" note={"app-wide UI with no feature"} defaultOpen>
-      <File name="Avatar.tsx" />
+      <File name="avatar.tsx" />
     </Folder>
-    <Folder name="lib" note={"app-wide setup and helpers"} defaultOpen>
+    <Folder name="lib" note={"app-wide setup and helpers; never imports app/"} defaultOpen>
       <File name="flags.ts" />
       <File name="env.ts" />
       <File name="db.ts" />
+      <File name="query-client.ts" />
       <File name="theme.ts" />
     </Folder>
     <Folder name="server" note={"code that talks to your backend"} defaultOpen>
@@ -74,11 +90,15 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
 
 ## Rules of thumb
 
-**A route folder owns its feature.** Components, hooks, constants and helpers that only `orders` uses go in `app/orders/modules/`. They are ordinary modules: they never become routes, and their `.ios` and `.android` variants still resolve.
+**Who imports a file decides where it lives.** A file belongs in the `modules/` folder of the lowest route that contains every route using it, directly or through other modules. Move it no higher. `eta.ts` is used only by `orders/$id.tsx`, so it lives in `orders/$id/modules/`; `order-row.tsx` is used by both orders routes, so it lives in `orders/modules/`; `empty-state.tsx` is used by orders and settings, so it moves up to `app/modules/`. Files in `modules/` are ordinary modules: they never become routes, and their `.ios` and `.android` variants still resolve.
 
-**A parent owns what its children share.** When `orders` and `settings` both need `EmptyState`, it moves up to `app/modules/`. Move code to the lowest folder that contains everything that uses it, and no higher.
+**Which route owns which folder.** `__root.tsx` owns `app/modules/`, and a layout's `route.tsx` owns its folder's `modules/`. Any other route file owns a sibling folder named after it: `orders/$id.tsx` owns `orders/$id/modules/`, and `story.$id.tsx` owns `story.$id/modules/`. A folder that holds only `modules/` adds no route, because `routeFileIgnorePattern` drops `modules/`.
 
-**Global code has no feature.** `src/components/` holds UI with no single owner. `src/lib/` holds app-wide setup and helpers: the flag declaration, env, database, theme. `src/server/` holds the code that calls your backend. Point the plugin at files in `lib/` with `themeEntry`, `flagsEntry` and the other entry options, which resolve from `src/`:
+**Sort a `modules/` folder by kind.** Inside every `modules/`, files go in `components/`, `hooks/`, `store/` (state and the code that changes it) or `helpers/` (everything else).
+
+**Name files in kebab-case.** `order-row.tsx`, `query-client.ts`, `new-chat-fab.android.tsx`. Route files keep their route syntax (`$id.tsx`, `_tabs.tsx`).
+
+**Global code has no feature.** `src/components/` holds UI with no single owner. `src/lib/` holds app-wide setup and helpers: the flag declaration, env, database, query client and theme. `src/server/` holds the code that calls your backend. `lib/` and `components/` never import from `app/`: when global code needs a type a feature defines, the type moves into `lib/` and the feature imports it from there. Point the plugin at files in `lib/` with `themeEntry`, `flagsEntry` and the other entry options, which resolve from `src/`:
 
 ```json title="app.json"
 [
@@ -92,9 +112,21 @@ The repo's `chat-bench` example app uses this layout: routes in `src/app` with `
 ]
 ```
 
+**The root mounts a feature's always-on work through one entry.** Some feature work must run on every screen, such as messages arriving while the user is on another tab. The feature keeps that work in its own `modules/` and exposes one hook for the root to call, which is the root's only import from a feature's subtree. In `chat-bench`, `app/modules/components/root-effects.tsx` calls `useChatsBackground` from `app/_tabs/chats/modules/hooks/chats-background.ts`, and everything behind it stays under `_tabs/chats/`. When screens outside a feature need to act on it, as "Share to…" sends into a chat, give them a small port in `app/modules/` that the feature fills when the app starts, rather than an import of the feature's internals. The port is still a runtime dependency on the feature; it just keeps the import graph honest about who owns the code.
+
 **Global CSS lives with the routes.** `app/global.css` is the app's stylesheet, as `app/globals.css` is in Next.js. It is the Tailwind plugin's default, so the plugin needs no `css` option; a file that is not a script is never a route. See [Styling](/docs/features/styling).
 
-Import across folders with the `@/*` alias (`@/lib/db`, `@/app/orders/modules/eta`), so moving a file up a level doesn't break relative paths.
+Import across folders with the `@/*` alias (`@/lib/db`, `@/app/orders/$id/modules/helpers/eta`), so moving a file up a level doesn't break relative paths.
+
+## Checking ownership
+
+`chat-bench` keeps itself honest with `scripts/module-ownership.ts`. It reads the import graph, works out the right folder for every file in a `modules/` folder, `lib/` and `components/`, and exits with an error when a file is misplaced, misnamed, outside a kind folder, or when `lib/` or `components/` imports from `app/`. It also allows exactly one sanctioned root entry, named in the script. A unit test runs it, so a move that breaks ownership fails the tests. Run it from the app's folder for the full report:
+
+```npm
+npx tsx scripts/module-ownership.ts
+```
+
+Each line names a file, the folder it belongs in and why, such as `home: app/_tabs/chats/modules/ (shared by routes under app/_tabs/chats/)`. The script is about 220 lines and needs only Node built-ins; copy it into your app and change `ROOT_ENTRIES` to fit.
 
 ## Widgets, notifications and tasks live with their feature
 

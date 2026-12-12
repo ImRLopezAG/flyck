@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/notifications";
 
 ### cancel
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={173} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={233} />
 
 Removes the notification with `id`, whether pending or already shown.
 
@@ -24,6 +24,20 @@ function cancel(id: string): void
 ```
 
 <ApiTable id="cancel-parameters" title="Parameters" rows={[{"name":"id","type":"string","required":true}]} />
+
+### clearConversation
+
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={228} />
+
+Removes the conversation's notifications and the history they kept, as when its chat opens in
+the app. On Android it also reports the conversation's shortcut as used, which ranks it higher
+in the share sheet and the launcher.
+
+```ts
+function clearConversation(id: string): void
+```
+
+<ApiTable id="clearconversation-parameters" title="Parameters" rows={[{"name":"id","type":"string","required":true}]} />
 
 ### getNotification
 
@@ -39,7 +53,7 @@ function getNotification<const TId extends NotificationId>(id: TId): Notificatio
 
 ### getPushToken
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={71} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={104} />
 
 The device's push token: APNs on iOS, FCM on Android when the plugin's `android.provider` is
 `fcm`. Rejects when push is unavailable.
@@ -64,7 +78,7 @@ await notify({ from: "new-message", data: { chatId, from: "Maya", text: "Running
 async function notify<const TId extends NotificationId>(options: NotifyOptions<TId>): Promise<string>
 ```
 
-<ApiTable id="notify-options" title="`options`" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false},{"name":"from","type":"string","description":"The `*.notification.tsx` file's id.","required":true},{"name":"data","type":"any","required":true}]} />
+<ApiTable id="notify-options" title="`options`" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out; a\nconversation's is `conversation:<id>`, so each message updates the chat's one notification.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false},{"name":"from","type":"string","description":"The `*.notification.tsx` file's id.","required":true},{"name":"data","type":"any","required":true}]} />
 
 ### onSilentPush
 
@@ -87,7 +101,7 @@ function onSilentPush(handler: SilentPushHandler): () => void
 
 ### onTokenChange
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={79} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={112} />
 
 Calls `listener` with the current push token, then with each new one the service issues.
 Returns a function that stops it.
@@ -112,7 +126,7 @@ function registerNotifications(next: Readonly<Record<string, AnyNotification>>):
 
 ### requestPermission
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={63} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={96} />
 
 Asks for permission to show notifications: the system prompt the first time, the stored answer
 after. Resolves to `provisional` on iOS when the plugin's `ios.provisional` is on and the user
@@ -124,7 +138,7 @@ async function requestPermission(): Promise<NotificationPermission>
 
 ### schedule
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={128} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={161} />
 
 Schedules a local notification and resolves to its id. `to` and `params` are typed like a
 `Link`; the href they build is stored in the notification as its `url`.
@@ -136,11 +150,11 @@ async function schedule<
 >(options: ScheduleOptions<TRouter, TTo>): Promise<string>
 ```
 
-<ApiTable id="schedule-options" title="`options`" rows={[{"name":"to","type":"string","fullType":"string | undefined","description":"The internal route path to navigate to. This should be a relative or absolute path within your application.\nFor external URLs, use the `href` property instead.","required":false},{"name":"hash","type":"true | Updater<string>","fullType":"true | Updater<string> | undefined","required":false},{"name":"state","type":"union","fullType":"true | NonNullableUpdater<ParsedHistoryState, HistoryState> | undefined","required":false},{"name":"from","type":"string","fullType":"string | undefined","required":false},{"name":"unsafeRelative","type":"\"path\"","fullType":"\"path\" | undefined","required":false},{"name":"search","type":"any","required":false},{"name":"params","type":"union","fullType":"true | ParamsReducerFn<AnyRouter, \"PATH\", \"/\", string | undefined> | { [x: string]: any; [x: number]: any; [x: symbol]: any; } | undefined","required":false},{"name":"mask","type":"ToMaskOptions<AnyRouter, \"/\", \".\">","fullType":"ToMaskOptions<AnyRouter, \"/\", \".\"> | undefined","required":false},{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id from the plugin's `android.channels`; the first one when left out.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count on iOS; the notification's count on Android.","required":false},{"name":"actions","type":"NotificationAction[]","fullType":"NotificationAction[] | undefined","required":false},{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false}]} />
+<ApiTable id="schedule-parameters" title="Parameters" rows={[{"name":"options","type":"ScheduleOptions<TRouter, TTo>","required":true}]} />
 
 ### scheduleRequest
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={167} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={218} />
 
 Schedules a native request; the notification files' `notify` uses it.
 
@@ -148,11 +162,11 @@ Schedules a native request; the notification files' `notify` uses it.
 async function scheduleRequest(request: NativeNotificationRequest): Promise<string>
 ```
 
-<ApiTable id="schedulerequest-request" title="`request`" rows={[{"name":"id","type":"string","required":true},{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"url","type":"string","fullType":"string | undefined","description":"The app href a tap opens.","required":false},{"name":"at","type":"number","fullType":"number | undefined","description":"Epoch milliseconds to show it at.","required":false},{"name":"seconds","type":"number","fullType":"number | undefined","description":"Seconds from now to show it in.","required":false},{"name":"dailyHour","type":"number","fullType":"number | undefined","description":"Shows it every day at this hour and `dailyMinute`, in the device's time zone.","required":false},{"name":"dailyMinute","type":"number","fullType":"number | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id; the first channel `setup` declared when undefined.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count (iOS), or the notification's count (Android).","required":false},{"name":"actions","type":"NativeNotificationAction[]","required":true},{"name":"kind","type":"string","fullType":"string | undefined","description":"The `*.notification.tsx` id that built it, which names its iOS category when it has a view.","required":false},{"name":"view","type":"string","fullType":"string | undefined","description":"The custom view's layout JSON, drawn as RemoteViews on Android and by the content extension on iOS.","required":false}]} />
+<ApiTable id="schedulerequest-request" title="`request`" rows={[{"name":"id","type":"string","required":true},{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"url","type":"string","fullType":"string | undefined","description":"The app href a tap opens.","required":false},{"name":"at","type":"number","fullType":"number | undefined","description":"Epoch milliseconds to show it at.","required":false},{"name":"seconds","type":"number","fullType":"number | undefined","description":"Seconds from now to show it in.","required":false},{"name":"dailyHour","type":"number","fullType":"number | undefined","description":"Shows it every day at this hour and `dailyMinute`, in the device's time zone.","required":false},{"name":"dailyMinute","type":"number","fullType":"number | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id; the first channel `setup` declared when undefined.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count (iOS), or the notification's count (Android).","required":false},{"name":"actions","type":"NativeNotificationAction[]","required":true},{"name":"conversation","type":"NativeConversation","fullType":"NativeConversation | undefined","required":false},{"name":"kind","type":"string","fullType":"string | undefined","description":"The `*.notification.tsx` id that built it, which names its iOS category when it has a view.","required":false},{"name":"view","type":"string","fullType":"string | undefined","description":"The custom view's layout JSON, drawn as RemoteViews on Android and by the content extension on iOS.","required":false}]} />
 
 ### setBadge
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={178} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={238} />
 
 Sets the app icon's badge count on iOS; 0 clears it. Android launchers count notifications.
 
@@ -164,22 +178,44 @@ async function setBadge(count: number): Promise<void>
 
 ### toRequest
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={138} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={172} />
 
 The native request of a notification's options.
 
 ```ts
-function toRequest(
+async function toRequest(
   options: ScheduleOptions<AnyRouter, string | undefined>,
   extra: Pick<NativeNotificationRequest, "kind" | "view"> = {},
-): NativeNotificationRequest
+): Promise<NativeNotificationRequest>
 ```
 
 <ApiTable id="torequest-parameters" title="Parameters" rows={[{"name":"options","type":"ScheduleOptions<AnyRouter, string | undefined>","required":true},{"name":"extra","type":"Pick<NativeNotificationRequest, \"kind\" | \"view\">","default":"{}","required":false}]} />
 
-<ApiTable id="torequest-1-options" title="`options`" rows={[{"name":"to","type":"string","fullType":"string | undefined","description":"The internal route path to navigate to. This should be a relative or absolute path within your application.\nFor external URLs, use the `href` property instead.","required":false},{"name":"hash","type":"true | Updater<string>","fullType":"true | Updater<string> | undefined","required":false},{"name":"state","type":"union","fullType":"true | NonNullableUpdater<ParsedHistoryState, HistoryState> | undefined","required":false},{"name":"from","type":"string","fullType":"string | undefined","required":false},{"name":"unsafeRelative","type":"\"path\"","fullType":"\"path\" | undefined","required":false},{"name":"search","type":"any","required":false},{"name":"params","type":"union","fullType":"true | ParamsReducerFn<AnyRouter, \"PATH\", \"/\", string | undefined> | { [x: string]: any; [x: number]: any; [x: symbol]: any; } | undefined","required":false},{"name":"mask","type":"ToMaskOptions<AnyRouter, \"/\", \".\">","fullType":"ToMaskOptions<AnyRouter, \"/\", \".\"> | undefined","required":false},{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id from the plugin's `android.channels`; the first one when left out.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count on iOS; the notification's count on Android.","required":false},{"name":"actions","type":"NotificationAction[]","fullType":"NotificationAction[] | undefined","required":false},{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false}]} />
-
 ## Types
+
+### ConversationMessage
+
+<ApiMeta kind="interface" path="packages/notifications/src/conversation.ts" line={23} />
+
+One message of a conversation notification.
+
+```ts
+interface ConversationMessage { … }
+```
+
+<ApiTable id="conversationmessage-properties" title="Properties" rows={[{"name":"text","type":"string","required":true},{"name":"at","type":"number | Date","fullType":"number | Date | undefined","description":"When it was sent; now when left out.","required":false},{"name":"sender","type":"\"me\" | ConversationPerson","description":"Who wrote it; `\"me\"` for the user's own messages, such as a reply sent from elsewhere.","required":true}]} />
+
+### ConversationPerson
+
+<ApiMeta kind="interface" path="packages/notifications/src/conversation.ts" line={16} />
+
+Someone who writes in a conversation. `id` stays the same across notifications.
+
+```ts
+interface ConversationPerson { … }
+```
+
+<ApiTable id="conversationperson-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"name","type":"string","required":true},{"name":"avatar","type":"NotificationImage","fullType":"NotificationImage | undefined","required":false}]} />
 
 ### ForegroundPresentation
 
@@ -194,7 +230,7 @@ type ForegroundPresentation = "none" | "banner" | "toast"
 
 ### NotificationAction
 
-<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={22} />
+<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={34} />
 
 A button on a notification. With `textInput` it opens a reply field.
 
@@ -206,7 +242,7 @@ interface NotificationAction { … }
 
 ### NotificationActionArgs
 
-<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={52} />
+<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={61} />
 
 What a route's `notification.onAction` receives.
 
@@ -214,7 +250,21 @@ What a route's `notification.onAction` receives.
 interface NotificationActionArgs<TParams = Record<string, string>> { … }
 ```
 
-<ApiTable id="notificationactionargs-properties" title="Properties" rows={[{"name":"action","type":"string","description":"The id of the action the user chose.","required":true},{"name":"text","type":"string","fullType":"string | undefined","description":"The reply text, for an action with `textInput`.","required":false},{"name":"data","type":"Record<string, any>","required":true},{"name":"params","type":"TParams","description":"The params the notification's URL gives this route.","required":true},{"name":"notificationId","type":"string","required":true},{"name":"url","type":"string","fullType":"string | undefined","required":false}]} />
+<ApiTable id="notificationactionargs-properties" title="Properties" rows={[{"name":"action","type":"string","description":"The id of the action the user chose.","required":true},{"name":"text","type":"string","fullType":"string | undefined","description":"The reply text, for an action with `textInput`.","required":false},{"name":"data","type":"Record<string, any>","required":true},{"name":"params","type":"TParams","description":"The params the notification's URL gives this route.","required":true},{"name":"notificationId","type":"string","required":true},{"name":"url","type":"string","fullType":"string | undefined","required":false},{"name":"conversationId","type":"string","fullType":"string | undefined","description":"The conversation of a message notification.","required":false}]} />
+
+### NotificationConversation
+
+<ApiMeta kind="interface" path="packages/notifications/src/conversation.ts" line={36} />
+
+Shows the notification as a conversation: on Android a messaging-style notification in the
+shade's Conversations section, backed by a conversation shortcut; on iOS a communication
+notification with the sender's picture.
+
+```ts
+interface NotificationConversation { … }
+```
+
+<ApiTable id="notificationconversation-properties" title="Properties" rows={[{"name":"id","type":"string","description":"Stays the same for the chat: it names the Android shortcut and the iOS thread.","required":true},{"name":"title","type":"string","fullType":"string | undefined","description":"The group's name. Required with `isGroup`.","required":false},{"name":"isGroup","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"avatar","type":"NotificationImage","fullType":"NotificationImage | undefined","description":"The group's picture.","required":false},{"name":"messages","type":"readonly ConversationMessage[]","description":"The new messages, oldest first. They are added to what the conversation's notification shows\nalready, so pass only what arrived since the last one.","required":true},{"name":"me","type":"{ name: string; avatar?: NotificationImage; }","fullType":"{ name: string; avatar?: NotificationImage; } | undefined","description":"The user, shown beside their replies; \"You\" when left out.","required":false}]} />
 
 ### NotificationData
 
@@ -229,19 +279,22 @@ NotificationOf<TId> extends Notification<string, any, infer TData> ? TData : nev
 
 ### NotificationFields
 
-<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={29} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={61} />
 
-What a notification shows, besides the route a tap opens; what a `*.notification.tsx` file's `content` returns.
+What a notification shows, besides the route a tap opens: what a `*.notification.tsx` file's
+`content` returns.
 
 ```ts
-interface NotificationFields { … }
+type NotificationFields = (PlainContent | ConversationContent) & {
+  channel?: string;
+  badge?: number;
+  actions?: NotificationAction[];
+}
 ```
-
-<ApiTable id="notificationfields-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id from the plugin's `android.channels`; the first one when left out.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count on iOS; the notification's count on Android.","required":false},{"name":"actions","type":"NotificationAction[]","fullType":"NotificationAction[] | undefined","required":false}]} />
 
 ### NotificationForegroundArgs
 
-<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={43} />
+<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={52} />
 
 What a route's `notification.foreground` receives.
 
@@ -249,7 +302,7 @@ What a route's `notification.foreground` receives.
 interface NotificationForegroundArgs<TParams = Record<string, string>> { … }
 ```
 
-<ApiTable id="notificationforegroundargs-properties" title="Properties" rows={[{"name":"data","type":"Record<string, any>","description":"The notification's custom data.","required":true},{"name":"params","type":"TParams","description":"The params of the route the user is looking at.","required":true},{"name":"notification","type":"object","fullType":"{ id: string; title?: string; body?: string; url?: string; }","required":true}]} />
+<ApiTable id="notificationforegroundargs-properties" title="Properties" rows={[{"name":"data","type":"Record<string, any>","description":"The notification's custom data.","required":true},{"name":"params","type":"TParams","description":"The params of the route the user is looking at.","required":true},{"name":"notification","type":"object","fullType":"{ id: string; title?: string; body?: string; url?: string; conversationId?: string; }","required":true}]} />
 
 ### NotificationHandle
 
@@ -271,6 +324,18 @@ A notification id: a key of the registry, or any string before the app has notif
 
 ```ts
 type NotificationId = Extract<keyof RegisteredNotifications, string>
+```
+
+### NotificationImage
+
+<ApiMeta kind="type" path="packages/notifications/src/conversation.ts" line={13} />
+
+A picture for a notification: a bundled image (`import avatar from "./maya.png"`), a file path
+or `file://` URL, an `https://` URL (downloaded off the main thread, without the picture when it
+fails), or a `data:` URL.
+
+```ts
+type NotificationImage = string | ImageLoader
 ```
 
 ### NotificationInput
@@ -296,7 +361,7 @@ type NotificationPermission = "granted" | "denied" | "provisional"
 
 ### NotificationRouteOptions
 
-<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={69} />
+<ApiMeta kind="interface" path="packages/notifications/src/routing.ts" line={80} />
 
 A route's `notification` option. `foreground` is asked about a notification that arrives while
 this route is the one on screen; `onAction` hears action buttons and replies on notifications
@@ -310,7 +375,7 @@ interface NotificationRouteOptions<TParams = Record<string, string>> { … }
 
 ### NotificationTiming
 
-<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={40} />
+<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={70} />
 
 When and as what a notification shows.
 
@@ -318,11 +383,11 @@ When and as what a notification shows.
 interface NotificationTiming { … }
 ```
 
-<ApiTable id="notificationtiming-properties" title="Properties" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false}]} />
+<ApiTable id="notificationtiming-properties" title="Properties" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out; a\nconversation's is `conversation:<id>`, so each message updates the chat's one notification.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false}]} />
 
 ### NotificationTrigger
 
-<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={16} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={28} />
 
 When a local notification shows: at a time, after a delay, or every day at an hour.
 
@@ -344,7 +409,7 @@ type NotifyOptions<TId extends NotificationId> = NotificationTiming & {
 }
 ```
 
-<ApiTable id="notifyoptions-properties" title="Properties" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false},{"name":"from","type":"TId","description":"The `*.notification.tsx` file's id.","required":true},{"name":"data","type":"any","required":true}]} />
+<ApiTable id="notifyoptions-properties" title="Properties" rows={[{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out; a\nconversation's is `conversation:<id>`, so each message updates the chat's one notification.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false},{"name":"from","type":"TId","description":"The `*.notification.tsx` file's id.","required":true},{"name":"data","type":"any","required":true}]} />
 
 ### PushToken
 
@@ -372,7 +437,7 @@ type RegisteredNotifications = Register extends { notifications: infer TNotifica
 
 ### ScheduleOptions
 
-<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={47} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={80} />
 
 ```ts
 type ScheduleOptions<
@@ -380,10 +445,6 @@ type ScheduleOptions<
   TTo extends string | undefined = string,
 > = RouteTarget<TRouter, TTo> & NotificationFields & NotificationTiming
 ```
-
-<ApiTable id="scheduleoptions-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"channel","type":"string","fullType":"string | undefined","description":"The Android channel id from the plugin's `android.channels`; the first one when left out.","required":false},{"name":"badge","type":"number","fullType":"number | undefined","description":"The app icon's badge count on iOS; the notification's count on Android.","required":false},{"name":"actions","type":"NotificationAction[]","fullType":"NotificationAction[] | undefined","required":false},{"name":"id","type":"string","fullType":"string | undefined","description":"Replaces a pending or shown notification with the same id. Generated when left out.","required":false},{"name":"trigger","type":"NotificationTrigger","fullType":"NotificationTrigger | undefined","description":"Shows it now when left out.","required":false}]} />
-
-Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
 ### SilentPush
 
