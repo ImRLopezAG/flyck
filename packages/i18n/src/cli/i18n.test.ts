@@ -150,6 +150,39 @@ describe("flyck i18n", () => {
     expect(String(vi.mocked(console.error).mock.calls.flat().join("\n"))).toContain(HELLO);
   });
 
+  test("check passes empty translations by default, and --strict lists them per locale", async () => {
+    app(["en", "es", "fr"]);
+    await runI18n(root, ["extract"]);
+    write(
+      "src/locales/fr.po",
+      read("src/locales/fr.po").replace('"Hello {name}"\nmsgstr ""', '"Hello {name}"\nmsgstr "Bonjour {name}"'),
+    );
+    expect(await runI18n(root, ["check"])).toBe(0);
+    expect(await runI18n(root, ["check", "--strict"])).toBe(1);
+    const errors = vi.mocked(console.error).mock.calls.flat().join("\n");
+    expect(errors).toContain(`src/locales/es.po has 1 untranslated es entries:\n  ${HELLO}: "Hello {name}"`);
+    expect(errors).not.toContain("fr.po");
+  });
+
+  test("check --strict passes once every entry is translated, and flags fuzzy ones", async () => {
+    await runI18n(root, ["extract"]);
+    const translated = read("src/locales/es.po").replace(
+      '"Hello {name}"\nmsgstr ""',
+      '"Hello {name}"\nmsgstr "Hola {name}"',
+    );
+    write("src/locales/es.po", translated);
+    expect(await runI18n(root, ["check", "--strict"])).toBe(0);
+    write("src/locales/es.po", translated.replace(`msgctxt "${HELLO}"`, `#, fuzzy\nmsgctxt "${HELLO}"`));
+    expect(await runI18n(root, ["check", "--strict"])).toBe(1);
+    expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toContain("1 fuzzy es entries to review");
+  });
+
+  test("--strict is only for check", async () => {
+    await runI18n(root, ["extract"]);
+    expect(await runI18n(root, ["extract", "--strict"])).toBe(1);
+    expect(await runI18n(root, ["check", "--strict", "--strict"])).toBe(1);
+  });
+
   test("translate fills empty entries through the supplied adapter, keeping ICU arguments", async () => {
     await runI18n(root, ["extract"]);
     write(
