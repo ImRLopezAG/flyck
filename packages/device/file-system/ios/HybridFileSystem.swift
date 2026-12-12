@@ -51,7 +51,6 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
   let onProgress: (Double, Double) -> Void
   let promise: any Promise<NativeDownloadResult> = .pending()
   private var lastReport: TimeInterval = 0
-  private var loaded: Int64 = 0
   private var total: Int64 = -1
   private var finished = false
   var cancelled = false
@@ -67,12 +66,11 @@ private final class Download: NSObject, URLSessionDownloadDelegate {
     _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
   ) {
-    loaded = totalBytesWritten
     total = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : -1
     let now = ProcessInfo.processInfo.systemUptime
     guard now - lastReport >= interval else { return }
     lastReport = now
-    onProgress(Double(loaded), Double(total))
+    onProgress(Double(totalBytesWritten), Double(total))
   }
 
   func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {

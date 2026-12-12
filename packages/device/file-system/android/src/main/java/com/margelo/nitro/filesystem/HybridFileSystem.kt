@@ -8,6 +8,7 @@ import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.renderer.AndroidHost
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -42,7 +43,7 @@ private fun <T> io(uri: String, body: () -> T): Promise<T> =
         body()
       } catch (error: FileSystemException) {
         throw error
-      } catch (error: java.io.FileNotFoundException) {
+      } catch (error: FileNotFoundException) {
         throw FileSystemException("not-found", "$uri does not exist.")
       } catch (error: Exception) {
         throw FileSystemException("io", "$uri: ${error.message ?: error.javaClass.simpleName}")
@@ -86,10 +87,11 @@ class HybridFileSystem : HybridFileSystemSpec() {
   override fun remove(uri: String, recursive: Boolean): Promise<Unit> {
     val file = fileOf(uri)
     return io(uri) {
-      if (!file.exists()) throw FileSystemException("not-found", "$uri does not exist.")
-      if (file.isDirectory && !recursive && !file.list().isNullOrEmpty())
+      requireExists(file, uri)
+      val directory = file.isDirectory
+      if (directory && !recursive && !file.list().isNullOrEmpty())
         throw FileSystemException("io", "$uri is a directory that is not empty; pass recursive to delete it.")
-      val deleted = if (file.isDirectory) file.deleteRecursively() else file.delete()
+      val deleted = if (directory) file.deleteRecursively() else file.delete()
       if (!deleted) throw FileSystemException("io", "$uri could not be deleted.")
     }
   }
@@ -97,7 +99,7 @@ class HybridFileSystem : HybridFileSystemSpec() {
   override fun list(uri: String): Promise<Array<NativeFileEntry>> {
     val file = fileOf(uri)
     return io(uri) {
-      if (!file.exists()) throw FileSystemException("not-found", "$uri does not exist.")
+      requireExists(file, uri)
       if (!file.isDirectory) throw FileSystemException("not-a-directory", "$uri is a file.")
       val children = file.listFiles() ?: throw FileSystemException("io", "$uri could not be listed.")
       children
@@ -119,14 +121,17 @@ class HybridFileSystem : HybridFileSystemSpec() {
   override fun info(uri: String): Promise<NativeFileInfo> {
     val file = fileOf(uri)
     return io(uri) {
-      if (!file.exists()) NativeFileInfo(exists = false, isDirectory = false, size = 0.0, modifiedAt = 0.0)
-      else
+      if (!file.exists()) {
+        NativeFileInfo(exists = false, isDirectory = false, size = 0.0, modifiedAt = 0.0)
+      } else {
+        val directory = file.isDirectory
         NativeFileInfo(
           exists = true,
-          isDirectory = file.isDirectory,
-          size = if (file.isDirectory) 0.0 else file.length().toDouble(),
+          isDirectory = directory,
+          size = if (directory) 0.0 else file.length().toDouble(),
           modifiedAt = file.lastModified().toDouble(),
         )
+      }
     }
   }
 
@@ -149,8 +154,8 @@ class HybridFileSystem : HybridFileSystemSpec() {
     val source = fileOf(from)
     val destination = fileOf(to)
     return io(from) {
-      if (!source.exists()) throw FileSystemException("not-found", "$from does not exist.")
-      if (destination.exists()) throw FileSystemException("exists", "$to already exists.")
+      requireExists(source, from)
+      requireAbsent(destination, to)
       if (!source.copyRecursively(destination)) throw FileSystemException("io", "$from could not be copied.")
     }
   }
@@ -159,8 +164,8 @@ class HybridFileSystem : HybridFileSystemSpec() {
     val source = fileOf(from)
     val destination = fileOf(to)
     return io(from) {
-      if (!source.exists()) throw FileSystemException("not-found", "$from does not exist.")
-      if (destination.exists()) throw FileSystemException("exists", "$to already exists.")
+      requireExists(source, from)
+      requireAbsent(destination, to)
       // A rename fails across file systems; copy and delete then.
       if (!source.renameTo(destination)) {
         if (!source.copyRecursively(destination)) throw FileSystemException("io", "$from could not be moved.")
@@ -258,8 +263,16 @@ class HybridFileSystem : HybridFileSystemSpec() {
     }
   }
 
-  private fun requireFile(file: File, uri: String): File {
+  private fun requireExists(file: File, uri: String) {
     if (!file.exists()) throw FileSystemException("not-found", "$uri does not exist.")
+  }
+
+  private fun requireAbsent(file: File, uri: String) {
+    if (file.exists()) throw FileSystemException("exists", "$uri already exists.")
+  }
+
+  private fun requireFile(file: File, uri: String): File {
+    requireExists(file, uri)
     if (file.isDirectory) throw FileSystemException("is-a-directory", "$uri is a directory.")
     return file
   }
@@ -269,11 +282,11 @@ class HybridFileSystem : HybridFileSystemSpec() {
     val parent = file.parentFile
     if (parent != null && !parent.isDirectory) throw FileSystemException("not-found", "${uriOf(parent, true)} does not exist.")
     if (append) {
-      FileOutputStream(file, true).use { it.write(bytes) }
+      file.appendBytes(bytes)
     } else {
       // Written beside the file and renamed over it, so a reader never sees half a file.
       val temporary = File(parent, ".${file.name}.tmp")
-      FileOutputStream(temporary).use { it.write(bytes) }
+      temporary.writeBytes(bytes)
       if (!temporary.renameTo(file)) {
         temporary.delete()
         throw FileSystemException("io", "${uriOf(file)} could not be written.")

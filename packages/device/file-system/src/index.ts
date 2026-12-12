@@ -1,16 +1,19 @@
 import { NitroModules } from "nitro-core";
 import type { FileSystem as NativeFileSystem, NativeFileEntry, NativeFileInfo } from "./specs/FileSystem.nitro";
 
+const ERROR_CODES = [
+  "not-found",
+  "exists",
+  "not-a-directory",
+  "is-a-directory",
+  "io",
+  "network",
+  "http",
+  "cancelled",
+] as const;
+
 /** Why a file operation failed. `http` carries the response's `status`. */
-export type FileSystemErrorCode =
-  | "not-found"
-  | "exists"
-  | "not-a-directory"
-  | "is-a-directory"
-  | "io"
-  | "network"
-  | "http"
-  | "cancelled";
+export type FileSystemErrorCode = (typeof ERROR_CODES)[number];
 
 /** A failed file operation, with a `code` to branch on. */
 export class FileSystemError extends Error {
@@ -63,7 +66,8 @@ export interface DownloadTask {
 }
 
 const PROGRESS_INTERVAL_MS = 100;
-const CODES = /\b(not-found|exists|not-a-directory|is-a-directory|io|network|cancelled|http (\d{3})): /;
+/** The code a native error message starts with; `http` carries the status after it. */
+const CODES = new RegExp(`\\b(${ERROR_CODES.filter((code) => code !== "http").join("|")}|http (\\d{3})): `);
 
 let override: NativeFileSystem | undefined;
 let created: NativeFileSystem | undefined;
@@ -141,10 +145,14 @@ export const readBytes = (uri: string) => call(() => native().readBytes(fileUri(
 
 /** Writes bytes, replacing the file, or adding to its end with `append`. The parent directory must exist. */
 export const writeBytes = (uri: string, data: ArrayBuffer | ArrayBufferView, options: { append?: boolean } = {}) => {
-  const buffer =
+  const whole = data instanceof ArrayBuffer || (data.byteOffset === 0 && data.byteLength === data.buffer.byteLength);
+  const buffer = (
     data instanceof ArrayBuffer
       ? data
-      : (data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer);
+      : whole
+        ? data.buffer
+        : data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
+  ) as ArrayBuffer;
   return call(() => native().writeBytes(fileUri(uri), buffer, options.append ?? false));
 };
 
