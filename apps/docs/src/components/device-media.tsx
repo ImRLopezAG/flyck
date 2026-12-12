@@ -17,6 +17,31 @@ export function DeviceFrame({ src, alt, className }: { src: string; alt: string;
   return <ImageZoom src={src} alt={alt} width={440} height={956} className={cn(frame, className)} />;
 }
 
+/** One device capture on the dotted canvas, framed like a phone, with a caption. */
+export function DeviceShot({ src, alt, caption }: { src: string; alt: string; caption: string }) {
+  return (
+    <figure className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card">
+      <div className={cn(canvas, "px-4 py-6")}>
+        <DeviceFrame src={src} alt={alt} className="w-[240px] shadow-lg" />
+      </div>
+      <figcaption className="border-t px-4 py-2.5 text-center text-sm text-fd-muted-foreground">{caption}</figcaption>
+    </figure>
+  );
+}
+
+/** A capture of a browser page, such as a devtools panel. Click to zoom. Captures are 1200 × 528. */
+export function Screenshot({ src, alt }: { src: string; alt: string }) {
+  return (
+    <ImageZoom
+      src={src}
+      alt={alt}
+      width={1200}
+      height={528}
+      className="not-prose my-0 h-auto w-full rounded-lg border border-fd-border"
+    />
+  );
+}
+
 /**
  * A capture of an example screen, one platform at a time behind iOS | Android tabs. `name` picks
  * the files under `public/media/<platform>/`: `<name>.png` for a screenshot, `<name>.webm` and
