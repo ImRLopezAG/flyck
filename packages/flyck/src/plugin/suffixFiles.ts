@@ -3,14 +3,14 @@ import { join, resolve } from "node:path";
 import { posixRelative } from "./paths";
 
 /**
- * Suffix files: `name.widget.tsx` and `name.task.ts` anywhere under the routes folder. They sit
+ * Suffix files: `name.widget.tsx`, `name.notification.tsx` and `name.task.ts` anywhere under the routes folder. They sit
  * beside the routes of the feature that owns them, but they are not routes: the route tree skips
  * them, and the package that owns the suffix collects them by id, the file name without the suffix.
  */
-export const SUFFIX_KINDS = ["widget", "task"] as const;
+export const SUFFIX_KINDS = ["widget", "notification", "task"] as const;
 export type SuffixKind = (typeof SUFFIX_KINDS)[number];
 
-const SUFFIX_FILE = /\.(widget|task)\.(tsx|ts|jsx|js)$/;
+const SUFFIX_FILE = /\.(widget|notification|task)\.(tsx|ts|jsx|js)$/;
 /** An id from a file name: lowercase words joined by hyphens, such as `next-order`. */
 const SUFFIX_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 
@@ -62,7 +62,7 @@ export function scanSuffixFiles(
       const id = suffixFileId(entry.name);
       if (!SUFFIX_ID.test(id)) {
         throw new Error(
-          `${posixRelative(routesDirectory, path)}: a ${kind} id is the file name without ".${kind}", in lowercase words joined by hyphens, such as next-order.${kind}.ts${kind === "widget" ? "x" : ""}.`,
+          `${posixRelative(routesDirectory, path)}: a ${kind} id is the file name without ".${kind}", in lowercase words joined by hyphens, such as next-order.${kind}.ts${kind === "task" ? "" : "x"}.`,
         );
       }
       found.push({ id, file: path });
@@ -137,7 +137,9 @@ export function standaloneError(kind: SuffixKind, chain: readonly string[], root
   const what =
     kind === "widget"
       ? "A widget renders to a layout without the app's screens, so it may import widget primitives, types and small helpers,"
-      : "A task runs in the background without the app's screens, so it may import packages, types and small helpers,";
+      : kind === "notification"
+        ? "A notification renders its content and view without the app's screens, so it may import notification primitives, types and small helpers,"
+        : "A task runs in the background without the app's screens, so it may import packages, types and small helpers,";
   return (
     `${entry} must stand alone: it reaches ${rest.at(-1)} (${[entry, ...rest].join(" -> ")}). ${what} ` +
     `but not route files, the router or modules that pull them in. Move what it needs into a helper both can import.`
