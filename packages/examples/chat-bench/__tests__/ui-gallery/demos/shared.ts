@@ -36,6 +36,8 @@ import { ToastDemo } from "./toast";
 // carousel
 
 // checkbox, radio group
+import { CheckboxDemo } from "./checkbox";
+import { RadioGroupDemo } from "./radio-group";
 
 export const sharedDemos: Record<string, ComponentType> = {
   "action-sheet": ActionSheetDemo,
@@ -73,4 +75,6 @@ export const sharedDemos: Record<string, ComponentType> = {
   // carousel
 
   // checkbox, radio group
+  checkbox: CheckboxDemo,
+  "radio-group": RadioGroupDemo,
 };

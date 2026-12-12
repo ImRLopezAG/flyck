@@ -92,6 +92,8 @@ export { SegmentedRing, ringTiles, type RingTile, type SegmentedRingProps } from
 // shared: carousel
 
 // shared: checkbox, radio group
+export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { RadioGroup, type RadioGroupProps } from "./RadioGroup";
 
 // notifications-routing — begin
 export { toast } from "./toast/index";

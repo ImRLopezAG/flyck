@@ -20,7 +20,6 @@ import { ToggleButtonDemo } from "./toggle-button.android";
 import { CarouselDemo } from "./carousel.android";
 
 // checkbox, radio group
-import { CheckboxDemo } from "./checkbox.android";
 
 export const platformDemos: Record<string, ComponentType> = {
   "floating-action-button": FloatingActionButtonDemo,
@@ -43,5 +42,4 @@ export const platformDemos: Record<string, ComponentType> = {
   carousel: CarouselDemo,
 
   // checkbox, radio group
-  checkbox: CheckboxDemo,
 };
