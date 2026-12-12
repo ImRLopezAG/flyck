@@ -4,7 +4,6 @@ import { ColorPickerDemo } from "./color-picker.ios";
 import { ControlGroupDemo } from "./control-group.ios";
 import { DisclosureGroupDemo } from "./disclosure-group.ios";
 import { GaugeDemo } from "./gauge.ios";
-import { OverlayDemo } from "./overlay.ios";
 import { PopoverDemo } from "./popover.ios";
 
 export const platformDemos: Record<string, ComponentType> = {
@@ -12,6 +11,5 @@ export const platformDemos: Record<string, ComponentType> = {
   "control-group": ControlGroupDemo,
   "disclosure-group": DisclosureGroupDemo,
   gauge: GaugeDemo,
-  overlay: OverlayDemo,
   popover: PopoverDemo,
 };

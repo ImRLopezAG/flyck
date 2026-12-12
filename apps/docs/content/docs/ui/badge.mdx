@@ -1,39 +1,39 @@
 ---
 title: Badge
 description: "A Material 3 badge, a dot or a pill with a count, and BadgedBox to place it on an icon."
-platforms: [android]
-source: packages/ui/src/android/components.tsx
+platforms: [ios, android]
+source: packages/ui/src/Badge.tsx
 package: "@flyck/ui"
 ---
 
 <ComponentPreview name="badge" title="Badge" platforms={["android"]}>
 
-<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/badge.android.tsx</include>
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/badge.tsx</include>
 
 </ComponentPreview>
 
 ## Usage
 
 ```tsx
-import { Badge, BadgedBox } from "@flyck/ui/android";
+import { Badge, Badged } from "@flyck/ui";
 ```
 
 ```tsx
-<BadgedBox badge={<Badge text={8} />}>
+<Badged badge={<Badge text={8} />}>
   <Icon icon="mail" />
-</BadgedBox>
+</Badged>
 ```
 
-A `Badge` without `text` is a small dot. `BadgedBox` places `badge` over the top-trailing corner of its children.
+A `Badge` without `text` is a small dot. `Badged` (also exported as `BadgedBox`) places `badge` over the top-trailing corner of its children.
 
 ## API reference
 
 ### Badge
 
-<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="BadgeProps" />
+<auto-type-table path="../../../../../packages/ui/src/Badge.tsx" name="BadgeProps" />
 
-### BadgedBox
+### Badged
 
-<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="BadgedBoxProps" />
+<auto-type-table path="../../../../../packages/ui/src/Badge.tsx" name="BadgedProps" />
 
-See [`Badge`](/docs/reference/ui-android#badge) in the API reference for every export.
+See [`Badge`](/docs/reference/ui#badge) in the API reference for every export.

@@ -1,21 +1,21 @@
 ---
 title: Overlay
 description: "Its children with another view drawn on top of them, like SwiftUI's .overlay(alignment:)."
-platforms: [ios]
-source: packages/ui/src/ios/components.tsx
+platforms: [ios, android]
+source: packages/ui/src/Overlay.tsx
 package: "@flyck/ui"
 ---
 
 <ComponentPreview name="overlay" title="Overlay" platforms={["ios"]}>
 
-<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/overlay.ios.tsx</include>
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/overlay.tsx</include>
 
 </ComponentPreview>
 
 ## Usage
 
 ```tsx
-import { Overlay } from "@flyck/ui/ios";
+import { Overlay } from "@flyck/ui";
 ```
 
 ```tsx
@@ -30,6 +30,6 @@ import { Overlay } from "@flyck/ui/ios";
 
 ### Overlay
 
-<auto-type-table path="../../../../../packages/ui/src/ios/components.tsx" name="OverlayProps" />
+<auto-type-table path="../../../../../packages/ui/src/Overlay.tsx" name="OverlayProps" />
 
-See [`Overlay`](/docs/reference/ui-ios#overlay) in the API reference for every export.
+See [`Overlay`](/docs/reference/ui#overlay) in the API reference for every export.

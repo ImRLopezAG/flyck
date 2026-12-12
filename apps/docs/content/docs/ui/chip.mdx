@@ -1,21 +1,21 @@
 ---
 title: Chip
 description: "A Material Chip: assist, filter, input or suggestion."
-platforms: [android]
-source: packages/ui/src/android/components.tsx
+platforms: [ios, android]
+source: packages/ui/src/Chip.tsx
 package: "@flyck/ui"
 ---
 
 <ComponentPreview name="chip" title="Chip" platforms={["android"]}>
 
-<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/chip.android.tsx</include>
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/chip.tsx</include>
 
 </ComponentPreview>
 
 ## Usage
 
 ```tsx
-import { Chip } from "@flyck/ui/android";
+import { Chip } from "@flyck/ui";
 ```
 
 ```tsx
@@ -28,6 +28,6 @@ import { Chip } from "@flyck/ui/android";
 
 ### Chip
 
-<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="ChipProps" />
+<auto-type-table path="../../../../../packages/ui/src/Chip.tsx" name="ChipProps" />
 
-See [`Chip`](/docs/reference/ui-android#chip) in the API reference for every export.
+See [`Chip`](/docs/reference/ui#chip) in the API reference for every export.

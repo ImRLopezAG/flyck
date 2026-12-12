@@ -3,8 +3,11 @@
 import type { ComponentType } from "react";
 import { ActionSheetDemo } from "./action-sheet";
 import { AlertDemo } from "./alert";
+import { BadgeDemo } from "./badge";
 import { BottomSheetDemo } from "./bottom-sheet";
 import { ButtonDemo } from "./button";
+import { CardDemo } from "./card";
+import { ChipDemo } from "./chip";
 import { CollapsibleSectionDemo } from "./collapsible-section";
 import { ContextMenuDemo } from "./context-menu";
 import { DatePickerDemo } from "./date-picker";
@@ -15,6 +18,7 @@ import { LabelDemo } from "./label";
 import { ListDemo } from "./list";
 import { ListItemDemo } from "./list-item";
 import { MenuDemo } from "./menu";
+import { OverlayDemo } from "./overlay";
 import { PagerDemo } from "./pager";
 import { PickerDemo } from "./picker";
 import { ProgressViewDemo } from "./progress-view";
@@ -32,8 +36,11 @@ import { ToastDemo } from "./toast";
 export const sharedDemos: Record<string, ComponentType> = {
   "action-sheet": ActionSheetDemo,
   alert: AlertDemo,
+  badge: BadgeDemo,
   "bottom-sheet": BottomSheetDemo,
   button: ButtonDemo,
+  card: CardDemo,
+  chip: ChipDemo,
   "collapsible-section": CollapsibleSectionDemo,
   "context-menu": ContextMenuDemo,
   "date-picker": DatePickerDemo,
@@ -44,6 +51,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   list: ListDemo,
   "list-item": ListItemDemo,
   menu: MenuDemo,
+  overlay: OverlayDemo,
   pager: PagerDemo,
   picker: PickerDemo,
   "progress-view": ProgressViewDemo,
