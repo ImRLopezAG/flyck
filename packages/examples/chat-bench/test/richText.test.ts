@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
 import { generateMessages, type GeneratedMessage } from "../scripts/generate-messages";
-import { composerAction, composerHeight, composerTextWidth } from "../src/chat/composer";
-import { ChatEngine, type Message, type MessageRow } from "../src/chat/engine";
-import { metaRoom } from "../src/chat/format";
-import { chatLayout } from "../src/chat/metrics";
-import { isPlain, parseRich, shownText, type RichRun } from "../src/chat/richText";
+import { composerAction, composerHeight, composerTextWidth } from "../src/app/_tabs/chats/modules/composer";
+import { ChatEngine, type Message, type MessageRow } from "../src/app/modules/chat/engine";
+import { metaRoom } from "../src/app/modules/chat/format";
+import { chatLayout } from "../src/app/modules/chat/metrics";
+import { isPlain, parseRich, shownText, type RichRun } from "../src/app/modules/chat/richText";
 
 const styles = (runs: RichRun[]) =>
   runs.map((run) =>

@@ -2,7 +2,7 @@ import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { mockScreenSecurity, renderRouter } from "@flyck/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { setPreference } from "../src/app/preferences";
+import { setPreference } from "../src/lib/preferences";
 
 // Settings › Privacy › Secure screens: blocks capture and hides the app in the switcher on every
 // screen while on, through the root's `secure` function.
