@@ -13,3 +13,4 @@ coverage
 *.tsbuildinfo
 routeTree.gen.ts
 routeTree.prelude.gen.ts
+widgets.gen.ts

@@ -14,16 +14,18 @@
 #include <FlyckActivity/private/JHybridRouterActivitySpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <FlyckActivity/private/JLiveSurface.hpp>
 #include <FlyckActivity/private/JLiveActivitySubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckActivity/private/JAppShortcut.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <FlyckActivity/private/JUserActivityOptions.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckActivity/private/JLiveActivityFields.hpp>
 #include <FlyckActivity/private/JLivePresentation.hpp>
 #include <FlyckActivity/private/JCallback_void_std__string_LiveSurface.hpp>
@@ -85,7 +87,9 @@ namespace margelo::nitro::flyck_activity {
     void setShortcuts(const jni::local_ref<jni::JArrayClass<JAppShortcut>>& shortcuts);
     void setUserActivity(const jni::local_ref<jni::JString>& windowId, const jni::local_ref<JOptional<JUserActivityOptions>>& options);
     void setWidgetData(const jni::local_ref<jni::JString>& key, const jni::local_ref<jni::JString>& json);
+    jni::local_ref<JOptional<jni::JString>> getWidgetData(const jni::local_ref<jni::JString>& key);
     void reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> installedWidgetKinds();
     jni::local_ref<jni::JString> startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields, const jni::local_ref<JOptional<jni::JString>>& url, const jni::local_ref<JLivePresentation>& presentation);
     void updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields);
     void endLiveActivity(const jni::local_ref<jni::JString>& id);

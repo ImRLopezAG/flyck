@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.flyck_activity.HybridRouterActivity
 import com.margelo.nitro.core.HybridObject
@@ -45,7 +46,15 @@ abstract class HybridRouterActivitySpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun getWidgetData(key: String): String?
+
+  @DoNotStrip
+  @Keep
   abstract fun reloadWidgets(kind: String?): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun installedWidgetKinds(): Promise<Array<String>>
 
   @DoNotStrip
   @Keep

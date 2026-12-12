@@ -4,6 +4,16 @@ import type { AnyFlyck } from "flyck";
 import { SOURCE_PARAM, sourceMarker } from "flyck/kit";
 import { nativeActivity } from "./native";
 import { hrefOf, type RouteTarget } from "flyck/kit";
+import { provideWidgetHost, themePalette } from "./widget/store";
+
+provideWidgetHost(() => ({
+  read: (key) => nativeActivity()?.getWidgetData(key),
+  write: (key, json) => nativeActivity()?.setWidgetData(key, json),
+  reload: (kind) => nativeActivity()?.reloadWidgets(kind),
+  installedKinds: async () => (await nativeActivity()?.installedWidgetKinds()) ?? [],
+  url: (target) => widgetUrl(target as RouteTarget<AnyRouter, string>),
+  palette: themePalette,
+}));
 
 /**
  * Writes `data` as JSON under `key` in the storage the app shares with its widgets: the App

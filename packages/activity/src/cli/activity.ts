@@ -3,6 +3,8 @@ import { basename, join } from "node:path";
 import type { SetupOptions } from "./entries";
 import { appEntitlementsOutput, widgetExtensionFolders, widgetPlistOutputs } from "./widget";
 import { findEntitlements } from "flyck/cli-kit";
+import { readRouterPluginEntry, type ConventionOptions } from "flyck/plugin";
+import { scanWidgets } from "../plugin/widgets";
 import { parsePlist, writePlist, type PlistValue } from "flyck/cli-kit";
 import { iosAppFolder } from "flyck/cli-kit";
 import { type Output } from "flyck/cli-kit";
@@ -95,8 +97,11 @@ export function planActivity(root: string, options: SetupOptions): { outputs: Ou
     // Widget extensions `flyck add widget` made share the app's group, so they follow a change to it.
     const extensions = widgetExtensionFolders(root);
     for (const folder of extensions) outputs.push(...widgetPlistOutputs(folder, basename(folder), appGroup));
-    if (extensions.length === 0)
-      notes.push(`ios: widgets read the ${appGroup} App Group; create one with \`flyck add widget <name>\`.`);
+    const conventions = (readRouterPluginEntry(root) ?? {}) as ConventionOptions;
+    if (extensions.length === 0 && scanWidgets(root, conventions).length === 0)
+      notes.push(
+        `ios: widgets read the ${appGroup} App Group; add a *.widget.tsx file under the routes folder, or run \`flyck add widget <name>\` for a native one.`,
+      );
   }
 
   const manifestPath = join(root, "android/app/src/main/AndroidManifest.xml");

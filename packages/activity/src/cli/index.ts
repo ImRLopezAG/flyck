@@ -1,6 +1,7 @@
 import { applySplash, type CliGenerator, type SetupStep } from "flyck/cli-kit";
 import { planWidget } from "./widget";
 import { planActivity } from "./activity";
+import { planReactWidgets } from "./reactWidgets";
 import { planShortcuts } from "./shortcuts";
 import { readActivityEntry } from "./entries";
 export const setup: readonly SetupStep[] = [
@@ -16,6 +17,15 @@ export const setup: readonly SetupStep[] = [
     after: ["shortcuts"],
     run: (root, options) => {
       const plan = planActivity(root, { ...readActivityEntry(root), multiWindow: options.multiWindow });
+      return { written: applySplash(root, plan.outputs), notes: plan.notes };
+    },
+  },
+  {
+    // One native widget kind per *.widget.tsx, drawn by the prebuilt renderers.
+    name: "widgets",
+    after: ["activity"],
+    run: (root) => {
+      const plan = planReactWidgets(root);
       return { written: applySplash(root, plan.outputs), notes: plan.notes };
     },
   },

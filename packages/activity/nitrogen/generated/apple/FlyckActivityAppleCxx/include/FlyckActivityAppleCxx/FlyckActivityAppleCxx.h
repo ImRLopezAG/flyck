@@ -10,19 +10,20 @@
 // Forward declaration of `HybridRouterActivitySpec_cxx` to properly resolve imports.
 namespace FlyckActivity { class HybridRouterActivitySpec_cxx; }
 namespace swift { class String; }
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Optional; }
+#endif
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Array; }
+#endif
+#include <NitroModules/Promise.hpp>
 // Forward declaration of `LiveSurface` to properly resolve imports.
 namespace FlyckActivity { class LiveSurface; }
 #include <NitroModules/Callback.hpp>
 // Forward declaration of `LiveActivitySubscription` to properly resolve imports.
 namespace FlyckActivity { class LiveActivitySubscription; }
-#ifndef SWIFT_SWIFT_H
-namespace swift { template <class T> class Optional; }
-#endif
 // Forward declaration of `AppShortcut` to properly resolve imports.
 namespace FlyckActivity { class AppShortcut; }
-#ifndef SWIFT_SWIFT_H
-namespace swift { template <class T> class Array; }
-#endif
 // Forward declaration of `UserActivityOptions` to properly resolve imports.
 namespace FlyckActivity { class UserActivityOptions; }
 // Forward declaration of `LiveActivityFields` to properly resolve imports.
@@ -34,7 +35,6 @@ namespace FlyckActivity { class LivePresentation; }
 // Forward declaration of `HybridRouterActivitySpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_activity { class HybridRouterActivitySpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
-#include <NitroModules/Promise.hpp>
 
 namespace margelo::nitro::flyck_activity::swift_bridge {
   using std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_ = std::shared_ptr<margelo::nitro::flyck_activity::HybridRouterActivitySpecSwift>;
@@ -44,6 +44,12 @@ namespace margelo::nitro::flyck_activity::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_ create_std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_activity__HybridRouterActivitySpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_swift__Array_swift__String_ = Promise<swift::Array<swift::String>>;
+  Promise_swift__Array_swift__String_ create_Promise_swift__Array_swift__String_();
+  void reject_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, const void* NON_NULL value);
+  void listen_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const void* NON_NULL)> listener);
   using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};

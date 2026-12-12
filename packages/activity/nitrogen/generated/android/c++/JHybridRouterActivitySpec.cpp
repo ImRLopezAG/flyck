@@ -8,16 +8,18 @@
 #include <FlyckActivity/private/JHybridRouterActivitySpec.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <FlyckActivity/private/JLiveSurface.hpp>
 #include <FlyckActivity/private/JLiveActivitySubscription.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckActivity/private/JAppShortcut.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <FlyckActivity/private/JUserActivityOptions.hpp>
-#include <NitroModules/JNIConverter+Optional.hpp>
-#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckActivity/private/JLiveActivityFields.hpp>
 #include <FlyckActivity/private/JLivePresentation.hpp>
 #include <FlyckActivity/private/JCallback_void_std__string_LiveSurface.hpp>
@@ -40,7 +42,9 @@ namespace margelo::nitro::flyck_activity {
       clazz.registerHybridMethod("setShortcuts", &JHybridRouterActivitySpec::setShortcuts);
       clazz.registerHybridMethod("setUserActivity", &JHybridRouterActivitySpec::setUserActivity);
       clazz.registerHybridMethod("setWidgetData", &JHybridRouterActivitySpec::setWidgetData);
+      clazz.registerHybridMethod("getWidgetData", &JHybridRouterActivitySpec::getWidgetData);
       clazz.registerHybridMethod("reloadWidgets", &JHybridRouterActivitySpec::reloadWidgets);
+      clazz.registerHybridMethod("installedWidgetKinds", &JHybridRouterActivitySpec::installedWidgetKinds);
       clazz.registerHybridMethod("startLiveActivity", &JHybridRouterActivitySpec::startLiveActivity);
       clazz.registerHybridMethod("updateLiveActivity", &JHybridRouterActivitySpec::updateLiveActivity);
       clazz.registerHybridMethod("endLiveActivity", &JHybridRouterActivitySpec::endLiveActivity);
@@ -102,9 +106,19 @@ namespace margelo::nitro::flyck_activity {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* key */, jni::alias_ref<jni::JString> /* json */)>("setWidgetData");
     __method(_javaPart, CxxPart::getClass(), key, json);
   }
+  jni::local_ref<JOptional<jni::JString>> JHybridRouterActivitySpec::getWidgetData(const jni::local_ref<jni::JString>& key) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>(jni::alias_ref<jni::JString> /* key */)>("getWidgetData");
+    auto __result = __method(_javaPart, CxxPart::getClass(), key);
+    return __result;
+  }
   void JHybridRouterActivitySpec::reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* kind */)>("reloadWidgets");
     __method(_javaPart, CxxPart::getClass(), kind);
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> JHybridRouterActivitySpec::installedWidgetKinds() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>>()>("installedWidgetKinds");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
   jni::local_ref<jni::JString> JHybridRouterActivitySpec::startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields, const jni::local_ref<JOptional<jni::JString>>& url, const jni::local_ref<JLivePresentation>& presentation) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* name */, jni::alias_ref<jni::JString> /* stateJson */, jni::alias_ref<JLiveActivityFields> /* fields */, jni::alias_ref<JOptional<jni::JString>> /* url */, jni::alias_ref<JLivePresentation> /* presentation */)>("startLiveActivity");

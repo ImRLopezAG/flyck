@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
-import { scanTasks, tasksModule } from "./tasks";
+import { scanTasks, taskTemplate, tasksModule } from "./tasks";
 
 let root: string;
 const file = (path: string) => {
@@ -39,5 +39,30 @@ describe("task discovery", () => {
     const code = tasksModule(scanTasks(root));
     expect(code).toContain(`import * as task0 from ${JSON.stringify(join(root, "src/tasks/sync.ts"))};`);
     expect(code).toContain(`export const tasks = { "sync": task0 };`);
+  });
+
+  test("finds *.task.ts files under the routes folder, beside src/tasks", () => {
+    file("src/tasks/cleanup.ts");
+    file("src/app/orders/sync-orders.task.ts");
+    file("src/app/orders/modules/helper.task.ts");
+    file("src/app/orders/index.tsx");
+    const options = { routesDirectory: "app", routeFileIgnorePattern: "(^|/)(modules|__tests__)(/|$)" };
+    expect(scanTasks(root, options)).toEqual([
+      { id: "cleanup", file: join(root, "src/tasks/cleanup.ts") },
+      { id: "sync-orders", file: join(root, "src/app/orders/sync-orders.task.ts") },
+    ]);
+  });
+
+  test("ids are unique across src/tasks and *.task.ts", () => {
+    file("src/tasks/sync.ts");
+    file("src/routes/settings/sync.task.ts");
+    expect(() => scanTasks(root)).toThrow(
+      'Two tasks have the id "sync": src/tasks/sync.ts and src/routes/settings/sync.task.ts',
+    );
+  });
+
+  test("the template declares a task", () => {
+    expect(taskTemplate("sync-orders")).toContain(`export const Task = defineTask({`);
+    expect(taskTemplate("sync-orders")).toContain(`import { defineTask } from "@flyck/tasks";`);
   });
 });

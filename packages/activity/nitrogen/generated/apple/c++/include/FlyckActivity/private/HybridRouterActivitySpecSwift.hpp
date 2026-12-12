@@ -60,7 +60,9 @@ namespace margelo::nitro::flyck_activity {
     void setShortcuts(const swift::Array<::FlyckActivity::AppShortcut>& shortcuts);
     void setUserActivity(const swift::String& windowId, const swift::Optional<::FlyckActivity::UserActivityOptions>& options);
     void setWidgetData(const swift::String& key, const swift::String& json);
+    swift::Optional<swift::String> getWidgetData(const swift::String& key);
     void reloadWidgets(const swift::Optional<swift::String>& kind);
+    Promise<swift::Array<swift::String>> installedWidgetKinds();
     swift::String startLiveActivity(const swift::String& name, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields, const swift::Optional<swift::String>& url, ::FlyckActivity::LivePresentation presentation);
     void updateLiveActivity(const swift::String& id, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields);
     void endLiveActivity(const swift::String& id);

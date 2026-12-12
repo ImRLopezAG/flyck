@@ -41,11 +41,31 @@ namespace margelo::nitro::flyck_activity {
     }
   }
 
+  swift::Optional<swift::String> HybridRouterActivitySpecSwift::getWidgetData(const swift::String& key) {
+    auto __result = receiveSwiftResult<swift::Optional<swift::String>>([&](const void* __onResult) {
+      return _swiftPart.getWidgetData(key, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   void HybridRouterActivitySpecSwift::reloadWidgets(const swift::Optional<swift::String>& kind) {
     auto __result = _swiftPart.reloadWidgets(kind);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
+  }
+
+  Promise<swift::Array<swift::String>> HybridRouterActivitySpecSwift::installedWidgetKinds() {
+    auto __result = withCxxResult<Promise<swift::Array<swift::String>>>([&](void* __outResult) {
+      return _swiftPart.installedWidgetKinds(__outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
   }
 
   swift::String HybridRouterActivitySpecSwift::startLiveActivity(const swift::String& name, const swift::String& stateJson, const ::FlyckActivity::LiveActivityFields& fields, const swift::Optional<swift::String>& url, ::FlyckActivity::LivePresentation presentation) {
@@ -124,7 +144,9 @@ namespace margelo::nitro::flyck_activity {
       clazz.registerHybridMethod("setShortcuts", &HybridRouterActivitySpecSwift::setShortcuts);
       clazz.registerHybridMethod("setUserActivity", &HybridRouterActivitySpecSwift::setUserActivity);
       clazz.registerHybridMethod("setWidgetData", &HybridRouterActivitySpecSwift::setWidgetData);
+      clazz.registerHybridMethod("getWidgetData", &HybridRouterActivitySpecSwift::getWidgetData);
       clazz.registerHybridMethod("reloadWidgets", &HybridRouterActivitySpecSwift::reloadWidgets);
+      clazz.registerHybridMethod("installedWidgetKinds", &HybridRouterActivitySpecSwift::installedWidgetKinds);
       clazz.registerHybridMethod("startLiveActivity", &HybridRouterActivitySpecSwift::startLiveActivity);
       clazz.registerHybridMethod("updateLiveActivity", &HybridRouterActivitySpecSwift::updateLiveActivity);
       clazz.registerHybridMethod("endLiveActivity", &HybridRouterActivitySpecSwift::endLiveActivity);

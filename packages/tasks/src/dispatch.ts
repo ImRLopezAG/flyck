@@ -26,7 +26,7 @@ export function startTaskDispatch(runs: ReadonlyMap<string, TaskRun>, native: Na
       const run = runs.get(taskId);
       if (run === undefined) {
         // Its file was removed since the OS scheduled it.
-        console.warn(`flyck: no background task "${taskId}" in src/tasks/; cancelling it.`);
+        console.warn(`flyck: no background task "${taskId}" in the app; cancelling it.`);
         native.cancel(taskId);
         native.complete(runId, false);
         return;

@@ -1,5 +1,6 @@
 package com.margelo.nitro.flyck_activity
 
+import com.margelo.nitro.core.Promise
 import com.margelo.nitro.flyck.*
 
 import android.app.Notification
@@ -49,6 +50,21 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
       .edit()
       .putString(key, json)
       .apply()
+  }
+
+  override fun getWidgetData(key: String): String? =
+    AndroidHost.context.getSharedPreferences(WIDGET_PREFERENCES, android.content.Context.MODE_PRIVATE)
+      .getString(key, null)
+
+  /** The class names of the app's widget receivers with at least one widget on a home screen. */
+  override fun installedWidgetKinds(): Promise<Array<String>> = Promise.async {
+    val context = AndroidHost.context
+    val manager = AppWidgetManager.getInstance(context)
+    manager.getInstalledProvidersForPackage(context.packageName, null)
+      .filter { manager.getAppWidgetIds(ComponentName(context, it.provider.className)).isNotEmpty() }
+      .map { it.provider.shortClassName.substringAfterLast('.') }
+      .distinct()
+      .toTypedArray()
   }
 
   /** Sends the update broadcast to the app's widget providers, or to those whose class is named `kind`. */

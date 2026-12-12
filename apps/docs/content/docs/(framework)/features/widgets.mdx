@@ -1,15 +1,237 @@
 ---
 title: Home-screen widgets
-description: Scaffold a WidgetKit and a Glance widget, feed them typed data from the app, and open a route on tap.
+description: Write home-screen widgets as React components in *.widget.tsx files, update them by id from anywhere, and open a typed route on tap.
 platforms: [ios, android]
 package: "@flyck/activity"
 ---
 
 <Status kind="implemented" />
 
-A home-screen widget is native code. The system runs it in its own process, outside your app, where there is no JavaScript runtime. A widget therefore can't run your React code or render Nitro UI components. On iOS it is a SwiftUI view in a WidgetKit extension. On Android it is an app widget receiver, which flyck writes with Jetpack Glance.
+A home-screen widget runs outside your app, in a process with no JavaScript runtime. Flyck still lets you write it in React. The component runs in the app: each time you update the widget's data, flyck renders the component to a small JSON layout and stores it where the widget can read it. A renderer that flyck ships draws that JSON natively: SwiftUI in a WidgetKit extension on iOS, Jetpack Glance on Android. You write no Swift or Kotlin.
 
-The app and the widget share data instead:
+<DeviceShot
+  src="/media/activity/widgets-react-ios.webp"
+  alt="An iPhone home screen with a medium Today widget showing 7,240 steps, a goal and a progress bar, and a small Next order widget showing 12 min"
+  caption="iOS: two React widgets, drawn by the SwiftUI renderer"
+/>
+
+<DeviceShot
+  src="/media/activity/widgets-react-android.webp"
+  alt="An Android home screen with a Today widget showing steps over a progress bar, and a Next order widget showing 11 min"
+  caption="Android: the same widgets, drawn by the Glance renderer"
+/>
+
+## Write a widget
+
+A widget is a `*.widget.tsx` file anywhere under the routes folder, next to the feature that owns it. Its id is the file name without `.widget.tsx`, so `orders/next-order.widget.tsx` is `"next-order"`. The route tree skips these files. Ids are global, and two files with the same id fail the build, naming both paths. Where the file sits only organizes your code: the widget works whichever screen is open, or none. See [Structuring an app](/docs/guides/structuring-an-app) for a full layout.
+
+```tsx twoslash title="src/app/orders/next-order.widget.tsx"
+import { createWidget, Link, Text, VStack } from "@flyck/activity/widget";
+
+export const Widget = createWidget("next-order")({
+  families: ["small", "medium"],
+  validateData: (data: { id: string; eta: number }) => data,
+  component: ({ data }) => (
+    <Link to="/orders/$id" params={{ id: data.id }}>
+      <VStack spacing={4}>
+        <Text font="caption" color="secondary">
+          Next order
+        </Text>
+        <Text font="title" weight="bold">
+          {data.eta} min
+        </Text>
+      </VStack>
+    </Link>
+  ),
+});
+```
+
+- `createWidget(id)` takes the file's id. The build fails when they differ.
+- `families` lists the sizes the widget gallery offers: `"small"`, `"medium"` and `"large"`. `setData` renders the component once per family, and `family` tells the component which one it is drawing.
+- `validateData` checks the data. It is a function that returns the data, or a [Standard Schema](https://standardschema.dev) such as a Zod, Valibot or ArkType schema, as `validateSearch` takes. Its input type is what `setData` accepts, and its output type is what the component draws.
+- `title` and `description` are optional. They name the widget in the gallery, and the title defaults to the id in words (`Next Order`).
+- `component` draws the widget with the primitives below. It is a plain function of `{ data, family }`. Other function components, lists and conditionals work. Hooks, state and effects don't, because nothing re-renders it.
+
+`families`, `title` and `description` must be literals, because `flyck setup` reads them from the file without running it.
+
+### Primitives
+
+| Primitive               | Props                                                                     | Draws as                                                             |
+| ----------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `VStack`, `HStack`      | `spacing`, `alignment`, `padding`, `background`                           | `VStack`/`HStack` on iOS, `Column`/`Row` on Android                  |
+| `Text`                  | `font` (`caption` … `largeTitle`), `weight`, `color`, `lineLimit`          | Dynamic Type styles on iOS, matching sizes on Android                |
+| `Gauge`, `ProgressView` | `value`, `min`, `max`, `style` (`"linear"` or `"circular"`), `label`, `color` | A capacity ring or a bar on iOS. Android always draws a bar          |
+| `Spacer`                | `minLength`                                                               | Takes the free space in its stack                                    |
+| `Link`                  | `to`, `params`, `search`, `hash`, checked against your route tree          | Opens the route through `widgetUrl`, with `source: 'widget'`         |
+
+A small widget is a single tap target on iOS, so a tap anywhere on it opens its first `Link`. On a larger widget each `Link` is its own target. A tap outside every link opens the first link on both platforms, or the app if the widget has none.
+
+<DeviceShot
+  src="/media/activity/widget-tap-ios.webp"
+  alt="The app showing an Order #42 screen, opened by tapping the Next order widget"
+  caption="iOS: a tap on Next order opens /orders/42 through the widget's typed Link"
+/>
+
+<DeviceShot
+  src="/media/activity/widget-tap-android.webp"
+  alt="The app on Android showing the Order #42 screen"
+  caption="Android: the same tap opens the same route"
+/>
+
+### Colours and dark mode
+
+Colours are names, and the native renderer resolves them, so the widget switches between light and dark with the system even while your app is closed.
+
+- `primary`, `secondary` and `tertiary` are the system label colours.
+- `accent`, `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown` and `gray` are system tints.
+- `theme.primary`, `theme.card`, `theme.text` and the other `theme.*` names are your [theme](/docs/features/theme)'s colours. Flyck stores each one's light and dark value with the layout.
+- A `#rrggbb` hex is the same in both modes.
+
+<DeviceShot
+  src="/media/activity/widgets-react-ios-dark.webp"
+  alt="The same two widgets on an iPhone home screen in dark mode"
+  caption="iOS: dark mode, switched with the app closed. The renderer resolves the colour names"
+/>
+
+<DeviceShot
+  src="/media/activity/widgets-react-android-dark.webp"
+  alt="The same two widgets on an Android home screen in dark mode"
+  caption="Android: dark mode, switched after the app was closed from Recents"
+/>
+
+## Set the App Group and register the widgets
+
+On iOS the app and the widget extension are separate processes and share data through an App Group. Set it in the `@flyck/activity/plugin` entry of `app.json`:
+
+```json title="app.json"
+["@flyck/activity/plugin", { "widgets": { "appGroup": "group.com.example.app" } }]
+```
+
+Then run setup:
+
+```npm
+npx flyck setup
+```
+
+`setup` adds the group to the app's entitlements, signs the app target with those entitlements, and names the group in Info.plist under `FlyckAppGroup`, where `setWidgetData` looks for it. It also keeps the group of every widget extension in step with `app.json`, so changing `appGroup` later needs only another `setup`. Register the App Group for both bundle ids in your Apple Developer account before you build for a device.
+
+Android has no App Group. Widgets there run in the app's process and read the app's `flyck.widgets` shared preferences.
+
+
+`setup` also registers your widgets natively, one widget kind per `*.widget.tsx` file with the families it declares. On iOS it creates one `FlyckWidgets` extension holding flyck's SwiftUI renderer and a generated widget bundle. On Android it writes flyck's Glance renderer, a receiver per widget and its provider info. Setup rewrites these files on every run, so don't edit them. After you add or remove a widget file, run `setup` and rebuild the app. Changing a widget's component needs neither.
+
+The kind of `next-order` is `NextOrderWidget` on both platforms.
+
+## Update it by id, from anywhere
+
+Never import a widget's file. Use its id. `useWidget` and `getWidget` are typed from a generated registry (`widgets.gen.ts`, beside the route tree), so a wrong id or a wrong data shape is a type error.
+
+```tsx twoslash title="src/app/orders/$id.tsx"
+import { createWidget } from "@flyck/activity/widget";
+const Widget = createWidget("next-order")({
+  families: ["small"],
+  validateData: (data: { id: string; eta: number }) => data,
+  component: () => null,
+});
+declare module "flyck" {
+  interface Register {
+    widgets: { "next-order": typeof Widget };
+  }
+}
+// ---cut---
+import { useWidget } from "@flyck/activity";
+
+function OrderStatus({ id, eta }: { id: string; eta: number }) {
+  const order = useWidget({ from: "next-order" });
+  // order.data is the last data written, kept across launches.
+  order.setData({ id, eta });
+  return null;
+}
+```
+
+Outside React, in a background task, a push handler or a store, use `getWidget`. It returns the same handle:
+
+```ts twoslash title="src/app/orders/sync-orders.task.ts"
+import { createWidget } from "@flyck/activity/widget";
+const Widget = createWidget("next-order")({
+  families: ["small"],
+  validateData: (data: { id: string; eta: number }) => data,
+  component: () => null,
+});
+declare module "flyck" {
+  interface Register {
+    widgets: { "next-order": typeof Widget };
+  }
+}
+// ---cut---
+import { getWidget } from "@flyck/activity";
+import { defineTask } from "@flyck/tasks";
+
+export const Task = defineTask({
+  schedule: { every: "15m", network: "any" },
+  async run() {
+    getWidget("next-order").setData((previous) => ({ id: previous?.id ?? "42", eta: 10 }));
+  },
+});
+```
+
+The handle has:
+
+- `data`: the last data written, or `undefined` before the first `setData`. It is read back from storage after the app restarts.
+- `setData(data)` or `setData((previous) => data)`: validates the data, renders each family, stores the layout and asks the system to redraw.
+- `reload()`: asks the system to redraw from what is stored.
+- `isInstalled()`: resolves to whether the widget is on a home screen now.
+
+## Refresh limits
+
+Both systems ration widget updates. `setData` follows these rules for you:
+
+- Several `setData` calls in the same tick render once and reload once.
+- When the layout hasn't changed, the data is stored but the widget isn't reloaded.
+- When nobody has added the widget to a home screen, the layout is only stored. The widget shows it as soon as someone adds it.
+
+On iOS, WidgetKit gives each widget roughly 40 to 70 reloads a day, and reloads while your app is in the foreground don't count. On Android, each update wakes the launcher. Write when the data changes, not on a timer. The widget keeps showing the last layout, even after the app is closed, until the app writes again.
+
+## Scaffolding
+
+While the dev server runs, create an empty `*.widget.tsx` file and flyck fills it with a `createWidget` template, using the id from the file name. Route files and `*.task.ts` files work the same way.
+
+```tsx title="src/app/weather.widget.tsx"
+import { createWidget, Text, VStack } from "@flyck/activity/widget";
+
+export const Widget = createWidget("weather")({
+  families: ["small"],
+  validateData: (data: { title: string }) => data,
+  component: ({ data }) => (
+    <VStack spacing={4}>
+      <Text font="headline">{data.title}</Text>
+    </VStack>
+  ),
+});
+```
+
+## A widget file stands alone
+
+A widget renders without your app's screens. Its file may import widget primitives, types, packages and small helpers. It may not import route files, the router, or modules that pull them in, and it may not import the `flyck`, `@flyck/ui` or `nitro-ui-renderer` packages. The build checks every import chain and fails with the chain it found:
+
+```text
+src/app/orders/next-order.widget.tsx must stand alone: it reaches src/app/orders/$id.tsx
+(src/app/orders/next-order.widget.tsx -> src/app/orders/modules/eta.ts -> src/app/orders/$id.tsx).
+```
+
+Move what both need into a helper, such as one in the feature's `modules/` folder. `import type` is fine, because types are erased before the check runs.
+
+## Limits
+
+- The primitives are the set above. Images, timelines, per-widget configuration and interactive buttons are designed but not built yet. See [the design note](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/react-widgets-design.md).
+- Android has no determinate ring, so a `circular` gauge draws as a bar.
+- On Android, Glance redraws a widget in the app's process. After the user force-stops the app in Settings, Android blocks the broadcasts that would wake it, so a theme change shows the launcher's loading view until the app is opened again. Closing the app from Recents doesn't do this.
+- Live Activities don't use this renderer yet. See [Activity](/docs/features/activity).
+- Need something the primitives can't draw? Write that widget natively, as below.
+
+## Custom native widgets
+
+`flyck add widget` scaffolds a widget written in SwiftUI and Glance, for layouts the primitives can't express. You own its Swift and Kotlin. The app feeds it with `setWidgetData` and refreshes it with `reloadWidgets`.
 
 1. The app writes JSON with `setWidgetData(key, data)`.
 2. The app calls `reloadWidgets(kind)` so the system redraws the widget.
@@ -28,25 +250,7 @@ The app and the widget share data instead:
   caption="Android: the starter Glance widget, reading the same key"
 />
 
-## Set the App Group
-
-On iOS the app and the widget extension are separate processes and share data through an App Group. Set it in the `@flyck/activity/plugin` entry of `app.json`:
-
-```json title="app.json"
-["@flyck/activity/plugin", { "widgets": { "appGroup": "group.com.example.app" } }]
-```
-
-Then run setup:
-
-```npm
-npx flyck setup
-```
-
-`setup` adds the group to the app's entitlements, signs the app target with those entitlements, and names the group in Info.plist under `FlyckAppGroup`, where `setWidgetData` looks for it. It also keeps the group of every widget extension `flyck add widget` created in step with `app.json`, so changing `appGroup` later needs only another `setup`. Register the App Group for both bundle ids in your Apple Developer account before you build for a device.
-
-Android has no App Group. Widgets there run in the app's process and read the app's `flyck.widgets` shared preferences.
-
-## Create a widget
+### Create a native widget
 
 ```npm
 npx flyck add widget score
@@ -72,7 +276,7 @@ The starter sources are yours to edit. Running the command again changes nothing
 
 Each widget is its own extension target on iOS and its own receiver on Android. Its kind, `ScoreWidget` here, is the same on both platforms, so `reloadWidgets("ScoreWidget")` refreshes it everywhere.
 
-## Write the data from the app
+### Write the data from the app
 
 Give the data a type and write it whenever it changes. The widget's Swift and Kotlin types decode the same JSON, so keep the three in step.
 
@@ -100,7 +304,7 @@ export function publishScore(points: number) {
 
 `setWidgetData` writes JSON to the App Group's `UserDefaults` on iOS and to the `flyck.widgets` shared preferences on Android. `widgetUrl` builds the tap URL from the app's first linking prefix, so the app needs a linking scheme or domain. Its `to` and `params` are checked against your route tree. The app opens it through `router.openUrl` with `source: 'widget'`, which middleware can read.
 
-## The iOS widget
+### The iOS widget
 
 The starter widget is complete: a `TimelineProvider` that decodes the key from the App Group, a SwiftUI view, and `widgetURL` for the tap.
 
@@ -191,7 +395,7 @@ struct ScoreWidget: Widget {
 
 `widgetURL` makes the whole widget one tap target. For several targets in a medium or large widget, wrap each in `Link(destination:)` with its own `widgetUrl` from the data.
 
-## The Android widget
+### The Android widget
 
 The starter Glance widget reads the same key from the `flyck.widgets` shared preferences and opens the URL on tap. The receiver's class name is the kind `reloadWidgets` matches.
 
@@ -293,7 +497,7 @@ private fun ScoreContent(context: Context, data: ScoreData?) {
 
 Glance writes the widget with Compose-style functions and turns it into the `RemoteViews` the launcher draws, so the layout code reads like the rest of a modern Android app. It costs the Compose runtime in the APK. If an app can't take that, an `AppWidgetProvider` that builds `RemoteViews` itself reads the same preferences the same way.
 
-## When to reload, and refresh limits
+### When to reload a native widget
 
 Call `reloadWidgets(kind)` after each `setWidgetData` whose change the user should see, or `reloadWidgets()` with no kind to refresh all of the app's widgets. Write and reload when the data changes, not on a timer: both systems ration widget updates.
 

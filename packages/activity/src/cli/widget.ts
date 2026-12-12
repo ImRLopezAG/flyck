@@ -392,40 +392,33 @@ export function appEntitlementsOutput(
   return { output: { path, text }, notes };
 }
 
-/** Every file `flyck add widget <name>` writes. Starter sources are only written when missing. */
-export function planWidget(root: string, name: string): { outputs: Output[]; notes: string[] } {
-  const names = widgetNames(name);
-  const appGroup = readActivityEntry(root).widgets?.appGroup;
-  if (appGroup === undefined)
-    throw new Error(
-      'Widgets share data through an App Group. Add it to the "@flyck/activity/plugin" entry in app.json, then run this again:\n' +
-        '  ["@flyck/activity/plugin", { "widgets": { "appGroup": "group.<your bundle id>" } }]',
-    );
+/**
+ * A WidgetKit extension target `target` in the Xcode project, built from `ios/<target>`, with its
+ * Info.plist and entitlements naming `appGroup`, and the app signing with the App Group too.
+ */
+export function widgetExtensionTarget(
+  root: string,
+  { target, key, title, appGroup }: { target: string; key: string; title: string; appGroup: string },
+): { outputs: Output[]; notes: string[] } {
   const outputs: Output[] = [];
   const notes: string[] = [];
-  const ifMissing = (path: string, text: string) => {
-    if (!existsSync(path)) outputs.push({ path, text });
-  };
-
-  // iOS: a WidgetKit extension target whose folder Xcode keeps in sync.
   const pbxPath = xcodeProject(root);
   const pbxproj = readFileSync(pbxPath, "utf8");
   const app = appTarget(pbxproj);
-  const setting = (key: string) =>
+  const setting = (name: string) =>
     app.configurations
-      .map((configuration) => buildSetting(configuration.body, key))
+      .map((configuration) => buildSetting(configuration.body, name))
       .find((value) => value !== undefined);
   const appId = setting("PRODUCT_BUNDLE_IDENTIFIER");
   if (appId === undefined || appId.includes("$("))
     throw new Error("The app target's PRODUCT_BUNDLE_IDENTIFIER is not a literal bundle id.");
-  const folder = join(root, "ios", names.kind);
   const settings: Record<string, string | readonly string[]> = {
-    CODE_SIGN_ENTITLEMENTS: `${names.kind}/${names.kind}.entitlements`,
+    CODE_SIGN_ENTITLEMENTS: `${target}/${target}.entitlements`,
     CODE_SIGN_STYLE: "Automatic",
     CURRENT_PROJECT_VERSION: setting("CURRENT_PROJECT_VERSION") ?? "1",
     GENERATE_INFOPLIST_FILE: "YES",
-    INFOPLIST_FILE: `${names.kind}/Info.plist`,
-    INFOPLIST_KEY_CFBundleDisplayName: names.title,
+    INFOPLIST_FILE: `${target}/Info.plist`,
+    INFOPLIST_KEY_CFBundleDisplayName: title,
     LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
     MARKETING_VERSION: setting("MARKETING_VERSION") ?? "1.0",
     PRODUCT_NAME: "$(TARGET_NAME)",
@@ -448,27 +441,60 @@ export function planWidget(root: string, name: string): { outputs: Output[]; not
   outputs.push({
     path: pbxPath,
     text: withExtensionTarget(signed.text, {
-      target: names.kind,
-      folder: names.kind,
-      bundleId: `${appId}.${names.key}`,
-      excluded: ["Info.plist", `${names.kind}.entitlements`],
+      target,
+      folder: target,
+      bundleId: `${appId}.${key}`,
+      excluded: ["Info.plist", `${target}.entitlements`],
       settings,
     }),
   });
-  outputs.push(...widgetPlistOutputs(folder, names.kind, appGroup));
-  ifMissing(join(folder, `${names.kind}.swift`), swiftWidget(names));
+  outputs.push(...widgetPlistOutputs(join(root, "ios", target), target, appGroup));
+  return { outputs, notes };
+}
 
-  // Android: a Glance widget, its receiver and provider info.
+/** The Gradle edits Glance widgets need, and where their Kotlin sources and resources go. */
+export function androidGlanceOutputs(root: string): { outputs: Output[]; main: string; packageName: string } {
   const android = join(root, "android");
   const rootGradlePath = join(android, "build.gradle.kts");
   const appGradlePath = join(android, "app/build.gradle.kts");
   if (!existsSync(rootGradlePath) || !existsSync(appGradlePath))
     throw new Error("Widgets need the Kotlin Gradle files android/build.gradle.kts and android/app/build.gradle.kts.");
   const appGradle = readFileSync(appGradlePath, "utf8");
-  const packageName = `${androidNamespace(appGradle)}.widgets`;
-  outputs.push({ path: rootGradlePath, text: withComposePlugin(readFileSync(rootGradlePath, "utf8")) });
-  outputs.push({ path: appGradlePath, text: withGlance(appGradle) });
-  const main = join(android, "app/src/main");
+  return {
+    outputs: [
+      { path: rootGradlePath, text: withComposePlugin(readFileSync(rootGradlePath, "utf8")) },
+      { path: appGradlePath, text: withGlance(appGradle) },
+    ],
+    main: join(android, "app/src/main"),
+    packageName: `${androidNamespace(appGradle)}.widgets`,
+  };
+}
+
+/** Every file `flyck add widget <name>` writes. Starter sources are only written when missing. */
+export function planWidget(root: string, name: string): { outputs: Output[]; notes: string[] } {
+  const names = widgetNames(name);
+  const appGroup = readActivityEntry(root).widgets?.appGroup;
+  if (appGroup === undefined)
+    throw new Error(
+      'Widgets share data through an App Group. Add it to the "@flyck/activity/plugin" entry in app.json, then run this again:\n' +
+        '  ["@flyck/activity/plugin", { "widgets": { "appGroup": "group.<your bundle id>" } }]',
+    );
+  const outputs: Output[] = [];
+  const notes: string[] = [];
+  const ifMissing = (path: string, text: string) => {
+    if (!existsSync(path)) outputs.push({ path, text });
+  };
+
+  // iOS: a WidgetKit extension target whose folder Xcode keeps in sync.
+  const target = widgetExtensionTarget(root, { target: names.kind, key: names.key, title: names.title, appGroup });
+  outputs.push(...target.outputs);
+  notes.push(...target.notes);
+  ifMissing(join(root, "ios", names.kind, `${names.kind}.swift`), swiftWidget(names));
+
+  // Android: a Glance widget, its receiver and provider info.
+  const android = androidGlanceOutputs(root);
+  outputs.push(...android.outputs);
+  const { main, packageName } = android;
   const manifestPath = join(main, "AndroidManifest.xml");
   outputs.push({
     path: manifestPath,

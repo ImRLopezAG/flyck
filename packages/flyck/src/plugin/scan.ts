@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { posixRelative } from "./paths";
+import { suffixKindOf } from "./suffixFiles";
 
 export type Platform = "ios" | "android";
 export const PLATFORMS: readonly Platform[] = ["ios", "android"];
@@ -9,10 +10,11 @@ const ROUTE_FILE = /\.(tsx|ts|jsx|js)$/;
 
 /**
  * Whether a path inside the routes folder is a route file the scan reads: a script whose folders
- * and name start with neither a dot nor the ignore prefix. `slots` also admits `@name` slot files.
+ * and name start with neither a dot nor the ignore prefix, and which is not a suffix file. `slots` also admits `@name` slot files.
  */
 export function isScannedRouteFile(relativePath: string, ignorePrefix: string, slots = true): boolean {
-  if (!ROUTE_FILE.test(relativePath)) return false;
+  // `*.widget.tsx` and `*.task.ts` sit among the routes but belong to their packages.
+  if (!ROUTE_FILE.test(relativePath) || suffixKindOf(relativePath) !== undefined) return false;
   return relativePath
     .split(/[\\/]/)
     .every(
@@ -83,7 +85,7 @@ export function scanRoutes(
         continue;
       }
       const extension = entry.name.match(ROUTE_FILE)?.[0];
-      if (extension === undefined) continue;
+      if (extension === undefined || suffixKindOf(entry.name) !== undefined) continue;
       const stem = posixRelative(routesDirectory, path).slice(0, -extension.length);
       const platform = stem.match(VARIANT)?.[1] as Platform | undefined;
       const key = platform === undefined ? stem : stem.slice(0, -platform.length - 1);

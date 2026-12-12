@@ -157,9 +157,31 @@ public final class HybridRouterActivitySpec_cxx {
     }
   }
 
+  public final func getWidgetData(key: String, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.getWidgetData(key: key)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func reloadWidgets(kind: String?) -> bridge.Result_void {
     do {
       try __implementation.reloadWidgets(kind: kind)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func installedWidgetKinds(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.installedWidgetKinds()
+      __outResult.initializeMemory(as: margelo.nitro.flyck_activity.swift_bridge.Promise_swift__Array_swift__String_.self, repeating: value.toCpp(), count: 1)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

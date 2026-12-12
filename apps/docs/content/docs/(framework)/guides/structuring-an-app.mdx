@@ -1,0 +1,119 @@
+---
+icon: FolderTree
+title: Structuring an app
+description: A reference layout for a growing app, with routes in app/, per-route modules/ folders, feature-owned widgets and tasks, and global components, lib and server code.
+---
+
+<Status kind="implemented" />
+
+[Project structure](/docs/getting-started/project-structure) lists the files every Flyck app has. This guide covers how to arrange your own code once an app has more than a few screens. It is a convention, not a requirement, and two `flyck/plugin` options turn it on.
+
+The repo's `chat-bench` example app uses this layout: routes in `src/app` with `modules/` folders, and `src/lib/` and `src/components/` for global code. Read its source alongside this guide.
+
+## The options
+
+```json title="app.json"
+["flyck/plugin", { "routesDirectory": "app", "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)" }]
+```
+
+- `routesDirectory: "app"` keeps routes in `src/app` instead of `src/routes`.
+- `routeFileIgnorePattern` keeps every `modules/` and `__tests__/` folder out of the route tree, so a feature's helpers and tests can sit next to its routes.
+
+## The layout
+
+<Files>
+  <Folder name="src" defaultOpen>
+    <File name="index.tsx" />
+    <File name="router.tsx" />
+    <File name="routeTree.gen.ts" note={"generated"} />
+    <File name="widgets.gen.ts" note={"generated from *.widget.tsx"} />
+    <Folder name="app" note={"routesDirectory"} defaultOpen>
+      <File name="__root.tsx" />
+      <File name="index.tsx" note={"\"/\""} />
+      <File name="today.widget.tsx" note={"an app-wide widget: \"today\""} />
+      <Folder name="modules" note={"what several features share"} defaultOpen>
+        <File name="EmptyState.tsx" />
+        <File name="useGreeting.ts" />
+      </Folder>
+      <Folder name="orders" defaultOpen>
+        <File name="index.tsx" note={"\"/orders/\""} />
+        <File name="$id.tsx" note={"\"/orders/$id\""} />
+        <File name="next-order.widget.tsx" note={"owned by orders: \"next-order\""} />
+        <File name="sync-orders.task.ts" note={"owned by orders: \"sync-orders\""} />
+        <Folder name="modules" note={"only orders uses these"} defaultOpen>
+          <File name="OrderRow.tsx" />
+          <File name="useOrders.ts" />
+          <File name="eta.ts" />
+          <File name="constants.ts" />
+        </Folder>
+        <Folder name="__tests__" note={"ignored"} />
+      </Folder>
+      <Folder name="settings">
+        <File name="index.tsx" />
+        <Folder name="modules" />
+      </Folder>
+    </Folder>
+    <Folder name="components" note={"app-wide UI with no feature"} defaultOpen>
+      <File name="Avatar.tsx" />
+    </Folder>
+    <Folder name="lib" note={"app-wide setup and helpers"} defaultOpen>
+      <File name="flags.ts" />
+      <File name="env.ts" />
+      <File name="db.ts" />
+      <File name="theme.ts" />
+    </Folder>
+    <Folder name="server" note={"code that talks to your backend"} defaultOpen>
+      <File name="orders.ts" />
+    </Folder>
+  </Folder>
+</Files>
+
+## Rules of thumb
+
+**A route folder owns its feature.** Components, hooks, constants and helpers that only `orders` uses go in `app/orders/modules/`. They are ordinary modules: they never become routes, and their `.ios` and `.android` variants still resolve.
+
+**A parent owns what its children share.** When `orders` and `settings` both need `EmptyState`, it moves up to `app/modules/`. Move code to the lowest folder that contains everything that uses it, and no higher.
+
+**Global code has no feature.** `src/components/` holds UI with no single owner. `src/lib/` holds app-wide setup and helpers: the flag declaration, env, database, theme. `src/server/` holds the code that calls your backend. Point the plugin at files in `lib/` with `themeEntry`, `flagsEntry` and the other entry options, which resolve from `src/`:
+
+```json title="app.json"
+[
+  "flyck/plugin",
+  {
+    "routesDirectory": "app",
+    "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)",
+    "themeEntry": "lib/theme.ts",
+    "flagsEntry": "lib/flags.ts"
+  }
+]
+```
+
+Import across folders with the `@/*` alias (`@/lib/db`, `@/app/orders/modules/eta`), so moving a file up a level doesn't break relative paths.
+
+## Widgets and tasks live with their feature
+
+Two suffixes mark files that sit among the routes without being routes:
+
+- `*.widget.tsx` is a [home-screen widget](/docs/features/widgets). `app/orders/next-order.widget.tsx` is the `"next-order"` widget, owned by orders.
+- `*.task.ts` is a [background task](/docs/features/background-tasks). `app/orders/sync-orders.task.ts` is the `"sync-orders"` task.
+
+The id is the file name without the suffix, and ids are global. Where the file sits is organization only: `today.widget.tsx` at the top of `app/` is app-wide, but a widget in `orders/` works just as well when the orders screen is closed. Use them anywhere by id, such as `useWidget({ from: "next-order" })` or `getWidget("next-order")`, and never import the file.
+
+A widget or task file must stand alone. It can import its feature's `modules/` helpers, `lib/` and packages, but not route files or anything that imports them. The build fails with the import chain when one does, so keep what a widget and a screen share in `modules/`.
+
+Suffix files inside an ignored folder, such as `modules/`, are not collected.
+
+While the dev server runs, creating an empty route file, `*.widget.tsx` or `*.task.ts` fills it with a starter template.
+
+## The config options
+
+| Option                   | Default               | In this layout                              |
+| ------------------------ | --------------------- | ------------------------------------------- |
+| `srcDirectory`           | `"src"`               | unchanged                                   |
+| `routesDirectory`        | `"routes"`            | `"app"`                                     |
+| `routeFileIgnorePattern` | none                  | the pattern above                           |
+| `themeEntry`             | `theme.ts`, detected  | `"lib/theme.ts"`                            |
+| `flagsEntry`             | `flags.ts`, detected  | `"lib/flags.ts"`                            |
+| `tasksDirectory`         | `"tasks"`             | unchanged; `*.task.ts` files also count     |
+
+See [Configuration](/docs/guides/configuration) for every option.
