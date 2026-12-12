@@ -19,6 +19,49 @@ read them as relative.
 is in [list-binary-cost.md](list-binary-cost.md): 62.5 KiB on Android and 83.1 KiB on iOS, now
 shipped only to apps that install `@flyck/list`.
 
+## Eighth round (2026-12-12): row binds, the slow-bind warning and prewarming
+
+**Short version.** A debug build of chat-bench on a 60 Hz Android phone warned that text, photo and
+voice rows "took over 8.3 ms (a frame at 120 Hz) to bind 5 times", each the first time that row
+type appeared, while the list measured 1.65–2.15% janky frames. The warning used a fixed 120 Hz
+budget, counted slow binds over the whole session, and counted the binds that create a row's views,
+the first of each type included. It now lives in flyck (`packages/ui/src/listBindMonitor.ts`; the
+Nitro UI patch only times each bind and reports it through `onBind`). The budget comes from the
+display's current refresh rate, read from the native list. Binds that created native views are not
+counted. The list warns only when 5 of a type's last 20 binds ran over budget.
+
+Where bind time goes, from the list bench's per-bind timing (`onBind`, Release builds): the row
+component's own render is 0.01–0.06 ms, so nearly all of a bind is React's reconciliation and
+commit, which create or update the native views. Binds into new cells cost 0.3–2 ms and updates of
+recycled cells 0.3–1.7 ms. The first bind of a type is the outlier, and only on iOS. Prewarming went
+in on iOS only.
+
+| Release build, quiet host (load 8–40), medians of 3 runs [min–max] | Scenario                     | Prewarm off          | Prewarm on                                   |
+| ------------------------------------------------------------------ | ---------------------------- | -------------------- | -------------------------------------------- |
+| iOS: first on-screen bind of the photo type                        | fling                        | 5.8 ms [2.9–6.4]     | 1.0 ms [0.9–1.0]                             |
+|                                                                    | scroll                       | 10.0 ms [4.0–14.0]   | 0 ms (the row rendered ahead, nothing to do) |
+|                                                                    | slow                         | 10.1 ms [9.5–10.1]   | 0 ms                                         |
+| iOS: first bind of the text type (on screen at mount)              | cold                         | 3.2 ms [2.9–3.2]     | 5.7 ms [4.2–5.8]                             |
+| iOS: janky UI frames (probe)                                       | fling / scroll / slow        | 10 / 0 / 0           | 8 / 0 / 0                                    |
+| iOS: memory                                                        | cold / fling / scroll / slow | 42 / 69 / 50 / 46 MB | 42 / 68 / 50 / 45 MB                         |
+| Android: first bind of the photo type, off                         | fling / scroll / slow        | 0.4 / 0.9 / 0.9 ms   | not added                                    |
+| Android: gfx janky frames, p90                                     | fling / scroll / slow        | 42 / 55 / 25, 20 ms  | not added                                    |
+
+On iOS the first row of a type pays a one-time cost: the first use of the row's code and native
+classes. Later binds into new cells of the same type cost 0.5–1.5 ms. While the list is idle
+(default run-loop mode, so never during a drag or a fling), it renders the nearest offscreen row of
+each type with no cell into a spare cell root. The first cell UIKit creates for that type adopts the
+root. The prewarm bind itself (6.5–12 ms) runs at idle, off screen. Text rows are on screen at mount
+before any idle moment, so prewarming cannot help them. On Android the first bind of a type costs
+no more than any bind into a new cell, so a prewarm there had at most 1 ms to save. It was built
+and measured, then removed: under the loaded host (load 220–950) its effect was lost in noise.
+Android accepts `prewarmRowsPerType` and ignores it.
+
+Caveats. The emulator and simulator ran at 60 Hz. The host was loaded (load 650–950) during the first
+before runs, so frame metrics from those runs are not comparable and are left out. The table's runs
+are from a quiet host. The phone's warning came from a debug build, where a type's first bind also
+runs its code unoptimised; that bind is no longer counted. Raw rows: `list-benchmark-v8-binds.jsonl`.
+
 ## Seventh round (2026-12-12): navigation attach
 
 **Short version.** The sixth round (PR #31) found that flyck's rows were ready well before its

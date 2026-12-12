@@ -154,6 +154,22 @@ const renderers: ListRenderers<Rows> = {
 - A chat anchors its newest message with `anchorItem` (alignment `1`). It sets the anchor again only when the reader is at the bottom, and lets paging load older rows above without an anchor.
 - To re-pin the same row, change `alignment` by a sub-pixel amount (`1` ↔ `0.999999`). NitroUI's `List` re-anchors only when the prop changes.
 
+## Bind cost
+
+A row binds on the UI thread, inside the frame that shows it: React renders the row and commits it, creating or updating its native views. A bind into a recycled cell updates views that already exist. A bind into a new cell creates them all.
+
+**Prewarming (iOS).** On iOS the first row of a type costs far more than the rest. In a Release build on a simulator, the first photo row in a chat of text took 6–10 ms on a quiet host, while the next photo rows took about 1 ms. That cost comes from the first use of the row's code and native classes, not from creating views. So while the list is idle (never during a drag or a fling), it renders the nearest offscreen row of each row type in the data that has no cell yet into a spare cell. The first cell of that type takes it over, and the first photo row's bind on screen dropped to 0–1 ms. Memory did not change. `prewarmRowsPerType` sets how many cells each type gets ahead (default 1, at most 4); 0 turns prewarming off. Android ignores it: there the first bind of a type costs no more than any other (0.4–0.9 ms in the same benchmark), so there was nothing to save.
+
+**The slow-bind warning.** In debug builds the list warns when 5 of a row type's last 20 binds ran over the display's frame budget at its current refresh rate (16.7 ms at 60 Hz, 8.3 ms at 120 Hz):
+
+```txt
+[List] 5 of the last 20 binds of row type "photo" took over 16.7 ms, the frame budget at 60 Hz (slowest 23.4 ms, at index 12). …
+```
+
+Only binds that updated a recycled row count. Binds that created a row's native views, the first of each type included, are never counted: in a debug build they also run the row's code for the first time, unoptimised. Profile a warned row type in a Release build.
+
+To measure binds yourself, pass `onBind`. It gets each bind's row type, index, duration in milliseconds and `created` (whether it created the row's native views), in Release builds too. Binds are timed only while it is set.
+
 ## Temporary
 
 This is a stopgap. The fixes are drafted for NitroUI in `docs/upstream/nitro-ui-list.md`, and the PR has not been opened yet. Remove flyck's list once a NitroUI release contains them:
