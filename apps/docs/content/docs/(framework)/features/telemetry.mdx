@@ -62,7 +62,7 @@ await telemetry.flush();
 
 Each event has a `type`: `event`, `identify`, `screen_view`, `trace`, `error` or `cold_start`.
 
-- **Screen views.** Each leaf screen emits a view keyed by route id, such as `/notes/$id`, never the real path. It carries its navigator, tab, slot and time on screen. Layout routes emit no views.
+- **Screen views.** Each leaf screen emits a `screen_view` as it gains focus, keyed by route id, such as `/notes/$id`, never the real path. It carries its navigator, tab and slot. When the screen loses focus, an `event` named `screen_leave` follows with the same route id and its time on screen in `durationMs`. Layout routes emit neither.
 - **Traces.** Each navigation is a trace in an OpenTelemetry-compatible shape, with spans for each phase.
 - **Cold start.** From native process start to first draw, with splash and bundle-load marks.
 - **Errors.** `errorComponent` catches, loader and `beforeLoad` failures, redirect loops, global JS errors and unhandled rejections, each with the route and the last 20 navigations as breadcrumbs.

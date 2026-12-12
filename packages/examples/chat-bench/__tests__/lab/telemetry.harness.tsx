@@ -47,7 +47,7 @@ describe("telemetry native queue", () => {
     store.clearAll();
   });
 
-  it("emits a leaf view on blur using the pattern rather than the actual note id", async () => {
+  it("emits a leaf view on focus and its time on screen on blur, using the pattern rather than the note id", async () => {
     new MMKV({ id: "flyck.telemetry" }).clearAll();
     const events: TelemetryEvent[] = [];
     const root = createRootRoute({
@@ -70,8 +70,10 @@ describe("telemetry native queue", () => {
     await app.settle();
     app.setAppState("background");
     await app.settle();
-    const view = events.find((event) => event.type === "screen_view");
-    expect(view?.routeId).toBe("/notes/$id");
-    expect(typeof view?.properties?.durationMs).toBe("number");
+    const views = events.filter((event) => event.type === "screen_view").map((event) => event.routeId);
+    expect(views[0]).toBe("/notes/$id");
+    const leave = events.find((event) => event.name === "screen_leave");
+    expect(leave?.routeId).toBe("/notes/$id");
+    expect(typeof leave?.properties?.durationMs).toBe("number");
   });
 });
