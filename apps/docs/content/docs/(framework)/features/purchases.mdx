@@ -21,7 +21,7 @@ This installs `@flyck/purchases` and adds `@flyck/purchases/plugin` to `bundler.
 
 `__root` declares `purchases`. Use `definePurchases` to keep the product and entitlement names literal, so `buy`, `useProducts` and `requireEntitlement` are checked against them:
 
-```tsx title="src/purchases.ts"
+```tsx twoslash title="src/purchases.ts"
 import { definePurchases } from "@flyck/purchases";
 
 export const purchaseOptions = definePurchases({
@@ -49,7 +49,7 @@ A `PurchaseTransaction` is `{ id, productId, receipt, verified, expiresAt?, revo
 
 ## Buy and restore
 
-```tsx
+```tsx twoslash
 import { purchases, useEntitlements, useProducts } from "@flyck/purchases";
 
 const { products, loading, error } = useProducts(["pro_yearly"]); // localized store products
@@ -67,7 +67,8 @@ Renewals, refunds and revocations arrive through native transaction listeners wh
 
 `requireEntitlement(name, { redirectTo, presentation? })` is middleware:
 
-```tsx title="src/routes/_app/export.tsx"
+```tsx twoslash title="src/routes/_app/export.tsx"
+import { createFileRoute } from "flyck";
 import { requireEntitlement } from "@flyck/purchases";
 
 export const Route = createFileRoute("/_app/export")({

@@ -23,7 +23,9 @@ This adds the dependency, appends `"@flyck/spotlight/plugin"` to `bundler.plugin
 
 A visited page is indexed when its route describes it. Without an `index` option, a page whose `screen` options have a plain `title` is indexed under that title.
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/$id")({
   index: ({ params, loaderData }) => ({
     title: loaderData?.title ?? "Note",
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/notes/$id")({
 
 ## Manage entries directly
 
-```ts
+```ts twoslash
 import { spotlight } from "@flyck/spotlight";
 
 await spotlight.index({ to: "/notes/$id", params: { id: "42" }, title: "Groceries" });

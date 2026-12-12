@@ -7,7 +7,9 @@ description: A native search bar bound to a typed search param.
 
 A stack screen's `headerSearch` option shows a native search bar in its header:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes")({
   validateSearch: (search) => ({ q: search.q as string | undefined, scope: search.scope as string | undefined }),
   screen: ({ t }) => ({

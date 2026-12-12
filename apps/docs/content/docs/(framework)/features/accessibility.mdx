@@ -9,7 +9,9 @@ description: Accessible navigation defaults, accessibility state, scaled text an
 
 On every navigation, VoiceOver and TalkBack focus moves to the new screen and announce its title. A route's `a11y` option customizes it:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/$id")({
   a11y: {
     announce: ({ loaderData, title }) => `Note: ${title ?? ""}`,
@@ -29,7 +31,7 @@ A child route's options win over its parents', and `__root` sets the default for
 
 ## Accessibility state
 
-```tsx
+```tsx twoslash
 import { useAccessibility } from "flyck";
 
 const { screenReader, reduceMotion, boldText, fontScale } = useAccessibility();
@@ -45,7 +47,7 @@ The values follow the system settings live. With Reduce Motion on, sheets fade i
 
 Nitro UI's iOS text does not scale with Dynamic Type, so apply the scale yourself:
 
-```tsx
+```tsx twoslash
 import { useScaledFontSize } from "flyck";
 
 const size = useScaledFontSize(17);
@@ -57,7 +59,7 @@ const size = useScaledFontSize(17);
 
 Nitro UI's `View` has no accessibility props, so a custom-drawn row, such as an avatar with a name, a time and badges, is read child by child. `AccessibleView` is a `View` that the screen reader reads as one element:
 
-```tsx
+```tsx twoslash
 import { AccessibleView } from "flyck";
 
 <AccessibleView

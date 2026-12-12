@@ -5,7 +5,7 @@ description: The system share sheet for route links, URLs and files, and receivi
 
 <Status kind="implemented" />
 
-```ts
+```ts twoslash
 import { share } from "@flyck/share";
 
 // Shares the route's universal link
@@ -50,7 +50,7 @@ This installs the package, then runs setup. Setup writes the Android file provid
 
 With `receive`, `flyck setup` adds `ACTION_SEND` and `ACTION_SEND_MULTIPLE` intent filters for those types to the launcher activity, which must be `singleTask` (Nitro UI runs one activity). A share from another app opens the app; the package copies the shared files into the app's cache, since the sender's read grant ends with the share, and keeps the text and subject.
 
-```ts
+```ts twoslash
 import { onIncomingShare, takeIncomingShare } from "@flyck/share";
 
 // A share that opened the app, read once at start.

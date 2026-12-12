@@ -33,7 +33,9 @@ With the router's [`navigationFixes`](/docs/routing/gated-features) on, a deep l
 
 ## Per-route `linking`
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/$id")({
   linking: { universal: true },
 });

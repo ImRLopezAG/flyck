@@ -7,7 +7,7 @@ description: Network state from flyck/state, per-route offline behaviour, and Ta
 
 ## Network state
 
-```tsx
+```tsx twoslash
 import { useNetwork } from "flyck/state";
 
 function Banner() {
@@ -26,7 +26,10 @@ It drives TanStack Query's `onlineManager` automatically, as app state already d
 
 Routes backed by the local database work offline by default. For network-only routes, set `offline`:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+import { Text } from "nitro-ui-renderer";
+// ---cut---
 export const Route = createFileRoute("/feed")({
   offline: "block",
   offlineComponent: () => <Text>Waiting for the network</Text>,
@@ -66,7 +69,7 @@ queryClient.setMutationDefaults(["addNote"], {
 
 ### Sync status
 
-```tsx
+```tsx twoslash
 import { useSyncStatus } from "flyck/state";
 
 const { pending, failed, lastSyncedAt } = useSyncStatus();

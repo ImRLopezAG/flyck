@@ -23,7 +23,7 @@ This adds the dependency and runs setup, then prints the plugin entry instead of
 
 Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `@flyck/telemetry` with a no-op, so no telemetry code is in the bundle.
 
-```tsx title="src/routes/__root.tsx"
+```tsx twoslash title="src/routes/__root.tsx"
 import { createRootRoute } from "flyck";
 import type { TelemetryAdapter } from "@flyck/telemetry";
 
@@ -45,7 +45,7 @@ export const Route = createRootRoute({
 
 ## The API
 
-```ts
+```ts twoslash
 import { telemetry } from "@flyck/telemetry";
 
 telemetry.setConsent(true); // persisted in nitro-mmkv
@@ -69,7 +69,9 @@ Events are queued in nitro-mmkv and sent in batches when the app goes to the bac
 
 ### Per route
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/$id")({
   telemetry: { name: "note", properties: ({ params }) => ({ id: params.id }), track: true },
 });
@@ -96,7 +98,8 @@ export const Route = createFileRoute("/notes/$id")({
 
 `flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
 
-```tsx
+```tsx twoslash
+import { createRootRoute } from "flyck";
 import { posthog } from "@flyck/telemetry/posthog";
 import { sentry } from "@flyck/telemetry/sentry";
 

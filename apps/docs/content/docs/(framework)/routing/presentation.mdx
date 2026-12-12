@@ -7,14 +7,19 @@ description: Present a route as a modal or a sheet over the root stack.
 
 A route's `presentation` is `"card"` (the default), `"modal"`, `"sheet"` or `"fullScreen"`:
 
-```tsx title="src/routes/_tabs/a/share.tsx"
+```tsx twoslash title="src/routes/_tabs/a/share.tsx"
+import { createFileRoute } from "flyck";
+import { Text } from "nitro-ui-renderer";
+// ---cut---
 export const Route = createFileRoute("/_tabs/a/share")({
   presentation: "sheet",
   component: () => <Text>Share sheet</Text>,
 });
 ```
 
-```tsx title="src/routes/_tabs/a/compose.tsx"
+```tsx twoslash title="src/routes/_tabs/a/compose.tsx"
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/_tabs/a/compose")({
   presentation: "modal",
 });
@@ -29,7 +34,7 @@ export const Route = createFileRoute("/_tabs/a/compose")({
 
 `redirect` takes `presentation: "modal"` to show the target over the current stack instead of replacing the screen:
 
-```tsx
+```tsx twoslash
 import { createFileRoute, redirect } from "flyck";
 
 export const Route = createFileRoute("/compose")({
@@ -45,7 +50,10 @@ export const Route = createFileRoute("/compose")({
 
 A `presentation: "sheet"` route takes a `sheet` option:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function Filters(): React.ReactNode;
+// ---cut---
 export const Route = createFileRoute("/notes/filters")({
   presentation: "sheet",
   validateSearch: (search) => ({ detent: search.detent as string | undefined }),
@@ -70,7 +78,10 @@ Inside the sheet, `useSheet()` returns `{ detent, setDetent }`. `detent` follows
 
 A stack screen's options place native buttons in the navigation bar:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function send(): void;
+// ---cut---
 export const Route = createFileRoute("/compose")({
   presentation: "fullScreen",
   screen: {

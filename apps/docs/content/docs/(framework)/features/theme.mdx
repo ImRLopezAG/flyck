@@ -11,7 +11,7 @@ An app defines one theme. Native bars, tabs, `@flyck/ui` components and the spla
 
 Export `defineTheme(...)` as the default export of `src/theme.ts`:
 
-```ts title="src/theme.ts"
+```ts twoslash title="src/theme.ts"
 import { defineTheme } from "flyck";
 
 // System colours per platform: UIKit's on iOS, Material roles on Android, so both follow dark mode.
@@ -41,7 +41,7 @@ The generated route tree imports `src/theme.ts` and registers it, so tokens are 
 
 ## Read the theme
 
-```tsx
+```tsx twoslash
 import { useTheme } from "flyck";
 import { Button } from "@flyck/ui";
 import { View } from "nitro-ui-renderer";
@@ -64,7 +64,9 @@ function Card() {
 
 Route option functions such as `screen` and `screenOptions` receive `{ theme }`. It is `undefined` when the app has no theme. The theme is not in router context.
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/theme")({
   screen: ({ theme }) => ({ title: theme === undefined ? "Theme" : `Theme (${theme.colorScheme})` }),
 });

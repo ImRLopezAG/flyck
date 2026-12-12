@@ -40,7 +40,7 @@ Declare static home-screen shortcuts in the `@flyck/activity/plugin` entry, list
 
 ## Dynamic shortcuts
 
-```tsx
+```tsx twoslash
 import { clearShortcuts, setShortcuts } from "@flyck/activity";
 
 setShortcuts([{ id: "note-42", title: "Groceries", to: "/notes/$id", params: { id: "42" } }]);
@@ -55,7 +55,7 @@ clearShortcuts();
 
 `useUserActivity` publishes the focused screen as an `NSUserActivity` on iOS and clears it when the screen blurs. Continuing it on another device opens the target with `source: 'handoff'`.
 
-```tsx
+```tsx twoslash
 import { useUserActivity } from "@flyck/activity";
 
 function NoteScreen({ id, title }: { id: string; title: string }) {
@@ -74,7 +74,7 @@ Set the App Group in the `@flyck/activity/plugin` entry. `setup` writes the enti
 { "widgets": { "appGroup": "group.com.example.synclab" } }
 ```
 
-```ts
+```ts twoslash
 import { reloadWidgets, setWidgetData, widgetUrl } from "@flyck/activity";
 
 setWidgetData("today", { count: 3 });
@@ -89,7 +89,7 @@ const url = widgetUrl({ to: "/notes/$id", params: { id: "42" } });
 
 Turn them on with `"liveActivities": true` in the `@flyck/activity/plugin` entry. `setup` writes `NSSupportsLiveActivities`.
 
-```ts
+```ts twoslash
 import { LiveActivity } from "@flyck/activity";
 
 const delivery = LiveActivity.start("delivery", {

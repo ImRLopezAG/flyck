@@ -13,7 +13,7 @@ Four small helpers for things most apps do: play a haptic, copy text, ask for a 
 | `imagePicker` | `@flyck/device/image-picker` | `PHPickerViewController`, the Android Photo Picker |
 | [Voice notes](#voice-notes) | `@flyck/device/audio` | `AVAudioRecorder` and `AVAudioPlayer`, `MediaRecorder` and `MediaPlayer` |
 
-```ts
+```ts twoslash
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
 ```
 
@@ -154,7 +154,7 @@ Cached items stay until the system clears the cache. Move a photo you want to ke
 
 The package has two layers. The headless one draws nothing and exposes every step as an event:
 
-```tsx
+```tsx twoslash
 import { useHoldToRecord, useVoicePlayer, useVoiceRecorder } from "@flyck/device/audio";
 
 const recorder = useVoiceRecorder({

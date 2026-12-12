@@ -25,7 +25,7 @@ Without this package, a route's `flag` option throws: it never opens the screen 
 
 Declare the app's flags in `src/flags.ts` and export the result as the default export. The plugin detects the file (see the `flagsEntry` option in [Configuration](/docs/guides/configuration)) and registers it on the route tree, so flag names are typed with no `declare module`.
 
-```ts title="src/flags.ts"
+```ts twoslash title="src/flags.ts"
 import { defineFlags } from "@flyck/flags";
 
 export default defineFlags({
@@ -40,7 +40,8 @@ export default defineFlags({
 
 `__root` sets `flags`:
 
-```tsx title="src/routes/__root.tsx"
+```tsx twoslash title="src/routes/__root.tsx"
+import { createRootRoute } from "flyck";
 import { posthog } from "@flyck/flags";
 
 export const Route = createRootRoute({
@@ -66,7 +67,7 @@ Built-in adapters:
 
 ## Read flags
 
-```tsx
+```tsx twoslash
 import { useExperiment, useFlag } from "@flyck/flags";
 
 const enabled = useFlag("new-editor"); // boolean

@@ -23,7 +23,9 @@ createRouter({
 - A launch URL wins over saved state.
 - A route with `restore: false` is left out, together with the screens above it; its stack restores up to the screen beneath.
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/checkout")({
   restore: false,
 });

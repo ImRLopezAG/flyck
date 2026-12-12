@@ -21,7 +21,10 @@ A slot needs `default.tsx` unless a top-level `$` route catches every location; 
 
 Slot routes call `createFileRoute` with the slot in the path:
 
-```tsx title="src/routes/@player/queue.tsx"
+```tsx twoslash title="src/routes/@player/queue.tsx"
+import { createFileRoute } from "flyck";
+import { Text } from "nitro-ui-renderer";
+// ---cut---
 export const Route = createFileRoute("/@player/queue")({
   screen: { headerShown: false },
   component: () => <Text>Player: queue</Text>,
@@ -30,7 +33,7 @@ export const Route = createFileRoute("/@player/queue")({
 
 `default.tsx` default-exports a component:
 
-```tsx title="src/routes/@player/default.tsx"
+```tsx twoslash title="src/routes/@player/default.tsx"
 import { useNavigate } from "flyck";
 
 export default function PlayerDefault() {

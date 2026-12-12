@@ -23,7 +23,7 @@ This adds the dependency, writes the native settings, and appends `@flyck/tasks/
 
 Each file directly in `src/tasks/` that exports `Task = defineTask(...)` is a task. Its id is the file name without the extension, and may hold only letters, digits, `_` and `-`. Test files and files starting with `-` are skipped. `flyck/plugin`'s `tasksDirectory` option moves the folder (see [Configuration](/docs/guides/configuration)).
 
-```ts title="src/tasks/sync.ts"
+```ts twoslash title="src/tasks/sync.ts"
 import { defineTask } from "@flyck/tasks";
 
 export const Task = defineTask({
@@ -57,7 +57,7 @@ Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdenti
 
 `finishInBackground(work)` keeps work running after the user leaves the app. It uses `beginBackgroundTask` on iOS (about 30 seconds) and expedited WorkManager on Android. The signal aborts when the time runs out.
 
-```ts
+```ts twoslash
 import { finishInBackground } from "@flyck/tasks";
 
 await finishInBackground(async (signal) => {
@@ -73,7 +73,7 @@ await finishInBackground(async (signal) => {
 
 `transfers` runs uploads and downloads fully natively, through a background `URLSession` on iOS and WorkManager on Android. They continue while the app is killed.
 
-```ts
+```ts twoslash
 import { transfers } from "@flyck/tasks";
 
 transfers.download({ id: "report", url: "https://example.com/report.pdf", file: "report.pdf" });

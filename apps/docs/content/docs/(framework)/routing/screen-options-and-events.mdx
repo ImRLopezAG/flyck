@@ -9,7 +9,10 @@ description: Per-route native screen options, layout defaults, and focus and rem
 
 A route's `screen` sets its own screen's options in the parent navigator, typed for that navigator (stack, tabs or split). It can be an object or a function of the route's params and loader data:
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function MessageTitle(): React.ReactNode;
+// ---cut---
 export const Route = createFileRoute("/_tabs/a/$id")({
   screen: ({ params }) => ({ title: `Message ${params.id}`, headerTitle: () => <MessageTitle /> }),
 });
@@ -62,7 +65,10 @@ Pushing `/notes/42` blurs `/notes` without `onLeave`. Popping fires `onLeave` fo
 - `usePreventRemove(prevent, onPreventRemove)`: while `prevent` is true, user removal is blocked and each attempt calls `onPreventRemove`. `data.proceed()` approves it later. Needs `navigationFixes`; without them it warns once in development and does not block.
 - `useBlocker({ shouldBlockFn })`: blocks router navigations.
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function hasUnsavedChanges(): boolean;
+// ---cut---
 export const Route = createFileRoute("/draft")({
   onBeforeRemove: (event) => {
     if (hasUnsavedChanges()) event.preventDefault();
@@ -70,7 +76,10 @@ export const Route = createFileRoute("/draft")({
 });
 ```
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function isUploading(): boolean;
+// ---cut---
 export const Route = createFileRoute("/_tabs/inbox")({
   navigator: "stack",
   onTabPress: (event) => {

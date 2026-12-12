@@ -29,7 +29,9 @@ You still host `apple-app-site-association` and `assetlinks.json` on the domain 
 
 ## Route `linking` option
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/$id")({
   linking: { universal: true },
 });

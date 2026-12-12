@@ -15,7 +15,7 @@ The package has no CLI parts, so `flyck add` only writes the dependency and inst
 
 ## `useRouteForm`
 
-```tsx
+```tsx twoslash
 import { useRouteForm } from "@flyck/forms";
 
 const form = useRouteForm({
@@ -38,7 +38,9 @@ A router `back` is asked in every app. The native gestures need the nitro-ui-nav
 
 ## Keyboard route option
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/notes/new")({
   keyboard: { dismissOnNavigate: true, dismissOnScroll: "interactive", avoid: "inset" },
 });

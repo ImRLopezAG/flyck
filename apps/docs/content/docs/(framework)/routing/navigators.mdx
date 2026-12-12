@@ -13,7 +13,7 @@ A layout route sets `navigator` to render its children in a native container fro
 | `"tabs"` | A tab bar; each tab is its own stack |
 | `"split"` | A split view: sidebar and detail, detail stacked over it at compact width |
 
-```tsx title="src/routes/_tabs.tsx"
+```tsx twoslash title="src/routes/_tabs.tsx"
 import { createFileRoute } from "flyck";
 
 export const Route = createFileRoute("/_tabs")({
@@ -23,7 +23,10 @@ export const Route = createFileRoute("/_tabs")({
 
 Each tab is a folder with a layout route. The tab's `screen` options are tab bar options:
 
-```tsx title="src/routes/_tabs/a/route.tsx"
+```tsx twoslash title="src/routes/_tabs/a/route.tsx"
+import { createFileRoute } from "flyck";
+declare function fetchInbox(): Promise<{ unread: number }>;
+// ---cut---
 export const Route = createFileRoute("/_tabs/a")({
   loader: () => fetchInbox(),
   // A function re-runs when its params, loader data, theme or locale change.
@@ -34,7 +37,9 @@ export const Route = createFileRoute("/_tabs/a")({
 });
 ```
 
-```tsx title="src/routes/_tabs/b/route.tsx"
+```tsx twoslash title="src/routes/_tabs/b/route.tsx"
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/_tabs/b")({
   navigator: "split",
   screen: { title: "Library" },
@@ -47,7 +52,9 @@ export const Route = createFileRoute("/_tabs/b")({
 
 Tabs show in file order, which is alphabetical by folder. A tabs layout's `tabOrder` lists the tabs by folder name to order them; tabs it leaves out follow in file order:
 
-```tsx title="src/routes/_tabs.tsx"
+```tsx twoslash title="src/routes/_tabs.tsx"
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/_tabs")({
   navigator: "tabs",
   tabOrder: ["updates", "calls", "communities", "chats", "you"],
@@ -72,7 +79,9 @@ A tab's `screen` options and its layout's `screenOptions` take these tab bar opt
 | `tabHidden` | Leaves the tab out of the tab bar. It still shows while it is selected, as when the router navigates to it. |
 | `tabBarHidden` | Set by a screen to hide the whole tab bar while it shows. |
 
-```tsx
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/_tabs/search")({
   screen: { title: "Search", tabRole: "search" },
 });
@@ -85,7 +94,9 @@ export const Route = createFileRoute("/_tabs/search")({
 
 A tabs layout's `accessory` names one of its [slots](/docs/routing/slots) and shows it above the tab bar on every tab, such as a mini player:
 
-```tsx title="src/routes/_tabs.tsx"
+```tsx twoslash title="src/routes/_tabs.tsx"
+import { createFileRoute } from "flyck";
+// ---cut---
 export const Route = createFileRoute("/_tabs")({
   navigator: "tabs",
   accessory: "player",
@@ -100,7 +111,10 @@ Inside the accessory, `useTabAccessoryPlacement()` returns `'inline'` (beside th
 
 `navigator: "drawer"` wraps a layout's child routes in a native drawer. The drawer is not a stack of its own: each child route is still a screen of the navigator above it, and the drawer renders around that screen's content. Its items link to the child routes; picking one replaces the current screen, and the item that matches the location (its path, and every search param it names) shows selected.
 
-```tsx title="src/routes/_tabs/chats/_lists.tsx"
+```tsx twoslash title="src/routes/_tabs/chats/_lists.tsx"
+import { createFileRoute } from "flyck";
+declare function unreadCount(): number;
+// ---cut---
 export const Route = createFileRoute("/_tabs/chats/_lists")({
   navigator: "drawer",
   // A function re-runs when the router invalidates, so badges stay current. Like `screen`, it

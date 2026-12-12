@@ -33,7 +33,7 @@ node node_modules/@flyck/db/scripts/prepare-native.mjs
 
 ## Open the database
 
-```ts
+```ts twoslash
 import { drizzle, turso } from "@flyck/db";
 
 const database = await turso({ path: "notes.db" });
@@ -79,7 +79,7 @@ Migrations run at startup while the splash shows. The root's `beforeLoad` waits 
 
 ### Turso-backed
 
-```ts
+```ts twoslash
 import { createCollection } from "@tanstack/db";
 import { tursoCollectionOptions } from "@flyck/db";
 
@@ -96,7 +96,7 @@ The Drizzle table must have a primary key. Local collection writes refresh every
 
 For settings, drafts and other small data:
 
-```ts
+```ts twoslash
 import { createCollection } from "@tanstack/db";
 import { mmkvCollectionOptions } from "@flyck/db";
 import { z } from "zod";
@@ -136,7 +136,7 @@ Collection handlers report their writes automatically. After direct SQL writes, 
 
 `useSyncStatus()` reads the push and pull state:
 
-```tsx
+```tsx twoslash
 import { useSyncStatus } from "@flyck/db";
 
 const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
@@ -146,7 +146,7 @@ const { pushing, pulling, pending, failed, lastSyncedAt } = useSyncStatus();
 
 To sync with your own API, make the changes in an outbox. Its handlers run in order with backoff, and while the device is offline changes wait in an MMKV-backed queue.
 
-```ts
+```ts twoslash
 import { createOutbox, mmkvMutationStorage } from "@flyck/db";
 
 const outbox = createOutbox({

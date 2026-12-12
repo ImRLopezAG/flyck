@@ -17,7 +17,7 @@ On iPadOS scenes and Android multi-window, each window runs its own router. The 
 
 ## Open a route in a new window
 
-```ts
+```ts twoslash
 import { openWindow } from "flyck";
 
 const opened = await openWindow({ to: "/notes/$id", params: { id: "42" } });
@@ -31,7 +31,7 @@ On Android phones the app template uses `launchMode="singleTask"`, so the new-do
 
 ## Read the current window
 
-```tsx
+```tsx twoslash
 import { useWindow } from "flyck";
 
 function Toolbar() {

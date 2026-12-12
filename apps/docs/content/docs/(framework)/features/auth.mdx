@@ -33,7 +33,7 @@ List the callback URL the provider returns to in the `@flyck/auth/plugin` entry,
 
 ## Native pieces
 
-```ts
+```ts twoslash
 import { openAuthSession, pkce, secureStore } from "@flyck/auth";
 
 await secureStore.set("token", value);
@@ -53,7 +53,7 @@ const result = await openAuthSession(url, { callback: "myapp://auth/callback", e
 
 An `AuthAdapter<User, SignInOptions>` implements `getSession()`, `signIn(options)`, `signOut()`, `getToken()` and `onChange(listener)`. `createAuth(adapter, options?)` wraps it for the router, and `__root` exposes it as `auth`:
 
-```tsx title="src/auth.ts"
+```tsx twoslash title="src/auth.ts"
 import { createAuth } from "@flyck/auth";
 import { createWorkosAdapter } from "@flyck/auth/workos";
 
@@ -80,7 +80,8 @@ Each adapter accepts `allowInsecureLocalhost` for local test servers only. Never
 
 ## Protecting routes
 
-```tsx title="src/routes/_app.tsx"
+```tsx twoslash title="src/routes/_app.tsx"
+import { createFileRoute } from "flyck";
 import { requireAuth } from "@flyck/auth";
 
 export const Route = createFileRoute("/_app")({
@@ -96,7 +97,7 @@ Sign-in, sign-out and token expiry invalidate the router. After sign-out the red
 
 ## Biometrics
 
-```ts
+```ts twoslash
 import { biometrics, secureStore } from "@flyck/auth";
 
 await secureStore.set(key, value, { requireBiometric: true, allowDeviceCredential: false });

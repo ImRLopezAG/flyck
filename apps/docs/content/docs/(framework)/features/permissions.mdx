@@ -37,7 +37,7 @@ An unknown option fails the build with its name. `flyck setup` writes the usage 
 
 ## Check and request
 
-```ts
+```ts twoslash
 import { permissions, usePermission } from "@flyck/permissions";
 
 await permissions.check("camera"); // never prompts
@@ -67,7 +67,8 @@ A status is one of:
 
 A route with `permissions: [...]` checks them in a middleware step after the route's own `middleware` and before its `beforeLoad` and loaders. While one is missing, the route shows its `permissionComponent` in place of its screen:
 
-```tsx title="src/routes/notes/scan.tsx"
+```tsx twoslash title="src/routes/notes/scan.tsx"
+import { createFileRoute } from "flyck";
 import type { PermissionComponentProps } from "@flyck/permissions";
 
 export const Route = createFileRoute("/notes/scan")({
