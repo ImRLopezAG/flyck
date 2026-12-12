@@ -19,6 +19,50 @@ export function updateChat(
   chats.set(chats.get().map((chat) => (chat.id === id ? { ...chat, ...change } : chat)));
 }
 
+/** A message the user sent, as the chats list previews it. */
+export interface SentPreview {
+  /** The stored message's id, so its ticks follow its status. */
+  id: string;
+  type: ChatSummary["last"]["type"];
+  /** The text, or a voice message's length as "m:ss". */
+  text: string;
+}
+
+/**
+ * Shows a message the user just sent as the chat's newest in the list: its preview, the time it
+ * was sent, and the chat read, as replying reads it. Every send goes through here, from the
+ * composer and from a notification's Reply action alike.
+ */
+export function showSent(chatId: string, sent: SentPreview, at = Date.now()) {
+  chats.set(
+    chats.get().map((chat) =>
+      chat.id === chatId
+        ? {
+            ...chat,
+            last: { author: "me", type: sent.type, text: sent.text, ticks: "none" },
+            lastId: sent.id,
+            lastAt: at,
+            minutesAgo: 0,
+            unread: 0,
+            mentioned: false,
+          }
+        : chat,
+    ),
+  );
+}
+
+/** Shows a sent message's new status as the list's ticks, while it is still the chat's newest. */
+export function showSentStatus(id: string, status: "pending" | "sent" | "read" | "failed") {
+  const ticks = status === "read" ? "read" : status === "sent" ? "sent" : "none";
+  const chat = chats.get().find((entry) => entry.lastId === id);
+  if (chat === undefined || chat.last.ticks === ticks) return;
+  chats.set(chats.get().map((entry) => (entry === chat ? { ...chat, last: { ...chat.last, ticks } } : entry)));
+}
+
+/** Minutes before `now` that a chat's newest message arrived. */
+export const minutesSince = (chat: ChatSummary, now = Date.now()) =>
+  chat.lastAt === undefined ? chat.minutesAgo : Math.max(0, (now - chat.lastAt) / 60_000);
+
 export function readAll() {
   chats.set(
     chats.get().map((chat) => (chat.unread === 0 && !chat.mentioned ? chat : { ...chat, unread: 0, mentioned: false })),
@@ -44,7 +88,12 @@ export type ChatListId = (typeof CHAT_LISTS)[number]["id"];
  * The chats a filter chip, or one of the user's lists, shows: pinned first, then newest;
  * archived ones only in Archived.
  */
-export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter, list?: ChatListId): ChatSummary[] {
+export function visibleChats(
+  all: readonly ChatSummary[],
+  filter: ChatFilter,
+  list?: ChatListId,
+  now = Date.now(),
+): ChatSummary[] {
   const members: readonly string[] | undefined = CHAT_LISTS.find((entry) => entry.id === list)?.chats;
   return all
     .filter((chat) => !chat.archived)
@@ -58,7 +107,7 @@ export function visibleChats(all: readonly ChatSummary[], filter: ChatFilter, li
             ? chat.kind === "group"
             : true,
     )
-    .sort((a, b) => (a.pinned === b.pinned ? a.minutesAgo - b.minutesAgo : a.pinned ? -1 : 1));
+    .sort((a, b) => (a.pinned === b.pinned ? minutesSince(a, now) - minutesSince(b, now) : a.pinned ? -1 : 1));
 }
 
 export const unreadChats = (all: readonly ChatSummary[]) =>

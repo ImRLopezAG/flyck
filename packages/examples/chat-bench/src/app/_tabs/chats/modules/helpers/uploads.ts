@@ -5,6 +5,7 @@ import { wallNow } from "./format";
 import { sendMedia } from "../store/outbox";
 import type { UploadWords } from "../../../../modules/helpers/send-to-chat";
 import { insertMessage, type StoredMessage } from "../../../../../lib/persist";
+import { showSent } from "../../../../../lib/store";
 
 // Sending a photo or video: it is stored as pending, uploaded with @flyck/tasks'
 // finishInBackground (so leaving the app does not stop it, for as long as the OS allows), its
@@ -71,6 +72,8 @@ export async function uploadMedia(
     createdAt: wallNow(),
     status: "pending",
   };
+  // The list previews a video as a photo: its row has no video mark.
+  showSent(chatId, { id: message.id, type: "photo", text: "" });
   await insertMessage(message);
   onShown(message);
   let activity: LiveActivityHandle<{ title: string; text: string; progress: number }> | undefined;

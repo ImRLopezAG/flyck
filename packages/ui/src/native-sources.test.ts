@@ -20,6 +20,19 @@ describe("ui native sources", () => {
     expect(broken).toEqual([]);
   });
 
+  it("don't measure Android button groups again after each layout, which would never settle", () => {
+    // MaterialButtonGroup's onMeasure resets its buttons' layout params, which requests a layout.
+    // Measured inside every layout pass, a segmented control laid out again on every frame.
+    const hosted = (file: string, view: string) =>
+      read(join(kotlinDir, file)).match(new RegExp(`hosted\\.host\\(${view}[^)]*\\)`))?.[0];
+    expect(hosted("HybridControls.kt", "group")).toBe("hosted.host(group, remeasureAfterLayout = false)");
+    expect(hosted("HybridAndroidControls.kt", "split")).toBe("hosted.host(split, remeasureAfterLayout = false)");
+    const content = read(join(kotlinDir, "HostedContent.kt"));
+    expect(content.indexOf("if (!remeasureAfterLayout) return")).toBeLessThan(
+      content.indexOf("addOnLayoutChangeListener"),
+    );
+  });
+
   it("cover a toast's window under the Android app switcher, as the core covers its sheets", () => {
     expect(read(join(kotlinDir, "HybridToastOverlay.kt"))).toContain("PrivacyShield.raiseSwitcherCover()");
   });

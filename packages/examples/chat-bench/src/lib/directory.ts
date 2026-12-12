@@ -23,8 +23,12 @@ export interface ChatSummary {
   members: readonly string[];
   /** The newest message, as the list previews it. */
   last: { author: string; type: "text" | "photo" | "voice"; text: string; ticks: "sent" | "read" | "none" };
-  /** Minutes before now the newest message arrived. */
+  /** Minutes before launch the newest message arrived. */
   minutesAgo: number;
+  /** When the user sent the newest message, in milliseconds since the epoch, once they send one. */
+  lastAt?: number;
+  /** The stored id of the newest message, when the user sent it. */
+  lastId?: string;
   unread: number;
   mentioned: boolean;
   pinned: boolean;

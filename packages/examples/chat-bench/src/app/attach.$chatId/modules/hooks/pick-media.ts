@@ -2,7 +2,7 @@ import { useT } from "@flyck/i18n";
 import { imagePicker } from "flyck/device";
 import { toast } from "@flyck/ui";
 import { useCallback } from "react";
-import { sendMediaToChat } from "../helpers/send-to-chat";
+import { sendMediaToChat } from "../../../modules/helpers/send-to-chat";
 
 /**
  * Opens the system photo picker (PHPickerViewController, the Android Photo Picker) for up to

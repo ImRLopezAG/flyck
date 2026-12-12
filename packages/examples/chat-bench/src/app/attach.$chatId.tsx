@@ -4,7 +4,8 @@ import { Form, ListItem, Section } from "@flyck/ui";
 import { ScrollView, ScrollViewContent } from "nitro-ui-renderer";
 import { findChat } from "../lib/store";
 import { signedIn } from "./modules/helpers/guard";
-import { usePickMedia } from "./modules/hooks/pick-media";
+import { useOpenCamera } from "./modules/hooks/open-camera";
+import { usePickMedia } from "./attach.$chatId/modules/hooks/pick-media";
 
 /** What the composer's plus button can attach. */
 export const ATTACHMENTS = ["camera", "photo", "document", "location"] as const;
@@ -30,6 +31,8 @@ export const Route = createFileRoute("/attach/$chatId")({
     const t = useT();
     const { chatId } = Route.useParams();
     const pick = usePickMedia(chatId);
+    // The camera takes the sheet's place, so closing it returns to the conversation.
+    const openCamera = useOpenCamera(chatId, { replace: true });
     const titles = {
       camera: t("Camera"),
       photo: t("Photo & video library"),
@@ -46,9 +49,11 @@ export const Route = createFileRoute("/attach/$chatId")({
                   key={id}
                   title={titles[id]}
                   icon={ICONS[id]}
-                  {...(id === "camera" || id === "photo"
-                    ? { onPress: () => void pick().then(() => router.history.back()) }
-                    : { dimmed: true, subtitle: t("Not available in this demo") })}
+                  {...(id === "camera"
+                    ? { onPress: openCamera }
+                    : id === "photo"
+                      ? { onPress: () => void pick().then(() => router.history.back()) }
+                      : { dimmed: true, subtitle: t("Not available in this demo") })}
                 />
               ))}
             </Section>
