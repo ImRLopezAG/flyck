@@ -35,13 +35,13 @@ The current matches, with pathname, status, params and loader data. Look here wh
   <Tab value="Timeline">
 Router events with timings, `source` and middleware, newest first. Use it to see how long a navigation took and where it came from.
 
-<Screenshot src="/media/devtools/timeline.webp" alt="The Timeline panel: five navigations, each with its from and to paths, source link, duration and middleware time" />
+<Screenshot src="/media/devtools/timeline.webp" alt="The Timeline panel: five navigations, newest first, each with its kind, from and to paths, duration and middleware time" />
 
   </Tab>
   <Tab value="Telemetry">
-Live consented telemetry and feature instrumentation, the last 200 records of each: screen views, navigation traces with their spans, and errors. Shown when `@flyck/telemetry`, `@flyck/flags` or `@flyck/purchases` is installed. Open it to check what your adapters receive before you wire up a real service.
+Live consented telemetry and feature instrumentation, the last 200 records of each: screen views as each screen is entered, time on screen as it is left, navigation traces with their spans, and errors with their source and message. Shown when `@flyck/telemetry`, `@flyck/flags` or `@flyck/purchases` is installed. Open it to check what your adapters receive before you wire up a real service.
 
-<Screenshot src="/media/devtools/telemetry.webp" alt="The Telemetry panel: screen_view, trace and error records, with each navigation trace broken into spans" />
+<Screenshot src="/media/devtools/telemetry.webp" alt="The Telemetry panel: screen_view, screen_leave, trace and error records, with each record's details and each navigation trace broken into spans" />
 
   </Tab>
   <Tab value="Linking">
@@ -63,9 +63,9 @@ Each window's auth status, user and expiry, never tokens. Shown when `@flyck/aut
 
   </Tab>
   <Tab value="Styles">
-A mounted styled view's class names and the styles they resolve to. Pick a view from the list to see its layout and style values, with light and dark colors.
+A mounted styled view's class names and the styles they resolve to. Pick a view from the list to see its layout and style values, with light and dark colors written as hex with a swatch.
 
-<Screenshot src="/media/devtools/styles.webp" alt="The Styles panel: the chat composer field selected, with its class names and the layout and style values they resolve to" />
+<Screenshot src="/media/devtools/styles.webp" alt="The Styles panel: the chat composer field selected, with its class names and the layout and style values they resolve to, its light and dark colors in hex" />
 
   </Tab>
   <Tab value="Actions">
@@ -86,7 +86,7 @@ Panes can be split side by side: open a second tab while one is showing and the 
 
 ### On-device overlay
 
-The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator. Toggle it from the Actions panel.
+The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator, each cut to one line. Toggle it from the Actions panel.
 
 <DeviceShot
   src="/media/devtools/overlay.webp"
