@@ -90,17 +90,121 @@ The widget itself is native code: SwiftUI in a WidgetKit extension on iOS, Glanc
 
 ## Live Activities
 
-Turn them on with `"liveActivities": true` in the `@flyck/activity/plugin` entry. `setup` writes `NSSupportsLiveActivities`.
+Turn them on with `"liveActivities": true` in the `@flyck/activity/plugin` entry. `setup` writes `NSSupportsLiveActivities` on iOS and the `POST_NOTIFICATIONS` and `POST_PROMOTED_NOTIFICATIONS` permissions on Android.
 
 ```ts twoslash
 import { LiveActivity } from "@flyck/activity";
 
 const delivery = LiveActivity.start("delivery", {
-  state: { title: "On its way", text: "Arrives at 12:40", progress: 40 },
+  state: {
+    title: "On its way",
+    text: "Arrives at 12:40",
+    short: "6 min",
+    progress: 40,
+    icon: "car",
+  },
   url: { to: "/orders/$id", params: { id: "9" } },
 });
-delivery.update({ title: "Nearby", text: "2 minutes away", progress: 90 });
+delivery.update({ title: "Nearby", text: "2 minutes away", short: "2 min", progress: 90 });
 delivery.end();
 ```
 
-On iOS your widget extension draws the JSON `state` with ActivityKit. On Android it becomes a Live Update, an ongoing notification showing the state's `title`, `text` and `progress` (0 to 100). `start` throws when the system refuses, for example when the user turned Live Activities off.
+`start` throws when the system refuses, for example when the user turned Live Activities or the app's notifications off. A tap opens `url` with `source: 'liveActivity'`.
+
+### State fields
+
+The state is any JSON object. flyck reads these optional fields from it and maps them onto each platform. Other keys pass through untouched.
+
+| Field      | Android                                                                     | iOS                                         |
+| ---------- | --------------------------------------------------------------------------- | ------------------------------------------- |
+| `title`    | Notification title (the activity name when missing)                         | `ContentState.title`                        |
+| `text`     | Notification text                                                           | `ContentState.text`                         |
+| `short`    | Status-bar chip text (`setShortCriticalText`)                               | `ContentState.short`                        |
+| `progress` | Progress bar, 0 to 100                                                      | `ContentState.progress`                     |
+| `endsAt`   | Notification time and a countdown chronometer; the chip counts down         | `ContentState.endsAt` (a `Date`)            |
+| `icon`     | Small icon: a drawable resource name; the chip shows it when text won't fit | `ContentState.icon`, for an SF Symbol name  |
+
+`endsAt` takes a `Date` or milliseconds since the epoch. A `short`, `icon` or `endsAt` of the wrong type throws.
+
+Keep `short` to about 5 characters, such as `"6 min"`, `"12:04"` or `"3/10"`. The Android chip is at most 96 dp wide and sits next to the clock, away from the camera cutout. The system decides its size and position. With a wide notch it drops the text and shows only the icon, so make the icon meaningful on its own. The app supplies content, never geometry. When there is no `short`, a chip with `endsAt` shows the countdown.
+
+![Android status bar with a Live Update chip reading 6 min next to the clock](/media/activity/live-chip-android.webp)
+
+_Android 17: a promoted Live Update with `short: "6 min"` in the chip._
+
+![Android status bar with a Live Update chip counting down](/media/activity/live-countdown-android.webp)
+
+_Android 17: `endsAt` as a countdown in the chip._
+
+On iOS your widget extension draws every presentation (compact, minimal, expanded, Lock Screen) with ActivityKit. It declares `FlyckActivityAttributes` field for field. The typed fields are optional, so an extension that declares only `json` and `url` keeps working:
+
+```swift title="ios/LiveWidget/LiveWidget.swift"
+import ActivityKit
+
+struct FlyckActivityAttributes: ActivityAttributes {
+  struct ContentState: Codable, Hashable {
+    var json: String      // the whole state, as JSON
+    var url: String?
+    var title: String?
+    var text: String?
+    var short: String?
+    var progress: Double?
+    var endsAt: Date?
+    var icon: String?
+  }
+  var name: String        // the name passed to start
+}
+```
+
+For a countdown, use `Text(timerInterval: Date.now...endsAt, countsDown: true)`.
+
+![iPhone Dynamic Island showing a car icon on the left and 6 min on the right](/media/activity/live-island-ios.webp)
+
+_iOS 27: a widget extension drawing `icon` and `short` in the compact island._
+
+### Presentation
+
+`presentation` chooses how the activity asks to be shown. The default is `"island"`, which is what `start` always did.
+
+```ts twoslash
+import { LiveActivity } from "@flyck/activity";
+
+const upload = LiveActivity.start("upload", {
+  state: { title: "Uploading", progress: 10 },
+  presentation: "notification",
+});
+```
+
+| `presentation`       | iOS                                                                                       | Android 16+                                              | Android 15 and below       |
+| -------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------------------- |
+| `"island"` (default) | Live Activity: Dynamic Island and Lock Screen; Lock Screen and banners without an island | Promoted Live Update: status-bar chip and pinned card    | Ongoing notification       |
+| `"notification"`     | An ordinary local notification                                                            | The same ongoing notification, without asking to promote | Ongoing notification       |
+
+On iOS a Live Activity can't opt out of the island, so `"notification"` posts a local notification instead. It needs notification permission (see [Permissions](/docs/features/permissions)), and its tap opens `url` through `@flyck/notifications`, which handles notification taps. `update` replaces it quietly, `end` removes it.
+
+### What the system granted
+
+`surface` says what the system shows now: `"island"`, `"notification"` or `"none"`. It is read again on each access, and `onSurfaceChange` reports changes.
+
+```ts twoslash
+import { LiveActivity } from "@flyck/activity";
+
+const timer = LiveActivity.start("timer", {
+  state: { title: "Tea", endsAt: Date.now() + 4 * 60_000 },
+});
+
+if (timer.surface !== "island" && !LiveActivity.canPromote()) {
+  // Offer a button that calls:
+  LiveActivity.openPromotionSettings();
+}
+const stop = timer.onSurfaceChange((surface) => {
+  if (surface === "none") stop();
+});
+```
+
+- **Android**: `"island"` when the notification is promoted (`FLAG_PROMOTED_ONGOING`), `"notification"` when it is posted without promotion, `"none"` once it is dismissed or ended. The user can demote a Live Update in settings; the next read reports `"notification"`. Android tells the app nothing when that happens, so `onSurfaceChange` fires on your next `update` or `surface` read.
+- **iOS**: `"island"` while the Live Activity runs and Live Activities are allowed, `"none"` once it ends. The first time an app's activity reaches the Lock Screen, iOS asks the person to allow Live Activities, after `start` has already returned. Declining ends the activity: `onSurfaceChange` receives `"none"` from ActivityKit's `activityStateUpdates` and `activityEnablementUpdates`.
+
+`LiveActivity.canPromote()` says whether `"island"` can be granted now: `canPostPromotedNotifications()` on Android 16+ (false before), `ActivityAuthorizationInfo().areActivitiesEnabled` on iOS. `LiveActivity.openPromotionSettings()` opens the app's Live Update promotion switch on Android 16+ (its notification settings before) and the app's page in Settings on iOS, which holds the Live Activities switch.
+
+The [live activities research](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/live-activities-across-devices.md) covers how each platform and Android skin shows these surfaces, and the OEM islands flyck doesn't reach.
