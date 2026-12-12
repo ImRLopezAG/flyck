@@ -16,6 +16,7 @@ const CAPTURE_SERVER = "http://127.0.0.1:9877";
 
 /** Examples that are a grouped Form: the frame fills the rest of the screen with its background. */
 const FORMS = new Set([
+  "checkbox",
   "collapsible-section",
   "color-picker",
   "context-menu",
@@ -23,6 +24,7 @@ const FORMS = new Set([
   "form",
   "list-item",
   "picker",
+  "radio-group",
   "swipe-actions",
   "switch",
 ]);

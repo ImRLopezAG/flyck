@@ -8,6 +8,7 @@ import { BottomSheetDemo } from "./bottom-sheet";
 import { ButtonDemo } from "./button";
 import { ButtonGroupDemo } from "./button-group";
 import { CardDemo } from "./card";
+import { CheckboxDemo } from "./checkbox";
 import { ChipDemo } from "./chip";
 import { CollapsibleDemo } from "./collapsible";
 import { CollapsibleSectionDemo } from "./collapsible-section";
@@ -24,6 +25,7 @@ import { OverlayDemo } from "./overlay";
 import { PagerDemo } from "./pager";
 import { PickerDemo } from "./picker";
 import { ProgressViewDemo } from "./progress-view";
+import { RadioGroupDemo } from "./radio-group";
 import { ScrollViewDemo } from "./scroll-view";
 import { SearchBarDemo } from "./search-bar";
 import { SegmentedControlDemo } from "./segmented-control";
@@ -44,6 +46,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   button: ButtonDemo,
   "button-group": ButtonGroupDemo,
   card: CardDemo,
+  checkbox: CheckboxDemo,
   chip: ChipDemo,
   collapsible: CollapsibleDemo,
   "collapsible-section": CollapsibleSectionDemo,
@@ -60,6 +63,7 @@ export const sharedDemos: Record<string, ComponentType> = {
   pager: PagerDemo,
   picker: PickerDemo,
   "progress-view": ProgressViewDemo,
+  "radio-group": RadioGroupDemo,
   "scroll-view": ScrollViewDemo,
   "search-bar": SearchBarDemo,
   "segmented-control": SegmentedControlDemo,

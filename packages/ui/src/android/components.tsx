@@ -13,7 +13,6 @@ import {
   NativeFab,
   NativeCarousel,
   NativeRadioButton,
-  NativeCheckbox,
   NativeSplitButton,
   NativeTooltip,
 } from "./native";
@@ -65,29 +64,7 @@ export function Surface(props: SurfaceProps): ReactNode {
 // Takes `containerColor` and `radius` directly; `Chip` from @flyck/ui takes them under `android`.
 export { MaterialChip as Chip, type MaterialChipProps as ChipProps } from "../Chip";
 
-/** Props for a {@link Checkbox}. */
-export interface CheckboxProps extends Omit<SharedViewProps, "children"> {
-  checked: boolean;
-  onChange?: (checked: boolean) => void;
-  label?: string;
-  disabled?: boolean;
-}
-
-/** A MaterialCheckBox; it shows `checked` and reports taps through `onChange`. */
-export function Checkbox(props: CheckboxProps): ReactNode {
-  const { checked, onChange, label, disabled, ...view } = props;
-  const theme = useMaterialTheme();
-  return (
-    <NativeCheckbox
-      tintColor={rgba(theme.colors.primary)}
-      {...view}
-      checked={checked}
-      label={label ?? ""}
-      disabled={disabled === true}
-      onChange={useStableCallback(onChange)}
-    />
-  );
-}
+export { Checkbox, type CheckboxProps } from "../Checkbox";
 
 /** Props for a {@link RadioButton}. */
 export interface RadioButtonProps extends Omit<SharedViewProps, "children"> {
