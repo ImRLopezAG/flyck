@@ -13,6 +13,9 @@ const ignored = [
   "packages/examples/list-bench-legendlist/**",
 ];
 
+// PRs have no generated declarations. Full type-aware lint runs on main.
+const typeAware = process.env.FLYCK_CHANGED_ONLY !== "1";
+
 export default defineConfig({
   // release-checks — begin
   test: { include: ["scripts/**/*.test.ts"] },
@@ -28,7 +31,7 @@ export default defineConfig({
       "packages/type-tests/fixtures/**",
     ],
     // create-flyck — end
-    options: { typeAware: true, typeCheck: true },
+    options: { typeAware, typeCheck: typeAware },
   },
   // The formatter rewrites MDX into markup Astro rejects, so docs content keeps its authored layout.
   // The starter's README holds `__APP_NAME__`, which the formatter would turn into bold text.
