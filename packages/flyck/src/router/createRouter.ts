@@ -57,6 +57,8 @@ import { reloadOnReconnect } from "../state/offline";
 // offline — end
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
+import { Lifetime } from "../kit/lifetime";
+import { createPredictions } from "./preload";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
@@ -202,6 +204,8 @@ export class Router<
       },
     ) => Promise<void>);
   // notifications-routing — end
+  readonly lifetime = new Lifetime();
+  readonly predictions: ReturnType<typeof createPredictions>;
   #disconnected = false;
   #stopLaunch: (() => void) | undefined;
   readonly #linking: RouterLinkingOptions | undefined;
@@ -256,9 +260,11 @@ export class Router<
     // still holds a pending match: router-core would emit `onRendered` for it. A commit's update
     // emits `onLoad` while it is current, which tells it apart from a pending fallback.
     let committing = false;
-    this.subscribe("onLoad", () => {
-      committing = true;
-    });
+    this.lifetime.listen(() =>
+      this.subscribe("onLoad", () => {
+        committing = true;
+      }),
+    );
     this.startTransition = async (update, matches) => {
       committing = false;
       update();
@@ -278,7 +284,9 @@ export class Router<
     this.defaultScreenOptions = defaultScreenOptions ?? {};
     this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
     this.subscribeAppState = (listener) => subscribeAppState(this.windowId, listener);
+    this.predictions = createPredictions(this as unknown as AnyRouter, () => this.appState === "active");
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
+      if (state === "background") this.predictions.release();
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
     const stopQueryFocus =
@@ -390,6 +398,9 @@ export class Router<
       for (const stop of stopOffline) stop();
       // offline — end
       stopRouter();
+      if (latest === (this as unknown as AnyFlyck)) latest = undefined;
+      this.predictions.dispose();
+      this.lifetime.dispose();
     };
   }
   get appState(): AppState {
