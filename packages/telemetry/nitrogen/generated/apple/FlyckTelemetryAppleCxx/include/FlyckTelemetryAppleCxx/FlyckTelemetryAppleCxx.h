@@ -16,10 +16,18 @@ namespace FlyckTelemetry { class ProcessMemory; }
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
+// Forward declaration of `GpuSupportStatus` to properly resolve imports.
+namespace FlyckTelemetry { class GpuSupportStatus; }
+// Forward declaration of `GpuMeasure` to properly resolve imports.
+namespace FlyckTelemetry { class GpuMeasure; }
+// Forward declaration of `GpuSupport` to properly resolve imports.
+namespace FlyckTelemetry { class GpuSupport; }
 #include <NitroModules/Callback.hpp>
 namespace swift { class String; }
 // Forward declaration of `DisplayCallbackWindow` to properly resolve imports.
 namespace FlyckTelemetry { class DisplayCallbackWindow; }
+// Forward declaration of `GpuWindow` to properly resolve imports.
+namespace FlyckTelemetry { class GpuWindow; }
 #include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
@@ -50,5 +58,10 @@ namespace margelo::nitro::flyck_telemetry::swift_bridge {
   Promise<void> callAsync_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0);
   Callback_void___FlyckTelemetry__DisplayCallbackWindow create_Callback_void___FlyckTelemetry__DisplayCallbackWindow(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using Callback_void___FlyckTelemetry__GpuWindow = Callback<void(const ::FlyckTelemetry::GpuWindow&)>;
+  Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag> callSync_Callback_void___FlyckTelemetry__GpuWindow(const Callback_void___FlyckTelemetry__GpuWindow& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckTelemetry__GpuWindow(const Callback_void___FlyckTelemetry__GpuWindow& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___FlyckTelemetry__GpuWindow(const Callback_void___FlyckTelemetry__GpuWindow& callback, const void* NON_NULL param0);
+  Callback_void___FlyckTelemetry__GpuWindow create_Callback_void___FlyckTelemetry__GpuWindow(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_void_ = Result<void*, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_telemetry::swift_bridge

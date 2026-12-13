@@ -84,6 +84,18 @@ The public values from the [env plugin](/docs/features/env) and their source fil
 
 Panes can be split side by side: open a second tab while one is showing and the panel puts the two next to each other.
 
+### Performance measurements
+
+The Performance panel shows a development-only stream of numbers. It never includes URLs, SQL or payloads. Each frame measure is reported separately, and none stands in for another:
+
+- **Display callbacks**: the time between the vsync timestamps of consecutive main-thread display callbacks (`CADisplayLink` on iOS, `Choreographer` on Android). A long interval means the main thread missed a refresh. These are not GPU times.
+- **GPU time**, when `@flyck/telemetry` is installed:
+  - Android 12 and later: `frameGpuDuration`, the GPU time of each frame the app's window rendered, from `FrameMetrics.GPU_DURATION`.
+  - iOS devices: `processGpuTime`, the GPU time the kernel charged to the app process in each window. This covers the app's own GPU work, such as Metal or Core Image. Core Animation composites in the system render server, so a plain UIKit app can show little or no GPU time here.
+- **Presentation time**, the moment a frame reached the display: neither platform has a public API for this, so it is always listed as unavailable.
+
+When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling runs only while the panel is observing, and stops when it disconnects.
+
 ### On-device overlay
 
 The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator, each cut to one line. Toggle it from the Actions panel.

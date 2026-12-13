@@ -10,6 +10,7 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
   private var draw: TelemetryDisplayMark?
   // perf — begin
   private var displayCallbacks: TelemetryDisplayCallbacks?
+  private var gpu: TelemetryProcessGpu?
   // perf — end
   private static var drawn = false
 
@@ -68,6 +69,27 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
     guard result == KERN_SUCCESS else { return nil }
     return ProcessMemory(bytes: Double(info.phys_footprint), measure: .physfootprint)
   }
+
+  func gpuSupport() throws -> GpuSupport {
+    // iOS has no public per-frame GPU timing for UIKit content; the process's GPU time is what it reports.
+    GpuSupport(status: TelemetryProcessGpu.read() == nil ? .platformunsupported : .supported, measure: .processgputime)
+  }
+
+  func observeGpu(windowMs: Double, callback: any Callback<(GpuWindow), Void>) throws {
+    guard TelemetryProcessGpu.read() != nil else { return }
+    let window = min(10_000, max(250, windowMs.isFinite ? windowMs : 1000)) / 1000
+    DispatchQueue.main.async {
+      self.gpu?.stop()
+      self.gpu = TelemetryProcessGpu(window: window) { callback.callAndForget($0) }
+    }
+  }
+
+  func stopGpu() throws {
+    DispatchQueue.main.async {
+      self.gpu?.stop()
+      self.gpu = nil
+    }
+  }
   // perf — end
 
   deinit {
@@ -75,6 +97,7 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
     // perf — begin
     // The display link retains its target, not this object; stop it on the main thread it runs on.
     if let callbacks = displayCallbacks { DispatchQueue.main.async { callbacks.stop() } }
+    gpu?.stop()
     // perf — end
   }
 }
@@ -139,6 +162,57 @@ private final class TelemetryDisplayCallbacks: NSObject {
   }
 
   deinit { link?.invalidate() }
+}
+
+/// Reports the GPU time the kernel charged to this process in each window, from `TASK_POWER_INFO_V2`.
+/// That is the app's own GPU work (Metal, Core Image, in-process rendering); Core Animation's
+/// compositing runs in the system render server and is not included. Timer on a private queue.
+private final class TelemetryProcessGpu {
+  private let timer: DispatchSourceTimer
+  private var last: (uptime: UInt64, gpu: UInt64)?
+
+  /// Nanoseconds of GPU time charged to this process so far, or nil when the platform will not say.
+  static func read() -> UInt64? {
+    #if targetEnvironment(simulator)
+    // The simulator renders on the host GPU and reports none of it to the simulated process.
+    return nil
+    #else
+    var info = task_power_info_v2_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_power_info_v2_data_t>.size / MemoryLayout<natural_t>.size)
+    let result = withUnsafeMutablePointer(to: &info) {
+      $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+        task_info(mach_task_self_, task_flavor_t(TASK_POWER_INFO_V2), $0, &count)
+      }
+    }
+    guard result == KERN_SUCCESS else { return nil }
+    return info.gpu_energy.task_gpu_utilisation
+    #endif
+  }
+
+  init(window: TimeInterval, report: @escaping (GpuWindow) -> Void) {
+    timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "flyck.telemetry.gpu", qos: .utility))
+    timer.schedule(deadline: .now() + window, repeating: window, leeway: .milliseconds(50))
+    last = (DispatchTime.now().uptimeNanoseconds, Self.read() ?? 0)
+    timer.setEventHandler { [weak self] in
+      guard let self, let previous = self.last, let gpu = Self.read() else { return }
+      let now = DispatchTime.now().uptimeNanoseconds
+      self.last = (now, gpu)
+      // The counter only grows; a smaller value means it was reset, so this window has no figure.
+      guard gpu >= previous.gpu, now > previous.uptime else { return }
+      report(GpuWindow(
+        measure: .processgputime,
+        windowMs: Double(now - previous.uptime) / 1e6,
+        frames: 0,
+        gpuMs: Double(gpu - previous.gpu) / 1e6,
+        maxFrameGpuMs: 0))
+    }
+    timer.resume()
+  }
+
+  /// Idempotent; the event handler is released with the cancelled source.
+  func stop() { timer.cancel() }
+
+  deinit { timer.cancel() }
 }
 
 private final class TelemetryWeakTarget: NSObject {

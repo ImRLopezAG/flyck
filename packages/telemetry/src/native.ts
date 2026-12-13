@@ -16,28 +16,46 @@ export function createTelemetryNative() {
 
 // perf — begin
 /**
- * The development profiler's view of the telemetry bridge: display callback windows and process
- * memory. Independent of telemetry consent and adapters; nothing it reports reaches a vendor.
+ * Starts one native observation that replaces any earlier one. Native stops on the main thread, so
+ * a window already queued for JS is dropped by its stale token.
+ */
+function tokenized<W>(
+  observe: (windowMs: number, callback: (window: W) => void) => void,
+  stop: () => void,
+): (windowMs: number, report: (window: unknown) => void) => () => void {
+  let current = 0;
+  return (windowMs, report) => {
+    const token = ++current;
+    observe(windowMs, (window) => {
+      if (token === current) report(window);
+    });
+    return () => {
+      if (token !== current) return;
+      current++;
+      stop();
+    };
+  };
+}
+
+/**
+ * The development profiler's view of the telemetry bridge: display callback windows, GPU time and
+ * process memory. Independent of telemetry consent and adapters; nothing it reports reaches a vendor.
  * Returns undefined when the native module is missing.
  */
 export function createPerfProbe(): ReturnType<ProbeLoader> {
   const native = loadHybrid<RouterTelemetry>("RouterTelemetry");
   if (native === undefined) return undefined;
-  // Native stops on the main thread; a window already queued for JS is dropped by its stale token.
-  let current = 0;
   return {
-    observeDisplayCallbacks(windowMs, report) {
-      const token = ++current;
-      native.observeDisplayCallbacks(windowMs, (window) => {
-        if (token === current) report(window);
-      });
-      return () => {
-        if (token !== current) return;
-        current++;
-        native.stopDisplayCallbacks();
-      };
-    },
+    observeDisplayCallbacks: tokenized(
+      (windowMs, callback) => native.observeDisplayCallbacks(windowMs, callback),
+      () => native.stopDisplayCallbacks(),
+    ),
     processMemory: () => native.processMemory(),
+    gpuSupport: () => native.gpuSupport(),
+    observeGpu: tokenized(
+      (windowMs, callback) => native.observeGpu(windowMs, callback),
+      () => native.stopGpu(),
+    ),
   };
 }
 // perf — end
