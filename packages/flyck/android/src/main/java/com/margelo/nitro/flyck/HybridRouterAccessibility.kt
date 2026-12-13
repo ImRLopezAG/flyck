@@ -116,7 +116,11 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
               info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat,
             ) {
               super.onInitializeAccessibilityNodeInfo(host, info)
-              if (button) info.className = android.widget.Button::class.java.name
+              if (button) {
+                info.className = android.widget.Button::class.java.name
+                // Its taps come through gesture recognizers, but TalkBack and test tools look for a clickable node.
+                info.isClickable = true
+              }
               if (hint.isNotEmpty()) info.hintText = hint
             }
           },

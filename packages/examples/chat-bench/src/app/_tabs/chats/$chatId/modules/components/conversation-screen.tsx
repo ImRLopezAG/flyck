@@ -5,7 +5,7 @@ import { usePreferences } from "../../../../../../lib/preferences";
 import { useLocale, useT } from "@flyck/i18n";
 import type { DayWords } from "../../../modules/helpers/format";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Link, useTheme } from "flyck";
+import { AccessibleView, Link, useTheme } from "flyck";
 import { ActionSheet, Icon, List, toast, type DialogAction, type PlatformIcon } from "@flyck/ui";
 import { share } from "@flyck/share";
 import { clipboard, haptics } from "flyck/device";
@@ -117,13 +117,16 @@ function GlyphButton({
   onPress?: () => void;
 }) {
   const tap = useTap(useMemo(() => () => onPress?.(), [onPress]));
+  // The label and button role are on the tap target, not the glyph inside it.
   return (
-    <View
+    <AccessibleView
+      accessibilityLabel={label}
+      accessibilityRole="button"
       layout={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
       {...(onPress === undefined ? {} : { gestureRecognizers: tap })}
     >
-      <Icon icon={glyph} size={size} color={tint} accessibilityLabel={label} />
-    </View>
+      <Icon icon={glyph} size={size} color={tint} />
+    </AccessibleView>
   );
 }
 
@@ -297,24 +300,28 @@ export function Composer({
             </View>
           ) : null}
           {action === "send" ? (
-            <View
+            <AccessibleView
               key="send"
+              accessibilityLabel={t("Send")}
+              accessibilityRole="button"
               layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
               style={{ background: palette.accent, cornerRadius: ROUND / 2 }}
               gestureRecognizers={round}
             >
-              <Icon icon={GLYPHS.send} size={18} color={0xffffffff} accessibilityLabel={t("Send")} />
-            </View>
+              <Icon icon={GLYPHS.send} size={18} color={0xffffffff} />
+            </AccessibleView>
           ) : (
             // Held, the microphone records; it keeps its touch while the bar beside it changes.
-            <View
+            <AccessibleView
               key="mic"
               ref={mic}
+              accessibilityLabel={t("Record voice message")}
+              accessibilityRole="button"
               layout={{ width: ROUND, height: ROUND, alignItems: "center", justifyContent: "center", marginBottom: -1 }}
               style={{ background: recording ? palette.failed : palette.accent, cornerRadius: ROUND / 2 }}
             >
-              <Icon icon={GLYPHS.mic} size={18} color={0xffffffff} accessibilityLabel={t("Record voice message")} />
-            </View>
+              <Icon icon={GLYPHS.mic} size={18} color={0xffffffff} />
+            </AccessibleView>
           )}
         </View>
       </View>

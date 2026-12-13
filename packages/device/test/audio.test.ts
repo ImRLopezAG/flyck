@@ -14,6 +14,7 @@ import {
   formatDuration,
   positionAt,
   setAudioNatives,
+  voiceNoteProgress,
   type NativePlayerState,
   type NativeRecorderState,
 } from "../audio/src/index";
@@ -430,5 +431,26 @@ describe("waveform helpers", () => {
     expect(positionAt(50, 200, 4000)).toBe(1000);
     expect(positionAt(-10, 200, 4000)).toBe(0);
     expect(positionAt(400, 200, 4000)).toBe(4000);
+  });
+
+  it("rounds a length to the nearest second, as a voice message's stored length is", () => {
+    expect(formatDuration(3950, "round")).toBe("0:04");
+    expect(formatDuration(3950)).toBe("0:03");
+  });
+
+  it("shows a finished voice note's full length with the knob back at the start", () => {
+    // A 0:04 note whose file is 3.95 s long, played to the end.
+    expect(voiceNoteProgress({ state: "ended", positionMs: 3950, durationMs: 3950, progress: 1 })).toEqual({
+      time: "0:04",
+      progress: 0,
+    });
+    expect(voiceNoteProgress({ state: "idle", positionMs: 0, durationMs: 4000, progress: 0 })).toEqual({
+      time: "0:04",
+      progress: 0,
+    });
+    expect(voiceNoteProgress({ state: "playing", positionMs: 2600, durationMs: 3950, progress: 0.66 })).toEqual({
+      time: "0:02",
+      progress: 0.66,
+    });
   });
 });
