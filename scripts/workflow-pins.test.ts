@@ -27,3 +27,22 @@ test("the pin check rejects tags, branches and short SHAs, and exempts local act
   expect(unpinnedActions(`  - uses: a/b@${"a".repeat(40)} # v1\n`)).toEqual([]);
   expect(unpinnedActions("  - uses: ./\n  - uses: ./.github/actions/x\n")).toEqual([]);
 });
+
+test("only pushes to main run the workspace gate, native builds and simulator", () => {
+  const source = readFileSync(join(workflows, "ci.yml"), "utf8");
+  const jobs = source.split("\njobs:\n")[1]!;
+  const sections = jobs.split(/(?=^  [\w-]+:\s*$)/m);
+  expect(sections.map((section) => section.split(":")[0]?.trim())).toEqual([
+    "changes",
+    "gate",
+    "minimal-app",
+    "native-runtime",
+  ]);
+  expect(sections[0]).toContain("if: github.event_name == 'pull_request'");
+  expect(sections[0]).toContain("bash scripts/ci-changed.sh");
+  expect(sections[0]).toContain("--ignore-scripts");
+  expect(sections[0]).not.toMatch(/turbo|pack:all|test:ios|run build|check:minimal/);
+  for (const section of sections.slice(1)) {
+    expect(section.split("\n")[1]).toBe("    if: github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  }
+});
