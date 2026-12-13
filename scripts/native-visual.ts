@@ -36,14 +36,16 @@ export function assertVisual(platform: Platform, bytes: Buffer) {
 async function run(platform: Platform, device: string) {
   const out = resolve(import.meta.dirname, "../native-visual", platform);
   mkdirSync(out, { recursive: true });
+  const file = resolve(out, "actual.png");
+  const failure = resolve(out, "failure.txt");
+  rmSync(file, { force: true });
+  rmSync(failure, { force: true });
   let captured = false;
   const server = createServer((request, response) => {
     if (request.url === "/ready") return response.end("visual");
     if (request.url !== "/shot" || captured) return response.writeHead(404).end();
     try {
       const options = { maxBuffer: 16 * 1024 * 1024, timeout: 15000 };
-      const file = resolve(out, "actual.png");
-      rmSync(file, { force: true });
       if (platform === "ios") {
         execFileSync("xcrun", ["simctl", "io", device, "screenshot", "--type=png", file], options);
       } else {
@@ -54,7 +56,7 @@ async function run(platform: Platform, device: string) {
       response.end("ok");
     } catch (error) {
       console.error(error);
-      writeFileSync(resolve(out, "failure.txt"), String(error));
+      writeFileSync(failure, String(error));
       response.writeHead(500).end();
     }
   });

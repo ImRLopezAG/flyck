@@ -189,6 +189,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Check Android rendering
+        env:
+          ORG_GRADLE_PROJECT_nitroUIAbis: x86_64
         if: matrix.platform == 'android'
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
