@@ -161,3 +161,16 @@ export {
   type UnavailableReason,
 } from "./perf";
 // perf — end
+
+// lifetimes — begin
+export {
+  LIFETIME_GRACE_MS,
+  lifetimesActive,
+  observeLifetimes,
+  type LifetimeEvidence,
+  type LifetimeHolds,
+  type LifetimeReport,
+  type LifetimeSubject,
+  type LifetimeUntrackedReason,
+} from "./lifetimes";
+// lifetimes — end

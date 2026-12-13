@@ -136,3 +136,38 @@ import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "@flyck/devtools";
 ```
 
 `diffOutlets` and the snapshot types (`DevtoolsSnapshot`, `OutletDiff`, `OutletSyncStatus`) are exported from the same module for tooling.
+
+## Lifetime checks
+
+In development, flyck can tell you whether what a screen leaves behind is let go. The checks do nothing until something observes them. The panel doesn't show them yet, so subscribe from your own tooling:
+
+```ts
+import { observeLifetimes } from "flyck/kit";
+
+const stop = observeLifetimes((report) => {
+  if (report.kind === "retained") console.warn("still reachable", report.subject, report.routeId);
+});
+```
+
+Three things are checked, each at an existing lifecycle boundary:
+
+- **Screens.** When a screen unmounts, flyck watches its screen object, which the screen's hooks and handlers capture. A collected object proves the screen was let go. A StrictMode remount cancels the check.
+- **Scopes.** When a `Lifetime` is disposed, a `teardown` report counts the timers, listeners and work it still held, and the cleanups that threw. The disposed scope is then watched like a screen.
+- **Native screens.** When the router removes a screen, the native container's next navigation states must drop it. A screen that native removed first, such as on a back swipe, isn't reported.
+
+Each report is one of:
+
+| `kind` | Meaning |
+| --- | --- |
+| `released` | Proof, with `evidence`: `finalizer` (the engine collected it), `weakRef` (its weak reference was cleared) or `nativeState` (the native navigation state dropped it). |
+| `retained` | A suspect: still reachable `LIFETIME_GRACE_MS` (10 s) after it ended. A collector that hasn't run yet looks the same as a leak, so confirm with a heap snapshot. When the release can still be seen later, a `released` report follows. |
+| `teardown` | What a disposed scope still held, in `held`, and `failedCleanups`. |
+| `untracked` | Sent once per observation: the runtime has no `WeakRef` (`noWeakRefs`), or more than 128 checks are pending (`overCapacity`). |
+
+Reports carry closed labels, counts and route ids with identifier-like segments replaced. They never carry params, URLs or view contents, and they're never stored or sent anywhere. Stopping the last observer clears every pending check, timer, weak reference and tree subscription. Release builds drop the checks entirely.
+
+Limitations:
+
+- `nativeState` evidence shows that the container no longer lists the screen. It doesn't show that the platform freed the view controller or fragment. Native deallocation isn't reported yet.
+- Without `FinalizationRegistry`, a check is decided once, at the grace period. A screen retained then isn't followed further.
+- A garbage collector decides when to run, so a `retained` report is a lead to investigate, not a verdict.
