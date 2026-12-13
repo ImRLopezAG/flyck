@@ -95,7 +95,7 @@ export function sanitizeNativeView(view: InspectedNativeView): NativeViewReport 
   const a11y = view.accessibility ?? ({} as Partial<InspectedNativeView["accessibility"]>);
   const secure = a11y.secure === true;
   const label = secure ? undefined : clip(a11y.label, MAX_TEXT);
-  const hint = clip(a11y.hint, MAX_TEXT);
+  const hint = secure ? undefined : clip(a11y.hint, MAX_TEXT);
   return {
     attached: view.attached === true,
     frame: {
@@ -131,6 +131,7 @@ export function createTapInspection(options: TapInspectionOptions): TapInspectio
   let unavailable: string | undefined;
   let result: TapInspectionResult | undefined;
   let subscription: TapCaptureSubscription | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   // Bumped by every start, stop and dispose, so an answer for an earlier pick is dropped.
   let generation = 0;
 
@@ -167,6 +168,7 @@ export function createTapInspection(options: TapInspectionOptions): TapInspectio
 
   function stop() {
     generation++;
+    clearTimeout(timeout);
     const current = subscription;
     subscription = undefined;
     current?.remove();
@@ -188,13 +190,22 @@ export function createTapInspection(options: TapInspectionOptions): TapInspectio
       const pick = ++generation;
       active = true;
       result = undefined;
-      subscription = host.captureTap((point) => {
-        if (pick !== generation) return;
+      unavailable = undefined;
+      try {
+        subscription = host.captureTap((point) => {
+          if (pick !== generation) return;
+          clearTimeout(timeout);
+          active = false;
+          subscription = undefined;
+          options.onChange();
+          void inspect(point, pick);
+        });
+        // A missing key window or a panel that disappears must not leave a capture armed.
+        if (active) timeout = setTimeout(stop, 30_000);
+      } catch {
         active = false;
-        subscription = undefined;
-        options.onChange();
-        void inspect(point, pick);
-      });
+        unavailable = UNAVAILABLE_REASON;
+      }
       options.onChange();
     },
     stop,
@@ -208,6 +219,7 @@ export function createTapInspection(options: TapInspectionOptions): TapInspectio
     },
     dispose() {
       generation++;
+      clearTimeout(timeout);
       subscription?.remove();
       subscription = undefined;
       active = false;

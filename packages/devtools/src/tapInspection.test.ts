@@ -56,6 +56,21 @@ function setup(views: Record<string, unknown> = { outer: { name: "outer" }, inne
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe("tap inspection", () => {
+  it("disarms an unanswered capture and ignores its late tap", () => {
+    vi.useFakeTimers();
+    try {
+      const { inspection, taps, removed, answers } = setup();
+      inspection.start();
+      vi.advanceTimersByTime(30_000);
+      expect(inspection.state()?.active).toBe(false);
+      expect(removed).toHaveLength(1);
+      taps[0]!({ x: 2, y: 3 });
+      expect(answers).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("loads nothing native and reports nothing until the first pick", () => {
     const { inspection, load, taps } = setup();
     expect(inspection.state()).toBeUndefined();
@@ -214,10 +229,10 @@ describe("sanitizeNativeView", () => {
     expect(report.accessibility).toEqual({ element: true, label: "L".repeat(80), role: "none", secure: false });
   });
 
-  it("drops the label of secure text entry even when the native side sent one", () => {
+  it("drops the label and hint of secure text entry even when the native side sent one", () => {
     const report = sanitizeNativeView(
       nativeView({ accessibility: { element: true, label: "hunter2", hint: "Password", role: "text", secure: true } }),
     );
-    expect(report.accessibility).toEqual({ element: true, hint: "Password", role: "text", secure: true });
+    expect(report.accessibility).toEqual({ element: true, role: "text", secure: true });
   });
 });

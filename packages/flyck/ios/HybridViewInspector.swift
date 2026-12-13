@@ -77,7 +77,16 @@ private func role(of traits: UIAccessibilityTraits) -> String {
 private func describe(_ view: UIView) -> InspectedNativeView {
   let attached = view.window != nil
   let frame = attached ? view.convert(view.bounds, to: nil) : .zero
-  let secure = (view as? UITextField)?.isSecureTextEntry ?? (view as? UITextView)?.isSecureTextEntry ?? false
+  // The deepest hit may be an internal label inside the field.
+  var parent: UIView? = view
+  var secure = false
+  while let node = parent {
+    if (node as? UITextInputTraits)?.isSecureTextEntry == true {
+      secure = true
+      break
+    }
+    parent = node.superview
+  }
   return InspectedNativeView(
     attached: attached,
     frame: InspectedFrame(
@@ -93,7 +102,7 @@ private func describe(_ view: UIView) -> InspectedNativeView {
       element: view.isAccessibilityElement,
       // Secure entry can put what was typed into the label; leave it out.
       label: secure ? nil : clipped(view.accessibilityLabel),
-      hint: clipped(view.accessibilityHint),
+      hint: secure ? nil : clipped(view.accessibilityHint),
       role: role(of: view.accessibilityTraits),
       secure: secure
     )
@@ -105,6 +114,9 @@ final class HybridViewInspector: HybridViewInspectorSpec {
   private let runtimeListeners = RuntimeListeners()
 
   func captureTap(onTap: any Callback<(TapPoint), Void>) throws -> TapCaptureSubscription {
+    #if !DEBUG
+    return TapCaptureSubscription(remove: .native {})
+    #else
     // Set on the main thread before the layer can take a tap; read there only.
     final class Box: @unchecked Sendable { var layer: TapCaptureLayer? }
     let box = Box()
@@ -131,10 +143,14 @@ final class HybridViewInspector: HybridViewInspectorSpec {
       window.addSubview(layer)
     }
     return TapCaptureSubscription(remove: .native { dispose() })
+    #endif
   }
 
   func hitTest(x: Double, y: Double, candidates: [(any HybridViewSpec)]) throws -> any Promise<InspectedHit> {
     let promise: any Promise<InspectedHit> = .pending()
+    #if !DEBUG
+    promise.resolve(result: InspectedHit(candidate: -1, hit: nil, target: nil))
+    #else
     // Only the views go to the main thread; the hybrid objects stay with this call.
     let views: [UIView?] = candidates.map { candidate in
       guard let nitroView = candidate as? any View else { return nil }
@@ -163,6 +179,7 @@ final class HybridViewInspector: HybridViewInspectorSpec {
       }
       promise.resolve(result: InspectedHit(candidate: -1, hit: describe(hit), target: nil))
     }
+    #endif
     return promise
   }
 }

@@ -1,6 +1,7 @@
 package com.margelo.nitro.flyck
 
 import android.annotation.SuppressLint
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -123,7 +124,7 @@ private fun describe(view: View): InspectedNativeView {
   // A field's own text is what was typed; only a description or read-only text is a label.
   val label =
     if (secure) null else clipped(info.contentDescription) ?: if (info.isEditable) null else clipped(info.text)
-  val hint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) clipped(info.hintText) else null
+  val hint = if (!secure && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) clipped(info.hintText) else null
   val element =
     view.importantForAccessibility == View.IMPORTANT_FOR_ACCESSIBILITY_YES ||
       ((info.isFocusable || info.isClickable) && label != null)
@@ -147,7 +148,14 @@ private fun describe(view: View): InspectedNativeView {
 class HybridViewInspector : HybridViewInspectorSpec() {
   private val main = Handler(Looper.getMainLooper())
 
+  private fun debuggable() =
+    (AndroidHost.context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
   override fun captureTap(onTap: Callback<(point: TapPoint) -> Unit>): TapCaptureSubscription {
+    if (!debuggable()) {
+      val noop: Callback<() -> Unit> = Callback.native { Unit }
+      return TapCaptureSubscription(noop)
+    }
     // Written and read on the main thread only.
     var layer: TapCaptureLayer? = null
     val stop = {
@@ -185,6 +193,10 @@ class HybridViewInspector : HybridViewInspectorSpec() {
 
   override fun hitTest(x: Double, y: Double, candidates: Array<HybridViewSpec>): Promise<InspectedHit> {
     val promise = Promise<InspectedHit>()
+    if (!debuggable()) {
+      promise.resolve(InspectedHit(-1.0, null, null))
+      return promise
+    }
     val views = candidates.map { (it as? NativeView)?.nativeState?.view }
     main.post {
       val none = InspectedHit(-1.0, null, null)
