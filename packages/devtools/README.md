@@ -8,7 +8,7 @@ import { observeCorrelations } from "@flyck/devtools";
 const timeline = observeCorrelations(router);
 try {
   await router.navigate({ to: "/" });
-  const navigation = timeline.snapshot().findLast(span => span.kind === "navigate");
+  const navigation = timeline.snapshot().findLast((span) => span.kind === "navigate");
   if (navigation) console.log(timeline.inferredOverlaps(navigation.id));
 } finally {
   timeline.stop();
