@@ -248,6 +248,67 @@ describe("offline mutations", () => {
     second.unmount();
   });
 
+  it("keeps the same write ID across a lost response, restart and transient replay failure", async () => {
+    vi.useFakeTimers();
+    const storage = memoryStorage();
+    setQueryOnlineManager(onlineManager);
+    const attempts: string[] = [];
+    const launch = () => {
+      // Only the serialized values survive, never the adapter's in-process queue.
+      setMutationStorage({ ...storage });
+      const client = new QueryClient();
+      client.setMutationDefaults(["addNote"], {
+        mutationFn: async (_text: string, { meta }) => {
+          attempts.push(String(meta?.offlineMutationId));
+          if (attempts.length === 1) return new Promise<string>(() => {});
+          if (attempts.length === 2) throw new Error("503");
+          return "saved";
+        },
+      });
+      client.mount();
+      const stop = connectOfflineMutations(client);
+      return {
+        client,
+        close: () => {
+          stop();
+          client.unmount();
+          resetSyncStatus();
+        },
+      };
+    };
+    let app = launch();
+    try {
+      reportNetwork(OFFLINE);
+      onlineManager.setOnline(false);
+      void add(app.client, "one");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(attempts).toEqual([]);
+      reportNetwork(ONLINE);
+      onlineManager.setOnline(true);
+      await vi.advanceTimersByTimeAsync(0);
+      const stored = JSON.parse(storage.data.get("flyck.offline-mutations")!);
+      expect(stored).toHaveLength(1);
+      const id = stored[0].meta.offlineMutationId;
+      expect(id).toEqual(expect.any(String));
+      expect(attempts).toEqual([id]);
+      app.close();
+      app = launch();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(attempts).toEqual([id, id]);
+      expect(storage.data.size).toBe(1);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(storage.data.size).toBe(0);
+      app.close();
+      app = launch();
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(attempts).toEqual([id, id, id]);
+      expect(app.client.getMutationCache().getAll()).toHaveLength(0);
+    } finally {
+      app.close();
+      vi.useRealTimers();
+    }
+  });
+
   it("useSyncStatus counts a mutation as pending, then synced with lastSyncedAt", async () => {
     setMutationStorage(memoryStorage());
     setQueryOnlineManager(onlineManager);

@@ -1,10 +1,12 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { databaseFromClient, type DatabaseClient } from "./database";
 import { expect, it } from "vite-plus/test";
 import { runMigrations } from "./migrations";
 
-function local() {
-  const sqlite = new DatabaseSync(":memory:");
+function local(sqlite = new DatabaseSync(":memory:")) {
   return databaseFromClient({
     exec: async (sql: string) => {
       sqlite.exec(sql);
@@ -50,4 +52,48 @@ it("rolls back the entire pending batch and preserves existing rows and journal"
   await expect(runMigrations(db, [{ ...first, hash: "changed" }])).rejects.toThrow("changed");
   await expect(runMigrations(db, [first, first])).rejects.toThrow("Duplicate");
   await runMigrations(db, [first, next]);
+});
+
+it("recovers after the journal write fails and applies a non-idempotent batch once across reopens", async () => {
+  const root = mkdtempSync(join(tmpdir(), "flyck-migrations-"));
+  const path = join(root, "notes.sqlite");
+  const first = { name: "initial", hash: "a", sql: ["CREATE TABLE notes (id)", "INSERT INTO notes VALUES (1)"] };
+  const batch = [
+    first,
+    { name: "seed", hash: "b", sql: ["INSERT INTO notes VALUES (2)"] },
+    { name: "title", hash: "c", sql: ["ALTER TABLE notes ADD COLUMN title TEXT"] },
+  ];
+  async function open(run: (db: ReturnType<typeof local>) => Promise<void>) {
+    const sqlite = new DatabaseSync(path);
+    try {
+      await run(local(sqlite));
+    } finally {
+      sqlite.close();
+    }
+  }
+  try {
+    await open(async (db) => {
+      await runMigrations(db, [first]);
+      await db.exec(`CREATE TEMP TRIGGER reject_title BEFORE INSERT ON __flyck_migrations
+        WHEN NEW.name = 'title' BEGIN SELECT RAISE(ABORT, 'journal unavailable'); END`);
+      await expect(runMigrations(db, batch)).rejects.toThrow("Migration title failed");
+    });
+    await open(async (db) => {
+      expect(await db.query("SELECT * FROM notes")).toEqual([{ id: 1 }]);
+      expect(await db.query("SELECT * FROM __flyck_migrations")).toEqual([{ name: "initial", hash: "a" }]);
+      await runMigrations(db, batch);
+    });
+    await open(async (db) => {
+      await runMigrations(db, batch);
+      expect(await db.query("SELECT id, title FROM notes ORDER BY id")).toEqual([
+        { id: 1, title: null },
+        { id: 2, title: null },
+      ]);
+      expect(await db.query("SELECT * FROM __flyck_migrations ORDER BY rowid")).toEqual(
+        batch.map(({ name, hash }) => ({ name, hash })),
+      );
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

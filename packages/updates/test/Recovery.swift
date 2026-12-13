@@ -22,6 +22,11 @@ struct Recovery {
     precondition(first.chooseLaunch().updateId == "bad")
     let second = open()
     precondition(second.chooseLaunch().updateId == "current")
+    precondition(second.rolledBackFrom == "bad" && open().snapshot().failed == ["bad"])
+    do {
+      try stage(second, "bad")
+      fatalError("restaged failed update")
+    } catch is UpdatesError {}
     try stage(second, "waiting")
     let third = open()
     precondition(third.chooseLaunch().path == nil && third.snapshot().safeMode)
@@ -35,6 +40,18 @@ struct Recovery {
       fatalError("staged incompatible schema")
     } catch is UpdatesError {}
     try fourth.markHealthy()
+    let recovered = open()
+    precondition(recovered.chooseLaunch().updateId == "waiting")
+    try recovered.markHealthy()
+    try stage(recovered, "truncated")
+    try Data().write(to: recovered.bundleURL("truncated"))
+    let fallback = open()
+    precondition(fallback.chooseLaunch().updateId == "waiting")
+    try fallback.markHealthy()
+    try fallback.markHealthy()
+    let state = open().snapshot()
+    precondition(state.failed == ["bad", "current", "truncated"])
+    precondition(state.current == "waiting" && state.pending == nil && state.launching == nil && !state.safeMode)
     precondition(other.chooseLaunch().path == nil)
     precondition(other.snapshot().current == nil)
   }
