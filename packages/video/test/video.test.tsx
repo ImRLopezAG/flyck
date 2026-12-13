@@ -45,6 +45,7 @@ describe("Video", () => {
       source: "https://example.com/a.mp4",
       headers: { authorization: "x" },
       controls: false,
+      pictureInPicture: false,
       autoplay: false,
       loop: false,
       muted: false,
@@ -151,4 +152,15 @@ describe("Video", () => {
       });
     }).toThrow(/bunx flyck add video/);
   });
+});
+
+it("leaves playback inline on old hosts and forwards explicit PiP requests on supported hosts", () => {
+  const { ref } = render({ source: "file:///movie.mp4", pictureInPicture: true });
+  const view = fakeViews.at(-1)!;
+  expect(view).toMatchObject({ pictureInPicture: true });
+  expect(ref.current!.pictureInPictureSupported).toBe(false);
+  expect(ref.current!.enterPictureInPicture()).toBe(false);
+  Object.assign(view, { pictureInPictureSupported: true, enterPictureInPicture: () => true });
+  expect(ref.current!.pictureInPictureSupported).toBe(true);
+  expect(ref.current!.enterPictureInPicture()).toBe(true);
 });

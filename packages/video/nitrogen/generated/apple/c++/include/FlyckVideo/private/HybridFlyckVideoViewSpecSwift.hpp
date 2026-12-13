@@ -60,6 +60,8 @@ namespace margelo::nitro::flyck_video {
     void setSource(const swift::String& source);
     ::FlyckVideo::Record_swift__String_swift__String getHeaders();
     void setHeaders(const ::FlyckVideo::Record_swift__String_swift__String& headers);
+    bool getPictureInPicture();
+    void setPictureInPicture(bool pictureInPicture);
     bool getControls();
     void setControls(bool controls);
     bool getAutoplay();
@@ -76,10 +78,12 @@ namespace margelo::nitro::flyck_video {
     void setOnProgress(const swift::Optional<Callback<void(double, double)>>& onProgress);
     swift::Optional<Callback<void()>> getOnEnd();
     void setOnEnd(const swift::Optional<Callback<void()>>& onEnd);
+    bool getPictureInPictureSupported();
     double getCurrentTime();
     double getDuration();
     // Methods
     void play();
+    bool enterPictureInPicture();
     void pause();
     Promise<void> seek(double seconds);
     // Constructor

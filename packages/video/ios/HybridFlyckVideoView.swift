@@ -71,6 +71,30 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
 
   var source = "" { didSet { if source != oldValue { needsLoad = true } } }
   var headers: [String: String] = [:] { didSet { if headers != oldValue { needsLoad = true } } }
+  private var pip: AVPictureInPictureController?
+  var pictureInPicture = false { didSet { configurePictureInPicture() } }
+  var pictureInPictureSupported: Bool {
+    pictureInPicture && AVPictureInPictureController.isPictureInPictureSupported()
+      && (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("audio") == true
+  }
+
+  private func configurePictureInPicture() {
+    view.controller.allowsPictureInPicturePlayback = controls && pictureInPictureSupported
+    if !controls && pictureInPictureSupported && player != nil {
+      if pip == nil { pip = AVPictureInPictureController(playerLayer: view.playerLayer) }
+    } else {
+      pip?.stopPictureInPicture()
+      pip = nil
+    }
+  }
+
+  func enterPictureInPicture() throws -> Bool {
+    // AVPlayerViewController owns the system PiP button when controls are visible.
+    guard view.window != nil, let pip, pip.isPictureInPicturePossible else { return false }
+    if !pip.isPictureInPictureActive { pip.startPictureInPicture() }
+    return true
+  }
+
   var controls = false { didSet { applyPresentation() } }
   var autoplay = false
   var loop = false
@@ -216,6 +240,7 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
       view.controller.view.removeFromSuperview()
       view.playerLayer.player = player
     }
+    configurePictureInPicture()
   }
 
   /// Off screen: the player and its buffers go, keeping where it was to pick up from on return.
@@ -235,6 +260,8 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   }
 
   private func unload() {
+    pip?.stopPictureInPicture()
+    pip = nil
     if let timeObserver, let player { player.removeTimeObserver(timeObserver) }
     timeObserver = nil
     observations = []

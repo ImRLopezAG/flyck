@@ -83,6 +83,8 @@ namespace margelo::nitro::flyck_video {
     void setSource(const jni::local_ref<jni::JString>& source);
     jni::local_ref<jni::JMap<jni::JString, jni::JString>> getHeaders();
     void setHeaders(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& headers);
+    jboolean getPictureInPicture();
+    void setPictureInPicture(jboolean pictureInPicture);
     jboolean getControls();
     void setControls(jboolean controls);
     jboolean getAutoplay();
@@ -99,12 +101,14 @@ namespace margelo::nitro::flyck_video {
     void setOnProgress(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_double_double::JavaPart>>>& onProgress);
     jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void::JavaPart>>> getOnEnd();
     void setOnEnd(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void::JavaPart>>>& onEnd);
+    jboolean getPictureInPictureSupported();
     jdouble getCurrentTime();
     jdouble getDuration();
 
   public:
     // Methods
     void play();
+    jboolean enterPictureInPicture();
     void pause();
     jni::local_ref<JTypedPromise<void>> seek(jdouble seconds);
 

@@ -127,3 +127,5 @@ export type {
   ToastVariant,
 } from "./toast/index";
 // notifications-routing — end
+export { AdaptivePanes, useAdaptiveLayout, type AdaptiveLayout, type AdaptivePanesProps } from "./AdaptivePanes";
+export { SnapView, type SnapViewProps } from "./SnapView";
