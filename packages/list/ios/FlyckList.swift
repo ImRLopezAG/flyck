@@ -306,6 +306,65 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     contentInsetAdjustmentBehavior = .never
     delegate = self
     dataSource = self
+    // Selector-based: NotificationCenter drops the registration when the list is deallocated.
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(memoryWarning), name: UIApplication.didReceiveMemoryWarningNotification, object: nil
+    )
+  }
+
+  // MARK: Pressure [17]
+
+  // [17] Work ahead of the screen gives way under pressure. The JavaScript frame scheduler sets
+  // `renderAheadScale` from missed frames, slow binds and memory warnings (0 to 1): below 1 the list
+  // keeps at most one prewarmed root per type, at 0 none. A memory warning releases the prewarmed
+  // roots at once (their React content too), pauses prewarming for a while and tells JavaScript,
+  // which lowers the scale and trims its image cache.
+
+  /// Prewarming waits until then after a memory warning, in `CACurrentMediaTime` seconds.
+  private var prewarmPausedUntil: CFTimeInterval = 0
+  private static let memoryPause: CFTimeInterval = 5
+  var onMemoryPressure: (any Callback<Double, Void>)?
+
+  var renderAheadScale: Double = 1 {
+    didSet {
+      if renderAheadScale <= 0 { releaseSpares(keeping: 0) } else if renderAheadScale < 1 { releaseSpares(keeping: 1) }
+      if renderAheadScale > oldValue { schedulePrewarm() }
+    }
+  }
+
+  /// Prewarmed roots wanted per type now: `prewarmPerType`, capped while under pressure.
+  private var prewarmTarget: Int {
+    if renderAheadScale <= 0 || CACurrentMediaTime() < prewarmPausedUntil { return 0 }
+    return renderAheadScale < 1 ? min(prewarmPerType, 1) : prewarmPerType
+  }
+
+  @objc func memoryWarning() {
+    prewarmPausedUntil = CACurrentMediaTime() + Self.memoryPause
+    releaseSpares(keeping: 0)
+    do {
+      try onMemoryPressure?.callSync(2)
+    } catch {
+      UIErrorHandler.report(error)
+    }
+  }
+
+  /// Releases prewarmed roots beyond `keeping` per type, and their React content.
+  private func releaseSpares(keeping: Int) {
+    guard !spares.isEmpty else { return }
+    for (type, roots) in spares where roots.count > keeping {
+      let released = roots[keeping...]
+      spares[type] = Array(roots[..<keeping])
+      createdByType[type] = max(0, (createdByType[type] ?? 0) - released.count)
+      // index -1: the JavaScript List's signal to release the cell (patches/nitro-ui-renderer).
+      guard let renderer else { continue }
+      for spare in released {
+        do {
+          try renderer.callSync((spare.cellId, spare.container, "", -1))
+        } catch {
+          UIErrorHandler.report(error)
+        }
+      }
+    }
   }
 
   // MARK: Rows [9]
@@ -954,7 +1013,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private static let prewarmScan = 300
 
   func schedulePrewarm() {
-    guard !prewarmQueued, prewarmPerType > 0, renderer != nil else { return }
+    guard !prewarmQueued, prewarmTarget > 0, renderer != nil else { return }
     prewarmQueued = true
     RunLoop.main.perform(inModes: [.default]) { [weak self] in
       guard let self else { return }
@@ -967,7 +1026,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   /// Renders one root ahead. True when more remain.
   private func prewarmStep() -> Bool {
-    guard prewarmPerType > 0, window != nil, onApplied == nil, let renderer, !items.isEmpty else { return false }
+    let target = prewarmTarget
+    guard target > 0, window != nil, onApplied == nil, let renderer, !items.isEmpty else { return false }
     if isTracking || isDecelerating { return false }
     let visible = indexPathsForVisibleItems.map(\.item)
     guard let first = visible.min(), let last = visible.max() else {
@@ -984,7 +1044,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       let type = items[index].type
       if types.count >= Self.prewarmMaxTypes && !types.contains(type) { return }
       types.insert(type)
-      if nearest[type] != nil || (createdByType[type] ?? 0) >= prewarmPerType { return }
+      if nearest[type] != nil || (createdByType[type] ?? 0) >= target { return }
       nearest[type] = index
     }
     var below = last + 1
@@ -1015,7 +1075,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       UIErrorHandler.report(error)
     }
     spares[type, default: []].append(spare)
-    return nearest.count > 1 || (createdByType[type] ?? 0) < prewarmPerType
+    return nearest.count > 1 || (createdByType[type] ?? 0) < target
   }
 
   override func didMoveToWindow() {
@@ -1255,6 +1315,14 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
 
   func setPrewarmRowsPerType(count: Double) throws {
     view.list.prewarmPerType = max(0, min(4, Int(count)))
+  }
+
+  func setRenderAheadScale(scale: Double) throws {
+    view.list.renderAheadScale = scale.isFinite ? max(0, min(1, scale)) : 1
+  }
+
+  func setOnMemoryPressure(callback: (any Callback<Double, Void>)?) throws {
+    view.list.onMemoryPressure = callback
   }
 
   func setFrame(frame: Frame) throws {

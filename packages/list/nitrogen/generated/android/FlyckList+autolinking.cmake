@@ -16,6 +16,7 @@ target_sources(FlyckList PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_Callback_void___.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_FlyckListScrollEvent.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListInsets.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFlyckListItem.cpp"

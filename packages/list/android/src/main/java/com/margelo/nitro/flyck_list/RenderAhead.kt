@@ -16,6 +16,11 @@ import androidx.recyclerview.widget.RecyclerView
 // plus the distance the list travels in the time those binds take (velocity x average bind time),
 // mostly ahead of the scroll direction. RecyclerView takes the bound holders through a
 // ViewCacheExtension when the rows come into view, so their bind already happened in idle time.
+//
+// [17] Pressure: the frame budget follows the display's refresh rate frame by frame (an adaptive
+// display switches between 60 and 120 Hz), `scale` from the JavaScript frame scheduler shrinks the
+// reach (0 stops render-ahead and releases what it bound), and frames that arrive late back the
+// reach off by half until on-time frames bring it back.
 internal class RenderAhead(
   private val recycler: RecyclerView,
   private val layout: LinearLayoutManager,
@@ -42,9 +47,20 @@ internal class RenderAhead(
   /** Exponential average of a bind's duration, in nanoseconds. */
   var averageBindNanos = 4_000_000.0
     private set
-  private val frameNanos: Long = run {
+  /** [17] Fraction of the reach to bind ahead, from the JavaScript scheduler's pressure. */
+  var scale = 1.0
+    set(value) {
+      field = if (value.isFinite()) value.coerceIn(0.0, 1.0) else 1.0
+      if (field == 0.0) drop()
+    }
+  /** [17] Backs off after late frames: halves on each, recovers a tenth per frame on time. */
+  var backoff = 1.0
+    private set
+
+  /** The current frame budget: the display's mode can change while the list is on screen. */
+  private fun frameNanos(): Long {
     val rate = recycler.display?.refreshRate ?: 60f
-    (1_000_000_000.0 / (if (rate > 1f) rate else 60f)).toLong()
+    return (1_000_000_000.0 / (if (rate >= 10f) rate else 60f)).toLong()
   }
 
   fun recordBind(nanos: Long) {
@@ -53,7 +69,7 @@ internal class RenderAhead(
 
   /** The list scrolled by `delta` pixels along its axis. */
   fun moved(delta: Int) {
-    if (delta == 0) return
+    if (delta == 0 || scale == 0.0) return
     // A jump (an anchor or scrollToIndex placing a far row) is not a scroll: rows past it are not
     // the next ones the reader sees, and binding them only added work to each jump.
     if (kotlin.math.abs(delta) >= recycler.height) {
@@ -85,13 +101,29 @@ internal class RenderAhead(
     recycler.post { work(frameTime) }
   }
 
+  // A move while work is pending is folded into that work, so consecutive work calls can be
+  // two vsyncs apart even at full FPS. Sample the very next vsync after each work frame instead.
+  private var lastFrameTime = 0L
+  private var sampleBudgetNanos = 0L
+  private val sampleNextFrame = Choreographer.FrameCallback { frameTime ->
+    val gap = frameTime - lastFrameTime
+    if (lastFrameTime != 0L && gap > 0 && gap < sampleBudgetNanos * 4) {
+      val late = gap > sampleBudgetNanos * 3 / 2
+      backoff = if (late) (backoff * 0.5).coerceAtLeast(0.25) else (backoff + 0.1).coerceAtMost(1.0)
+    }
+  }
+
   private fun work(frameTime: Long) {
     scheduled = false
-    if (direction == 0 || count() == 0 || recycler.adapter == null || !recycler.isAttachedToWindow) return
+    if (direction == 0 || scale == 0.0 || count() == 0 || recycler.adapter == null || !recycler.isAttachedToWindow) return
     owed = owed.coerceAtLeast(0)
+    val frameNanos = frameNanos()
+    lastFrameTime = frameTime
+    sampleBudgetNanos = frameNanos
+    Choreographer.getInstance().postFrameCallback(sampleNextFrame)
     val deadline = frameTime + frameNanos - 2_000_000L
     val viewport = recycler.height.coerceAtLeast(1)
-    val reach = viewport / 2 + (velocity * averageBindNanos / 1e6 * 2).toInt()
+    val reach = ((viewport / 2 + (velocity * averageBindNanos / 1e6 * 2)) * scale * backoff).toInt()
     var position = if (direction > 0) layout.findLastVisibleItemPosition() else layout.findFirstVisibleItemPosition()
     if (position == RecyclerView.NO_POSITION) return
     val edge = layout.findViewByPosition(position) ?: return
@@ -129,8 +161,8 @@ internal class RenderAhead(
     }
     // Everything within reach is bound: nothing is owed.
     owed = 0
-    // Stale rows far behind the scroll go back to the pool.
-    if (ready.size > 12) {
+    // Stale rows far behind the scroll go back to the pool; fewer are kept under pressure.
+    if (ready.size > (12 * scale * backoff).toInt().coerceAtLeast(2)) {
       val first = layout.findFirstVisibleItemPosition()
       val last = layout.findLastVisibleItemPosition()
       ready.keys.filter { it < first - 4 || it > last + 16 }.forEach { release(it) }
@@ -154,6 +186,7 @@ internal class RenderAhead(
   /** Rows changed or the direction flipped: bound rows may be at the wrong positions. */
   fun drop() {
     owed = 0
+    lastFrameTime = 0L
     if (ready.isEmpty()) return
     for (position in ready.keys.toList()) release(position)
   }

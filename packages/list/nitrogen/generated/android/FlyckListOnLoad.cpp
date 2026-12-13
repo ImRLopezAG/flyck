@@ -12,6 +12,7 @@
 #include <FlyckList/private/JCallback_void_FlyckListScrollEvent.hpp>
 #include <FlyckList/private/JCallback_void.hpp>
 #include <FlyckList/private/JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double.hpp>
+#include <FlyckList/private/JCallback_void_double.hpp>
 #include <FlyckList/private/JCallback_void_Callback_void___.hpp>
 
 namespace margelo::nitro::flyck_list {
@@ -21,6 +22,7 @@ namespace margelo::nitro::flyck_list {
     margelo::nitro::flyck_list::JCallback_void_FlyckListScrollEvent::registerNatives();
     margelo::nitro::flyck_list::JCallback_void::registerNatives();
     margelo::nitro::flyck_list::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::registerNatives();
+    margelo::nitro::flyck_list::JCallback_void_double::registerNatives();
     margelo::nitro::flyck_list::JCallback_void_Callback_void___::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_list.FlyckListCellView", JHybridFlyckListCellViewSpec::Class::get());

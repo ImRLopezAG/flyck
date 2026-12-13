@@ -31,6 +31,8 @@ public protocol HybridFlyckListViewSpec_protocol: HybridFlyckListViewSpec_base, 
   func applySnapshotChanges(start: Double, deleteCount: Double, inserted: [FlyckListItem], updatedIndices: [Double], updated: [FlyckListItem], animated: Bool, renderer: any Callback<(/* cellId */ Double, /* container */ (any HybridViewSpec), /* itemId */ String, /* index */ Double), Void>, onApplied: any Callback<(), Void>) throws -> Void
   func clearDataSource() throws -> Void
   func setPrewarmRowsPerType(count: Double) throws -> Void
+  func setRenderAheadScale(scale: Double) throws -> Void
+  func setOnMemoryPressure(callback: (any Callback<(/* level */ Double), Void>)?) throws -> Void
   func scrollToOffset(offset: Double, animated: Bool) throws -> Void
   func simulateTouch(touching: Bool) throws -> Void
 

@@ -62,14 +62,20 @@ describe("flyck List", () => {
     expect(props.flyckListHandle).toEqual({ current: undefined });
   });
 
-  test("binds are timed only while onBind is set, and reach it with what the native list measured", () => {
+  test("binds are timed while onBind is set or the list adapts to pressure, and reach onBind as measured", () => {
     const { create, act } = testRenderer;
     const source = new ListDataSource();
     act(() => {
-      create(<List dataSource={source as never} renderers={{}} />);
+      create(<List dataSource={source as never} renderers={{}} adaptToPressure={false} />);
     });
     // Unit tests run without __DEV__, so the debug monitor is off: no timing at all.
     expect(renderedLists.at(-1)!.onBind).toBeUndefined();
+    expect(renderedLists.at(-1)!.adaptToPressure).toBeUndefined();
+    act(() => {
+      create(<List dataSource={source as never} renderers={{}} />);
+    });
+    // By default binds feed the shared frame scheduler.
+    expect(renderedLists.at(-1)!.onBind).toBeTypeOf("function");
     const seen: unknown[] = [];
     act(() => {
       create(<List dataSource={source as never} renderers={{}} onBind={(info) => seen.push(info)} />);
