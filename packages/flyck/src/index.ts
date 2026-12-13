@@ -1,6 +1,8 @@
 // Must stay the first import: it defines symbols router-core reads when it loads.
 import "./polyfills";
 
+export { Lifetime } from "./kit/lifetime";
+export { createReadPool, type SafeRead } from "./kit/reads";
 export { createRouter, Router } from "./router/createRouter";
 export type { AnyFlyck, FlyckOptions } from "./router/createRouter";
 export type { RestoreStateOptions } from "./restore/snapshot";
