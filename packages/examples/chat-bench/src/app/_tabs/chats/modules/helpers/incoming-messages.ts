@@ -1,7 +1,7 @@
 import { notify, schedule } from "@flyck/notifications";
 import { permissions } from "@flyck/permissions";
 import { conversationMessages } from "./conversation";
-import { photoMessage } from "../../../../modules/helpers/photo-messages";
+import { photoNotification } from "../../../../modules/helpers/photo-messages";
 import { ME, person } from "../../../../../lib/directory";
 import { getPreferences } from "../../../../../lib/preferences";
 import { chatStore, updateChat } from "../../../../../lib/store";
@@ -65,7 +65,8 @@ export async function deliverIncoming(
     chat.kind === "group" ? person(chat.members[replayed % Math.max(chat.members.length, 1)] ?? "") : person(chat.id);
   const sender = from === undefined ? { id: chat.id, name: chat.title, avatar: chat.avatar } : from;
   if (kind === "photo" || (kind === undefined && ++arrivals % 3 === 0)) {
-    await notify({ from: "photo-message", data: photoMessage(chat, sender.name, replayed++, words) }).catch(() => {});
+    const data = await photoNotification(chat, sender, replayed++, words);
+    await notify({ from: "photo-message", data }).catch(() => {});
     return chat.id;
   }
   await schedule({

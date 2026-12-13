@@ -23,6 +23,7 @@ export type {
   NotificationConversation,
   NotificationImage,
 } from "./conversation";
+export { notificationImage } from "./conversation";
 
 /** When a local notification shows: at a time, after a delay, or every day at an hour. */
 export type NotificationTrigger =

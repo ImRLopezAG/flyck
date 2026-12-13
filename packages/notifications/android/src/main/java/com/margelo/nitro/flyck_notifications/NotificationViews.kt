@@ -12,6 +12,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.net.Uri
 import android.os.Build
+import android.util.Base64
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -104,6 +105,8 @@ internal object NotificationViews {
           }
         }
         "file", "content", "android.resource" -> context.contentResolver.openInputStream(uri)?.use { readLimited(it) }
+        // A bundled image `notificationImage` encoded, such as an avatar the app ships.
+        "data" -> dataUrlBytes(source)
         null -> java.io.File(source).takeIf { it.exists() }?.inputStream()?.use { readLimited(it) }
         else -> null
       } ?: return null
@@ -113,6 +116,14 @@ internal object NotificationViews {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_IMAGE_PIXELS) sample *= 2
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+  }
+
+  /** The bytes of a base64 `data:` URL, within the image size limit; null for any other encoding. */
+  internal fun dataUrlBytes(source: String): ByteArray? {
+    val comma = source.indexOf(',')
+    if (comma < 0 || !source.substring(0, comma).endsWith(";base64")) return null
+    val bytes = Base64.decode(source.substring(comma + 1), Base64.DEFAULT)
+    return bytes.takeIf { it.size <= MAX_IMAGE_BYTES }
   }
 
   private fun readLimited(input: InputStream): ByteArray? {

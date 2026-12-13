@@ -84,6 +84,20 @@ async function imageUrl(image: NotificationImage | undefined, path: string): Pro
   }
 }
 
+/**
+ * A picture as a URL a `*.notification.tsx` view's `<Image src>` can draw: a bundled image becomes
+ * a small `data:` URL, as conversation avatars do, and a string is returned as it is. Undefined
+ * when the picture can't be read, so the view leaves it out.
+ *
+ * ```ts
+ * const avatar = await notificationImage(chat.avatar);
+ * await notify({ from: "photo-message", data: { chatId, avatar, photo } });
+ * ```
+ */
+export function notificationImage(image: NotificationImage | undefined): Promise<string | undefined> {
+  return imageUrl(image, "notificationImage");
+}
+
 async function person(
   value: { id?: string; name: string; avatar?: NotificationImage },
   id: string,

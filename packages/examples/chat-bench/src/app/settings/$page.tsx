@@ -16,7 +16,7 @@ import { getPreferences, setPreference, usePreferences, type Preferences } from 
 import { settingsPage, type SettingsPageId } from "./modules/helpers/settings-pages";
 import { formatBytes } from "./$page/modules/helpers/units";
 import { notify } from "@flyck/notifications";
-import { photoMessage, type PhotoWords } from "../modules/helpers/photo-messages";
+import { photoNotification, type PhotoWords } from "../modules/helpers/photo-messages";
 import { person } from "../../lib/directory";
 import { chatStore } from "../../lib/store";
 
@@ -322,8 +322,12 @@ function sendTestPhoto(words: PhotoWords) {
   const chats = chatStore.get().filter((chat) => chat.benchmark !== true && !chat.archived);
   const chat = chats[Math.floor(Math.random() * chats.length)];
   if (chat === undefined) return;
-  const sender = chat.kind === "group" ? (person(chat.members[0] ?? "")?.name ?? chat.title) : chat.title;
-  void notify({ from: "photo-message", data: photoMessage(chat, sender, testPhotos++, words) }).catch(() => {});
+  // A group's photo comes from its first member; a direct chat's from its person.
+  const member = chat.kind === "group" ? person(chat.members[0] ?? "") : undefined;
+  const sender = member === undefined ? { name: chat.title, avatar: chat.avatar } : member;
+  void photoNotification(chat, sender, testPhotos++, words)
+    .then((data) => notify({ from: "photo-message", data }))
+    .catch(() => {});
 }
 
 function Notifications() {

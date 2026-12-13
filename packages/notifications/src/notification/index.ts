@@ -35,9 +35,10 @@ export {
 
 export interface ImageProps {
   /**
-   * An `http(s)://` or `file://` URL, or an object with a `uri`. Undefined draws nothing, which
-   * suits an optional avatar. On iOS a `file://` URL must point into the App Group container or the
-   * app bundle, which the content extension can read.
+   * An `http(s)://`, `file://` or base64 `data:` URL, or an object with a `uri`. Undefined draws
+   * nothing, which suits an optional avatar. `notificationImage` from `@flyck/notifications` turns
+   * a bundled image into a `data:` URL. On iOS a `file://` URL must point into the App Group
+   * container or the app bundle, which the content extension can read.
    */
   src: string | { uri: string } | undefined;
   /** Width and height, in points (iOS) and dp (Android). */
