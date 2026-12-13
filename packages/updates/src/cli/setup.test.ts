@@ -40,3 +40,12 @@ describe("parseUpdatesOptions", () => {
     });
   });
 });
+
+it("pins a string schema on both platforms even for numeric versions", () => {
+  const options = parseUpdatesOptions({ schemaVersion: "2" });
+  expect(withUpdatesMetaData(MANIFEST, options)).toContain(
+    'android:name="dev.flyck.updates.SCHEMA_VERSION" android:value="schema-2"',
+  );
+  expect(withUpdatesPlist({}, options)).toEqual({ FlyckUpdatesSchemaVersion: "2" });
+  expect(() => parseUpdatesOptions({ schemaVersion: "a/b" })).toThrow(/schemaVersion/);
+});

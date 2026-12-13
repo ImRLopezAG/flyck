@@ -7,6 +7,7 @@ struct UpdatesError: LocalizedError {
 
 /// A manifest whose signature, if required, checked out.
 struct VerifiedManifest {
+  let schemaVersion: String?
   let id: String
   let runtimeVersion: String
   let createdAt: String
@@ -86,7 +87,7 @@ struct UpdatesClient {
     guard let json = try JSONSerialization.jsonObject(with: body) as? [String: Any] else {
       throw UpdatesError(message: "The manifest is not a JSON object.")
     }
-    guard let id = json["id"] as? String, !id.isEmpty, id.range(of: "^[A-Za-z0-9._-]+$", options: .regularExpression) != nil,
+    guard let id = json["id"] as? String, !id.isEmpty, id != ".", id != "..", id.range(of: "^[A-Za-z0-9._-]+$", options: .regularExpression) != nil,
       let runtimeVersion = json["runtimeVersion"] as? String,
       let launch = json["launchAsset"] as? [String: Any],
       let hash = launch["hash"] as? String,
@@ -97,7 +98,9 @@ struct UpdatesClient {
     if let value = json["metadata"] { metadata["metadata"] = value }
     if let value = json["extra"] { metadata["extra"] = value }
     let metadataData = (try? JSONSerialization.data(withJSONObject: metadata)) ?? Data("{}".utf8)
+    if let schema = json["schemaVersion"], !(schema is String) { throw UpdatesError(message: "Invalid schemaVersion") }
     return VerifiedManifest(
+      schemaVersion: json["schemaVersion"] as? String,
       id: id,
       runtimeVersion: runtimeVersion,
       createdAt: json["createdAt"] as? String ?? "",

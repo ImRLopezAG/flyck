@@ -22,11 +22,13 @@ describe("buildManifest", () => {
     const { manifest, assetName } = buildManifest({
       bundle,
       runtimeVersion: "1.0.0",
+      schemaVersion: "notes-2",
       platform: "ios",
       frameworkHash: "f",
     });
     expect(manifest.launchAsset.hash).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(manifest.launchAsset.url).toBe(`../../assets/${assetName}`);
+    expect(manifest.schemaVersion).toBe("notes-2");
     expect(manifest.runtimeVersion).toBe("1.0.0");
     expect(manifest.extra.flyck.platform).toBe("ios");
   });
@@ -72,6 +74,20 @@ describe("writeUpdate", () => {
     expect(() =>
       writeUpdate(out, { bundle: Buffer.from("two"), runtimeVersion: "2", platform: "ios", frameworkHash: "bbb" }, pem),
     ).toThrow(/native framework changed/);
+    expect(() =>
+      writeUpdate(
+        out,
+        {
+          bundle: Buffer.from("three"),
+          runtimeVersion: "2",
+          platform: "ios",
+          frameworkHash: "aaa",
+          schemaVersion: "v2",
+        },
+        pem,
+      ),
+    ).toThrow(/schema changed/);
+    expect(JSON.parse(readFileSync(manifestPath, "utf8")).id).toBe(first.id);
   });
 });
 

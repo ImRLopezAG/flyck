@@ -6,9 +6,11 @@ export interface UpdatesPluginOptions {
   publicKey?: string;
   /** The binary's runtime version. Defaults to the app version: bump it whenever native code changes. */
   runtimeVersion?: string;
+  /** Exact persistent schema shared by the binary and all rollback-compatible bundles. */
+  schemaVersion?: string;
 }
 
-const KEYS = ["url", "publicKey", "runtimeVersion"] as const;
+const KEYS = ["url", "publicKey", "runtimeVersion", "schemaVersion"] as const;
 
 /** Checks the plugin's options, naming what is wrong. */
 export function parseUpdatesOptions(input: unknown): UpdatesPluginOptions {
@@ -43,5 +45,7 @@ export function parseUpdatesOptions(input: unknown): UpdatesPluginOptions {
   if (options.runtimeVersion !== undefined && !/^[A-Za-z0-9._+-]+$/.test(options.runtimeVersion)) {
     throw new Error("@flyck/updates/plugin: runtimeVersion may only use letters, digits and . _ + -.");
   }
+  if (options.schemaVersion !== undefined && !/^[A-Za-z0-9._+-]+$/.test(options.schemaVersion))
+    throw new Error("@flyck/updates/plugin: invalid schemaVersion.");
   return options;
 }

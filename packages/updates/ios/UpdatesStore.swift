@@ -20,6 +20,7 @@ struct UpdatesConfig {
 
 /// One downloaded update on disk.
 struct StoredUpdate: Codable {
+  var schemaVersion: String?
   var hash: String
   var createdAt: String
 }
@@ -33,6 +34,8 @@ struct UpdatesState: Codable {
   var pending: String?
   /// An update that started and has not marked itself healthy. A launch that finds it set rolls it back.
   var launching: String?
+  var consecutiveFailures: Int?
+  var safeMode: Bool { (consecutiveFailures ?? 0) >= 2 }
   var failed: [String] = []
   var updates: [String: StoredUpdate] = [:]
 }
@@ -50,9 +53,11 @@ final class UpdatesStore: @unchecked Sendable {
   static let shared = UpdatesStore(
     root: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("FlyckUpdates", isDirectory: true),
-    runtimeVersion: UpdatesConfig.main.runtimeVersion
+    runtimeVersion: UpdatesConfig.main.runtimeVersion,
+    schemaVersion: Bundle.main.object(forInfoDictionaryKey: "FlyckUpdatesSchemaVersion") as? String
   )
 
+  let schemaVersion: String?
   let root: URL
   let runtimeVersion: String
   private let lock = NSRecursiveLock()
@@ -60,7 +65,8 @@ final class UpdatesStore: @unchecked Sendable {
   private(set) var launched: String?
   private(set) var rolledBackFrom: String?
 
-  init(root: URL, runtimeVersion: String) {
+  init(root: URL, runtimeVersion: String, schemaVersion: String? = nil) {
+    self.schemaVersion = schemaVersion
     self.root = root
     self.runtimeVersion = runtimeVersion
   }
@@ -70,12 +76,12 @@ final class UpdatesStore: @unchecked Sendable {
     root.appendingPathComponent(id, isDirectory: true).appendingPathComponent("bundle.hbc")
   }
 
-  func withState<T>(_ body: (inout UpdatesState) throws -> T) rethrows -> T {
+  func withState<T>(_ body: (inout UpdatesState) throws -> T) throws -> T {
     lock.lock()
     defer { lock.unlock() }
     var state = load()
     let result = try body(&state)
-    save(state)
+    try save(state)
     return result
   }
 
@@ -92,18 +98,28 @@ final class UpdatesStore: @unchecked Sendable {
     return state
   }
 
-  private func save(_ state: UpdatesState) {
-    try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-    if let data = try? JSONEncoder().encode(state) {
-      try? data.write(to: stateURL, options: .atomic)
-    }
+  private func save(_ state: UpdatesState) throws {
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
   }
 
   /// Picks the bundle a launch or reload runs. An update that started last time and never marked
   /// itself healthy crashed or hung, so it is rolled back and never picked again.
   /// `freshProcess` treats the call as a cold launch, as `simulateLaunch` does for tests.
   func chooseLaunch(freshProcess: Bool = false) -> LaunchChoice {
-    withState { state in
+    lock.lock()
+    defer { lock.unlock() }
+    do {
+      return try selectLaunch(freshProcess: freshProcess)
+    } catch {
+      // A download cannot run without a durable launch marker.
+      launched = nil
+      return LaunchChoice()
+    }
+  }
+
+  private func selectLaunch(freshProcess: Bool) throws -> LaunchChoice {
+    try withState { state in
       if freshProcess { launched = nil }
       var choice = LaunchChoice()
       if let unhealthy = state.launching {
@@ -113,16 +129,18 @@ final class UpdatesStore: @unchecked Sendable {
           state.launching = nil
           if state.pending == nil { state.pending = unhealthy }
         } else {
+          state.consecutiveFailures = (state.consecutiveFailures ?? 0) + 1
           fail(unhealthy, in: &state)
           choice.rolledBackFrom = unhealthy
         }
       }
       for candidate in [state.pending, state.current].compactMap({ $0 }) {
-        guard let stored = state.updates[candidate], verifyAtRest(candidate, hash: stored.hash) else {
+        if state.safeMode { break }
+        guard let stored = state.updates[candidate], stored.schemaVersion == schemaVersion, verifyAtRest(candidate, hash: stored.hash) else {
           fail(candidate, in: &state)
           continue
         }
-        if candidate == state.pending { state.launching = candidate }
+        state.launching = candidate
         choice.updateId = candidate
         choice.path = bundleURL(candidate)
         break
@@ -135,9 +153,13 @@ final class UpdatesStore: @unchecked Sendable {
 
   /// The running bundle threw before it could mark itself healthy.
   func launchFailed(_ id: String) {
-    withState { state in fail(id, in: &state) }
-    if launched == id { launched = nil }
-    rolledBackFrom = id
+    try? withState { state in
+      guard launched == id else { return }
+      state.consecutiveFailures = (state.consecutiveFailures ?? 0) + 1
+      fail(id, in: &state)
+      launched = nil
+      rolledBackFrom = id
+    }
   }
 
   private func fail(_ id: String, in state: inout UpdatesState) {
@@ -155,8 +177,10 @@ final class UpdatesStore: @unchecked Sendable {
     return UpdatesCrypto.sha256Base64URL(data) == hash
   }
 
-  func markHealthy() {
-    withState { state in
+  func markHealthy() throws {
+    try withState { state in
+      guard launched == state.launching else { return }
+      state.consecutiveFailures = 0
       guard let id = state.launching else { return }
       let previous = state.current
       state.current = id
@@ -170,8 +194,11 @@ final class UpdatesStore: @unchecked Sendable {
   }
 
   /// Saves a verified download as the update the next launch runs.
-  func stage(id: String, data: Data, hash: String, createdAt: String) throws {
+  func stage(schemaVersion: String?, id: String, data: Data, hash: String, createdAt: String) throws {
     try withState { state in
+      guard schemaVersion == self.schemaVersion, !state.safeMode, !state.failed.contains(id) else {
+        throw UpdatesError(message: "Update no longer eligible")
+      }
       let folder = root.appendingPathComponent(id, isDirectory: true)
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
       try data.write(to: bundleURL(id), options: .atomic)
@@ -179,20 +206,24 @@ final class UpdatesStore: @unchecked Sendable {
         state.updates[old] = nil
         try? FileManager.default.removeItem(at: root.appendingPathComponent(old, isDirectory: true))
       }
-      state.updates[id] = StoredUpdate(hash: hash, createdAt: createdAt)
+      state.updates[id] = StoredUpdate(schemaVersion: schemaVersion, hash: hash, createdAt: createdAt)
       state.pending = id
     }
   }
 
-  func clear() {
+  func clear() throws {
     lock.lock()
     defer { lock.unlock() }
     removeDownloads(except: [])
-    save(UpdatesState(runtimeVersion: runtimeVersion))
+    try save(UpdatesState(runtimeVersion: runtimeVersion))
     launched = nil
   }
 
-  func snapshot() -> UpdatesState { withState { $0 } }
+  func snapshot() -> UpdatesState {
+    lock.lock()
+    defer { lock.unlock() }
+    return load()
+  }
 
   private func removeDownloads(except keep: Set<String>) {
     let entries = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []

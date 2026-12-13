@@ -356,3 +356,24 @@ it("retries a failed push with backoff and reports the failure once per streak",
   await vi.advanceTimersByTimeAsync(120_000);
   expect(push).toHaveBeenCalledTimes(3);
 });
+
+it.each(["reject", "push-first"] as const)("protects durable writes on direct pull with %s", async (conflictPolicy) => {
+  online(true);
+  const db = database();
+  const { push, pull } = db;
+  push.mockRejectedValueOnce(new Error("conflict"));
+  const first = createSync({ db, conflictPolicy });
+  first.changed();
+  await expect(db.pull()).rejects.toThrow(conflictPolicy === "reject" ? "unacknowledged" : "conflict");
+  expect(pull).not.toHaveBeenCalled();
+  expect(push).toHaveBeenCalledTimes(conflictPolicy === "reject" ? 0 : 1);
+  first.dispose();
+  push.mockReset().mockResolvedValue(undefined);
+  const restored = createSync({ db });
+  cleanups.push(() => restored.dispose());
+  expect(status().pending).toBe(1);
+  await db.pull();
+  expect(push).toHaveBeenCalledOnce();
+  expect(pull).toHaveBeenCalledOnce();
+  expect(status().pending).toBe(0);
+});

@@ -34,6 +34,14 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
   queryClient: QueryClient;
   handlers: THandlers;
   id?: string;
+  /** HTTP 409/412. Keep failed writes by default. A resolver must finish reconciliation before acknowledging. */
+  conflictPolicy?:
+    | "retain"
+    | "server-wins"
+    | ((
+        error: unknown,
+        mutation: { name: string; value: unknown; context: OutboxContext },
+      ) => Promise<"retain" | "resolved">);
   /** Called when a mutation fails for good (after Query's retries). Defaults to console.error. */
   onError?: (error: unknown, mutation: { name: string; value: unknown }) => void;
 }) {
@@ -56,6 +64,19 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
         try {
           return await handler(value, context);
         } catch (error) {
+          const refusal = error as { status?: number; response?: { status?: number } } | null;
+          const status = refusal?.status ?? refusal?.response?.status;
+          if (status === 409 || status === 412) {
+            const policy = options.conflictPolicy;
+            if (policy === "server-wins") return;
+            if (typeof policy === "function") {
+              failed = true;
+              if ((await policy(error, { name, value, context })) === "resolved") {
+                failed = false;
+                return;
+              }
+            }
+          }
           failed = true;
           throw error;
         } finally {

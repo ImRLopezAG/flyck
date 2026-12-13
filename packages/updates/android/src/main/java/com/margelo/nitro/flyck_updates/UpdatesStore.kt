@@ -10,7 +10,7 @@ import java.io.File
 import java.security.MessageDigest
 
 /** The binary's update settings, which `flyck setup` writes into AndroidManifest.xml meta-data from app.json. */
-internal class UpdatesConfig(val runtimeVersion: String, val url: String?, val publicKey: ByteArray?) {
+internal class UpdatesConfig(val runtimeVersion: String, val url: String?, val publicKey: ByteArray?, val schemaVersion: String?) {
   companion object {
     @Volatile private var loaded: UpdatesConfig? = null
 
@@ -33,7 +33,7 @@ internal class UpdatesConfig(val runtimeVersion: String, val url: String?, val p
       val runtime = meta?.getString("dev.flyck.updates.RUNTIME_VERSION")?.takeIf { it.isNotEmpty() } ?: versionName ?: "1"
       val url = meta?.getString("dev.flyck.updates.URL")?.takeIf { it.isNotEmpty() }
       val key = meta?.getString("dev.flyck.updates.PUBLIC_KEY")?.takeIf { it.isNotEmpty() }?.let { Base64.decode(it, Base64.DEFAULT) }
-      return UpdatesConfig(runtime, url, key)
+      return UpdatesConfig(runtime, url, key, meta?.getString("dev.flyck.updates.SCHEMA_VERSION")?.removePrefix("schema-"))
     }
   }
 }
@@ -45,7 +45,7 @@ internal class LaunchChoice(val updateId: String?, val path: String?, val rolled
  * `pending` runs next and stays `launching` until it marks itself healthy; a launch that finds an
  * update still `launching` from an earlier process rolls it back for good.
  */
-internal class UpdatesStore(val root: File, val runtimeVersion: String) {
+internal class UpdatesStore(val root: File, val runtimeVersion: String, val schemaVersion: String? = null) {
   companion object {
     @Volatile private var shared: UpdatesStore? = null
 
@@ -53,6 +53,7 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
       shared ?: UpdatesStore(
         File(context.applicationContext.filesDir, "flyck-updates"),
         UpdatesConfig.get(context).runtimeVersion,
+        UpdatesConfig.get(context).schemaVersion,
       ).also { shared = it }
     }
 
@@ -74,12 +75,14 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
     }
   }
 
-  class Stored(val hash: String, val createdAt: String)
+  class Stored(val hash: String, val createdAt: String, val schemaVersion: String?)
 
   class State(var runtimeVersion: String) {
     var current: String? = null
     var pending: String? = null
     var launching: String? = null
+    var consecutiveFailures = 0
+    val safeMode get() = consecutiveFailures >= 2
     val failed = mutableListOf<String>()
     val updates = mutableMapOf<String, Stored>()
 
@@ -88,9 +91,10 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
       current?.let { put("current", it) }
       pending?.let { put("pending", it) }
       launching?.let { put("launching", it) }
+      put("consecutiveFailures", consecutiveFailures)
       put("failed", JSONArray(failed))
       put("updates", JSONObject().apply {
-        for ((id, stored) in updates) put(id, JSONObject().put("hash", stored.hash).put("createdAt", stored.createdAt))
+        for ((id, stored) in updates) put(id, JSONObject().put("hash", stored.hash).put("createdAt", stored.createdAt).put("schemaVersion", stored.schemaVersion))
       })
     }
   }
@@ -121,6 +125,7 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
       return fresh
     }
     val state = State(runtimeVersion)
+    state.consecutiveFailures = json.optInt("consecutiveFailures")
     state.current = json.optString("current").ifEmpty { null }
     state.pending = json.optString("pending").ifEmpty { null }
     state.launching = json.optString("launching").ifEmpty { null }
@@ -128,7 +133,7 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
     json.optJSONObject("updates")?.let { updates ->
       for (id in updates.keys()) {
         val entry = updates.getJSONObject(id)
-        state.updates[id] = Stored(entry.getString("hash"), entry.optString("createdAt"))
+        state.updates[id] = Stored(entry.getString("hash"), entry.optString("createdAt"), entry.opt("schemaVersion") as? String)
       }
     }
     return state
@@ -138,11 +143,20 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
     root.mkdirs()
     val temp = File(root, "state.json.tmp")
     temp.writeText(state.toJson().toString())
-    temp.renameTo(stateFile)
+    if (!temp.renameTo(stateFile)) throw java.io.IOException("Could not save update state")
   }
 
   /** Picks the bundle a launch or reload runs; `freshProcess` treats the call as a cold launch. */
-  fun chooseLaunch(freshProcess: Boolean = false): LaunchChoice = withState { state ->
+  @Synchronized
+  fun chooseLaunch(freshProcess: Boolean = false): LaunchChoice = try {
+    selectLaunch(freshProcess)
+  } catch (_: java.io.IOException) {
+    // A download cannot run without a durable launch marker.
+    launched = null
+    LaunchChoice(null, null, null)
+  }
+
+  private fun selectLaunch(freshProcess: Boolean): LaunchChoice = withState { state ->
     if (freshProcess) launched = null
     var rolledBack: String? = null
     state.launching?.let { unhealthy ->
@@ -151,18 +165,20 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
         state.launching = null
         if (state.pending == null) state.pending = unhealthy
       } else {
+        state.consecutiveFailures++
         fail(unhealthy, state)
         rolledBack = unhealthy
       }
     }
     var chosen: String? = null
     for (candidate in listOfNotNull(state.pending, state.current)) {
+      if (state.safeMode) break
       val stored = state.updates[candidate]
-      if (stored == null || sha256Base64Url(bundleFile(candidate)) != stored.hash) {
+      if (stored == null || stored.schemaVersion != schemaVersion || sha256Base64Url(bundleFile(candidate)) != stored.hash) {
         fail(candidate, state)
         continue
       }
-      if (candidate == state.pending) state.launching = candidate
+      state.launching = candidate
       chosen = candidate
       break
     }
@@ -172,9 +188,13 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
   }
 
   fun launchFailed(id: String) {
-    withState { fail(id, it) }
-    if (launched == id) launched = null
-    rolledBackFrom = id
+    withState { state ->
+      if (launched != id) return@withState
+      state.consecutiveFailures++
+      fail(id, state)
+      launched = null
+      rolledBackFrom = id
+    }
   }
 
   private fun fail(id: String, state: State) {
@@ -187,6 +207,8 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
   }
 
   fun markHealthy() = withState { state ->
+    if (launched != state.launching) return@withState
+    state.consecutiveFailures = 0
     val id = state.launching ?: return@withState
     val previous = state.current
     state.current = id
@@ -198,7 +220,8 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
     }
   }
 
-  fun stage(id: String, bytes: ByteArray, hash: String, createdAt: String) = withState { state ->
+  fun stage(schemaVersion: String?, id: String, bytes: ByteArray, hash: String, createdAt: String) = withState { state ->
+    check(schemaVersion == this.schemaVersion && !state.safeMode && id !in state.failed) { "Update no longer eligible" }
     val folder = File(root, id)
     folder.mkdirs()
     val temp = File(folder, "bundle.hbc.tmp")
@@ -209,7 +232,7 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
       state.updates.remove(old)
       File(root, old).deleteRecursively()
     }
-    state.updates[id] = Stored(hash, createdAt)
+    state.updates[id] = Stored(hash, createdAt, schemaVersion)
     state.pending = id
   }
 
@@ -220,5 +243,6 @@ internal class UpdatesStore(val root: File, val runtimeVersion: String) {
     launched = null
   }
 
-  fun snapshot(): State = withState { it }
+  @Synchronized
+  fun snapshot(): State = load()
 }

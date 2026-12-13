@@ -24,10 +24,10 @@ namespace margelo::nitro::flyck_updates {
   struct JNativeCurrentUpdate final : public jni::JavaClass<JNativeCurrentUpdate> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_updates/NativeCurrentUpdate;";
 
-    static jni::local_ref<JNativeCurrentUpdate> create(jni::alias_ref<JOptional<jni::JString>> updateId, jboolean isEmbedded, jni::alias_ref<JOptional<jni::JString>> createdAt, jni::alias_ref<jni::JString> runtimeVersion, jboolean isPendingHealthCheck, jni::alias_ref<JOptional<jni::JString>> rolledBackFrom, jni::alias_ref<JOptional<jni::JString>> pendingUpdateId) {
+    static jni::local_ref<JNativeCurrentUpdate> create(jni::alias_ref<JOptional<jni::JString>> updateId, jboolean isEmbedded, jni::alias_ref<JOptional<jni::JString>> createdAt, jni::alias_ref<jni::JString> runtimeVersion, jboolean isPendingHealthCheck, jboolean isSafeMode, jni::alias_ref<JOptional<jni::JString>> rolledBackFrom, jni::alias_ref<JOptional<jni::JString>> pendingUpdateId) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JNativeCurrentUpdate(jni::alias_ref<JOptional<jni::JString>>, jboolean, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>, jboolean, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
-      return create(clazz, updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, rolledBackFrom, pendingUpdateId);
+      static const auto create = clazz->getStaticMethod<JNativeCurrentUpdate(jni::alias_ref<JOptional<jni::JString>>, jboolean, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>, jboolean, jboolean, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, isSafeMode, rolledBackFrom, pendingUpdateId);
     }
 
     jni::local_ref<JOptional<jni::JString>> getUpdateId() const {
@@ -52,6 +52,11 @@ namespace margelo::nitro::flyck_updates {
 
     jboolean getIsPendingHealthCheck() const {
       static const auto field = javaClassStatic()->getField<jboolean>("isPendingHealthCheck");
+      return getFieldValue(field);
+    }
+
+    jboolean getIsSafeMode() const {
+      static const auto field = javaClassStatic()->getField<jboolean>("isSafeMode");
       return getFieldValue(field);
     }
 
