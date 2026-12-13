@@ -5,6 +5,8 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
+    // Keep API docs in declarations without duplicating them in executable JavaScript.
+    outputOptions: { comments: { jsdoc: false, legal: true, annotation: true } },
     entry: [
       // extensions — begin
       "src/extensions/index.ts",
