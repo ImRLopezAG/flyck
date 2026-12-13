@@ -12,6 +12,7 @@ const PERMISSION_LABELS: Record<PermissionName, string> = {
   location: "your location",
   locationAlways: "your location in the background",
   notifications: "notifications",
+  bluetooth: "Bluetooth",
 };
 
 /**

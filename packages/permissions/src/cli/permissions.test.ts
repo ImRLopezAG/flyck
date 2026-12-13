@@ -1,10 +1,10 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "flyck/cli-kit";
-import { doctorPermissions } from "./permissions";
-import { parsePlist } from "flyck/cli-kit";
+import { androidPermissionNames, doctorPermissions, NFC_ENTITLEMENT, withNfcEntitlement } from "./permissions";
+import { parsePlist, writePlist } from "flyck/cli-kit";
 import { runSetup } from "../../test/setup";
 import { readPluginEntry } from "flyck/cli-kit";
 
@@ -135,5 +135,77 @@ describe("flyck setup: permissions", () => {
     expect(doctorPermissions(root)).toEqual([]);
     withPermissions(undefined);
     expect(doctorPermissions(root)).toEqual([]);
+  });
+
+  test("Bluetooth: declares the usage string and nearby-devices permissions only when opted in", () => {
+    withPermissions({ camera: "Scan" });
+    setup();
+    expect(manifest()).not.toContain("BLUETOOTH");
+    expect(plist()).not.toHaveProperty("NSBluetoothAlwaysUsageDescription");
+    withPermissions({ bluetooth: "Pair your heart-rate strap" });
+    setup();
+    expect(plist().NSBluetoothAlwaysUsageDescription).toBe("Pair your heart-rate strap");
+    const text = manifest();
+    expect(text).toContain('android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation"');
+    expect(text).toContain('android.permission.BLUETOOTH_CONNECT"');
+    expect(text).toContain('android.permission.BLUETOOTH" android:maxSdkVersion="30"');
+    expect(text).toContain('android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30"');
+    expect(text).toContain('<uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />');
+    expect(setup()).toEqual([]);
+    withPermissions(undefined);
+    setup();
+    expect(manifest()).not.toContain("BLUETOOTH");
+    expect(plist()).not.toHaveProperty("NSBluetoothAlwaysUsageDescription");
+  });
+
+  test("Bluetooth with location keeps location's unrestricted precise permission", () => {
+    const names = androidPermissionNames({ bluetooth: "Pair", location: { whenInUse: "Find" } }, false);
+    const fine = names.filter(({ name }) => name === "android.permission.ACCESS_FINE_LOCATION");
+    expect(fine).toEqual([{ name: "android.permission.ACCESS_FINE_LOCATION" }]);
+  });
+
+  test("NFC: declares the usage string, entitlement and optional feature, and removes them when dropped", () => {
+    withPermissions({ nfc: "Read your transit card" });
+    const written = setup();
+    expect(plist().NFCReaderUsageDescription).toBe("Read your transit card");
+    const entitlements = join(root, "ios/App/App.entitlements");
+    expect(written).toContain(entitlements);
+    // Other setup steps (associated domains) share the file; only the NFC key is this step's.
+    expect(parsePlist(readFileSync(entitlements, "utf8"))).toMatchObject({ [NFC_ENTITLEMENT]: ["TAG"] });
+    expect(manifest()).toContain('android.permission.NFC"');
+    expect(manifest()).toContain('<uses-feature android:name="android.hardware.nfc" android:required="false" />');
+    expect(doctorPermissions(root)).toEqual([]);
+    expect(setup()).toEqual([]);
+    withPermissions({ camera: "Scan" });
+    setup();
+    expect(existsSync(entitlements)).toBe(true);
+    expect(parsePlist(readFileSync(entitlements, "utf8"))).not.toHaveProperty(NFC_ENTITLEMENT);
+    expect(manifest()).not.toContain("android.permission.NFC");
+  });
+
+  test("the NFC entitlement drops the NDEF format App Store builds refuse and keeps others", () => {
+    expect(withNfcEntitlement({ [NFC_ENTITLEMENT]: ["NDEF", "PACE"], other: true }, true)).toEqual({
+      [NFC_ENTITLEMENT]: ["PACE", "TAG"],
+      other: true,
+    });
+    expect(withNfcEntitlement({ [NFC_ENTITLEMENT]: ["TAG"], other: true }, false)).toEqual({ other: true });
+  });
+
+  test.each([["PACE"], ["TAG", "PACE"]])("preserves existing NFC formats starting with %s", (...formats) => {
+    const path = join(root, "ios/App/App.entitlements");
+    writeFileSync(path, writePlist({ [NFC_ENTITLEMENT]: formats }));
+    withPermissions({ nfc: "Read a tag" });
+    setup();
+    expect(setup()).toEqual([]);
+    withPermissions({});
+    setup();
+    expect(parsePlist(readFileSync(path, "utf8"))).toMatchObject({ [NFC_ENTITLEMENT]: formats });
+  });
+
+  test("doctor reports a missing NFC entitlement", () => {
+    withPermissions({ nfc: "Read a tag" });
+    expect(doctorPermissions(root)).toContain(
+      `ios: the entitlements lack ${NFC_ENTITLEMENT} with "TAG"; run flyck setup.`,
+    );
   });
 });

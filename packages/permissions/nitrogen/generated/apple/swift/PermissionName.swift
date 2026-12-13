@@ -19,6 +19,7 @@ public enum PermissionName: Int32, CaseIterable, Sendable, CustomStringConvertib
   case `location` = 4
   case `locationalways` = 5
   case `notifications` = 6
+  case `bluetooth` = 7
 
   public static func fromRawValue(_ value: Int32) -> Self {
     return Self(rawValue: value)!
@@ -46,6 +47,8 @@ public extension PermissionName {
         self = .locationalways
       case "notifications":
         self = .notifications
+      case "bluetooth":
+        self = .bluetooth
       default:
         return nil
     }
@@ -70,6 +73,8 @@ public extension PermissionName {
         return "locationAlways"
       case .notifications:
         return "notifications"
+      case .bluetooth:
+        return "bluetooth"
     }
   }
 

@@ -3,13 +3,16 @@
 Device APIs for flyck apps, one entry per API. Each API is its own Nitro module with its own native
 code, and an app links only the ones it lists, so an app that never records audio ships no recorder.
 
-| Entry                                           | API                                                     | Native module      |
-| ----------------------------------------------- | ------------------------------------------------------- | ------------------ |
-| `@flyck/device/audio`, `@flyck/device/audio/ui` | voice notes: recorder, player, hold gesture, default UI | `FlyckAudio`       |
-| `@flyck/device/clipboard`                       | read and write text (used by `flyck/device`)            | `FlyckClipboard`   |
-| `@flyck/device/haptics`                         | impact, notification and selection feedback             | `FlyckHaptics`     |
-| `@flyck/device/image-picker`                    | PHPicker and the Android Photo Picker                   | `FlyckImagePicker` |
-| `@flyck/device/review`                          | App Store and Play review prompts                       | `FlyckReview`      |
+| Entry                                           | API                                                         | Native module      |
+| ----------------------------------------------- | ----------------------------------------------------------- | ------------------ |
+| `@flyck/device/audio`, `@flyck/device/audio/ui` | voice notes: recorder, player, hold gesture, default UI     | `FlyckAudio`       |
+| `@flyck/device/bluetooth`                       | Bluetooth LE central: scan, connect, GATT read/write/notify | `FlyckBluetooth`   |
+| `@flyck/device/clipboard`                       | read and write text (used by `flyck/device`)                | `FlyckClipboard`   |
+| `@flyck/device/haptics`                         | impact, notification and selection feedback                 | `FlyckHaptics`     |
+| `@flyck/device/image-picker`                    | PHPicker and the Android Photo Picker                       | `FlyckImagePicker` |
+| `@flyck/device/maps`                            | `MapView`: MapKit on iOS, Google Maps SDK on Android        | `FlyckMaps`        |
+| `@flyck/device/nfc`                             | NDEF tag reading and writing                                | `FlyckNfc`         |
+| `@flyck/device/review`                          | App Store and Play review prompts                           | `FlyckReview`      |
 
 Most apps call clipboard, haptics, the picker and review through `flyck/device`
 (`import { haptics } from "flyck/device"`); those helpers load the native module at runtime. Voice
@@ -49,10 +52,11 @@ flyck prepare: @flyck/device:   added: haptics, review
 flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui ios / nitro-ui android).
 ```
 
-| Option    | Default  | Meaning                                                                                                                                                                   |
-| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modules` | `"auto"` | A list of `audio`, `clipboard`, `haptics`, `image-picker`, `review`, or `"auto"` to link exactly what the code imports.                                                   |
-| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` (and `--check`) instead of warning. The bundle never checks it (a test bundle sees only part of the app). |
+| Option    | Default  | Meaning                                                                                                                                                                        |
+| --------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `modules` | `"auto"` | A list of `audio`, `bluetooth`, `clipboard`, `file-system`, `haptics`, `image-picker`, `location`, `maps`, `nfc`, `review`, or `"auto"` to link exactly what the code imports. |
+| `strict`  | `false`  | A module in the list that nothing imports fails `flyck prepare` (and `--check`) instead of warning. The bundle never checks it (a test bundle sees only part of the app).      |
+| `maps`    | none     | `{ "androidApiKeyEnv": "GOOGLE_MAPS_API_KEY" }` or `{ "androidApiKey": "…" }`: the Google Maps key Android needs. See [Maps](#maps-maps).                                      |
 
 A list wins over the imports: a listed module is linked even when nothing imports it yet (a warning, or an error with `strict`). A module the code imports but the list leaves out is always an error, because the call would fail on the device. `flyck prepare --check` writes nothing and fails when app.json is out of date, for CI; `--skip-native` syncs app.json without running `nitro-ui prepare`.
 
@@ -174,8 +178,163 @@ recording or playback when the session is interrupted. Android requests transien
 and pauses on focus loss. Either way the state becomes `interrupted` and `onInterrupt` runs;
 `resume()` or `play()` carries on.
 
-### Simulators
+### Audio on simulators
 
 An iOS Simulator whose host has no microphone access (or no input device) can block
 `AVAudioRecorder.record()`. `start()` then rejects after `startTimeoutMs` with "the microphone did
 not start" instead of hanging. Android emulators record silence, so waveforms are flat.
+
+## Hardware: Bluetooth, NFC and maps
+
+These three are opt-in twice. Linking the module is the first step, as for any other. The second is
+the consent text or credentials it can't run without, and `flyck prepare` fails until it is there:
+
+| Module      | Also needs                                                                       | Why                                                                                      |
+| ----------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bluetooth` | `"bluetooth": "<why>"` in the `@flyck/permissions/plugin` options                | iOS ends an app that touches Core Bluetooth without `NSBluetoothAlwaysUsageDescription`. |
+| `nfc`       | `"nfc": "<why>"` in the `@flyck/permissions/plugin` options                      | iOS needs `NFCReaderUsageDescription` and the tag-reading entitlement.                   |
+| `maps`      | `"maps": { "androidApiKeyEnv": "…" }` in these options, when there is `android/` | The Google Maps SDK throws without a key. MapKit on iOS needs none.                      |
+
+```json
+{
+  "bundler": {
+    "plugins": [
+      [
+        "@flyck/device/plugin",
+        { "modules": ["bluetooth", "maps", "nfc"], "maps": { "androidApiKeyEnv": "GOOGLE_MAPS_API_KEY" } }
+      ],
+      ["@flyck/permissions/plugin", { "bluetooth": "Pair your heart-rate strap.", "nfc": "Read your transit card." }]
+    ]
+  }
+}
+```
+
+```sh
+bunx flyck prepare && GOOGLE_MAPS_API_KEY=… bunx flyck setup
+```
+
+`flyck setup` writes what each option declares and removes it again when the option goes:
+
+- `bluetooth`: `NSBluetoothAlwaysUsageDescription`; on Android `BLUETOOTH_SCAN` (marked
+  `neverForLocation`), `BLUETOOTH_CONNECT`, the pre-Android-12 `BLUETOOTH`, `BLUETOOTH_ADMIN` and
+  `ACCESS_FINE_LOCATION` (each `maxSdkVersion="30"`, unless the `location` option already asks for
+  precise location), and `android.hardware.bluetooth_le` as not required.
+- `nfc`: `NFCReaderUsageDescription`, `com.apple.developer.nfc.readersession.formats = ["TAG"]` in
+  the app's entitlements (App Store builds refuse `NDEF`), and on Android `android.permission.NFC`
+  with `android.hardware.nfc` as not required.
+- `maps`: the key as `com.google.android.geo.API_KEY` meta-data in the Android manifest. With
+  `androidApiKeyEnv` the key stays out of app.json, but it is still in the built APK, as with every
+  Android Maps key: restrict it to the app's package and signing certificate in the Google Cloud
+  console. An unset variable fails `flyck setup` rather than building a map that can't load.
+
+None of this changes anything for an app that doesn't opt in: no option, no declaration, no prompt.
+Hardware marked not required keeps the app installable on devices without it.
+
+### Bluetooth LE (`bluetooth`)
+
+Central role with GATT: `CoreBluetooth` on iOS, the framework `BluetoothGatt` on Android (no Google
+Play services). It asks for the `bluetooth` permission through `@flyck/permissions` when a scan or
+connection starts, never at launch, and never shows the "turn on Bluetooth" alert. On iOS it doesn't
+create a Core Bluetooth manager before access is granted, since that alone prompts. Before Android
+12 the system requires precise location for scans, so the prompt there is the location one.
+
+```ts
+import { closeBluetooth, connect, scanForDevices, BluetoothError } from "@flyck/device/bluetooth";
+
+const scan = scanForDevices((device) => setDevices((list) => [...list, device]), {
+  services: ["180d"], // heart rate; 16-bit SIG UUIDs expand
+  timeout: 15_000,
+  onError: (error) => setProblem(error.code), // "permission-denied" | "unsupported" | "powered-off" | …
+});
+
+const strap = await connect(device.id, {
+  onDisconnect: () => setStatus("out of range"), // not called after strap.disconnect()
+});
+await strap.services(); // discover before reading or writing
+const reading = await strap.monitor("180d", "2a37", (value) => setRate(new Uint8Array(value)[1]));
+
+// Screen teardown
+reading.remove();
+await strap.disconnect();
+scan.remove();
+await closeBluetooth(); // or end everything at once
+```
+
+`getBluetoothState()` reads the radio without prompting (`unauthorized` until access is granted)
+and `onBluetoothStateChange` follows it. Every failure is a `BluetoothError` with `code`:
+`permission-denied`, `unsupported` (no Bluetooth LE: the iOS Simulator, some emulators),
+`powered-off`, `timeout`, `not-connected`, `not-found`, `disconnected`, `busy` or `gatt`. A device
+without Bluetooth gets `unsupported` before any prompt. One scan runs at a time; Android also
+silently refuses more than five scan starts in 30 seconds.
+
+### NFC (`nfc`)
+
+NDEF tags: Core NFC's reader session on iOS (iPhone 7 and later; the system shows its scan sheet
+with `alertMessage`), reader mode on Android. NFC has no runtime permission on either platform; a
+session runs only while you wait on `readTag` or `writeTag`.
+
+```ts
+import { cancelNfc, isNfcSupported, Ndef, readTag, writeTag } from "@flyck/device/nfc";
+
+if (!isNfcSupported()) return showQrFallback();
+const tag = await readTag({ alertMessage: "Hold your card near the top of the phone.", signal });
+const url = tag.records.map(Ndef.readUri).find(Boolean);
+await writeTag([Ndef.uri("https://example.com/menu"), Ndef.text("Table 4")]);
+```
+
+Errors are `NfcError` with `code`: `unsupported`, `disabled` (Android: NFC off in Settings),
+`cancelled` (the user closed the sheet, `cancelNfc()`, the `signal` aborted, or the Android app
+left the foreground, which ends reader mode), `timeout` (30 s by default; iOS stops at 60 s),
+`busy`, `read-only`, `too-large`, `not-ndef` or `io` (usually the tag moved away). Tag ids are
+Android-only; iOS reader sessions don't expose them.
+
+### Maps (`maps`)
+
+`MapView` is a native view: MapKit's `MKMapView` on iOS, the Google Maps SDK on Android.
+
+```tsx
+import { getMapsAvailability, MapView, type MapViewRef } from "@flyck/device/maps";
+
+const maps = getMapsAvailability(); // { provider: "apple" | "google", available, error }
+if (!maps.available) return <AddressList />; // no key, or no Google Play services
+
+<MapView
+  ref={map}
+  style={{ flex: 1 }}
+  region={{ latitude: 18.47, longitude: -69.9, latitudeDelta: 0.05, longitudeDelta: 0.05 }}
+  markers={stores.map((s) => ({ id: s.id, latitude: s.lat, longitude: s.lng, title: s.name }))}
+  showsUserLocation={locationAllowed}
+  onMarkerPress={(id) => openStore(id)}
+  onError={(error) => report(error.code)}
+/>;
+map.current?.animateToRegion(next, 300);
+```
+
+It never asks for location permission: with `showsUserLocation` and no access it calls `onError`
+with code `permission` and leaves the dot off; ask with `permissions.request("location")` first.
+Other codes are `configuration` (Android without a key), `unavailable` (Android without Google Play
+services) and `map`. On Android the map follows the activity's lifecycle while on screen, pauses
+off screen and is destroyed with the view.
+
+### Validating on hardware
+
+Unit tests cover the JavaScript layer, plugin checks and setup output, and pin the native consent
+and teardown rules; they can't exercise radios. Before release, check on real devices (simulators
+and most emulators have no Bluetooth LE or NFC, which is itself a check of the `unsupported` path):
+
+1. **Consent**: a fresh install shows no Bluetooth, location or NFC prompt until the screen that
+   scans, connects or reads. Deny once: the call fails with `permission-denied`, no crash. On iOS,
+   no "turn on Bluetooth" alert appears.
+2. **Bluetooth**: scan finds a known peripheral (a heart-rate strap or an nRF Connect advertiser);
+   connect, `services()`, read, write with and without response, and `monitor` deliver values.
+   Turn Bluetooth off mid-session: `onDisconnect` fires and calls reject with `not-connected`.
+   Leave the screen: `closeBluetooth()` stops the scan (the peripheral's advertiser sees the
+   central go) and the link drops.
+3. **NFC**: read an NDEF tag with a URI and text record, write one, try a locked tag (`read-only`)
+   and a too-small one (`too-large`). Android: background the app mid-session, it rejects with
+   `cancelled`; turn NFC off, it rejects with `disabled`.
+4. **Maps**: iOS shows tiles with no key. Android with the key shows tiles; remove the key and run
+   `flyck setup`: `getMapsAvailability()` reports `configuration` and the view reports it instead of
+   crashing. On a device without Google Play services it reports `unavailable`.
+5. **Teardown**: navigate away and back several times while scanning, monitoring and showing a
+   map; no leaked scans, links or map instances (Xcode memory graph, Android Studio profiler).

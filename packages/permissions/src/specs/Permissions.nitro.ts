@@ -2,7 +2,12 @@ import { Android, iOS, type HybridObject } from "nitro-core";
 
 export * from "#nitro/Permissions";
 
-/** A permission the app can ask for. `locationAlways` is background location, asked after `location`. */
+/**
+ * A permission the app can ask for. `locationAlways` is background location, asked after `location`.
+ * `bluetooth` is Bluetooth LE scanning and connecting: Core Bluetooth on iOS, the nearby-devices
+ * permissions on Android 12 and later, and precise location before Android 12, which the system
+ * requires for a scan there. NFC needs no runtime permission on either platform.
+ */
 export type PermissionName =
   | "camera"
   | "microphone"
@@ -10,7 +15,8 @@ export type PermissionName =
   | "contacts"
   | "location"
   | "locationAlways"
-  | "notifications";
+  | "notifications"
+  | "bluetooth";
 
 /**
  * Where a permission stands. `denied` can still be asked for (Android after one refusal),
@@ -21,8 +27,8 @@ export type PermissionName =
 export type PermissionStatus = "granted" | "denied" | "blocked" | "limited" | "undetermined";
 
 /**
- * Status checks and system prompts for camera, microphone, photos, contacts, location and
- * notifications. Notification prompts go through the notifications module so push registration
+ * Status checks and system prompts for camera, microphone, photos, contacts, location,
+ * notifications and Bluetooth. Notification prompts go through the notifications module so push registration
  * and channels stay in one place; this module reports their status.
  */
 @Android({

@@ -66,6 +66,11 @@ namespace margelo::nitro::flyck_permissions {
           static const auto instance_NOTIFICATIONS = jni::make_global(clazz->getStaticFieldValue(field_NOTIFICATIONS));
           return instance_NOTIFICATIONS;
         }
+        case 7: {
+          static const auto field_BLUETOOTH = clazz->getStaticField<JPermissionName>("BLUETOOTH");
+          static const auto instance_BLUETOOTH = jni::make_global(clazz->getStaticFieldValue(field_BLUETOOTH));
+          return instance_BLUETOOTH;
+        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid PermissionName value: " + std::to_string(value));
       }
