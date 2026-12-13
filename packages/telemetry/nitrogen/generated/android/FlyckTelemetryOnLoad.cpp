@@ -10,12 +10,14 @@
 #include <FlyckTelemetry/private/JHybridRouterTelemetrySpec.hpp>
 #include <FlyckTelemetry/private/JCallback_void_double_double.hpp>
 #include <FlyckTelemetry/private/JCallback_void_bool.hpp>
+#include <FlyckTelemetry/private/JCallback_void_DisplayCallbackWindow.hpp>
 
 namespace margelo::nitro::flyck_telemetry {
   void registerAllNatives() {
     margelo::nitro::flyck_telemetry::JHybridRouterTelemetrySpec::CxxPart::registerNatives();
     margelo::nitro::flyck_telemetry::JCallback_void_double_double::registerNatives();
     margelo::nitro::flyck_telemetry::JCallback_void_bool::registerNatives();
+    margelo::nitro::flyck_telemetry::JCallback_void_DisplayCallbackWindow::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_telemetry.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
   }

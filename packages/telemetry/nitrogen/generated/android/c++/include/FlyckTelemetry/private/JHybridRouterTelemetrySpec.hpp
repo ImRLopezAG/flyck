@@ -12,6 +12,9 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <FlyckTelemetry/private/JHybridRouterTelemetrySpecJavaPart.hpp>
+#include <FlyckTelemetry/private/JProcessMemory.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckTelemetry/private/JCallback_void_double_double.hpp>
@@ -19,6 +22,8 @@
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <FlyckTelemetry/private/JCallback_void_bool.hpp>
+#include <FlyckTelemetry/private/JCallback_void_DisplayCallbackWindow.hpp>
+#include <FlyckTelemetry/private/JDisplayCallbackWindow.hpp>
 #include <FlyckTelemetry/private/JHybridRouterTelemetrySpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -78,6 +83,9 @@ namespace margelo::nitro::flyck_telemetry {
     void captureEnvelope(const jni::local_ref<jni::JString>& envelope);
     void addBreadcrumb(const jni::local_ref<jni::JString>& breadcrumb);
     void observeConnectivity(const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_bool::JavaPart>>& callback);
+    void observeDisplayCallbacks(jdouble windowMs, const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_DisplayCallbackWindow::JavaPart>>& callback);
+    void stopDisplayCallbacks();
+    jni::local_ref<JOptional<JProcessMemory>> processMemory();
 
   public:
     // Constructor and static members

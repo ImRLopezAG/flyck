@@ -22,11 +22,18 @@ describe("devtools client in builds", () => {
     const code = await bundle(true);
     expect(code).toContain("__flyck/bus");
     expect(code).toContain("WebSocket");
+    // perf — begin
+    expect(code).toContain("observePerf");
+    // perf — end
   });
 
   it("is absent from a release build", async () => {
     const code = await bundle(false);
     expect(code).not.toContain("__flyck");
     expect(code).not.toContain("WebSocket");
+    // perf — begin
+    for (const marker of ["observePerf", "installFetchProfiler", "sampleRuntimeMetrics", "createPerfBuffer"])
+      expect(code).not.toContain(marker);
+    // perf — end
   });
 });

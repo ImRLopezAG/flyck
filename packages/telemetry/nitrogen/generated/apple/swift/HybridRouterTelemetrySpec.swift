@@ -21,6 +21,9 @@ public protocol HybridRouterTelemetrySpec_protocol: HybridRouterTelemetrySpec_ba
   func captureEnvelope(envelope: String) throws -> Void
   func addBreadcrumb(breadcrumb: String) throws -> Void
   func observeConnectivity(callback: any Callback<(/* online */ Bool), Void>) throws -> Void
+  func observeDisplayCallbacks(windowMs: Double, callback: any Callback<(/* window */ DisplayCallbackWindow), Void>) throws -> Void
+  func stopDisplayCallbacks() throws -> Void
+  func processMemory() throws -> ProcessMemory?
 
   // Static Properties
 

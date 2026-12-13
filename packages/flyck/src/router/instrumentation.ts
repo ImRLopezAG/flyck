@@ -1,6 +1,11 @@
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import type { OutletEntry } from "../history/outletHistory";
 import type { AnyFlyck } from "./createRouter";
+// perf — begin
+import { profileNavigations, recordStartupMark } from "../kit/perf";
+/** Defined by the bundler: true in development, false in release builds, which drop the profiler. */
+declare const __DEV__: boolean;
+// perf — end
 
 /** Optional instrumentation is installed by the app plugin, before any routers are created. */
 export interface RouterInstrumentation {
@@ -20,6 +25,18 @@ export function installInstrumentation(next: typeof factory) {
 export function connectInstrumentation(router: AnyFlyck, slot: string | undefined) {
   const connection = factory?.(router, slot);
   if (connection !== undefined) connections.set(router, connection);
+  // perf — begin
+  // Development builds also time navigations for the devtools stream; it stays dormant until observed.
+  if (typeof __DEV__ !== "undefined" && __DEV__) {
+    const stopProfiling = profileNavigations(router);
+    return {
+      dispose() {
+        stopProfiling();
+        connection?.dispose();
+      },
+    };
+  }
+  // perf — end
   return connection;
 }
 export const instrumentationOf = (router: object) => connections.get(router);
@@ -29,6 +46,9 @@ export function installStartupObserver(observer: typeof startupObserver) {
   startupObserver = observer;
 }
 export function startupMark(mark: "bundleLoad" | "splash" | "firstDraw") {
+  // perf — begin
+  if (typeof __DEV__ !== "undefined" && __DEV__) recordStartupMark(mark);
+  // perf — end
   startupObserver?.(mark);
 }
 
