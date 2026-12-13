@@ -15,7 +15,13 @@ export interface UpdateManifest {
 }
 
 /** Why a check found nothing to download. */
-export type NoUpdateReason = "noUpdate" | "sameUpdate" | "failedBefore" | "runtimeMismatch";
+export type NoUpdateReason =
+  | "noUpdate"
+  | "sameUpdate"
+  | "failedBefore"
+  | "runtimeMismatch"
+  | "schemaMismatch"
+  | "safeMode";
 
 export type CheckResult =
   | { isAvailable: true; manifest: UpdateManifest }
@@ -34,6 +40,7 @@ export interface CurrentUpdate {
   runtimeVersion: string;
   /** The update must call `markHealthy()` or the next launch rolls it back. */
   isPendingHealthCheck: boolean;
+  isSafeMode: boolean;
   /** The update this launch rolled back from. */
   rolledBackFrom?: string;
   /** A downloaded update the next launch or `reload()` runs. */
@@ -134,7 +141,8 @@ export function markHealthy(): void {
 /** The bundle this runtime runs, or the embedded one when the native module is missing. */
 export function currentUpdate(): CurrentUpdate {
   const native = nativeUpdates();
-  if (native === undefined) return { isEmbedded: true, runtimeVersion: "unknown", isPendingHealthCheck: false };
+  if (native === undefined)
+    return { isEmbedded: true, runtimeVersion: "unknown", isPendingHealthCheck: false, isSafeMode: false };
   return native.current();
 }
 
