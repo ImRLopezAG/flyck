@@ -10,7 +10,7 @@ provideThemeStyles({
   },
 });
 
-import { styledViews, watchStyles } from "./styles";
+import { styledView, styledViewHandles, styledViews, watchStyles } from "./styles";
 
 afterEach(() => {
   targets.length = 0;
@@ -91,5 +91,20 @@ describe("styled views for the devtools", () => {
     stopB();
     expect(targets).toHaveLength(0);
     expect(styledViews()).toEqual([]);
+  });
+
+  it("keeps each view's native reader for tap inspection, never in a snapshot, and drops it on unmount", () => {
+    const stop = watchStyles(() => {});
+    const native = { tag: 7 };
+    targets[0]!.report({ id: "styled-5", component: "View", className: "p-2", native: {}, view: () => native });
+    expect(styledViewHandles().map((handle) => [handle.id, handle.view()])).toEqual([["styled-5", native]]);
+    expect(styledView("styled-5")).toEqual({ id: "styled-5", component: "View", className: "p-2" });
+    expect(JSON.stringify(styledViews())).not.toContain("view");
+    targets[0]!.remove("styled-5");
+    expect(styledViewHandles()).toEqual([]);
+    expect(styledView("styled-5")).toBeUndefined();
+    targets[0]!.report({ id: "styled-6", component: "View", className: "", native: {}, view: () => native });
+    stop();
+    expect(styledViewHandles()).toEqual([]);
   });
 });

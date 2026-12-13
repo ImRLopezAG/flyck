@@ -22,6 +22,11 @@ export interface InspectedStyledView {
   component: string;
   className: string;
   native: { layout?: object; style?: object; text?: object };
+  /**
+   * The view's native hybrid object now, or null once it is detached; for tap inspection, which
+   * matches a tapped native view to the styled view that drew it. Read it only while inspecting.
+   */
+  view?: () => unknown;
 }
 
 /** Hears styled views mount, change and unmount. */

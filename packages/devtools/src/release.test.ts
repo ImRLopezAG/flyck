@@ -25,6 +25,9 @@ describe("devtools client in builds", () => {
     // perf — begin
     expect(code).toContain("observePerf");
     // perf — end
+    // tap-inspection — begin
+    expect(code).toContain("ViewInspector");
+    // tap-inspection — end
   });
 
   it("is absent from a release build", async () => {
@@ -35,5 +38,8 @@ describe("devtools client in builds", () => {
     for (const marker of ["observePerf", "installFetchProfiler", "sampleRuntimeMetrics", "createPerfBuffer"])
       expect(code).not.toContain(marker);
     // perf — end
+    // tap-inspection — begin
+    for (const marker of ["ViewInspector", "createTapInspection", "captureTap"]) expect(code).not.toContain(marker);
+    // tap-inspection — end
   });
 });

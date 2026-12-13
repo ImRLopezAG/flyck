@@ -10,6 +10,9 @@ import type {
   TimelineEvent,
 } from "../../protocol";
 import { colourSegments, overlayToggle, panelId, panelNames, telemetryDetails } from "./panels";
+// tap-inspection — begin
+import { tapInspectionLines, tapPickToggle } from "./panels";
+// tap-inspection — end
 // perf — begin
 import { summarizePerf, SLOW_JS_RENDER_MS, type PerfStat } from "../../perf";
 // perf — end
@@ -406,6 +409,28 @@ function colourChip(colour: string) {
   return chip;
 }
 
+// tap-inspection — begin
+/** The pick of the target window last moved into the selection, so later redraws keep the user's own choice. */
+let pickedAt: number | undefined;
+
+/** The pick button and the last pick's findings; selects the picked view once per pick. */
+function tapInspectionControls(): Node[] {
+  const windowId = targetWindow();
+  if (windowId === undefined) return [];
+  const snapshot = windows.get(windowId);
+  const toggle = tapPickToggle(snapshot);
+  const result = snapshot?.tapInspection?.result;
+  if (result?.target !== undefined && result.at !== pickedAt) {
+    pickedAt = result.at;
+    selectedStyle = `${windowId}/${result.target.id}`;
+  }
+  const findings = element("div", undefined, "font:12px ui-monospace,monospace;margin:4px 0 8px");
+  findings.dataset.styles = "picked";
+  findings.append(...tapInspectionLines(snapshot?.tapInspection).map((line) => element("div", line)));
+  return [button(toggle.label, () => send(toggle.command), "pick"), findings];
+}
+// tap-inspection — end
+
 function renderStyles(el: HTMLElement) {
   const views = [...windows.values()].flatMap((snapshot) =>
     (snapshot.styles ?? []).map((view) => ({
@@ -414,8 +439,14 @@ function renderStyles(el: HTMLElement) {
       windowId: snapshot.windowId,
     })),
   );
+  // tap-inspection — begin
+  const picking = tapInspectionControls();
+  // tap-inspection — end
   if (views.length === 0) {
-    el.replaceChildren(element("div", windows.size === 0 ? "No app connected." : "No styled views mounted."));
+    el.replaceChildren(
+      ...picking,
+      element("div", windows.size === 0 ? "No app connected." : "No styled views mounted."),
+    );
     return;
   }
   // The select keeps focus across redraws only if it is the same node.
@@ -448,7 +479,12 @@ function renderStyles(el: HTMLElement) {
   resolved.append(
     ...colourSegments(json).map((segment) => ("text" in segment ? segment.text : colourChip(segment.colour))),
   );
-  el.replaceChildren(select, element("div", `class: ${view.className}`, "opacity:.7;margin-bottom:4px"), resolved);
+  el.replaceChildren(
+    ...picking,
+    select,
+    element("div", `class: ${view.className}`, "opacity:.7;margin-bottom:4px"),
+    resolved,
+  );
 }
 // styling — end
 

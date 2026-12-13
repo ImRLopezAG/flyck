@@ -10,6 +10,8 @@ export interface InspectedView {
   className: string;
   /** The `layout`, `style` and Text props its classes resolve to now, explicit props applied. */
   native: NativeStyle;
+  /** Its native view now, or null once detached; lets devtools match a tapped view to this one. */
+  view?: () => unknown;
 }
 
 export interface StyleInspector {

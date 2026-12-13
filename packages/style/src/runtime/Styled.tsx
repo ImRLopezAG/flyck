@@ -10,6 +10,7 @@ import {
 } from "nitro-ui-renderer";
 import {
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -513,6 +514,8 @@ export function Styled(props: StyledProps) {
   }
 
   const inspectedId = useRef<string | undefined>(undefined);
+  // One reader for the view's life, so a report does not allocate one per render.
+  const readView = useCallback(() => viewRef.current, []);
   const inspector = currentInspector();
   useLayoutEffect(() => {
     if (inspector === undefined) return;
@@ -527,6 +530,7 @@ export function Styled(props: StyledProps) {
         ...(element.style !== undefined && { style: { ...native.style, ...(rest.style as object | undefined) } }),
         ...(text !== undefined && { text }),
       },
+      view: readView,
     });
   });
   useLayoutEffect(

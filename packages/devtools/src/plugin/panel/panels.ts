@@ -86,3 +86,58 @@ export function colourSegments(json: string): Segment[] {
   if (last < json.length) segments.push({ text: json.slice(last) });
   return segments;
 }
+
+// tap-inspection — begin
+/**
+ * The pick toggle as the target window reports it: picking starts when the window is not waiting
+ * for a tap, and is cancelled when it is.
+ */
+export function tapPickToggle(snapshot: Pick<DevtoolsAppSnapshot, "tapInspection"> | undefined): {
+  label: string;
+  command: Extract<DevtoolsCommand, { type: "inspectTap" }>;
+} {
+  const active = snapshot?.tapInspection?.active === true;
+  return {
+    label: active ? "Cancel picking (waiting for a tap)" : "Pick on device",
+    command: { type: "inspectTap", active: !active },
+  };
+}
+
+const frameText = (frame: { x: number; y: number; width: number; height: number }) =>
+  `${frame.width} × ${frame.height} at (${frame.x}, ${frame.y})`;
+
+/** The lines the Styles panel shows for the last pick, styled target first. */
+export function tapInspectionLines(state: DevtoolsAppSnapshot["tapInspection"]): string[] {
+  if (state === undefined) return [];
+  if (state.unavailable !== undefined) return [state.unavailable];
+  if (state.active) return ["Tap an element on the device; the app will not receive that tap."];
+  const result = state.result;
+  if (result === undefined) return [];
+  const lines = [`Tap at (${result.point.x}, ${result.point.y})`];
+  if (result.target !== undefined) {
+    const { native } = result.target;
+    const a11y = native.accessibility;
+    lines.push(
+      `Styled view: ${result.target.component} · ${result.target.className || "(StyleX)"}`,
+      `Frame: ${frameText(native.frame)}${native.attached ? "" : " (detached)"}`,
+      `Native: ${native.nativeClass}${native.hidden ? ", hidden" : ""}, alpha ${native.alpha}`,
+      `Accessibility: ${a11y.element ? "element" : "not an element"}, role ${a11y.role}` +
+        (a11y.secure ? ", secure entry (text withheld)" : "") +
+        (a11y.label === undefined ? ", no label" : `, label ${JSON.stringify(a11y.label)}`) +
+        (a11y.hint === undefined ? "" : `, hint ${JSON.stringify(a11y.hint)}`),
+    );
+  } else {
+    lines.push(
+      result.missing === "stale"
+        ? "The styled view under the tap unmounted before the answer came back."
+        : result.missing === "failed"
+          ? "The native hit test failed."
+          : "No styled view holds that spot.",
+    );
+  }
+  if (result.hit !== undefined && result.hit.nativeClass !== result.target?.native.nativeClass) {
+    lines.push(`Frontmost native view: ${result.hit.nativeClass}, ${frameText(result.hit.frame)}`);
+  }
+  return lines;
+}
+// tap-inspection — end

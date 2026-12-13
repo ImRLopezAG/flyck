@@ -154,6 +154,20 @@
         },
         "language": "swift"
       }
+    },
+    "ViewInspector": {
+      "android": {
+        "implementation": {
+          "className": "HybridViewInspector"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridViewInspector"
+        },
+        "language": "swift"
+      }
     }
   }
 }

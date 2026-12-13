@@ -117,12 +117,15 @@ describe("root variables without a build-time condition", () => {
 describe("inspecting styled views", () => {
   test("an inspector sees each mounted view's component, classes and resolved props, and its removal", () => {
     const seen = new Map<string, InspectedView>();
+    let nativeView: unknown;
     const stop = inspectStyledViews({
       report: (view) => seen.set(view.id, view),
       remove: (id) => seen.delete(id),
     });
     act(() => {
-      renderer = create(<Styled __c={View} __s="p-2 bg-tone" testID="tone" />);
+      renderer = create(
+        <Styled __c={View} __s="p-2 bg-tone" testID="tone" ref={(node: unknown) => void (nativeView ??= node)} />,
+      );
     });
     const [view] = [...seen.values()];
     expect(view).toMatchObject({
@@ -130,6 +133,9 @@ describe("inspecting styled views", () => {
       className: "p-2 bg-tone",
       native: { layout: { padding: 8 }, style: { background: { light: 0x111111ff, dark: 0xeeeeeeff } } },
     });
+    // Tap inspection reads the native view the ref received through the report.
+    expect(nativeView).toBeTruthy();
+    expect(view!.view?.()).toBe(nativeView);
     act(() => renderer!.unmount());
     renderer = undefined;
     expect(seen.size).toBe(0);
