@@ -1,6 +1,6 @@
 import { createAuth, secureStore, type AuthAdapter, type AuthSession } from "@flyck/auth";
-import "./persist";
-import { getPreferences, preferencesLoaded } from "./preferences";
+import { persistedStateLoaded, settingsLoaded } from "./persist";
+import { getPreferences } from "./preferences";
 import { phoneDigits, validateSignIn, type SignInOptions } from "./sign-in";
 
 /** The signed-in user of the local provider. Generated, never a real person. */
@@ -14,6 +14,7 @@ export { CODE_LENGTH, SignInError, validateSignIn, type SignInOptions } from "./
 const SESSION_KEY = "flyck-chat.session";
 
 let session: AuthSession<ChatUser> | null = null;
+let sessionRevision = 0;
 const listeners = new Set<(session: AuthSession<ChatUser> | null) => void>();
 
 /** Keeps the session where a cold start finds it. Unsigned simulator builds have no Keychain. */
@@ -32,26 +33,35 @@ async function store(next: AuthSession<ChatUser> | null) {
  */
 export const localAdapter: AuthAdapter<ChatUser, SignInOptions> = {
   getSession: async () => {
-    // The lock asks whether it is on right after the session is read.
-    await preferencesLoaded();
-    if (session !== null) return session;
-    try {
-      const kept = await secureStore.get(SESSION_KEY);
-      if (session === null && kept !== undefined) session = { user: JSON.parse(kept) as ChatUser };
-    } catch {
-      // No Keychain (an unsigned simulator build): start signed out.
+    // Overlap Keychain/Keystore I/O with database startup. The biometric lock still reads the
+    // restored preferences before we return, even if the secure store is unavailable.
+    const revision = sessionRevision;
+    const [kept] = await Promise.all([
+      session === null ? secureStore.get(SESSION_KEY).catch(() => undefined) : undefined,
+      settingsLoaded,
+    ]);
+    if (session === null && revision === sessionRevision && kept !== undefined) {
+      try {
+        session = { user: JSON.parse(kept) as ChatUser };
+      } catch {
+        // A damaged session starts signed out.
+      }
     }
     return session;
   },
   signIn: async (options) => {
     const error = validateSignIn(options);
     if (error !== undefined) throw error;
+    const revision = ++sessionRevision;
+    await persistedStateLoaded;
+    if (revision !== sessionRevision) return session;
     const digits = phoneDigits(options.phone);
     session = { user: { id: `user-${digits}`, phone: options.phone.trim() } };
     await store(session);
     return session;
   },
   signOut: async () => {
+    sessionRevision++;
     session = null;
     await store(null);
   },

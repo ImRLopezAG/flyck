@@ -39,6 +39,7 @@ class HybridPermissions : HybridPermissionsSpec() {
             PermissionRequests.ask(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
           }
         }
+        PermissionName.BLUETOOTH -> PermissionRequests.ask(bluetoothPermissions())
         // Share the permission request coordinator with other native features.
         PermissionName.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= 33) { PermissionRequests.ask(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) }
       }
@@ -53,6 +54,14 @@ class HybridPermissions : HybridPermissionsSpec() {
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       context.startActivity(intent)
     }
+
+  /**
+   * Bluetooth LE scanning and connecting: the nearby-devices permissions from Android 12, and precise
+   * location before it, which the system requires for a scan to return results.
+   */
+  private fun bluetoothPermissions(): Array<String> =
+    if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+    else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
 
   private val foregroundLocation = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
 
@@ -116,6 +125,11 @@ class HybridPermissions : HybridPermissionsSpec() {
           foreground != PermissionStatus.GRANTED && foreground != PermissionStatus.LIMITED -> foreground
           else -> notGranted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION)
         }
+      }
+      PermissionName.BLUETOOTH -> {
+        val needed = bluetoothPermissions()
+        val missing = needed.firstOrNull { !allowed(context, it) }
+        if (missing == null) PermissionStatus.GRANTED else notGranted(context, missing)
       }
       PermissionName.NOTIFICATIONS -> {
         val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()

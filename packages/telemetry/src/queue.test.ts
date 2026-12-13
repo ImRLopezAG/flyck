@@ -54,6 +54,56 @@ it("clears the stored queue on revocation and stops after an in-flight send", as
   expect(JSON.parse(storage.values.get("queue")!)).toEqual([]);
 });
 
+it("does not resume a revoked batch after consent is granted again", async () => {
+  let release!: () => void;
+  const send = vi.fn();
+  const client = createTelemetry(
+    {
+      consent: true,
+      adapters: [
+        {
+          name: "first",
+          send: () =>
+            new Promise<void>((resolve) => {
+              release = resolve;
+            }),
+        },
+        { name: "second", send },
+      ],
+    },
+    memory(),
+  );
+  client.track("revoked");
+  const flushing = client.flush();
+  client.setConsent(false);
+  client.setConsent(true);
+  release();
+  await flushing;
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("forgets identity and route context across consent boundaries", async () => {
+  const sent: TelemetryEvent[] = [];
+  const client = createTelemetry(
+    { consent: true, adapters: [{ name: "a", send: (events) => void sent.push(...events) }] },
+    memory(),
+  );
+  client.identify("before");
+  client.navigation({ routeId: "/before", timestamp: 1, traceId: "first" });
+  client.setConsent(false);
+  client.identify("private");
+  client.navigation({ routeId: "/private", timestamp: 2, traceId: "second" });
+  client.setConsent(true);
+  await client.flush();
+  client.captureError(new Error("after"), { source: "test" });
+  await client.flush();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.breadcrumbs).toEqual([]);
+  expect(sent[0]?.userId).toBeUndefined();
+  expect(sent[0]?.routeId).toBeUndefined();
+  expect(sent[0]?.traceId).toBeUndefined();
+});
+
 it("survives corrupt or malformed stored queues", () => {
   for (const saved of ["{not json", '{"a":1}', '[1, null, {"event":{}}]']) {
     const storage = memory({ queue: saved });

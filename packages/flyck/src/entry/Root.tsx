@@ -1,5 +1,5 @@
 import { startupMark } from "../router/instrumentation";
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, Profiler, useEffect, useRef, useState, type ReactNode } from "react";
 import { extensionRegistry, orderedOverlays } from "../extensions";
 import { createRenderNavigator } from "../native/navigators";
 import type { AnyFlyck } from "../router/createRouter";
@@ -11,6 +11,20 @@ import { View } from "nitro-ui-renderer";
 import { Matches } from "../router/Matches";
 import { firstLoadSettled } from "./firstLoad";
 import { DEFAULT_STATIC_MAX_MS } from "./staticSplash";
+// perf — begin
+import { recordRootRender } from "../kit/perf";
+/** Defined by the bundler: true in development, false in release builds, which drop the profiler. */
+declare const __DEV__: boolean;
+/** Wraps the app in a React Profiler in development, so the devtools stream gets root commit times. */
+const profiled = (children: ReactNode): ReactNode =>
+  typeof __DEV__ !== "undefined" && __DEV__ ? (
+    <Profiler id="flyck.root" onRender={recordRootRender}>
+      {children}
+    </Profiler>
+  ) : (
+    children
+  );
+// perf — end
 const renderSlot = (name: string) => <SlotOutlet name={name} />;
 const noop = () => {};
 
@@ -91,10 +105,10 @@ export function Root({
       <NavigatorContext.Provider value={renderNavigator}>
         <SlotOutletContext.Provider value={renderSlot}>
           {overlays.length === 0 ? (
-            <Matches />
+            profiled(<Matches />)
           ) : (
             <View layout={{ flex: 1 }}>
-              <Matches />
+              {profiled(<Matches />)}
               {overlays.map((overlay, index) => createElement(overlay.component, { ...overlayProps, key: index }))}
             </View>
           )}

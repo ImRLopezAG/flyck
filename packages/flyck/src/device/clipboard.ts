@@ -14,10 +14,13 @@ const listeners = new Set<() => void>();
 /** Starts the native change callback with the first listener and stops it with the last. */
 function subscribe(listener: () => void): () => void {
   const native = loadDevice<NativeClipboard>(module);
+  if (listeners.size === 0) {
+    native.onChange = () => {
+      // Changes to subscriptions during a notification apply to the next change.
+      for (const each of Array.from(listeners)) each();
+    };
+  }
   listeners.add(listener);
-  native.onChange = () => {
-    for (const each of [...listeners]) each();
-  };
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) native.onChange = undefined;

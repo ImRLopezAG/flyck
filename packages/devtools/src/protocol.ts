@@ -56,11 +56,19 @@ export type AppMessage =
       windowId: string;
       at: number;
       event: Exclude<import("flyck/kit").InstrumentationEvent, { type: "auth" }>;
-    };
-// telemetry-adapters — end
+    }
+  // telemetry-adapters — end
+  // perf — begin
+  /**
+   * Development profiling samples, batched. `dropped` counts samples the window discarded while its
+   * bounded backlog was full, so the panel can say its history is incomplete.
+   */
+  | { type: "perf"; windowId: string; samples: import("flyck/kit").PerfSample[]; dropped: number };
+// perf — end
 
 export type ServerMessage =
-  | AppMessage
+  | Exclude<AppMessage, { type: "perf" }>
+  | { type: "perf"; windowId: string; samples: import("./perf").PanelSample[]; dropped: number }
   | { type: "closed"; windowId: string }
   | { type: "catalog"; catalog: DevtoolsCatalog };
 

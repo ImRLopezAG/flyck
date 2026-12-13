@@ -31,6 +31,7 @@
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
+#include <FlyckList/private/JCallback_void_double.hpp>
 #include <FlyckList/private/JCallback_void_Callback_void___.hpp>
 #include <FlyckList/private/JHybridFlyckListViewSpec.hpp>
 #include <memory>
@@ -102,6 +103,8 @@ namespace margelo::nitro::flyck_list {
     void applySnapshotChanges(jdouble start, jdouble deleteCount, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& inserted, const jni::local_ref<jni::JArrayDouble>& updatedIndices, const jni::local_ref<jni::JArrayClass<JFlyckListItem>>& updated, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::flyck_list::JCallback_void_double_std__shared_ptr_margelo__nitro__renderer__HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::flyck_list::JCallback_void::JavaPart>>& onApplied);
     void clearDataSource();
     void setPrewarmRowsPerType(jdouble count);
+    void setRenderAheadScale(jdouble scale);
+    void setOnMemoryPressure(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_list::JCallback_void_double::JavaPart>>>& callback);
     void scrollToOffset(jdouble offset, jboolean animated);
     void simulateTouch(jboolean touching);
 

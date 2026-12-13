@@ -520,32 +520,32 @@ export function chatRenderers(
   const sized = sizedLayouts(layout);
   const styles = paletteStyles(palette);
   return {
-    day: ({ item, getIndex }) => {
-      chat.bound(getIndex());
+    day: (info) => {
+      chat.bound(info.getIndex());
       return (
         <View layout={DAY.row}>
           <View layout={DAY.pill} style={styles.dayPill}>
             <Text fontSize={12.5} fontWeight="medium" color={palette.dayText} numberOfLines={1} iosRenderer="core-text">
-              {cachedDayLabel(item.data.day, words)}
+              {cachedDayLabel(info.item.data.day, words)}
             </Text>
           </View>
         </View>
       );
     },
-    text: ({ item, getIndex }) => {
+    text: (info) => {
       const start = now();
-      chat.bound(getIndex());
-      return timed("text", start, <TextRow row={item.data} chat={chat} sized={sized} styles={styles} />);
+      chat.bound(info.getIndex());
+      return timed("text", start, <TextRow row={info.item.data} chat={chat} sized={sized} styles={styles} />);
     },
-    photo: ({ item, getIndex }) => {
+    photo: (info) => {
       const start = now();
-      chat.bound(getIndex());
-      return timed("photo", start, <PhotoRow row={item.data} chat={chat} sized={sized} styles={styles} />);
+      chat.bound(info.getIndex());
+      return timed("photo", start, <PhotoRow row={info.item.data} chat={chat} sized={sized} styles={styles} />);
     },
-    voice: ({ item, getIndex }) => {
+    voice: (info) => {
       const start = now();
-      chat.bound(getIndex());
-      return timed("voice", start, <VoiceRow row={item.data} chat={chat} styles={styles} />);
+      chat.bound(info.getIndex());
+      return timed("voice", start, <VoiceRow row={info.item.data} chat={chat} styles={styles} />);
     },
   };
 }

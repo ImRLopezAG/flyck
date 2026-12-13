@@ -34,6 +34,9 @@ data class NativeCurrentUpdate(
   val isPendingHealthCheck: Boolean,
   @DoNotStrip
   @Keep
+  val isSafeMode: Boolean,
+  @DoNotStrip
+  @Keep
   val rolledBackFrom: String?,
   @DoNotStrip
   @Keep
@@ -47,6 +50,7 @@ data class NativeCurrentUpdate(
       && (this.createdAt == null && other.createdAt == null || this.createdAt != null && other.createdAt != null && this.createdAt == other.createdAt)
       && this.runtimeVersion == other.runtimeVersion
       && this.isPendingHealthCheck == other.isPendingHealthCheck
+      && this.isSafeMode == other.isSafeMode
       && (this.rolledBackFrom == null && other.rolledBackFrom == null || this.rolledBackFrom != null && other.rolledBackFrom != null && this.rolledBackFrom == other.rolledBackFrom)
       && (this.pendingUpdateId == null && other.pendingUpdateId == null || this.pendingUpdateId != null && other.pendingUpdateId != null && this.pendingUpdateId == other.pendingUpdateId)
   }
@@ -57,6 +61,7 @@ data class NativeCurrentUpdate(
     result = 31 * result + (if (this.createdAt != null) this.createdAt.hashCode() else 0)
     result = 31 * result + this.runtimeVersion.hashCode()
     result = 31 * result + this.isPendingHealthCheck.hashCode()
+    result = 31 * result + this.isSafeMode.hashCode()
     result = 31 * result + (if (this.rolledBackFrom != null) this.rolledBackFrom.hashCode() else 0)
     result = 31 * result + (if (this.pendingUpdateId != null) this.pendingUpdateId.hashCode() else 0)
     return result
@@ -70,8 +75,8 @@ data class NativeCurrentUpdate(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(updateId: String?, isEmbedded: Boolean, createdAt: String?, runtimeVersion: String, isPendingHealthCheck: Boolean, rolledBackFrom: String?, pendingUpdateId: String?): NativeCurrentUpdate {
-      return NativeCurrentUpdate(updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, rolledBackFrom, pendingUpdateId)
+    private fun fromCpp(updateId: String?, isEmbedded: Boolean, createdAt: String?, runtimeVersion: String, isPendingHealthCheck: Boolean, isSafeMode: Boolean, rolledBackFrom: String?, pendingUpdateId: String?): NativeCurrentUpdate {
+      return NativeCurrentUpdate(updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, isSafeMode, rolledBackFrom, pendingUpdateId)
     }
   }
 }

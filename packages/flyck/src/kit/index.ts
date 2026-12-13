@@ -134,3 +134,30 @@ export type { MiddlewareTiming } from "../middleware/compose";
 export type { IncomingUrls } from "../specs/IncomingUrls.nitro";
 export type { NavigationState } from "../specs/NavigationState.nitro";
 // inspector and harness — end
+
+// perf — begin
+export {
+  installFetchProfiler,
+  isDevelopment,
+  observePerf,
+  perfActive,
+  perfNow,
+  profileFetch,
+  profileNavigations,
+  recordPerf,
+  resetPerf,
+  sampleRuntimeMetrics,
+  sanitizePerf,
+  sanitizeRouteId,
+  type DatabaseOperation,
+  type HttpMethod,
+  type NavigationOutcome,
+  type NetworkOutcome,
+  type PerfInput,
+  type PerfSample,
+  type PerfSource,
+  type StartupMark,
+  type UnavailableMetric,
+  type UnavailableReason,
+} from "./perf";
+// perf — end

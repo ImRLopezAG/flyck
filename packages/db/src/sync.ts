@@ -2,7 +2,13 @@ import { networkState, subscribeNetwork } from "flyck/kit";
 import { subscribeAppState } from "flyck/kit";
 import { mutationStorage, syncStatusSource } from "flyck/kit";
 import { randomId } from "flyck/kit";
-import { databaseChanged, emitSyncSpan, observeDatabaseChanges, observeDatabasePull } from "./syncEvents";
+import {
+  databaseChanged,
+  emitSyncSpan,
+  guardDatabasePull,
+  observeDatabaseChanges,
+  observeDatabasePull,
+} from "./syncEvents";
 import { withDatabaseLock } from "./connection";
 
 export interface SyncDatabase {
@@ -12,6 +18,8 @@ export interface SyncDatabase {
 }
 export interface SyncPolicy {
   db: SyncDatabase;
+  /** Direct pulls with local changes either flush them first (default) or refuse the pull. */
+  conflictPolicy?: "push-first" | "reject";
   pull?: { onForeground?: boolean; onReconnect?: boolean; every?: number };
   push?: { debounce: number };
   /** Overrides the default error toast, for example to supply localized text. */
@@ -156,12 +164,19 @@ function connect(policy: SyncPolicy, defaultError: ((error: unknown) => void) | 
   };
   const pushOperation = () => run("push", () => withDatabaseLock(db, () => originalPush.call(db)));
   // Collection pull wrappers already own the database lock and refresh reactive readers.
+  const stopGuard = guardDatabasePull(db, () => {
+    if (pending || failures.has("push")) throw new Error("Cannot pull over unacknowledged local writes");
+  });
   const pullOperation = () => run("pull", () => originalPull.call(db));
   const push = () => {
     clearTimeout(timer);
     return enqueue(pushOperation);
   };
-  const pull = () => enqueue(pullOperation);
+  const pull = () =>
+    enqueue(async () => {
+      if ((pending || failures.has("push")) && policy.conflictPolicy !== "reject") await pushOperation();
+      return pullOperation();
+    });
   const sync = (options: { signal?: AbortSignal } = {}) => {
     clearTimeout(timer);
     return enqueue(async () => {
@@ -229,6 +244,7 @@ function connect(policy: SyncPolicy, defaultError: ((error: unknown) => void) | 
       disposed = true;
       clearTimeout(timer);
       clearInterval(interval);
+      stopGuard();
       stopChanges();
       stopNetwork();
       source.dispose();

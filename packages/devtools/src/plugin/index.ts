@@ -7,6 +7,9 @@ import type { Plugin } from "rolldown";
 import { DEFAULT_DEVTOOLS_PORT } from "../port";
 import { parsePanelMessage, type ServerMessage } from "../protocol";
 import { currentCatalog, subscribeCatalog } from "./catalog";
+// perf — begin
+import { panelSample, PERF_MAX_BATCH } from "../perf";
+// perf — end
 // notifications-routing — begin
 import { parseTestPush, sendTestPush } from "./push";
 // notifications-routing — end
@@ -228,6 +231,19 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
         }
         // Timeline, telemetry and feature-instrumentation messages pass through for windows this connection already published.
         // telemetry-adapters — begin
+        // perf — begin
+        // A profiling batch is relayed like a timeline event, but only in the client's bounded size.
+        if (parsed.type === "perf") {
+          const { samples, dropped } = parsed as { samples?: unknown; dropped?: unknown };
+          if (!Array.isArray(samples) || samples.length > PERF_MAX_BATCH) return;
+          if (typeof dropped !== "number" || !Number.isSafeInteger(dropped) || dropped < 0) return;
+          if (typeof parsed.windowId !== "string" || !socket.data.windowIds?.has(parsed.windowId)) return;
+          const clean = samples.map(panelSample);
+          if (clean.includes(undefined)) return;
+          broadcast(JSON.stringify({ type: "perf", windowId: parsed.windowId, samples: clean, dropped }));
+          return;
+        }
+        // perf — end
         if (parsed.type === "event" || parsed.type === "telemetry" || parsed.type === "instrumentation") {
           // telemetry-adapters — end
           if (typeof parsed.windowId === "string" && socket.data.windowIds?.has(parsed.windowId) === true)

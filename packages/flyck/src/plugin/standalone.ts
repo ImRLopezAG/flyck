@@ -72,7 +72,7 @@ export function suffixFilesPlugin(root: string, conventions: ConventionOptions, 
     name: `flyck:${options.kind}-files`,
     async watchChange(id, change) {
       if (!owned(id)) return;
-      if (change.event === "create") await scaffoldSuffixFile(id, options.template);
+      if (change.event === "create") await scaffoldSuffixFile(id, (name) => options.template(name));
       if (change.event !== "update") options.onChange?.();
     },
     buildEnd(error) {

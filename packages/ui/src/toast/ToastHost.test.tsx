@@ -11,7 +11,7 @@ import { resolveToast } from "flyck/kit";
 import { ToastStack } from "./ToastHost";
 
 function clear() {
-  for (const entry of [...toastQueue.visible()]) toastQueue.dismiss(entry.id);
+  for (const entry of toastQueue.visible()) toastQueue.dismiss(entry.id);
 }
 afterEach(clear);
 

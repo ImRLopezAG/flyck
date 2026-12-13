@@ -25,6 +25,7 @@
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
+#include <FlyckList/private/JCallback_void_double.hpp>
 #include <FlyckList/private/JCallback_void_Callback_void___.hpp>
 #include <memory>
 
@@ -55,6 +56,8 @@ namespace margelo::nitro::flyck_list {
       clazz.registerHybridMethod("applySnapshotChanges", &JHybridFlyckListViewSpec::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &JHybridFlyckListViewSpec::clearDataSource);
       clazz.registerHybridMethod("setPrewarmRowsPerType", &JHybridFlyckListViewSpec::setPrewarmRowsPerType);
+      clazz.registerHybridMethod("setRenderAheadScale", &JHybridFlyckListViewSpec::setRenderAheadScale);
+      clazz.registerHybridMethod("setOnMemoryPressure", &JHybridFlyckListViewSpec::setOnMemoryPressure);
       clazz.registerHybridMethod("scrollToOffset", &JHybridFlyckListViewSpec::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &JHybridFlyckListViewSpec::simulateTouch);
       clazz.registerHybridConstructor(&JHybridFlyckListViewSpec::constructor);
@@ -168,6 +171,14 @@ namespace margelo::nitro::flyck_list {
   void JHybridFlyckListViewSpec::setPrewarmRowsPerType(jdouble count) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* count */)>("setPrewarmRowsPerType");
     __method(_javaPart, CxxPart::getClass(), count);
+  }
+  void JHybridFlyckListViewSpec::setRenderAheadScale(jdouble scale) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* scale */)>("setRenderAheadScale");
+    __method(_javaPart, CxxPart::getClass(), scale);
+  }
+  void JHybridFlyckListViewSpec::setOnMemoryPressure(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_list::JCallback_void_double::JavaPart>>>& callback) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::flyck_list::JCallback_void_double::JavaPart>>> /* callback */)>("setOnMemoryPressure");
+    __method(_javaPart, CxxPart::getClass(), callback);
   }
   void JHybridFlyckListViewSpec::scrollToOffset(jdouble offset, jboolean animated) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* offset */, jboolean /* animated */)>("scrollToOffset");

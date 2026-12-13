@@ -326,7 +326,7 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
         fail(error);
       }
       clear();
-      for (const stop of [...subscriptions]) stop();
+      for (const stop of subscriptions) stop();
     },
   };
   return api;

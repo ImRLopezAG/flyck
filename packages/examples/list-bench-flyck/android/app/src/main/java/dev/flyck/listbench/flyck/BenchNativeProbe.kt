@@ -35,7 +35,25 @@ class BenchNativeProbe(private val activity: Activity) : Choreographer.FrameCall
   private val rect = Rect()
   private val location = IntArray(2)
 
-  fun start() = Choreographer.getInstance().postFrameCallback(this)
+  fun start() {
+    Choreographer.getInstance().postFrameCallback(this)
+    // A frame callback runs before layout. Check the final viewport at pre-draw and
+    // timestamp the actual frame submission, including the first layout of the list.
+    val root = activity.window.decorView
+    if (android.os.Build.VERSION.SDK_INT < 29) return
+    root.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+      override fun onPreDraw(): Boolean {
+        val list = listView(root) ?: return true
+        if (!root.isHardwareAccelerated || !list.canScrollVertically(-1) || list.canScrollVertically(1) ||
+            list.height <= 0 || measureBlank(list) >= 0.5) return true
+        root.viewTreeObserver.removeOnPreDrawListener(this)
+        root.viewTreeObserver.registerFrameCommitCallback {
+          Log.i("BENCH", "BENCH_FIRST_ROWS epochMs=${System.currentTimeMillis()}")
+        }
+        return true
+      }
+    })
+  }
 
   override fun doFrame(frameTimeNanos: Long) {
     val budget = 1_000_000_000L / max(1f, activity.display?.refreshRate ?: 60f).toLong()
@@ -110,7 +128,10 @@ class BenchNativeProbe(private val activity: Activity) : Choreographer.FrameCall
 
   private fun measureBlank(): Double {
     val root = activity.window?.decorView ?: return 0.0
-    val list = listView(root) ?: return 0.0
+    return measureBlank(listView(root) ?: return 0.0)
+  }
+
+  private fun measureBlank(list: ViewGroup): Double {
     val density = activity.resources.displayMetrics.density.toDouble()
     list.getLocationInWindow(location)
     val top = location[1]

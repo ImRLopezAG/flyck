@@ -6,6 +6,17 @@ import { randomId } from "./traces";
 export type * from "./events";
 export type { TelemetryStorage } from "./queue";
 
+// Router instrumentation shares the client's consent lifetime without exposing
+// its internal reset hooks on the public client.
+export const consentState = new WeakMap<
+  object,
+  {
+    enabled: () => boolean;
+    generation: number;
+    resets: Set<() => void>;
+  }
+>();
+
 export function createTelemetry(
   options: TelemetryOptions,
   storage: TelemetryStorage,
@@ -29,12 +40,19 @@ export function createTelemetry(
     queue.push(complete);
     if (typeof __DEV__ !== "undefined" && __DEV__) publishTelemetry(complete);
   };
-  return {
+  const lifetime = { enabled: () => consent, generation: 0, resets: new Set<() => void>() };
+  const client = {
     record,
     flush: () => queue.flush(),
     setConsent(value: boolean) {
       // A failed persistence/bridge operation must never leave JS delivery enabled on revocation.
-      if (!value) consent = false;
+      if (!value) {
+        consent = false;
+        userId = routeId = traceId = undefined;
+        breadcrumbs.length = 0;
+        lifetime.generation++;
+        for (const reset of lifetime.resets) reset();
+      }
       try {
         if (!value) queue.clear();
         storage.set("consent", String(value));
@@ -51,12 +69,13 @@ export function createTelemetry(
       if (reconnect) void queue.flush();
     },
     setRoute(value: string | undefined) {
-      routeId = value;
+      if (consent) routeId = value;
     },
     track(name: string, properties?: TelemetryProperties) {
       record({ type: "event", name, properties });
     },
     identify(id: string) {
+      if (!consent) return;
       userId = id;
       record({ type: "identify", name: "identify" });
     },
@@ -67,6 +86,7 @@ export function createTelemetry(
     },
     // auth — end
     navigation(crumb: NavigationBreadcrumb) {
+      if (!consent) return;
       routeId = crumb.routeId;
       traceId = crumb.traceId;
       breadcrumbs.push(crumb);
@@ -90,6 +110,8 @@ export function createTelemetry(
       });
     },
   };
+  consentState.set(client, lifetime);
+  return client;
 }
 
 export type TelemetryClient = ReturnType<typeof createTelemetry>;

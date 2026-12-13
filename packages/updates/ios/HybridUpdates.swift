@@ -20,6 +20,7 @@ final class HybridUpdates: HybridUpdatesSpec {
       createdAt: id.flatMap { state.updates[$0]?.createdAt },
       runtimeVersion: config.runtimeVersion,
       isPendingHealthCheck: id != nil && state.launching == id,
+      isSafeMode: state.safeMode,
       rolledBackFrom: store.rolledBackFrom,
       pendingUpdateId: state.pending
     )
@@ -37,7 +38,7 @@ final class HybridUpdates: HybridUpdatesSpec {
       guard result.isAvailable, let manifest else { return result }
       let client = UpdatesClient(config: config)
       let data = try await client.download(manifest, headers: headers)
-      try store.stage(id: manifest.id, data: data, hash: manifest.launchAssetHash, createdAt: manifest.createdAt)
+      try store.stage(schemaVersion: manifest.schemaVersion, id: manifest.id, data: data, hash: manifest.launchAssetHash, createdAt: manifest.createdAt)
       return result
     }
   }
@@ -63,6 +64,8 @@ final class HybridUpdates: HybridUpdatesSpec {
     let state = store.snapshot()
     let reason: String? =
       if manifest.runtimeVersion != config.runtimeVersion { "runtimeMismatch" }
+      else if manifest.schemaVersion != store.schemaVersion { "schemaMismatch" }
+      else if state.safeMode { "safeMode" }
       else if state.failed.contains(manifest.id) { "failedBefore" }
       else if manifest.id == store.launched || manifest.id == state.pending || manifest.id == state.current { "sameUpdate" }
       else { nil }
@@ -70,11 +73,11 @@ final class HybridUpdates: HybridUpdatesSpec {
   }
 
   func markHealthy() throws {
-    store.markHealthy()
+    try store.markHealthy()
   }
 
   func clear() throws {
-    store.clear()
+    try store.clear()
   }
 
   func simulateLaunch() throws -> NativeLaunchChoice {

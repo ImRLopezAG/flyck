@@ -1,5 +1,11 @@
 import { withDatabaseLock } from "./connection";
 
+const pullGuards = new WeakMap<object, () => void>();
+export function guardDatabasePull(db: object, guard: () => void) {
+  pullGuards.set(db, guard);
+  return () => pullGuards.delete(db);
+}
+
 const pulls = new WeakMap<object, Set<() => Promise<void>>>();
 /** One innermost lock and refresh wrapper, independent of collection/policy creation order. */
 export function observeDatabasePull(db: { pull(): Promise<boolean> }, listener?: () => Promise<void>) {
@@ -8,7 +14,10 @@ export function observeDatabasePull(db: { pull(): Promise<boolean> }, listener?:
     pulls.set(db, (listeners = new Set()));
     const pull = db.pull.bind(db);
     db.pull = async () => {
-      const result = await withDatabaseLock(db, pull);
+      const result = await withDatabaseLock(db, () => {
+        pullGuards.get(db)?.();
+        return pull();
+      });
       await Promise.all([...(pulls.get(db) ?? [])].map((refresh) => refresh()));
       return result;
     };

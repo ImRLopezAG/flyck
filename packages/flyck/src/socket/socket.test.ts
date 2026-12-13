@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { act, create } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { reportAppState, resetAppStates, setConnectingWindow } from "../state/appState";
+import { forgetWindow, reportAppState, resetAppStates, setConnectingWindow } from "../state/appState";
 import { reportNetwork, resetNetwork } from "../state/network";
 
 type Listener<T extends unknown[]> = (...args: T) => void;
@@ -41,14 +41,14 @@ class FakeSocket {
   }
   // Driven by the tests, as the native socket would.
   open() {
-    for (const listener of [...this.opened]) listener();
+    for (const listener of Array.from(this.opened)) listener();
   }
   receive(data: string) {
-    for (const listener of [...this.messages]) listener(data);
+    for (const listener of Array.from(this.messages)) listener(data);
   }
   drop(error?: Error) {
-    if (error) for (const listener of [...this.errors]) listener(error);
-    for (const listener of [...this.closes]) listener();
+    if (error) for (const listener of Array.from(this.errors)) listener(error);
+    for (const listener of Array.from(this.closes)) listener();
   }
   get listenerCount() {
     return this.opened.size + this.messages.size + this.closes.size + this.errors.size;
@@ -96,6 +96,36 @@ describe("createSocket", () => {
     const socket = createSocket(URL);
     await expect(socket.send("ping")).rejects.toThrow(/is connecting, not open/);
     expect(last().sent).toEqual([]);
+  });
+
+  it("unsubscribes when native construction fails", () => {
+    const stop = vi.fn();
+    expect(() => createSocket("bad", { subscribeAppState: () => stop })).toThrow();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("cancels a scheduled retry on network loss and stays offline across foregrounding", () => {
+    const socket = createSocket(URL);
+    last().drop();
+    reportNetwork({ isConnected: false, type: "none", isExpensive: false });
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.created).toHaveLength(1);
+    reportAppState("main", "background");
+    reportAppState("main", "active");
+    expect(socket.state).toBe("waiting");
+    expect(FakeSocket.created).toHaveLength(1);
+    reportNetwork({ isConnected: true, type: "wifi", isExpensive: false });
+    expect(FakeSocket.created).toHaveLength(2);
+  });
+
+  it("resumes when an active window replaces the background primary", () => {
+    const socket = createSocket(URL);
+    setConnectingWindow("second");
+    reportAppState("main", "background");
+    last().drop();
+    forgetWindow("main");
+    expect(socket.state).toBe("connecting");
+    expect(FakeSocket.created).toHaveLength(2);
   });
 
   it("throws for an invalid URL", () => {

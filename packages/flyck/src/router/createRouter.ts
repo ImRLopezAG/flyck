@@ -57,6 +57,8 @@ import { reloadOnReconnect } from "../state/offline";
 // offline — end
 import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
+import { Lifetime } from "../kit/lifetime";
+import { createPredictions } from "./preload";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
@@ -202,6 +204,10 @@ export class Router<
       },
     ) => Promise<void>);
   // notifications-routing — end
+  readonly lifetime = new Lifetime();
+  readonly predictions: ReturnType<typeof createPredictions>;
+  #disconnected = false;
+  #stopLaunch: (() => void) | undefined;
   readonly #linking: RouterLinkingOptions | undefined;
   readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
@@ -254,9 +260,11 @@ export class Router<
     // still holds a pending match: router-core would emit `onRendered` for it. A commit's update
     // emits `onLoad` while it is current, which tells it apart from a pending fallback.
     let committing = false;
-    this.subscribe("onLoad", () => {
-      committing = true;
-    });
+    this.lifetime.listen(() =>
+      this.subscribe("onLoad", () => {
+        committing = true;
+      }),
+    );
     this.startTransition = async (update, matches) => {
       committing = false;
       update();
@@ -269,14 +277,16 @@ export class Router<
     // `onRendered` listener it installed while the router was built, and mark it installed so
     // it is never added again.
     (this as unknown as { _scroll: { r?: boolean } })._scroll.r = true;
-    for (const listener of [...this.subscribers]) {
+    for (const listener of this.subscribers) {
       if (listener.eventType === "onRendered") this.subscribers.delete(listener);
     }
     this.navigationFixes = navigationFixes === true;
     this.defaultScreenOptions = defaultScreenOptions ?? {};
     this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
     this.subscribeAppState = (listener) => subscribeAppState(this.windowId, listener);
+    this.predictions = createPredictions(this as unknown as AnyRouter, () => this.appState === "active");
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
+      if (state === "background") this.predictions.release();
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
     const stopQueryFocus =
@@ -354,10 +364,16 @@ export class Router<
     const stopIncoming = native?.subscribe(({ url, source, windowId: target }) => {
       if (target !== undefined && target !== this.windowId) return;
       // A plain link's source stays open, so a widget or Live Activity marker can name it.
-      void this.launched.then(() => this.openUrl(url, source === undefined || source === "link" ? {} : { source }));
+      void this.launched.then(() => {
+        if (!this.#disconnected) return this.openUrl(url, source === undefined || source === "link" ? {} : { source });
+      });
     });
     const stopExtensions = extensionRegistry.connect(this as unknown as AnyFlyck, { slot, main: isMainRouter });
     this.disconnect = () => {
+      if (this.#disconnected) return;
+      this.#disconnected = true;
+      this.#stopLaunch?.();
+      this.#stopLaunch = undefined;
       stopExtensions();
       instrumentation?.dispose();
       stopIncoming?.();
@@ -382,6 +398,9 @@ export class Router<
       for (const stop of stopOffline) stop();
       // offline — end
       stopRouter();
+      if (latest === (this as unknown as AnyFlyck)) latest = undefined;
+      this.predictions.dispose();
+      this.lifetime.dispose();
     };
   }
   get appState(): AppState {
@@ -464,14 +483,17 @@ export class Router<
         : getInitialUrl === undefined
           ? undefined
           : await initialUrlWithin(getInitialUrl);
+    if (this.#disconnected) return;
     const marked = launch === undefined ? undefined : takeSourceMarker(launch.url);
     const href = marked === undefined ? undefined : this.#incomingHref(marked.url);
     if (href !== undefined) {
       const key = this.outlets.launch(href, {
         source: launch!.source !== undefined && launch!.source !== "link" ? launch!.source : (marked!.source ?? "link"),
       });
-      const stop = this.subscribe("onResolved", ({ toLocation }) => {
-        stop();
+      this.#stopLaunch = this.subscribe("onResolved", ({ toLocation }) => {
+        this.#stopLaunch?.();
+        this.#stopLaunch = undefined;
+        if (this.#disconnected) return;
         const redirected = isRedirectState(toLocation.state);
         const missing = this.state.matches.some((match) => isNotFound(match as never));
         if (!redirected && !missing && toLocation.state.__TSR_key === key) this.outlets.hydrate(key);
@@ -481,8 +503,9 @@ export class Router<
       return;
     }
     await this.load();
+    if (this.#disconnected) return;
     const restored = saved === undefined ? undefined : readSnapshot(saved, { maxAgeMs, now: Date.now() });
-    if (restored !== undefined) await replaySnapshot(this as never, restored);
+    if (restored !== undefined) await replaySnapshot(this as never, restored, () => this.#disconnected);
   }
 }
 

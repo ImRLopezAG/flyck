@@ -253,7 +253,7 @@ describe("createVoiceRecorder", () => {
   it("turns the microphone off when a native start resolves after the timeout, and starts again", async () => {
     const onError = vi.fn();
     let resolveStart!: () => void;
-    const start = rec.start;
+    const start = rec.start.bind(rec);
     rec.start = () =>
       new Promise<string>((resolve) => {
         resolveStart = () => void start().then(resolve);
@@ -276,7 +276,7 @@ describe("createVoiceRecorder", () => {
 
   it("lets a cancelled start finish and turn off before the next start, on a quick double tap", async () => {
     const pending: (() => void)[] = [];
-    const start = rec.start;
+    const start = rec.start.bind(rec);
     rec.start = () => new Promise<string>((resolve) => pending.push(() => void start().then(resolve)));
     const recorder = createVoiceRecorder();
     const first = recorder.start();
@@ -299,7 +299,7 @@ describe("createVoiceRecorder", () => {
 
   it("cancels the native recorder on dispose, even while starting", async () => {
     let resolveStart!: () => void;
-    const start = rec.start;
+    const start = rec.start.bind(rec);
     rec.start = () => new Promise<string>((resolve) => (resolveStart = () => void start().then(resolve)));
     const recorder = createVoiceRecorder();
     const started = recorder.start();
@@ -359,11 +359,9 @@ describe("createVoicePlayer", () => {
   it("plays nothing and unloads the native player when disposed while loading", async () => {
     const native = fakePlayer(2000);
     let finishLoad!: () => void;
-    const unload = vi.fn(native.unload);
-    const play = vi.fn(native.play);
+    const unload = vi.spyOn(native, "unload");
+    const play = vi.spyOn(native, "play");
     Object.assign(native, {
-      unload,
-      play,
       load: () => new Promise<number>((resolve) => (finishLoad = () => resolve(2000))),
     });
     setAudioNatives({ player: () => native as never });

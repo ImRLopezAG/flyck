@@ -32,6 +32,7 @@ export interface NativeCurrentUpdate {
   runtimeVersion: string;
   /** Whether the update still has to call `markHealthy` before later launches keep it. */
   isPendingHealthCheck: boolean;
+  isSafeMode: boolean;
   /** The update this launch rolled back from, when the last one crashed before it was healthy. */
   rolledBackFrom?: string;
   /** A downloaded update the next launch or reload runs. */

@@ -130,3 +130,72 @@ it("reports a mutation's final failure through onError", async () => {
   });
   outbox.dispose();
 });
+
+it("reports a terminal replay failure exactly once after restart", async () => {
+  const data = new Map<string, string>();
+  setMutationStorage({
+    getItem: (key) => data.get(key),
+    setItem: (key, value) => void data.set(key, value),
+    removeItem: (key) => void data.delete(key),
+  });
+  network(false);
+  const error = Object.assign(new Error("rejected"), { status: 422 });
+  const handlers = { insert: async (_value: { title: string }) => Promise.reject(error) };
+  const first = createOutbox({ queryClient: new QueryClient(), handlers });
+  await first.enqueue("insert", { title: "saved" });
+  first.dispose();
+  const onError = vi.fn();
+  const second = createOutbox({ queryClient: new QueryClient(), handlers, onError });
+  network(true);
+  await tick();
+  expect(onError).toHaveBeenCalledExactlyOnceWith(error, { name: "insert", value: { title: "saved" } });
+  second.dispose();
+  const third = createOutbox({ queryClient: new QueryClient(), handlers, onError });
+  await tick();
+  expect(onError).toHaveBeenCalledOnce();
+  third.dispose();
+});
+
+it.each(["retain", "server-wins", "failed resolver", "resolved"] as const)(
+  "applies %s to a replayed conflict",
+  async (policy) => {
+    const data = new Map<string, string>();
+    setMutationStorage({
+      getItem: (key) => data.get(key),
+      setItem: (key, value) => void data.set(key, value),
+      removeItem: (key) => void data.delete(key),
+    });
+    network(false);
+    const handlers = { save: async (_value: number) => Promise.reject({ response: { status: 409 } }) };
+    const first = createOutbox({ queryClient: new QueryClient(), handlers });
+    await first.enqueue("save", 42);
+    const [saved] = JSON.parse([...data.values()][0]!);
+    first.dispose();
+    const onError = vi.fn();
+    const second = createOutbox({
+      queryClient: new QueryClient(),
+      handlers,
+      onError,
+      conflictPolicy:
+        policy === "failed resolver"
+          ? async () => {
+              throw { status: 422 };
+            }
+          : policy === "resolved"
+            ? async () => "resolved" as const
+            : policy,
+    });
+    network(true);
+    await tick();
+    if (policy === "server-wins" || policy === "resolved") {
+      expect(data.size).toBe(0);
+      expect(onError).not.toHaveBeenCalled();
+    } else {
+      expect(onError).toHaveBeenCalledOnce();
+      expect(JSON.parse([...data.values()][0]!)).toMatchObject([
+        { meta: saved.meta, state: { status: "error", variables: 42 } },
+      ]);
+    }
+    second.dispose();
+  },
+);

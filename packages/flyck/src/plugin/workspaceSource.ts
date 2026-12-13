@@ -139,7 +139,7 @@ export function workspaceSourcePlugin(root: string, mode: "development" | "produ
       if (file === undefined) {
         // A built export whose source is missing loads `dist`, a second copy beside the sources.
         const key = `${name}${subpath.slice(1)}`;
-        if (target !== undefined && /^\.\/dist\//.test(target) && !warned.has(key)) {
+        if (target !== undefined && target.startsWith("./dist/") && !warned.has(key)) {
           warned.add(key);
           this.warn(`${key} resolves to ${target}, but its source file is missing; using the built copy.`);
         }

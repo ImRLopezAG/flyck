@@ -58,16 +58,6 @@ export const preferencesStore = createStore<Preferences>(DEFAULT_PREFERENCES);
 
 export const getPreferences = () => preferencesStore.state;
 
-let loaded: Promise<void> = Promise.resolve();
-
-/** Settles once the stored preferences were read, before the session and the lock read them. */
-export const preferencesLoaded = () => loaded;
-
-/** @internal Sets what {@link preferencesLoaded} waits for. */
-export function setPreferencesLoad(load: Promise<void>) {
-  loaded = load;
-}
-
 const changes = new Set<() => void>();
 
 export function setPreference<K extends keyof Preferences>(name: K, value: Preferences[K]) {

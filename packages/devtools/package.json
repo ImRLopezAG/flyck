@@ -13,6 +13,7 @@
     "README.md",
     "src/plugin/panel",
     "src/model.ts",
+    "src/perf.ts",
     "src/protocol.ts"
   ],
   "type": "module",

@@ -6,6 +6,7 @@
     "lib": ["ES2023"],
     "exactOptionalPropertyTypes": false
   },
+  "files": ["types/virtual-intl.d.ts"],
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
   "exclude": ["node_modules", "dist", "src/plugin/__fixtures__/**"]
 }

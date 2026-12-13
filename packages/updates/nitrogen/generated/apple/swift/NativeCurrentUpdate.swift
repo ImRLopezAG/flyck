@@ -15,22 +15,24 @@ public struct NativeCurrentUpdate: Equatable, Hashable, Sendable {
   public let createdAt: String?
   public let runtimeVersion: String
   public let isPendingHealthCheck: Bool
+  public let isSafeMode: Bool
   public let rolledBackFrom: String?
   public let pendingUpdateId: String?
 
-  public init(updateId: String?, isEmbedded: Bool, createdAt: String?, runtimeVersion: String, isPendingHealthCheck: Bool, rolledBackFrom: String?, pendingUpdateId: String?) {
+  public init(updateId: String?, isEmbedded: Bool, createdAt: String?, runtimeVersion: String, isPendingHealthCheck: Bool, isSafeMode: Bool, rolledBackFrom: String?, pendingUpdateId: String?) {
     self.updateId = updateId
     self.isEmbedded = isEmbedded
     self.createdAt = createdAt
     self.runtimeVersion = runtimeVersion
     self.isPendingHealthCheck = isPendingHealthCheck
+    self.isSafeMode = isSafeMode
     self.rolledBackFrom = rolledBackFrom
     self.pendingUpdateId = pendingUpdateId
   }
 
   @_spi(NitroCxx)
-  public static func init_cxx(_ updateId: String?, _ isEmbedded: Bool, _ createdAt: String?, _ runtimeVersion: String, _ isPendingHealthCheck: Bool, _ rolledBackFrom: String?, _ pendingUpdateId: String?) -> Self {
-    return Self(updateId: updateId, isEmbedded: isEmbedded, createdAt: createdAt, runtimeVersion: runtimeVersion, isPendingHealthCheck: isPendingHealthCheck, rolledBackFrom: rolledBackFrom, pendingUpdateId: pendingUpdateId)
+  public static func init_cxx(_ updateId: String?, _ isEmbedded: Bool, _ createdAt: String?, _ runtimeVersion: String, _ isPendingHealthCheck: Bool, _ isSafeMode: Bool, _ rolledBackFrom: String?, _ pendingUpdateId: String?) -> Self {
+    return Self(updateId: updateId, isEmbedded: isEmbedded, createdAt: createdAt, runtimeVersion: runtimeVersion, isPendingHealthCheck: isPendingHealthCheck, isSafeMode: isSafeMode, rolledBackFrom: rolledBackFrom, pendingUpdateId: pendingUpdateId)
   }
 
   @_spi(NitroCxx)
@@ -56,6 +58,11 @@ public struct NativeCurrentUpdate: Equatable, Hashable, Sendable {
   @_spi(NitroCxx)
   public borrowing func getIsPendingHealthCheck_cxx() -> Bool {
     return self.isPendingHealthCheck
+  }
+
+  @_spi(NitroCxx)
+  public borrowing func getIsSafeMode_cxx() -> Bool {
+    return self.isSafeMode
   }
 
   @_spi(NitroCxx)

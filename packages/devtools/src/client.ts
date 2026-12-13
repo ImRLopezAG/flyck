@@ -21,6 +21,10 @@ import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
 import { overlayVisible, subscribeOverlay } from "./overlayState";
 import { openBusSocket, type BusSocket } from "./socket";
+// perf — begin
+import { installFetchProfiler, observePerf, sampleRuntimeMetrics } from "flyck/kit";
+import { createPerfBuffer, PERF_BATCH_MS, PERF_MAX_BATCH, PERF_MEMORY_INTERVAL_MS } from "./perf";
+// perf — end
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
 declare const __DEV__: boolean;
@@ -106,11 +110,43 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     if (socket?.open === true) socket.send(JSON.stringify(message));
   }
 
-  /** Builds a snapshot only while the bus is connected; on (re)open, onOpen publishes the latest. */
-  function publish() {
-    if (socket?.open !== true) return;
-    send({ type: "snapshot", snapshot: current() });
+  // A single navigation can change the tree, native state and timeline together. Read the
+  // latest values once after the burst. A continuous stream must never postpone the flush.
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let stylesOnly = false;
+  function cancelPending() {
+    clearTimeout(pending);
+    pending = undefined;
   }
+  function flush() {
+    cancelPending();
+    if (socket?.open === true) send({ type: "snapshot", snapshot: current() });
+  }
+  function schedule(styles: boolean) {
+    if (socket?.open !== true || (pending !== undefined && (styles || !stylesOnly))) return;
+    cancelPending();
+    stylesOnly = styles;
+    pending = setTimeout(flush, styles ? 100 : 16);
+  }
+  function publish() {
+    schedule(false);
+  }
+
+  // perf — begin
+  // Samples wait in a bounded backlog while the bus is unreachable and go out in batches once it is.
+  const perfBacklog = createPerfBuffer();
+  let perfTimer: ReturnType<typeof setTimeout> | undefined;
+  function flushPerf() {
+    clearTimeout(perfTimer);
+    perfTimer = undefined;
+    if (socket?.open !== true) return;
+    let dropped = perfBacklog.takeDropped();
+    while (perfBacklog.size > 0) {
+      send({ type: "perf", windowId, samples: perfBacklog.take(PERF_MAX_BATCH), dropped });
+      dropped = 0;
+    }
+  }
+  // perf — end
 
   /** Runs a command the server forwarded from the panel; malformed ones are dropped. */
   function receive(text: string) {
@@ -127,10 +163,22 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   function connect() {
     const next = openBusSocket(url, {
-      onOpen: publish,
+      onOpen: () => {
+        flush();
+        // perf — begin
+        flushPerf();
+        // perf — end
+      },
       onMessage: receive,
       onClose: () => {
-        if (!disposed && socket === next) retry = setTimeout(connect, 2000);
+        if (!disposed && socket === next) {
+          cancelPending();
+          // perf — begin
+          clearTimeout(perfTimer);
+          perfTimer = undefined;
+          // perf — end
+          retry = setTimeout(connect, 2000);
+        }
       },
     });
     socket = next;
@@ -147,18 +195,21 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       send({ type: "instrumentation", windowId, event, at: Date.now() });
   });
   // telemetry-adapters — end
+  // perf — begin
+  const stopPerf = observePerf((sample) => {
+    perfBacklog.push(sample);
+    if (socket?.open === true) perfTimer ??= setTimeout(flushPerf, PERF_BATCH_MS);
+  });
+  const releaseFetch = installFetchProfiler();
+  sampleRuntimeMetrics();
+  const memoryTimer = setInterval(() => sampleRuntimeMetrics(undefined, false), PERF_MEMORY_INTERVAL_MS);
+  // perf — end
   // accessibility — begin
   const stopAudit = subscribeAudit(publish);
   // accessibility — end
   // styling — begin
   // Styled views report on every render; one snapshot carries a burst of them.
-  let stylesTimer: ReturnType<typeof setTimeout> | undefined;
-  const stopStyles = watchStyles(() => {
-    stylesTimer ??= setTimeout(() => {
-      stylesTimer = undefined;
-      publish();
-    }, 100);
-  });
+  const stopStyles = watchStyles(() => schedule(true));
   // styling — end
   const stopTimeline =
     options.router === undefined
@@ -176,6 +227,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     dispose() {
       disposed = true;
       clearTimeout(retry);
+      cancelPending();
       stop();
       stopOverlay();
       // telemetry-adapters — begin
@@ -186,10 +238,16 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       stopAudit();
       // accessibility — end
       // styling — begin
-      clearTimeout(stylesTimer);
       stopStyles();
       // styling — end
       stopTimeline?.();
+      // perf — begin
+      clearTimeout(perfTimer);
+      clearInterval(memoryTimer);
+      stopPerf();
+      releaseFetch();
+      perfBacklog.clear();
+      // perf — end
       socket?.close();
     },
   };

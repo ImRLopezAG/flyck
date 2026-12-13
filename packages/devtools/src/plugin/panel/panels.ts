@@ -33,6 +33,9 @@ export function panelNames(installed: ReadonlySet<string>, hasEnv: boolean): str
     // telemetry-adapters — begin
     ...(installed.has("Telemetry") ? ["Telemetry"] : []),
     // telemetry-adapters — end
+    // perf — begin
+    "Performance",
+    // perf — end
     "Linking",
     // accessibility — begin
     "Accessibility",

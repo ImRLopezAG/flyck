@@ -122,6 +122,9 @@ namespace margelo::nitro::flyck_list::swift_bridge {
   Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
   void callAndForget_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
   Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double create_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(std::function<Result<void, margelo::nitro::flyck_list::swift_bridge::ResultTag>(double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3)> closure);
+  using Callback_void_double = Callback<void(double)>;
+  Result<void, margelo::nitro::flyck_list::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
+  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::flyck_list::swift_bridge::ResultTag>(double param0)> closure);
   using Callback_void_Callback_void___ = Callback<void(const Callback<void()>&)>;
   Result<void, margelo::nitro::flyck_list::swift_bridge::ResultTag> callSync_Callback_void_Callback_void___(const Callback_void_Callback_void___& callback, const Callback<void()>& param0) noexcept;
   Callback_void_Callback_void___ create_Callback_void_Callback_void___(std::function<Result<void, margelo::nitro::flyck_list::swift_bridge::ResultTag>(const Callback<void()>& param0)> closure);

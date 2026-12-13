@@ -319,6 +319,23 @@ describe("cold start", () => {
     expect(notesLoader).toHaveBeenCalledTimes(1);
   });
 
+  it("ignores both pending launch and queued links after disconnect", async () => {
+    const native = nativeSource();
+    setIncomingUrlSource(native.source);
+    let finish!: (value: string) => void;
+    const pending = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    const filter = vi.fn(() => true);
+    const { router } = stackApp({ linking: { getInitialUrl: () => pending, filter } });
+    native.send("myapp://settings");
+    router.disconnect();
+    router.disconnect();
+    finish("myapp://notes/1");
+    await router.launched;
+    expect(filter).not.toHaveBeenCalled();
+  });
+
   it("opens the URL a getInitialUrl resolves after 200 ms", async () => {
     const getInitialUrl = () => new Promise<string>((resolve) => setTimeout(() => resolve("myapp://settings"), 200));
     const { router, hrefs } = stackApp({ navigationFixes: true, linking: { getInitialUrl } });

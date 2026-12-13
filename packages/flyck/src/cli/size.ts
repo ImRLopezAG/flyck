@@ -53,7 +53,7 @@ export function classify(path: string): { category: Category; label: string } {
     return { category: "javascript", label: `JS bundle (${name})` };
   if (/^(?:dex\/)?classes\d*\.dex$/.test(inner)) return { category: "dex", label: "Dex (Kotlin/Java)" };
   if (fontExtensions.has(extension)) return { category: "fonts", label: "Fonts" };
-  if (inner === "resources.arsc" || inner === "resources.pb" || inner.endsWith(".car") || /^res\//.test(inner)) {
+  if (inner === "resources.arsc" || inner === "resources.pb" || inner.endsWith(".car") || inner.startsWith("res/")) {
     if (imageExtensions.has(extension)) return { category: "images", label: "Images" };
     return { category: "resources", label: inner.endsWith(".car") ? "Asset catalog" : "Resources" };
   }

@@ -257,3 +257,29 @@ describe("telemetry lifecycle timing", () => {
     expect(errors[0]?.properties?.message).toContain("/a -> /b -> /a");
   });
 });
+
+it("drops active screens and traces on revocation and skips private screen properties", async () => {
+  const { client, events } = setup();
+  const root = createRootRoute();
+  let reads = 0;
+  const home = createRoute({ getParentRoute: () => root, path: "/" });
+  const hidden = createRoute({
+    getParentRoute: () => root,
+    path: "private",
+    telemetry: { properties: () => ({ count: ++reads }) },
+  });
+  const router = createRouter({ routeTree: root.addChildren([home, hidden]), initialHref: "/" });
+  routers.push(router as AnyFlyck);
+  await settle();
+  client.setConsent(false);
+  await router.navigate({ to: "/private" } as never);
+  await settle();
+  client.setConsent(true);
+  await client.flush();
+  await router.navigate({ to: "/" } as never);
+  await settle();
+  await client.flush();
+  expect(reads).toBe(0);
+  expect(events.some((event) => event.routeId === "/private")).toBe(false);
+  expect(events.some((event) => event.type === "screen_view" && event.routeId === "/")).toBe(true);
+});

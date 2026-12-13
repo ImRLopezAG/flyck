@@ -51,6 +51,18 @@ abstract class HybridRouterTelemetrySpec: HybridObject() {
   @Keep
   abstract fun observeConnectivity(callback: Callback<(online: Boolean) -> Unit>): Unit
 
+  @DoNotStrip
+  @Keep
+  abstract fun observeDisplayCallbacks(windowMs: Double, callback: Callback<(window: DisplayCallbackWindow) -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun stopDisplayCallbacks(): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun processMemory(): ProcessMemory?
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject RouterTelemetry]"

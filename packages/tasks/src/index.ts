@@ -7,3 +7,14 @@ export {
   type TransferResult,
   type UploadOptions,
 } from "./transfers";
+export {
+  createWorker,
+  workerSupport,
+  WorkerError,
+  type CreateWorkerOptions,
+  type IsolatedWorker,
+  type WorkerData,
+  type WorkerErrorCode,
+  type WorkerJobOptions,
+  type WorkerSupport,
+} from "./workers";

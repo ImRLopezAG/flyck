@@ -51,3 +51,11 @@ upstream.
 The optional `nitro-mmkv` peer supplies MMKV collection and mutation storage;
 `@tanstack/query-core` supplies the outbox's shared mutation queue. Import
 `@flyck/db/register` explicitly in harnesses that skip the app's router entry.
+
+## Offline conflicts and migrations
+
+`createSync({ db, conflictPolicy: "push-first" })` flushes known pending writes before a direct pull. Choose `"reject"` to refuse that pull until an explicit push or sync. Scheduled sync always pushes first. A failed push or a new local edit blocks the pull and keeps the pending marker. Report direct SQL writes with `changed()`.
+
+`createOutbox` retains HTTP 409 and 412 failures by default. Set `conflictPolicy: "server-wins"` only when discarding the local write is intended. An async resolver receives the error and `{ name, value, context }`. Return `"resolved"` after reconciliation, or `"retain"` to keep the failed write. Exceptions use the queue retry rules. Use durable mutation storage and deduplicate by `context.meta.offlineMutationId`. Terminal failures survive restart for manual recovery without automatic resubmission.
+
+`runMigrations` now commits the entire pending batch together. Keep applied names, hashes and order unchanged. Use transaction-compatible SQL without transaction control. On failure correct the pending bundle and retry. A shorter or divergent journal is rejected before modifying user data. Ship a compatible bundle to recover. With OTA updates, pin the same schema version across all rollback targets and ship journal changes with a new native runtime.

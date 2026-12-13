@@ -66,11 +66,21 @@ final class HybridFlyckListCellView: HybridFlyckListCellViewSpec {
   }
 }
 
+/// A portal can follow the same row to another index. React resolves its index by id [6].
+/// Removing rows may release portals, even if a later snapshot reuses an id and version.
+struct FlyckListBinding: Equatable {
+  let item: FlyckListItem
+  let width: CGFloat?
+  let height: CGFloat?
+  let horizontal: Bool
+  let epoch: Int
+}
+
 final class FlyckListCell: UICollectionViewCell {
   private(set) var content = FlyckListCellContentView()
   private(set) var container: HybridFlyckListCellView
   var cellId: Double?
-  var itemId: String?
+  var binding: FlyckListBinding?
   weak var list: FlyckCollectionView?
 
   override init(frame: CGRect) {
@@ -90,6 +100,7 @@ final class FlyckListCell: UICollectionViewCell {
     content = spare.content
     container = spare.container
     cellId = spare.cellId
+    binding = spare.binding
     content.cell = self
     contentView.addSubview(content)
   }
@@ -127,6 +138,7 @@ final class FlyckListCell: UICollectionViewCell {
 
 /// [16] A cell root rendered ahead for a row type that has no cell yet, waiting for its first cell.
 struct FlyckPrewarmedRoot {
+  var binding: FlyckListBinding?
   let cellId: Double
   let content: FlyckListCellContentView
   let container: HybridFlyckListCellView
@@ -263,6 +275,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private var prewarmRetries = 0
   private var onApplied: (any Callback<(), Void>)?
   private var generation = 0
+  private var bindEpoch = 0
   private var registered: Set<String> = []
   private var nextCellId = 0.0
   private weak var bindingCell: FlyckListCell?
@@ -275,7 +288,13 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   /// For device tests, which cannot put a finger on the screen.
   var simulatedTouch: Bool?
   private(set) var crossAxisSize: CGFloat = 0
-  var onScroll: (any Callback<FlyckListScrollEvent, Void>)?
+  var onScroll: (any Callback<FlyckListScrollEvent, Void>)? {
+    didSet {
+      reported = nil
+      // A ref or listener can attach after the initial layout, while the list is stationary.
+      if onScroll != nil && !bounds.isEmpty { setNeedsLayout() }
+    }
+  }
 
   init() {
     let layout = UICollectionViewFlowLayout()
@@ -287,6 +306,65 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     contentInsetAdjustmentBehavior = .never
     delegate = self
     dataSource = self
+    // Selector-based: NotificationCenter drops the registration when the list is deallocated.
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(memoryWarning), name: UIApplication.didReceiveMemoryWarningNotification, object: nil
+    )
+  }
+
+  // MARK: Pressure [17]
+
+  // [17] Work ahead of the screen gives way under pressure. The JavaScript frame scheduler sets
+  // `renderAheadScale` from missed frames, slow binds and memory warnings (0 to 1): below 1 the list
+  // keeps at most one prewarmed root per type, at 0 none. A memory warning releases the prewarmed
+  // roots at once (their React content too), pauses prewarming for a while and tells JavaScript,
+  // which lowers the scale and trims its image cache.
+
+  /// Prewarming waits until then after a memory warning, in `CACurrentMediaTime` seconds.
+  private var prewarmPausedUntil: CFTimeInterval = 0
+  private static let memoryPause: CFTimeInterval = 5
+  var onMemoryPressure: (any Callback<Double, Void>)?
+
+  var renderAheadScale: Double = 1 {
+    didSet {
+      if renderAheadScale <= 0 { releaseSpares(keeping: 0) } else if renderAheadScale < 1 { releaseSpares(keeping: 1) }
+      if renderAheadScale > oldValue { schedulePrewarm() }
+    }
+  }
+
+  /// Prewarmed roots wanted per type now: `prewarmPerType`, capped while under pressure.
+  private var prewarmTarget: Int {
+    if renderAheadScale <= 0 || CACurrentMediaTime() < prewarmPausedUntil { return 0 }
+    return renderAheadScale < 1 ? min(prewarmPerType, 1) : prewarmPerType
+  }
+
+  @objc func memoryWarning() {
+    prewarmPausedUntil = CACurrentMediaTime() + Self.memoryPause
+    releaseSpares(keeping: 0)
+    do {
+      try onMemoryPressure?.callSync(2)
+    } catch {
+      UIErrorHandler.report(error)
+    }
+  }
+
+  /// Releases prewarmed roots beyond `keeping` per type, and their React content.
+  private func releaseSpares(keeping: Int) {
+    guard !spares.isEmpty else { return }
+    for (type, roots) in spares where roots.count > keeping {
+      let released = roots[keeping...]
+      spares[type] = Array(roots[..<keeping])
+      createdByType[type] = max(0, (createdByType[type] ?? 0) - released.count)
+      // index -1: the JavaScript List's signal to release the cell (patches/nitro-ui-renderer).
+      guard let renderer else { continue }
+      for spare in released {
+        do {
+          try renderer.callSync((spare.cellId, spare.container, "", -1))
+        } catch {
+          UIErrorHandler.report(error)
+        }
+      }
+    }
   }
 
   // MARK: Rows [9]
@@ -464,7 +542,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   /// The last event sent, so layout passes that change nothing send nothing.
-  private var reported: [Double] = []
+  private struct ScrollMetrics: Equatable {
+    let offset: CGPoint
+    let content: CGSize
+    let viewport: CGSize
+    let first: Int
+    let last: Int
+  }
+  private var reported: ScrollMetrics?
 
   func reportScroll() {
     guard let onScroll else { return }
@@ -477,15 +562,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       if first < 0 || index < first { first = index }
       if index > last { last = index }
     }
-    let values = [contentOffset.x, contentOffset.y, contentSize.width, contentSize.height,
-                  bounds.width, bounds.height, CGFloat(first), CGFloat(last)].map { Double($0) }
+    let values = ScrollMetrics(offset: contentOffset, content: contentSize, viewport: bounds.size, first: first, last: last)
     guard values != reported else { return }
     reported = values
     do {
       try onScroll.callSync(FlyckListScrollEvent(
-        contentOffset: FlyckListPoint(x: values[0], y: values[1]),
-        contentSize: FlyckListSize(width: values[2], height: values[3]),
-        layoutMeasurement: FlyckListSize(width: values[4], height: values[5]),
+        contentOffset: FlyckListPoint(x: Double(values.offset.x), y: Double(values.offset.y)),
+        contentSize: FlyckListSize(width: Double(values.content.width), height: Double(values.content.height)),
+        layoutMeasurement: FlyckListSize(width: Double(values.viewport.width), height: Double(values.viewport.height)),
         firstVisibleIndex: Double(first), lastVisibleIndex: Double(last)))
     } catch {
       UIErrorHandler.report(error)
@@ -797,6 +881,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let layoutChanged = declared != declaredSizes
     declaredSizes = declared
     let commit = {
+      if !removed.isEmpty { self.bindEpoch += 1 }
       self.items = target
       self.lookup = nil
       self.shiftRecent(prefix: prefix, removed: removed.count, inserted: added.count)
@@ -890,6 +975,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func disconnect() {
     // JavaScript releases every cell's content when the list disconnects.
+    bindEpoch += 1
     spares.removeAll()
     stopMomentum()
     stickyShown = nil
@@ -927,7 +1013,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private static let prewarmScan = 300
 
   func schedulePrewarm() {
-    guard !prewarmQueued, prewarmPerType > 0, renderer != nil else { return }
+    guard !prewarmQueued, prewarmTarget > 0, renderer != nil else { return }
     prewarmQueued = true
     RunLoop.main.perform(inModes: [.default]) { [weak self] in
       guard let self else { return }
@@ -940,7 +1026,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   /// Renders one root ahead. True when more remain.
   private func prewarmStep() -> Bool {
-    guard prewarmPerType > 0, window != nil, onApplied == nil, let renderer, !items.isEmpty else { return false }
+    let target = prewarmTarget
+    guard target > 0, window != nil, onApplied == nil, let renderer, !items.isEmpty else { return false }
     if isTracking || isDecelerating { return false }
     let visible = indexPathsForVisibleItems.map(\.item)
     guard let first = visible.min(), let last = visible.max() else {
@@ -957,7 +1044,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       let type = items[index].type
       if types.count >= Self.prewarmMaxTypes && !types.contains(type) { return }
       types.insert(type)
-      if nearest[type] != nil || (createdByType[type] ?? 0) >= prewarmPerType { return }
+      if nearest[type] != nil || (createdByType[type] ?? 0) >= target { return }
       nearest[type] = index
     }
     var below = last + 1
@@ -977,16 +1064,18 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let width = item.width.map { CGFloat($0) } ?? (isHorizontal ? nil : crossAxisSize)
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     FlyckListCell.constrain(container: container, content: content, width: width, height: height)
-    let spare = FlyckPrewarmedRoot(cellId: nextCellId, content: content, container: container)
+    var spare = FlyckPrewarmedRoot(cellId: nextCellId, content: content, container: container)
+    let binding = FlyckListBinding(item: item, width: width, height: height, horizontal: isHorizontal, epoch: bindEpoch)
     nextCellId += 1
     createdByType[type, default: 0] += 1
-    spares[type, default: []].append(spare)
     do {
       try renderer.callSync((spare.cellId, container, item.id, Double(index)))
+      spare.binding = binding
     } catch {
       UIErrorHandler.report(error)
     }
-    return nearest.count > 1 || (createdByType[type] ?? 0) < prewarmPerType
+    spares[type, default: []].append(spare)
+    return nearest.count > 1 || (createdByType[type] ?? 0) < target
   }
 
   override func didMoveToWindow() {
@@ -1018,7 +1107,6 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
         createdByType[item.type, default: 0] += 1
       }
     }
-    cell.itemId = item.id
     cell.list = self
     bind(cell, index: indexPath.item)
     return cell
@@ -1032,8 +1120,13 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     cell.constrain(width: width, height: height)
     guard let renderer, let cellId = cell.cellId else { return }
+    // Constrain the root even on a cache hit. UIKit may have resized the cell since its last bind.
+    let binding = FlyckListBinding(item: item, width: width, height: height, horizontal: isHorizontal, epoch: bindEpoch)
+    guard cell.binding != binding else { return }
+    cell.binding = nil
     do {
       try renderer.callSync((cellId, cell.container, item.id, Double(index)))
+      cell.binding = binding
     } catch {
       UIErrorHandler.report(error)
     }
@@ -1222,6 +1315,14 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
 
   func setPrewarmRowsPerType(count: Double) throws {
     view.list.prewarmPerType = max(0, min(4, Int(count)))
+  }
+
+  func setRenderAheadScale(scale: Double) throws {
+    view.list.renderAheadScale = scale.isFinite ? max(0, min(1, scale)) : 1
+  }
+
+  func setOnMemoryPressure(callback: (any Callback<Double, Void>)?) throws {
+    view.list.onMemoryPressure = callback
   }
 
   func setFrame(frame: Frame) throws {

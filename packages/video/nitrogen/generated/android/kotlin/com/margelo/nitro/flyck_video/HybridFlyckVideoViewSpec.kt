@@ -46,6 +46,12 @@ abstract class HybridFlyckVideoViewSpec: com.margelo.nitro.renderer.HybridViewSp
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var pictureInPicture: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var controls: Boolean
 
   @get:DoNotStrip
@@ -92,6 +98,10 @@ abstract class HybridFlyckVideoViewSpec: com.margelo.nitro.renderer.HybridViewSp
 
   @get:DoNotStrip
   @get:Keep
+  abstract val pictureInPictureSupported: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
   abstract val currentTime: Double
 
   @get:DoNotStrip
@@ -102,6 +112,10 @@ abstract class HybridFlyckVideoViewSpec: com.margelo.nitro.renderer.HybridViewSp
   @DoNotStrip
   @Keep
   abstract fun play(): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun enterPictureInPicture(): Boolean
 
   @DoNotStrip
   @Keep

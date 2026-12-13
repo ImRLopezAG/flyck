@@ -39,6 +39,7 @@ namespace margelo::nitro::flyck_video {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("source", &JHybridFlyckVideoViewSpec::getSource, &JHybridFlyckVideoViewSpec::setSource);
       clazz.registerHybridProperty("headers", &JHybridFlyckVideoViewSpec::getHeaders, &JHybridFlyckVideoViewSpec::setHeaders);
+      clazz.registerHybridProperty("pictureInPicture", &JHybridFlyckVideoViewSpec::getPictureInPicture, &JHybridFlyckVideoViewSpec::setPictureInPicture);
       clazz.registerHybridProperty("controls", &JHybridFlyckVideoViewSpec::getControls, &JHybridFlyckVideoViewSpec::setControls);
       clazz.registerHybridProperty("autoplay", &JHybridFlyckVideoViewSpec::getAutoplay, &JHybridFlyckVideoViewSpec::setAutoplay);
       clazz.registerHybridProperty("loop", &JHybridFlyckVideoViewSpec::getLoop, &JHybridFlyckVideoViewSpec::setLoop);
@@ -47,9 +48,11 @@ namespace margelo::nitro::flyck_video {
       clazz.registerHybridProperty("onStatus", &JHybridFlyckVideoViewSpec::getOnStatus, &JHybridFlyckVideoViewSpec::setOnStatus);
       clazz.registerHybridProperty("onProgress", &JHybridFlyckVideoViewSpec::getOnProgress, &JHybridFlyckVideoViewSpec::setOnProgress);
       clazz.registerHybridProperty("onEnd", &JHybridFlyckVideoViewSpec::getOnEnd, &JHybridFlyckVideoViewSpec::setOnEnd);
+      clazz.registerHybridProperty("pictureInPictureSupported", &JHybridFlyckVideoViewSpec::getPictureInPictureSupported);
       clazz.registerHybridProperty("currentTime", &JHybridFlyckVideoViewSpec::getCurrentTime);
       clazz.registerHybridProperty("duration", &JHybridFlyckVideoViewSpec::getDuration);
       clazz.registerHybridMethod("play", &JHybridFlyckVideoViewSpec::play);
+      clazz.registerHybridMethod("enterPictureInPicture", &JHybridFlyckVideoViewSpec::enterPictureInPicture);
       clazz.registerHybridMethod("pause", &JHybridFlyckVideoViewSpec::pause);
       clazz.registerHybridMethod("seek", &JHybridFlyckVideoViewSpec::seek);
       clazz.registerHybridConstructor(&JHybridFlyckVideoViewSpec::constructor);
@@ -108,6 +111,15 @@ namespace margelo::nitro::flyck_video {
   void JHybridFlyckVideoViewSpec::setHeaders(const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& headers) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JMap<jni::JString, jni::JString>> /* headers */)>("setHeaders");
     __method(_javaPart, CxxPart::getClass(), headers);
+  }
+  jboolean JHybridFlyckVideoViewSpec::getPictureInPicture() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPictureInPicture");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridFlyckVideoViewSpec::setPictureInPicture(jboolean pictureInPicture) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* pictureInPicture */)>("setPictureInPicture");
+    __method(_javaPart, CxxPart::getClass(), pictureInPicture);
   }
   jboolean JHybridFlyckVideoViewSpec::getControls() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getControls");
@@ -181,6 +193,11 @@ namespace margelo::nitro::flyck_video {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void::JavaPart>>> /* onEnd */)>("setOnEnd");
     __method(_javaPart, CxxPart::getClass(), onEnd);
   }
+  jboolean JHybridFlyckVideoViewSpec::getPictureInPictureSupported() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPictureInPictureSupported");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
   jdouble JHybridFlyckVideoViewSpec::getCurrentTime() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getCurrentTime");
     auto __result = __method(_javaPart, CxxPart::getClass());
@@ -196,6 +213,11 @@ namespace margelo::nitro::flyck_video {
   void JHybridFlyckVideoViewSpec::play() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("play");
     __method(_javaPart, CxxPart::getClass());
+  }
+  jboolean JHybridFlyckVideoViewSpec::enterPictureInPicture() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("enterPictureInPicture");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
   void JHybridFlyckVideoViewSpec::pause() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("pause");

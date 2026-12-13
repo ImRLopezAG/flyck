@@ -140,10 +140,17 @@ class TransferWorker(context: Context, parameters: WorkerParameters) : Coroutine
         return Result.success()
       }
     // Cancelled, or replaced by a new start with the same id: the stopped run reports nothing, so
-    // JavaScript sees no failure for a transfer it cancelled or restarted.
+    // JavaScript sees no failure for a transfer it cancelled or restarted. A download keeps its
+    // checkpoint, so starting it again resumes.
     if (isStopped) return Result.success()
+    val failure = outcome.exceptionOrNull()
+    // A download cut short keeps its verified bytes; WorkManager retries it with backoff.
+    if (failure is DownloadInterrupted && runAttemptCount < MAX_ATTEMPTS) {
+      Log.i(BACKGROUND_TAG, "Transfer $id paused and will resume: ${failure.message}")
+      return Result.retry()
+    }
     val status = outcome.getOrNull() ?: 0
-    val error = outcome.exceptionOrNull()?.let { it.message ?: it.toString() } ?: if (status in 200..299) null else "HTTP $status"
+    val error = failure?.let { it.message ?: it.toString() } ?: if (status in 200..299) null else "HTTP $status"
     if (error != null) Log.i(BACKGROUND_TAG, "Transfer $id failed: $error")
     TransferStore.finish(
       applicationContext,
@@ -167,26 +174,21 @@ class TransferWorker(context: Context, parameters: WorkerParameters) : Coroutine
         // A relative path lands in the app's files directory.
         else -> File(applicationContext.filesDir, file)
       }
-    val connection = URL(inputData.getString("url")).openConnection() as HttpURLConnection
-    try {
-      val headers = JSONObject(inputData.getString("headers") ?: "{}")
-      for (name in headers.keys()) connection.setRequestProperty(name, headers.getString(name))
-      if (kind == "upload") {
-        connection.requestMethod = inputData.getString("method") ?: "POST"
-        connection.doOutput = true
-        connection.setFixedLengthStreamingMode(target.length())
-        target.inputStream().use { input -> connection.outputStream.use { input.copyTo(it) } }
-        return connection.responseCode
-      }
-      val status = connection.responseCode
-      if (status !in 200..299) return status
-      target.parentFile?.mkdirs()
-      val partial = File(target.path + ".part")
-      connection.inputStream.use { input -> partial.outputStream().use { input.copyTo(it) } }
+    val headers = JSONObject(inputData.getString("headers") ?: "{}")
+    val url = checkNotNull(inputData.getString("url"))
+    if (kind != "upload") {
+      val names = headers.keys().asSequence().toList()
       // A stopped run never replaces the destination, which its replacement may be writing.
-      if (isStopped) return status.also { partial.delete() }
-      check(partial.renameTo(target) || (target.delete() && partial.renameTo(target))) { "Could not write $file." }
-      return status
+      return ResumableDownload(url, target, names.associateWith { headers.getString(it) }, isStopped = { isStopped }).run()
+    }
+    val connection = URL(url).openConnection() as HttpURLConnection
+    try {
+      for (name in headers.keys()) connection.setRequestProperty(name, headers.getString(name))
+      connection.requestMethod = inputData.getString("method") ?: "POST"
+      connection.doOutput = true
+      connection.setFixedLengthStreamingMode(target.length())
+      target.inputStream().use { input -> connection.outputStream.use { input.copyTo(it) } }
+      return connection.responseCode
     } finally {
       connection.disconnect()
     }
@@ -195,6 +197,9 @@ class TransferWorker(context: Context, parameters: WorkerParameters) : Coroutine
   override suspend fun getForegroundInfo() = backgroundForegroundInfo(applicationContext, id.hashCode())
 
   companion object {
+    /** Attempts of a download that keeps getting cut short before it reports failure. */
+    const val MAX_ATTEMPTS = 8
+
     fun workName(id: String) = "flyck.transfer.$id"
   }
 }

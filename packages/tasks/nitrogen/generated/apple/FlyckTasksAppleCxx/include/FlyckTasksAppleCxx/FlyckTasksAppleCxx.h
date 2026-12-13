@@ -30,6 +30,14 @@ namespace swift { template <class T> class Optional; }
 #endif
 // Forward declaration of `TransferResult` to properly resolve imports.
 namespace FlyckTasks { class TransferResult; }
+// Forward declaration of `HybridWorkersSpec_cxx` to properly resolve imports.
+namespace FlyckTasks { class HybridWorkersSpec_cxx; }
+// Forward declaration of `WorkerSupport` to properly resolve imports.
+namespace FlyckTasks { class WorkerSupport; }
+// Forward declaration of `WorkerEventKind` to properly resolve imports.
+namespace FlyckTasks { class WorkerEventKind; }
+// Forward declaration of `WorkerEvent` to properly resolve imports.
+namespace FlyckTasks { class WorkerEvent; }
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridBackgroundTasksSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_tasks { class HybridBackgroundTasksSpecSwift; }
@@ -37,6 +45,8 @@ namespace margelo::nitro::flyck_tasks { class HybridBackgroundTasksSpecSwift; }
 #include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridTransfersSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck_tasks { class HybridTransfersSpecSwift; }
+// Forward declaration of `HybridWorkersSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck_tasks { class HybridWorkersSpecSwift; }
 
 namespace margelo::nitro::flyck_tasks::swift_bridge {
   using std__shared_ptr_margelo__nitro__flyck_tasks__HybridBackgroundTasksSpec_ = std::shared_ptr<margelo::nitro::flyck_tasks::HybridBackgroundTasksSpecSwift>;
@@ -77,4 +87,16 @@ namespace margelo::nitro::flyck_tasks::swift_bridge {
   Promise<void> callAsync_Callback_void___FlyckTasks__TransferResult(const Callback_void___FlyckTasks__TransferResult& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___FlyckTasks__TransferResult(const Callback_void___FlyckTasks__TransferResult& callback, const void* NON_NULL param0);
   Callback_void___FlyckTasks__TransferResult create_Callback_void___FlyckTasks__TransferResult(std::function<Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_ = std::shared_ptr<margelo::nitro::flyck_tasks::HybridWorkersSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_ = std::weak_ptr<margelo::nitro::flyck_tasks::HybridWorkersSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_ weakify_std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_(const std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_ create_std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_(const std::shared_ptr<HybridObject>& value);
+  using Callback_void___FlyckTasks__WorkerEvent = Callback<void(const ::FlyckTasks::WorkerEvent&)>;
+  Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag> callSync_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0);
+  Callback_void___FlyckTasks__WorkerEvent create_Callback_void___FlyckTasks__WorkerEvent(std::function<Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
 } // namespace margelo::nitro::flyck_tasks::swift_bridge

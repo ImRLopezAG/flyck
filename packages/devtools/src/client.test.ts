@@ -53,7 +53,7 @@ const { FakeSocket } = vi.hoisted(() => {
 });
 
 vi.mock("nitro-networking", () => ({ WebSocket: FakeSocket }));
-import { createOutletTree } from "flyck/kit";
+import { createOutletTree, provideThemeStyles, type StyledViewInspector } from "flyck/kit";
 import { NATIVE_KEY_PARAM } from "flyck/kit";
 import { createRouter, type AnyFlyck } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
@@ -81,6 +81,7 @@ describe("connectDevtools", () => {
     vi.stubGlobal("__FLYCK_DEVTOOLS_TOKEN__", "session/token+1");
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     FakeSocket.last = undefined;
   });
@@ -122,6 +123,7 @@ describe("connectDevtools", () => {
   });
 
   it("publishes the tree, expected and actual native state on open, commit and native change", () => {
+    vi.useFakeTimers();
     const tree = createTree();
     const devtools = connectDevtools({ windowId: "main", tree, layout: { kind: "stack", outlet: "a" } });
     const socket = FakeSocket.last!;
@@ -134,14 +136,18 @@ describe("connectDevtools", () => {
     expect(first!.outlets.a).toEqual([{ nativeKey: rootKey, href: "/a", status: "committed" }]);
 
     tree.history().push("/a/next");
-    expect(socket.snapshots().at(-1)!.outlets.a).toHaveLength(2);
+    expect(socket.snapshots()).toHaveLength(1);
 
     const actual = {
       key: "stack",
       index: 0,
       routes: [{ name: "Screen", key: "r1", params: { [NATIVE_KEY_PARAM]: rootKey } }],
     };
+    devtools.reportNative(undefined);
     devtools.reportNative(actual);
+    vi.advanceTimersByTime(16);
+    expect(socket.snapshots()).toHaveLength(2);
+    expect(socket.snapshots().at(-1)!.outlets.a).toHaveLength(2);
     expect(socket.snapshots().at(-1)!.actual).toEqual(actual);
 
     devtools.dispose();
@@ -153,6 +159,7 @@ describe("connectDevtools", () => {
 
   // auth — begin
   it("publishes the session for the Session panel, without tokens, and again when it changes", async () => {
+    vi.useFakeTimers();
     const remove = defineExtension({
       name: "test-auth",
       devtools: { panels: ["Session"], snapshot: () => ({ auth: currentAuth() }) },
@@ -163,6 +170,7 @@ describe("connectDevtools", () => {
     socket.open();
     expect(socket.snapshots().at(-1)!.auth).toEqual({ status: "signedIn", userId: "ada" });
     publishAuth({ status: "signedOut" });
+    vi.advanceTimersByTime(16);
     expect(socket.snapshots().at(-1)!.auth).toEqual({ status: "signedOut" });
     expect(socket.sent.join("")).not.toContain("secret-token");
     remove();
@@ -187,6 +195,58 @@ describe("connectDevtools", () => {
     FakeSocket.last!.open();
     expect(snapshot).toHaveBeenCalled();
     expect(FakeSocket.last!.snapshots()).toHaveLength(1);
+    devtools.dispose();
+  });
+
+  it("bounds continuous updates and drops pending snapshots on disconnect and disposal", () => {
+    vi.useFakeTimers();
+    const tree = createTree();
+    const devtools = connectDevtools({ windowId: "main", tree, layout: { kind: "stack", outlet: "a" } });
+    const socket = FakeSocket.last!;
+    socket.open();
+    for (let i = 0; i < 32; i++) {
+      devtools.reportNative(undefined);
+      vi.advanceTimersByTime(1);
+    }
+    expect(socket.snapshots()).toHaveLength(3);
+    devtools.reportNative(undefined);
+    socket.drop();
+    vi.advanceTimersByTime(2000);
+    const next = FakeSocket.last!;
+    next.open();
+    expect(next.snapshots()).toHaveLength(1);
+    devtools.reportNative(undefined);
+    devtools.dispose();
+    vi.advanceTimersByTime(100);
+    expect(next.snapshots()).toHaveLength(1);
+    expect(socket.snapshots()).toHaveLength(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("includes pending style changes in a navigation snapshot without sending them twice", () => {
+    vi.useFakeTimers();
+    let inspector: StyledViewInspector | undefined;
+    provideThemeStyles({
+      setRootVariables() {},
+      inspectStyledViews(target) {
+        inspector = target;
+        return () => {
+          inspector = undefined;
+        };
+      },
+    });
+    const tree = createTree();
+    const devtools = connectDevtools({ windowId: "main", tree, layout: { kind: "stack", outlet: "a" } });
+    const socket = FakeSocket.last!;
+    socket.open();
+    inspector!.report({ id: "label", component: "Text", className: "text-lg", native: {} });
+    vi.advanceTimersByTime(20);
+    expect(socket.snapshots()).toHaveLength(1);
+    tree.history().push("/a/next");
+    vi.advanceTimersByTime(16);
+    expect(socket.snapshots().at(-1)?.styles).toMatchObject([{ id: "label" }]);
+    vi.advanceTimersByTime(100);
+    expect(socket.snapshots()).toHaveLength(2);
     devtools.dispose();
   });
 
@@ -262,12 +322,15 @@ describe("connectDevtools", () => {
 
     it("reports the overlay's state in its snapshot, so a panel reads it back after a relaunch", async () => {
       const { devtools, socket, command } = await connectedApp();
+      vi.useFakeTimers();
       const lastOverlay = () => socket.snapshots().at(-1)?.overlay;
       // A fresh runtime, as after a relaunch: the overlay is hidden, and the panel learns so.
       expect(lastOverlay()).toBe(false);
       command({ type: "overlay", visible: true });
+      vi.advanceTimersByTime(16);
       expect(lastOverlay()).toBe(true);
       command({ type: "overlay", visible: false });
+      vi.advanceTimersByTime(16);
       expect(lastOverlay()).toBe(false);
       devtools.dispose();
       setOverlayVisible(true);

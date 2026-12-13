@@ -128,6 +128,21 @@ describe("navigation state restoration", () => {
     expect(router.state.location.state.source).toBe("restore");
   });
 
+  it("stops replaying later screens and slots when a window closes mid-restore", async () => {
+    const system = systemStore();
+    await leaveTabsApp();
+    system.osKill();
+    const { router } = tabsApp();
+    const navigate = vi.spyOn(router, "navigate");
+    const slot = vi.spyOn(router.slots.player!.router, "navigate");
+    router.subscribe("onResolved", ({ toLocation }) => {
+      if (toLocation.state.source === "restore") router.disconnect();
+    });
+    await router.launched;
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(slot).not.toHaveBeenCalled();
+  });
+
   it("restores a stack up to the parent of a `restore: false` screen", async () => {
     const system = systemStore();
     const first = tabsApp();
@@ -237,6 +252,10 @@ describe("readSnapshot", () => {
   it("rejects an unreadable snapshot and one with an href that leaves the app", () => {
     const now = Date.now();
     expect(readSnapshot({ snapshot: "{", savedAt: now }, { now })).toBeUndefined();
+    for (const outlets of [[], { main: ["/\\external"] }, { main: ["/\t/external"] }]) {
+      const snapshot = JSON.stringify({ version: 1, focused: "main", outlets });
+      expect(readSnapshot({ snapshot, savedAt: now }, { now })).toBeUndefined();
+    }
     const offApp = JSON.stringify({ version: 1, focused: "main", outlets: { main: ["//evil.com"] } });
     expect(readSnapshot({ snapshot: offApp, savedAt: now }, { now })).toBeUndefined();
   });

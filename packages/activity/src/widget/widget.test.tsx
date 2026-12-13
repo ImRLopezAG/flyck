@@ -47,12 +47,13 @@ describe("renderLayout", () => {
 
   test("calls function components, flattens fragments, lists and conditionals", () => {
     const Row = ({ label }: { label: string }) => <Text>{label}</Text>;
+    const optional = (show: boolean) => show && <Text>hidden</Text>;
     const layout = renderLayout(
       <>
         {["a", "b"].map((label) => (
           <Row key={label} label={label} />
         ))}
-        {false && <Text>hidden</Text>}
+        {optional(false)}
         {null}
       </>,
       options,
@@ -78,6 +79,23 @@ describe("renderLayout", () => {
       url: "app:///notes/7?flyckSource=widget",
       children: [{ type: "text", text: "Open" }],
     });
+  });
+
+  test("calls the URL resolver with its original receiver", () => {
+    const resolver = {
+      prefix: "demo://",
+      url() {
+        return this.prefix + "notes";
+      },
+    };
+    expect(
+      renderLayout(
+        <Link to="/notes">
+          <Text>Open</Text>
+        </Link>,
+        resolver,
+      ),
+    ).toMatchObject({ url: "demo://notes" });
   });
 
   test("host elements and hooks fail with a clear message", () => {
@@ -233,6 +251,26 @@ describe("widget store", () => {
     store.handle("today").setData({ steps: 1, goal: 2 });
     await tick();
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  test("a throwing subscriber cannot prevent persistence, redraw or later listeners", async () => {
+    const { store, host } = harness();
+    const listener = vi.fn();
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      store.subscribe("today", () => {
+        throw new Error("listener failed");
+      });
+      store.subscribe("today", listener);
+      store.handle("today").setData({ steps: 1, goal: 2 });
+      await tick();
+      expect(report).toHaveBeenCalledOnce();
+      expect(listener).toHaveBeenCalledOnce();
+      expect(host.write).toHaveBeenCalledOnce();
+      expect(host.reload).toHaveBeenCalledOnce();
+    } finally {
+      report.mockRestore();
+    }
   });
 
   test("an unknown id names the app's widgets", () => {

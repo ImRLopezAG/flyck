@@ -11,7 +11,7 @@
     "setup": "flyck setup",
     "doctor": "flyck doctor",
     "typecheck": "bun run generate:routes && tsc --noEmit",
-    "generate:routes": "bun ../../../scripts/generate-example-trees.ts"
+    "generate:routes": "bun ../../../scripts/generate-example-trees.ts --current"
   },
   "dependencies": {
     "@flyck/list": "workspace:*",

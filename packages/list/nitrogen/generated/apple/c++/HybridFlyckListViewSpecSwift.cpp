@@ -134,6 +134,20 @@ namespace margelo::nitro::flyck_list {
     }
   }
 
+  void HybridFlyckListViewSpecSwift::setRenderAheadScale(double scale) {
+    auto __result = _swiftPart.setRenderAheadScale(scale);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridFlyckListViewSpecSwift::setOnMemoryPressure(const swift::Optional<Callback<void(double)>>& callback) {
+    auto __result = _swiftPart.setOnMemoryPressure(callback);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridFlyckListViewSpecSwift::scrollToOffset(double offset, bool animated) {
     auto __result = _swiftPart.scrollToOffset(offset, animated);
     if (__result.hasError()) [[unlikely]] {
@@ -177,6 +191,8 @@ namespace margelo::nitro::flyck_list {
       clazz.registerHybridMethod("applySnapshotChanges", &HybridFlyckListViewSpecSwift::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &HybridFlyckListViewSpecSwift::clearDataSource);
       clazz.registerHybridMethod("setPrewarmRowsPerType", &HybridFlyckListViewSpecSwift::setPrewarmRowsPerType);
+      clazz.registerHybridMethod("setRenderAheadScale", &HybridFlyckListViewSpecSwift::setRenderAheadScale);
+      clazz.registerHybridMethod("setOnMemoryPressure", &HybridFlyckListViewSpecSwift::setOnMemoryPressure);
       clazz.registerHybridMethod("scrollToOffset", &HybridFlyckListViewSpecSwift::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &HybridFlyckListViewSpecSwift::simulateTouch);
       clazz.registerHybridConstructor(&HybridFlyckListViewSpecSwift::constructor);

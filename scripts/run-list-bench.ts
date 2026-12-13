@@ -7,6 +7,7 @@
 //
 //   AGENT_DEVICE=<path from device_open> bun scripts/run-list-bench.ts --platform ios \
 //     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3] \
+//     [--renderer Metal --refresh-hz 120 --build-mode release] (supply for iOS comparisons)
 //     [--port 8095] [--max-load 8]
 //
 // Several devices run in parallel with one driver each, each on its own --port: the apps post to
@@ -21,7 +22,7 @@
 //
 // Time to first rows comes two ways. `firstRowsSinceJsMs` is each app's own moment, the first
 // row's layout effect, which is not the same point for every list (see the sixth round in
-// docs/research/list-benchmark.md). On iOS, `firstRowsShownSinceJsMs` (from the bench screen's
+// docs/research/list-benchmark.md). On iOS and Android 10+, `firstRowsShownSinceJsMs` (from the bench screen's
 // first render) and `firstRowsShownMs` (from the launch) take the native probe's BENCH_FIRST_ROWS
 // instead: the first commit that puts a full viewport of rows on screen, the same for every list.
 
@@ -38,6 +39,7 @@ type Result = {
   scenario: string;
   run: number;
   metrics: Record<string, number>;
+  environment?: (Partial<ReturnType<typeof androidEnvironment>> & { buildMode?: string | undefined }) | undefined;
 };
 
 const OUT = process.env.BENCH_OUT ?? "/tmp/flyck-bench/list-bench-v2";
@@ -55,6 +57,38 @@ function arg(name: string, fallback?: string) {
   return index >= 0 ? process.argv[index + 1] : fallback;
 }
 const sh = (command: string, args: string[]) => spawnSync(command, args, { encoding: "utf8" }).stdout ?? "";
+
+// Read the running guest. Headless launches can override the requested AVD renderer.
+export function parseAndroidEnvironment(gles: string, online: string, uptime: string, display: string, pkg: string) {
+  const renderer = gles.match(/^\s*GLES:\s*(.+)$/m)?.[1]?.trim();
+  const cpus = online.trim().split(",");
+  const rate = display.match(/renderFrameRate[= ]+([\d.]+)/)?.[1];
+  const flags = pkg.match(/pkgFlags=\[([^\]]*)\]/)?.[1];
+  return {
+    renderer,
+    softwareRendering: renderer === undefined ? undefined : /swiftshader|lavapipe|llvmpipe/i.test(renderer),
+    cores: cpus.every((range) => /^\d+(-\d+)?$/.test(range))
+      ? cpus.reduce((n, range) => {
+          const [first, last = first] = range.split("-").map(Number);
+          return n + last! - first! + 1;
+        }, 0)
+      : undefined,
+    uptimeSeconds: /^\d/.test(uptime) ? Math.floor(Number.parseFloat(uptime)) : undefined,
+    refreshHz: rate ? Math.round(Number(rate) * 100) / 100 : undefined,
+    debuggable: flags === undefined ? undefined : /\bDEBUGGABLE\b/.test(flags),
+  };
+}
+
+function androidEnvironment(device: string, app: string) {
+  const shell = (...args: string[]) => sh("adb", ["-s", device, "shell", ...args]);
+  return parseAndroidEnvironment(
+    shell("dumpsys", "SurfaceFlinger", "|", "grep", "-m1", "GLES:"),
+    shell("cat", "/sys/devices/system/cpu/online"),
+    shell("cat", "/proc/uptime"),
+    shell("dumpsys", "display"),
+    shell("dumpsys", "package", app),
+  );
+}
 
 // ------------------------------------------------------------------ summary
 
@@ -183,8 +217,7 @@ async function main() {
     blankArea: number;
     maxBlank: number;
   }[] = [];
-  const logLines: string[] = [];
-  /** iOS: epoch ms of each launch's first frame with rows covering the viewport at the list's end. */
+  /** Epoch ms of each launch's first frame with rows covering the viewport at the list's end. */
   const firstRowsShown: number[] = [];
   const logger =
     platform === "android"
@@ -200,8 +233,12 @@ async function main() {
           "--predicate",
           'eventMessage CONTAINS "BENCH_"',
         ]);
-  logger.stdout.on("data", (chunk: Buffer) => {
-    for (const line of chunk.toString().split("\n")) {
+  let partial = "";
+  logger.stdout.setEncoding("utf8");
+  logger.stdout.on("data", (chunk: string) => {
+    const lines = (partial + chunk).split("\n");
+    partial = lines.pop()!;
+    for (const line of lines) {
       const frames = line.match(
         /BENCH_NATIVE epochMs=(\d+) frames=(\d+) janky=(\d+) dropped=(\d+) longestMs=([\d.]+) seconds=([\d.]+) blankFrames=(\d+) blankArea=(\d+) maxBlank=(\d+)/,
       );
@@ -221,7 +258,6 @@ async function main() {
       if (shown) firstRowsShown.push(Number(shown[1]));
       const result = line.match(/BENCH_RESULT (\{.*\})/);
       if (result) {
-        logLines.push(result[1]!);
         try {
           onResult?.(JSON.parse(result[1]!) as Result);
         } catch {}
@@ -234,6 +270,7 @@ async function main() {
   const clockSkew =
     platform === "android" ? Number(sh("adb", ["-s", device, "shell", "date", "+%s%3N"]).trim()) - Date.now() : 0;
 
+  let timedOut = false;
   for (const scenario of scenarios) {
     for (let run = 1; run <= runs; run++) {
       for (const list of lists) {
@@ -244,6 +281,15 @@ async function main() {
           console.error(`waiting for host load ${loadavg()[0]!.toFixed(1)} < ${maxLoad}`);
           while (loadavg()[0]! >= maxLoad) await new Promise((resolve) => setTimeout(resolve, 5000));
         }
+        const observed = platform === "android" ? androidEnvironment(device, app.id) : undefined;
+        const environment = {
+          ...observed,
+          renderer: observed?.renderer ?? arg("renderer"),
+          refreshHz: observed?.refreshHz ?? Number(arg("refresh-hz")),
+          buildMode: observed?.debuggable === undefined ? arg("build-mode") : observed.debuggable ? "debug" : "release",
+        };
+        if (environment?.softwareRendering)
+          console.error("Android is using software rendering. Compare only like configurations.");
         const hostLoad = loadavg()[0]!;
         let start: { cpu: number; at: number } | undefined;
         let pid = "";
@@ -253,7 +299,9 @@ async function main() {
           start = { cpu: platform === "android" ? androidCpuTicks(pid, device) : iosCpuSeconds(pid), at: Date.now() };
         };
         const done = new Promise<Result | undefined>((resolve) => {
-          onResult = resolve;
+          onResult = (result) => {
+            if (result.list === list && result.scenario === scenario && result.run === run) resolve(result);
+          };
           setTimeout(() => resolve(undefined), 300_000);
         });
         // The app posts its phases and result to the driver; keep the port forwarded every launch.
@@ -265,6 +313,7 @@ async function main() {
         const result = await done;
         onResult = undefined;
         if (!result) {
+          timedOut = true;
           console.error(`timeout: ${platform} ${list} ${scenario} #${run}`);
           continue;
         }
@@ -295,7 +344,9 @@ async function main() {
           // and ended when the result arrived, minus the settle the app does not wait for).
           const end = start.at + (metrics.scenarioMs ?? seconds * 1000);
           const windows = frameLog.filter(
-            (entry) => entry.epochMs - entry.seconds * 1000 >= start!.at - 50 && entry.epochMs <= end + 50,
+            (entry) =>
+              entry.epochMs - clockSkew - entry.seconds * 1000 >= start!.at - 50 &&
+              entry.epochMs - clockSkew <= end + 50,
           );
           if (windows.length > 0) {
             const sum = (pick: (entry: (typeof windows)[number]) => number) =>
@@ -314,7 +365,7 @@ async function main() {
         }
         if (pid) metrics.memoryMb = platform === "android" ? androidPssMb(app.id, device) : iosFootprintMb(pid);
         metrics.hostLoad = Math.round(Math.max(hostLoad, loadavg()[0]!) * 10) / 10;
-        const row: Result = { list, platform, device, scenario, run, metrics };
+        const row: Result = { list, platform, device, scenario, run, metrics, environment };
         appendFileSync(file, `${JSON.stringify(row)}\n`);
         console.log(JSON.stringify(row));
       }
@@ -324,6 +375,7 @@ async function main() {
   server.close();
   if (platform === "android") sh("adb", ["-s", device, "reverse", "--remove", `tcp:${port}`]);
   console.log(summarize(readResults(platform)));
+  if (timedOut) throw new Error("One or more list scenarios timed out.");
 }
 
 function readResults(platform: Platform) {

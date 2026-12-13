@@ -86,7 +86,7 @@ export function Link<
     pressIn.gestureRecognizerShouldBegin = () => {
       const current = latest.current as Record<string, unknown> & LinkProps;
       if (current.disabled !== true && preloadModeOf(router, current.preload) === "intent") {
-        preloadLink(router, navigationOf(current));
+        preloadLink(router, navigationOf(current), true);
       }
       return false;
     };
@@ -98,7 +98,7 @@ export function Link<
     ? router.buildLocation(navigationOf(props as Record<string, unknown>) as never).href
     : undefined;
   useEffect(() => {
-    if (href !== undefined) preloadLink(router, navigationOf(latest.current as Record<string, unknown>));
+    if (href !== undefined) preloadLink(router, navigationOf(latest.current as Record<string, unknown>), false, href);
   }, [router, href]);
   const view = { ...(props as Record<string, unknown>) };
   for (const key of [...NAVIGATION_KEYS, "onPress", "children"]) delete view[key];

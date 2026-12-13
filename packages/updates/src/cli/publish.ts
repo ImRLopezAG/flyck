@@ -13,6 +13,7 @@ export interface PublishedManifest {
   id: string;
   createdAt: string;
   runtimeVersion: string;
+  schemaVersion?: string;
   launchAsset: { key: string; hash: string; url: string; contentType: string; fileExtension: string };
   assets: never[];
   metadata: Record<string, string>;
@@ -38,6 +39,7 @@ export function signManifest(manifest: Buffer, privatePem: string): string {
 export function buildManifest(input: {
   bundle: Buffer;
   runtimeVersion: string;
+  schemaVersion?: string;
   platform: Platform;
   frameworkHash: string;
   message?: string;
@@ -58,6 +60,7 @@ export function buildManifest(input: {
       id: input.id ?? randomUUID(),
       createdAt: input.createdAt ?? new Date().toISOString(),
       runtimeVersion: input.runtimeVersion,
+      ...(input.schemaVersion === undefined ? {} : { schemaVersion: input.schemaVersion }),
       launchAsset: {
         key: digest.toString("hex"),
         hash: base64Url(digest),
@@ -97,6 +100,8 @@ export function writeUpdate(
   const latest = join(folder, "manifest.json");
   if (existsSync(latest)) {
     const previous = JSON.parse(readFileSync(latest, "utf8")) as PublishedManifest;
+    if (previous.schemaVersion !== input.schemaVersion)
+      throw new Error("The persistent schema changed. Ship a new binary with a new runtimeVersion.");
     if (
       previous.extra?.flyck?.frameworkHash !== undefined &&
       previous.extra.flyck.frameworkHash !== input.frameworkHash
@@ -278,6 +283,7 @@ export async function runUpdate(
           {
             ...built,
             runtimeVersion,
+            ...(options.schemaVersion === undefined ? {} : { schemaVersion: options.schemaVersion }),
             platform,
             ...(message === undefined ? {} : { message }),
             ...(baseUrl === undefined ? {} : { baseUrl }),

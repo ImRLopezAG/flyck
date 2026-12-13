@@ -14,6 +14,7 @@ import java.security.spec.X509EncodedKeySpec
 internal class UpdatesException(message: String) : Exception(message)
 
 internal class VerifiedManifest(
+  val schemaVersion: String?,
   val id: String,
   val runtimeVersion: String,
   val createdAt: String,
@@ -101,13 +102,15 @@ internal class UpdatesClient(private val config: UpdatesConfig) {
     val launch = json.optJSONObject("launchAsset")
     val hash = launch?.optString("hash").orEmpty()
     val asset = launch?.optString("url").orEmpty()
-    if (!Regex("^[A-Za-z0-9._-]+$").matches(id) || runtimeVersion.isEmpty() || hash.isEmpty() || asset.isEmpty()) {
+    if (id == "." || id == ".." || !Regex("^[A-Za-z0-9._-]+$").matches(id) || runtimeVersion.isEmpty() || hash.isEmpty() || asset.isEmpty()) {
       throw UpdatesException("The manifest lacks id, runtimeVersion or launchAsset.url and hash.")
     }
     val metadata = JSONObject()
     json.opt("metadata")?.let { metadata.put("metadata", it) }
     json.opt("extra")?.let { metadata.put("extra", it) }
-    return VerifiedManifest(id, runtimeVersion, json.optString("createdAt"), hash, URL(URL(url), asset).toString(), metadata.toString())
+    val schema = json.opt("schemaVersion")
+    if (schema != null && schema !is String) throw UpdatesException("Invalid schemaVersion")
+    return VerifiedManifest(schema, id, runtimeVersion, json.optString("createdAt"), hash, URL(URL(url), asset).toString(), metadata.toString())
   }
 
   /** Downloads the launch asset and checks its SHA-256 against the signed manifest. */

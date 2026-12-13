@@ -6,7 +6,12 @@ import { parseUpdatesOptions, type UpdatesPluginOptions } from "../plugin/option
 export const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 export const START = "<!-- flyck updates: begin -->";
 export const END = "<!-- flyck updates: end -->";
-export const PLIST_KEYS = ["FlyckUpdatesURL", "FlyckUpdatesPublicKey", "FlyckUpdatesRuntimeVersion"] as const;
+export const PLIST_KEYS = [
+  "FlyckUpdatesURL",
+  "FlyckUpdatesPublicKey",
+  "FlyckUpdatesRuntimeVersion",
+  "FlyckUpdatesSchemaVersion",
+] as const;
 
 /** The plugin's options from app.json, or undefined when the plugin is not listed. */
 export function readUpdatesEntry(root: string): UpdatesPluginOptions | undefined {
@@ -27,6 +32,10 @@ export function withUpdatesMetaData(manifest: string, options: UpdatesPluginOpti
   const entries: [string, string | undefined][] = [
     ["dev.flyck.updates.URL", options.url === undefined ? undefined : platformUrl(options.url, "android")],
     ["dev.flyck.updates.PUBLIC_KEY", options.publicKey],
+    [
+      "dev.flyck.updates.SCHEMA_VERSION",
+      options.schemaVersion === undefined ? undefined : `schema-${options.schemaVersion}`,
+    ],
     ["dev.flyck.updates.RUNTIME_VERSION", options.runtimeVersion],
   ];
   const lines = entries
@@ -47,6 +56,7 @@ export function withUpdatesPlist(
   if (options.url !== undefined) next.FlyckUpdatesURL = platformUrl(options.url, "ios");
   if (options.publicKey !== undefined) next.FlyckUpdatesPublicKey = options.publicKey;
   if (options.runtimeVersion !== undefined) next.FlyckUpdatesRuntimeVersion = options.runtimeVersion;
+  if (options.schemaVersion !== undefined) next.FlyckUpdatesSchemaVersion = options.schemaVersion;
   return next;
 }
 

@@ -163,7 +163,7 @@ const outbox = createOutbox({
 await outbox.enqueue("createNote", note);
 ```
 
-Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `flyck/state`) before constructing the router or an outbox. Values must be JSON data. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
+Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `flyck/state`) before constructing the router or an outbox. Values must be JSON data. Pass `onError(error, { name, value })` to `createOutbox` to handle a final delivery failure, including a write restored after restart. A failure already recorded in storage does not trigger another callback when the app starts. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
 
 <Callout type="info" title="Live Turso Cloud sync">
   Live Turso Cloud sync has not been checked on a device. See [Alpha status](/docs/alpha-status).

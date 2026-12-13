@@ -84,6 +84,8 @@ export interface AddOptions {
   voice?: { path: string; durationMs: number; waveform: readonly number[] };
 }
 
+export type RestoredMessage = { text: string; options: AddOptions };
+
 export interface ChatEngineOptions {
   messages: readonly Message[];
   layout: ChatLayout;
@@ -370,13 +372,22 @@ export class ChatEngine {
     return undefined;
   }
 
-  /**
-   * Adds a message dated now. `follow` says the reader is at the bottom (or sent it), so the list
-   * shows it; otherwise a reader up in the history is left alone and a later page brings it.
-   */
-  add(me: boolean, text: string, follow: boolean, options: AddOptions = {}): ChatChange {
-    const wasAtEnd = this.atLiveEnd;
-    const start = this.endRow;
+  /** Restores saved messages together. Only the final window needs measurement, when items() runs. */
+  restoreSent(messages: ReadonlyMap<string, RestoredMessage>): Map<string, number> {
+    const ids = new Map<string, number>();
+    for (const [id, { text, options }] of messages) {
+      const wasAtEnd = this.atLiveEnd;
+      this.appendLive(true, text, options);
+      ids.set(id, this.lastAddedId);
+      this.hi = this.endRow;
+      // Match a series of outgoing messages, including the jump back from older history.
+      if (!wasAtEnd) this.lo = Math.max(this.firstRow, this.hi - this.initial);
+      else if (this.size >= this.max + this.page) this.lo = this.hi - this.max;
+    }
+    return ids;
+  }
+
+  private appendLive(me: boolean, text: string, options: AddOptions) {
     const now = options.at ?? this.now();
     const day = dayNumber(now);
     // Separators only move forward. The history owns every day up to its last (yesterday); a
@@ -435,9 +446,19 @@ export class ChatEngine {
           ? photoRowHeight(first, row.photoHeight!, undefined)
           : Number.NaN,
     );
-    this.measureRange(this.endRow - 1, this.endRow);
     if (startsDay) this.lastDay = day;
     this.lastMessage = this.endRow - 1;
+  }
+
+  /**
+   * Adds a message dated now. `follow` says the reader is at the bottom (or sent it), so the list
+   * shows it; otherwise a reader up in the history is left alone and a later page brings it.
+   */
+  add(me: boolean, text: string, follow: boolean, options: AddOptions = {}): ChatChange {
+    const wasAtEnd = this.atLiveEnd;
+    const start = this.endRow;
+    this.appendLive(me, text, options);
+    this.measureRange(this.endRow - 1, this.endRow);
 
     if (wasAtEnd && (follow || this.size < this.max + this.page)) {
       const items: ChatItem[] = [];

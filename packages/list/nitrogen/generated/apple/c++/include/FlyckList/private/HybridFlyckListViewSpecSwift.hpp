@@ -74,6 +74,8 @@ namespace margelo::nitro::flyck_list {
     void applySnapshotChanges(double start, double deleteCount, const swift::Array<::FlyckList::FlyckListItem>& inserted, const swift::Array<double>& updatedIndices, const swift::Array<::FlyckList::FlyckListItem>& updated, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
     void clearDataSource();
     void setPrewarmRowsPerType(double count);
+    void setRenderAheadScale(double scale);
+    void setOnMemoryPressure(const swift::Optional<Callback<void(double)>>& callback);
     void scrollToOffset(double offset, bool animated);
     void simulateTouch(bool touching);
     // Constructor

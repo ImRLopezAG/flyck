@@ -19,7 +19,7 @@ import { renderLayout } from "./render";
 export type RegisteredWidgets = Register extends { widgets: infer TWidgets } ? TWidgets : Record<string, AnyWidget>;
 
 /** A widget id: a key of the registry, or any string before the app has widgets. */
-export type WidgetId = keyof RegisteredWidgets & string;
+export type WidgetId = Extract<keyof RegisteredWidgets, string>;
 
 type WidgetOf<TId extends WidgetId> = RegisteredWidgets[TId] extends AnyWidget ? RegisteredWidgets[TId] : AnyWidget;
 /** What `setData` takes for a widget. */
@@ -38,11 +38,11 @@ export interface WidgetHandle<TInput, TData> {
    * asks the system to redraw. Calls in one tick render and reload once; an unchanged layout is not
    * reloaded, and a widget nobody has installed is only stored.
    */
-  setData(data: TInput | ((previous: TData | undefined) => TInput)): void;
+  setData(this: void, data: TInput | ((previous: TData | undefined) => TInput)): void;
   /** Asks the system to redraw the widget from what is stored. */
-  reload(): void;
+  reload(this: void): void;
   /** Whether the widget is on a home screen now. */
-  isInstalled(): Promise<boolean>;
+  isInstalled(this: void): Promise<boolean>;
 }
 
 /** The native calls the store makes, swappable in tests. */
@@ -91,7 +91,7 @@ export function createWidgetStore(host: WidgetHost) {
   function render(widget: AnyWidget, data: unknown): { payload: WidgetPayload; drawn: string } {
     const families: Partial<Record<string, LayoutNode>> = {};
     for (const family of widget.families) {
-      families[family] = renderLayout(createElement(widget.component, { data, family }), { url: host.url });
+      families[family] = renderLayout(createElement(widget.component, { data, family }), host);
     }
     const layout = JSON.stringify(families);
     const palette = usedPalette(layout, host.palette());
@@ -110,7 +110,14 @@ export function createWidgetStore(host: WidgetHost) {
     const data = entry.widget.validate(input);
     const { payload, drawn } = render(entry.widget, data);
     entry.data = data;
-    for (const listener of entry.listeners) listener();
+    // A subscriber failure must not prevent persistence or the native redraw.
+    for (const listener of Array.from(entry.listeners)) {
+      try {
+        listener();
+      } catch (error) {
+        console.error("flyck: a widget subscriber threw.", error);
+      }
+    }
     const json = JSON.stringify(payload);
     if (json === entry.stored) return;
     host.write(widgetStorageKey(entry.widget.id), json);

@@ -8,6 +8,9 @@
 #include <FlyckTelemetry/private/HybridRouterTelemetrySpecSwift.hpp>
 #include <NitroModules/Callback.hpp>
 
+#include <FlyckTelemetry/private/DisplayCallbackWindow-Swift.hpp>
+#include <NitroModules/SwiftResult.hpp>
+
 namespace margelo::nitro::flyck_telemetry::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_telemetry__HybridRouterTelemetrySpec_ create_std__shared_ptr_margelo__nitro__flyck_telemetry__HybridRouterTelemetrySpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck_telemetry::HybridRouterTelemetrySpecSwift>(::FlyckTelemetry::HybridRouterTelemetrySpec_cxx::fromUnsafe(pointer));
@@ -49,6 +52,34 @@ namespace margelo::nitro::flyck_telemetry::swift_bridge {
   Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(bool param0)> closure) {
     return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
       auto __result = closure(param0);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag> callSync_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckTelemetry::DisplayCallbackWindow>(param0));
+      return Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckTelemetry::DisplayCallbackWindow>(param0));
+  }
+
+  void callAndForget_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckTelemetry::DisplayCallbackWindow>(param0));
+  }
+
+  Callback_void___FlyckTelemetry__DisplayCallbackWindow create_Callback_void___FlyckTelemetry__DisplayCallbackWindow(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___FlyckTelemetry__DisplayCallbackWindow::make([closure = std::move(closure)](const ::FlyckTelemetry::DisplayCallbackWindow& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }

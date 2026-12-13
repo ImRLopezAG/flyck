@@ -1,12 +1,11 @@
 import { beforeEach, expect, it, vi } from "vite-plus/test";
-import { NitroModules } from "nitro-core";
-import { Application } from "nitro-ui-renderer";
 import { loadHybrid } from "flyck/kit";
 import { nativeRelaunch } from "./relaunch";
 
+const { reloadRuntime, getHybridClass } = vi.hoisted(() => ({ reloadRuntime: vi.fn(), getHybridClass: vi.fn() }));
 vi.mock("flyck/kit", () => ({ loadHybrid: vi.fn() }));
-vi.mock("nitro-ui-renderer", () => ({ Application: { reloadRuntime: vi.fn() } }));
-vi.mock("nitro-core", () => ({ NitroModules: { getHybridClass: vi.fn() } }));
+vi.mock("nitro-ui-renderer", () => ({ Application: { reloadRuntime } }));
+vi.mock("nitro-core", () => ({ NitroModules: { getHybridClass } }));
 
 const calls: string[] = [];
 const urls = { prepareRelaunch: vi.fn(() => calls.push("urls")) };
@@ -17,7 +16,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(loadHybrid).mockImplementation(((name: string) =>
     name === "IncomingUrls" ? urls : state) as typeof loadHybrid);
-  vi.mocked(Application.reloadRuntime).mockImplementation(() => {
+  reloadRuntime.mockImplementation(() => {
     calls.push("reload");
   });
 });
@@ -28,11 +27,11 @@ it("has the dev client reopen its current server after the reload instead of sho
     isSavedBundle: vi.fn(() => false),
     openAfterRestart: vi.fn(() => calls.push("openAfterRestart")),
   };
-  vi.mocked(NitroModules.getHybridClass).mockReturnValue(devBundles as never);
+  getHybridClass.mockReturnValue(devBundles);
 
   nativeRelaunch()?.({ windowId: "main", url: "app://notes", restore: false });
 
-  expect(NitroModules.getHybridClass).toHaveBeenCalledWith("dev.DevBundles");
+  expect(getHybridClass).toHaveBeenCalledWith("dev.DevBundles");
   expect(devBundles.openAfterRestart).toHaveBeenCalledExactlyOnceWith("http://localhost:8095", false);
   expect(urls.prepareRelaunch).toHaveBeenCalledWith("app://notes");
   expect(state.prepareRelaunch).toHaveBeenCalledWith("main", false);
@@ -40,7 +39,7 @@ it("has the dev client reopen its current server after the reload instead of sho
 });
 
 it("still reloads when there is no dev client, as in a release build", () => {
-  vi.mocked(NitroModules.getHybridClass).mockImplementation(() => {
+  getHybridClass.mockImplementation(() => {
     throw new Error("Debug bundles are unavailable in Release.");
   });
 

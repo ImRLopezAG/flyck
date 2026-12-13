@@ -1,3 +1,4 @@
+import { compatibility } from "./developer";
 import { homedir } from "node:os";
 import { doctorCapabilities } from "./capabilities";
 import { doctorConventions } from "./conventions";
@@ -14,14 +15,16 @@ import { doctorSubscribers } from "./subscribers";
 import { missingPublicDirectory } from "../plugin/public";
 
 export interface DoctorArgs {
+  deep?: boolean;
   json: boolean;
   platforms: Platform[];
   toolchain: boolean;
 }
 
-export const doctorUsage = `Usage: flyck doctor [--json] [--platform ios|android] [--skip-toolchain]
+export const doctorUsage = `Usage: flyck doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]
 
 Options:
+  --deep             Check native module names and collisions for selected platforms.
   --json             Print the report as JSON, for CI.
   --platform <name>  Check the toolchain for one platform only (ios or android). Repeatable.
   --skip-toolchain   Check only the project: native build, versions, app config and native files.`;
@@ -31,6 +34,7 @@ export function parseDoctorArgs(argv: readonly string[]): DoctorArgs {
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index]!;
     if (arg === "--json") args.json = true;
+    else if (arg === "--deep") args.deep = true;
     else if (arg === "--skip-toolchain") args.toolchain = false;
     else if (arg === "--platform") {
       const value = argv[++index];
@@ -119,6 +123,8 @@ export async function runDoctorChecks(
 
   const checks: Check[] = [];
   checks.push(...guarded("native.stale", "native build", () => doctorNativeBuild(root, modules)));
+  if (args.deep)
+    checks.push(...guarded("native.compatibility", "native build", () => compatibility(root, args.platforms)));
   checks.push(...guarded("versions.flyck", "versions", () => doctorLockstep(root)));
   checks.push(...guarded("versions.nitro-ui", "versions", () => doctorNitroVersions(root)));
   checks.push(...guarded("versions.patches", "versions", () => doctorPatches(root)));

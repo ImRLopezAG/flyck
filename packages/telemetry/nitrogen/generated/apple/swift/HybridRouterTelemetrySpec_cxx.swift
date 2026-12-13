@@ -7,6 +7,7 @@
 internal import NitroModules
 internal import CxxStdlib
 internal import FlyckTelemetryAppleCxx
+internal import NitroModulesAppleCxx
 
 /**
  * A class implementation that bridges HybridRouterTelemetrySpec over to C++.
@@ -168,6 +169,36 @@ public final class HybridRouterTelemetrySpec_cxx {
   public final func observeConnectivity(callback: UnsafeRawPointer) -> bridge.Result_void {
     do {
       try __implementation.observeConnectivity(callback: callback.load(as: margelo.nitro.flyck_telemetry.swift_bridge.Callback_void_bool.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func observeDisplayCallbacks(windowMs: Double, callback: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.observeDisplayCallbacks(windowMs: windowMs, callback: callback.load(as: margelo.nitro.flyck_telemetry.swift_bridge.Callback_void___FlyckTelemetry__DisplayCallbackWindow.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func stopDisplayCallbacks() -> bridge.Result_void {
+    do {
+      try __implementation.stopDisplayCallbacks()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func processMemory(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.processMemory()
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

@@ -113,6 +113,17 @@ export declare class FlyckListView extends View {
    * a type's first bind costs no more there than any other.
    */
   setPrewarmRowsPerType(count: number): void;
+  /**
+   * How much work the list does ahead of the rows on screen, 0 to 1, from the JS frame scheduler's
+   * pressure. Android scales render-ahead's reach by it (0 stops it and releases the rows bound
+   * ahead); iOS releases prewarmed roots it no longer wants at 0. Default 1.
+   */
+  setRenderAheadScale(scale: number): void;
+  /**
+   * Called on the main thread when the system reports memory pressure: 1 moderate, 2 critical. The
+   * list has already released its spare cells and rows bound ahead by then.
+   */
+  setOnMemoryPressure(callback: ((level: number) => void) | undefined): void;
   /** Scrolls to a scroll-axis offset in points, clamped to the content. Cancels the anchor. */
   scrollToOffset(offset: number, animated: boolean): void;
   /** @internal Device tests: behave as if a finger were (true) or were not (false) on the list. */

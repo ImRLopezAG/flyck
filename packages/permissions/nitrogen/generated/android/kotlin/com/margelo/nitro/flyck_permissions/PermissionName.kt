@@ -22,7 +22,8 @@ enum class PermissionName(@DoNotStrip @Keep val value: Int) {
   CONTACTS(3),
   LOCATION(4),
   LOCATIONALWAYS(5),
-  NOTIFICATIONS(6);
+  NOTIFICATIONS(6),
+  BLUETOOTH(7);
 
   /**
    * Get the String value this PermissionName represents.
@@ -37,6 +38,7 @@ enum class PermissionName(@DoNotStrip @Keep val value: Int) {
         LOCATION -> "location"
         LOCATIONALWAYS -> "locationAlways"
         NOTIFICATIONS -> "notifications"
+        BLUETOOTH -> "bluetooth"
       }
 
   override fun toString(): String = stringValue
@@ -55,6 +57,7 @@ enum class PermissionName(@DoNotStrip @Keep val value: Int) {
         "location" -> LOCATION
         "locationAlways" -> LOCATIONALWAYS
         "notifications" -> NOTIFICATIONS
+        "bluetooth" -> BLUETOOTH
         else -> null
       }
   }

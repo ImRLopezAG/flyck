@@ -1,7 +1,12 @@
 /// <reference types="bun" />
 import { describe, expect, it } from "bun:test";
 import { ACTIONS, generateMessages, MESSAGE_COUNT, OPENERS } from "../scripts/generate-messages";
-import { ChatEngine, type Message, type MessageRow } from "../src/app/_tabs/chats/modules/helpers/engine";
+import {
+  ChatEngine,
+  type Message,
+  type MessageRow,
+  type RestoredMessage,
+} from "../src/app/_tabs/chats/modules/helpers/engine";
 import {
   clock,
   dayLabel,
@@ -147,6 +152,48 @@ describe("ChatEngine", () => {
     while (chat.edgeNear(index, viewport) === "older") index++;
     const top = items.slice(0, index).reduce((sum, item) => sum + item.height!, 0);
     expect(top).toBeGreaterThanOrEqual(5 * viewport);
+  });
+
+  it("restores a backlog with one measurement per width and retains earlier pages and status ids", () => {
+    const measured: string[][] = [];
+    const chat = engine({ measured });
+    const control = engine();
+    chat.items();
+    control.items();
+    measured.length = 0;
+    const backlog = new Map<string, RestoredMessage>();
+    for (let i = 0; i < 1500; i++) {
+      backlog.set(String(i), {
+        text: `stored ${i}`,
+        options: { at: NOW + i * 90, status: "sent" },
+      });
+    }
+    backlog.set("photo", {
+      text: "caption",
+      options: { at: NOW + 1500 * 90, media: { path: "/test", width: 30, height: 40, video: false } },
+    });
+    backlog.set("voice", {
+      text: "",
+      options: { at: NOW + 1501 * 90, voice: { path: "/note", durationMs: 1234, waveform: [1] } },
+    });
+    const ids = chat.restoreSent(backlog);
+    for (const [key, { text, options }] of backlog) {
+      control.add(true, text, true, options);
+      expect(ids.get(key)).toBe(control.lastAddedId);
+    }
+    expect(chat.items()).toEqual(control.items());
+    expect(chat.contentHeight).toBe(control.contentHeight);
+    expect(measured).toHaveLength(2);
+    expect(measured.flat().length).toBeLessThan(chat.size);
+    expect(chat.setStatus(ids.get("1499")!, "read")).toEqual(control.setStatus(ids.get("1499")!, "read"));
+    // Rows outside the restored window must still acquire the right height when paged in.
+    expect(chat.pageOlder()).toEqual(control.pageOlder());
+    expect(chat.pageOlder()).toEqual(control.pageOlder());
+    expect(chat.pageOlder()).toEqual(control.pageOlder());
+    const late = new Map([["late", { text: "late", options: { at: NOW + 1502 * 90 } }]]);
+    chat.restoreSent(late);
+    control.add(true, "late", true, late.get("late")!.options);
+    expect(chat.items()).toEqual(control.items());
   });
 
   it("appends arrivals at the bottom without touching the history", () => {

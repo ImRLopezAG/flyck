@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Image as NitroImage, View } from "nitro-ui-renderer";
 import type { Image as NativeImage, ImageView } from "nitro-ui-renderer/hybrids";
-import { entryFor, type CachePolicy, type ImageSource } from "./cache";
+import { entryFor, retain, type CachePolicy, type ImageSource, type TargetSize } from "./cache";
 import { resizeModeFor, type ContentFit, type ResizeMode, type Size } from "./contentFit";
 import { placeholderImage, type HashPlaceholder } from "./placeholder";
 
@@ -45,6 +45,15 @@ function sourceId(source: ImageSource | null | undefined): string | undefined {
   return typeof source === "string" ? source : `${source.cacheKey ?? source.uri}`;
 }
 
+/** The view's size in points when its layout fixes both, which bounds the decoded size. */
+function fixedSize(layout: unknown): TargetSize | undefined {
+  if (typeof layout !== "object" || layout === null) return undefined;
+  const { width, height } = layout as { width?: unknown; height?: unknown };
+  return typeof width === "number" && typeof height === "number" && width > 0 && height > 0
+    ? { width, height }
+    : undefined;
+}
+
 function errorEvent(error: unknown): ImageErrorEvent {
   const message = error instanceof Error ? error.message : String(error);
   const status = /\bhttp (\d{3}):/.exec(message)?.[1];
@@ -77,12 +86,15 @@ export function CachedImage(props: ImageProps) {
       : typeof source === "string"
         ? source
         : JSON.stringify([source.uri, source.headers ?? {}, source.cacheKey]);
-  // Looked up only when the source changes, not on every render.
+  const target = fixedSize(layout);
+  // Looked up only when the source or the view's fixed size changes, not on every render.
   const entry = useMemo(
-    () => (source === null || source === undefined ? undefined : entryFor(source, cachePolicy)),
+    () => (source === null || source === undefined ? undefined : entryFor(source, cachePolicy, target)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sourceKey, cachePolicy],
+    [sourceKey, cachePolicy, target?.width, target?.height],
   );
+  // While this view shows the entry, the memory cache keeps it: evicting it would free nothing.
+  useEffect(() => (entry === undefined ? undefined : retain(entry)), [entry]);
   const placeholderId = isHash(placeholder)
     ? JSON.stringify(placeholder)
     : sourceId(placeholder as ImageSource | undefined);

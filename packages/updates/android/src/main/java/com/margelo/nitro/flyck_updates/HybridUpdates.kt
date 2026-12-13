@@ -25,6 +25,7 @@ class HybridUpdates : HybridUpdatesSpec() {
       createdAt = id?.let { state.updates[it]?.createdAt },
       runtimeVersion = config.runtimeVersion,
       isPendingHealthCheck = id != null && state.launching == id,
+      isSafeMode = state.safeMode,
       rolledBackFrom = store.rolledBackFrom,
       pendingUpdateId = state.pending,
     )
@@ -45,6 +46,8 @@ class HybridUpdates : HybridUpdatesSpec() {
     val state = store.snapshot()
     val reason = when {
       manifest.runtimeVersion != config.runtimeVersion -> "runtimeMismatch"
+      manifest.schemaVersion != store.schemaVersion -> "schemaMismatch"
+      state.safeMode -> "safeMode"
       manifest.id in state.failed -> "failedBefore"
       manifest.id == store.launched || manifest.id == state.pending || manifest.id == state.current -> "sameUpdate"
       else -> null
@@ -59,7 +62,7 @@ class HybridUpdates : HybridUpdatesSpec() {
     val (result, manifest) = checkNow(url, headers)
     if (result.isAvailable && manifest != null) {
       val bytes = UpdatesClient(config).download(manifest, headers)
-      store.stage(manifest.id, bytes, manifest.launchAssetHash, manifest.createdAt)
+      store.stage(manifest.schemaVersion, manifest.id, bytes, manifest.launchAssetHash, manifest.createdAt)
     }
     result
   }

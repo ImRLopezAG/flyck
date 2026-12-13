@@ -2,4 +2,6 @@
 dependencies {
   // Background tasks, finishing work after backgrounding, and background transfers.
   implementation "androidx.work:work-runtime-ktx:2.10.1"
+  // Isolated workers: V8 isolates in WebView's sandbox process (minSdk 26).
+  implementation "androidx.javascriptengine:javascriptengine:1.1.1"
 }

@@ -13,6 +13,9 @@
         "!$TURBO_ROOT$/packages/**/*.test.tsx",
         "$TURBO_ROOT$/packages/create-flyck/template/package.json",
         "$TURBO_ROOT$/packages/examples/chat-bench/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/.nitro/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/.turbo/**",
+        "!$TURBO_ROOT$/packages/examples/chat-bench/node_modules/**",
         "!$TURBO_ROOT$/packages/examples/chat-bench/android/**",
         "!$TURBO_ROOT$/packages/examples/chat-bench/ios/**",
         "!$TURBO_ROOT$/packages/examples/chat-bench/Modules/**",
@@ -20,7 +23,24 @@
       ]
     },
     "typecheck": { "dependsOn": ["^build"] },
+    "@flyck/list-bench-flyck#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/generate-example-trees.ts",
+        "$TURBO_ROOT$/scripts/pack-all.ts"
+      ]
+    },
+    "@flyck/chat-bench#typecheck": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/generate-example-trees.ts",
+        "$TURBO_ROOT$/scripts/pack-all.ts"
+      ]
+    },
     "test": { "dependsOn": ["^build"] },
+    "@flyck/ui#test": { "dependsOn": ["build"] },
     "dev": { "cache": false, "persistent": true }
   },
   "globalDependencies": ["vite.config.ts"]

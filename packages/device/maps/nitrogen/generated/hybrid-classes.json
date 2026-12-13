@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "classes": {
+    "FlyckMapView": {
+      "android": {
+        "implementation": {
+          "className": "HybridFlyckMapView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFlyckMapView"
+        },
+        "language": "swift"
+      }
+    },
+    "Maps": {
+      "android": {
+        "implementation": {
+          "className": "HybridMaps"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridMaps"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

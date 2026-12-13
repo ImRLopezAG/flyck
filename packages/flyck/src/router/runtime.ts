@@ -39,6 +39,19 @@ export function connectRouter(
   return () => {
     stopLoading();
     stopCommitting();
+    // router-core 1.172 supersedes the old transaction on load. Disconnect has no
+    // successor, so retire its write authority before invoking reentrant abort listeners.
+    const transaction = router._tx;
+    router._tx = undefined;
+    router._commitPromise?.resolve();
+    router._commitPromise = undefined;
+    router._preflight?.abort();
+    transaction?.[0].abort();
+    clearTimeout(router._pending?.[3]);
+    router._pending = undefined;
+    router.clearCache();
+    for (const [, controller] of router._flights?.values() ?? []) controller.abort();
+    router._flights?.clear();
   };
 }
 

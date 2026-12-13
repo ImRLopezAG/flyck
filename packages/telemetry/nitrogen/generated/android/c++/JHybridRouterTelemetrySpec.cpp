@@ -6,6 +6,9 @@
 ///
 
 #include <FlyckTelemetry/private/JHybridRouterTelemetrySpec.hpp>
+#include <FlyckTelemetry/private/JProcessMemory.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckTelemetry/private/JCallback_void_double_double.hpp>
@@ -13,6 +16,8 @@
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
 #include <FlyckTelemetry/private/JCallback_void_bool.hpp>
+#include <FlyckTelemetry/private/JCallback_void_DisplayCallbackWindow.hpp>
+#include <FlyckTelemetry/private/JDisplayCallbackWindow.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -33,6 +38,9 @@ namespace margelo::nitro::flyck_telemetry {
       clazz.registerHybridMethod("captureEnvelope", &JHybridRouterTelemetrySpec::captureEnvelope);
       clazz.registerHybridMethod("addBreadcrumb", &JHybridRouterTelemetrySpec::addBreadcrumb);
       clazz.registerHybridMethod("observeConnectivity", &JHybridRouterTelemetrySpec::observeConnectivity);
+      clazz.registerHybridMethod("observeDisplayCallbacks", &JHybridRouterTelemetrySpec::observeDisplayCallbacks);
+      clazz.registerHybridMethod("stopDisplayCallbacks", &JHybridRouterTelemetrySpec::stopDisplayCallbacks);
+      clazz.registerHybridMethod("processMemory", &JHybridRouterTelemetrySpec::processMemory);
       clazz.registerHybridConstructor(&JHybridRouterTelemetrySpec::constructor);
     });
     return hybridClass;
@@ -94,6 +102,19 @@ namespace margelo::nitro::flyck_telemetry {
   void JHybridRouterTelemetrySpec::observeConnectivity(const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_bool::JavaPart>>& callback) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_bool::JavaPart>> /* callback */)>("observeConnectivity");
     __method(_javaPart, CxxPart::getClass(), callback);
+  }
+  void JHybridRouterTelemetrySpec::observeDisplayCallbacks(jdouble windowMs, const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_DisplayCallbackWindow::JavaPart>>& callback) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* windowMs */, jni::alias_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_DisplayCallbackWindow::JavaPart>> /* callback */)>("observeDisplayCallbacks");
+    __method(_javaPart, CxxPart::getClass(), windowMs, callback);
+  }
+  void JHybridRouterTelemetrySpec::stopDisplayCallbacks() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("stopDisplayCallbacks");
+    __method(_javaPart, CxxPart::getClass());
+  }
+  jni::local_ref<JOptional<JProcessMemory>> JHybridRouterTelemetrySpec::processMemory() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JProcessMemory>>()>("processMemory");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
 
 } // namespace margelo::nitro::flyck_telemetry

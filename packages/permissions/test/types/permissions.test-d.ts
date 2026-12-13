@@ -17,9 +17,9 @@ test("permission names and statuses are checked", () => {
     request: () => Promise<PermissionStatus>;
   }>();
   // @ts-expect-error: unknown permission
-  void permissions.check("bluetooth");
+  void permissions.check("wifi");
   // @ts-expect-error: unknown permission
-  requirePermission(["camera", "bluetooth"]);
+  requirePermission(["camera", "wifi"]);
 });
 
 test("a route's permissions and permissionComponent are typed", () => {

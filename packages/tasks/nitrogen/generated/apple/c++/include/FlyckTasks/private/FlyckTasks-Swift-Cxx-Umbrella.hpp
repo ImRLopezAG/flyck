@@ -40,3 +40,7 @@
 #include <FlyckTasks/private/TransferRequest-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <FlyckTasks/private/TransferResult-Swift.hpp>
+#include <FlyckTasks/private/HybridWorkersSpec_cxx-Swift.hpp>
+#include <FlyckTasks/private/WorkerSupport-Swift.hpp>
+#include <FlyckTasks/private/WorkerEventKind-Swift.hpp>
+#include <FlyckTasks/private/WorkerEvent-Swift.hpp>

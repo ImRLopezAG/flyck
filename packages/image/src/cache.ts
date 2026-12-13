@@ -1,5 +1,6 @@
 import { NitroModules } from "nitro-core";
 import { ImageLoader } from "nitro-ui-renderer/hybrids";
+import { connectPressure, defer, onPressure, pressure } from "./scheduler";
 import type { CachedImageFile, ImageCache as NativeImageCache } from "./specs/ImageCache.nitro";
 
 /**
@@ -32,6 +33,12 @@ export interface ImageInfo {
   path: string;
 }
 
+/** A view's size in points, the size Nitro UI decodes an image at. */
+export interface TargetSize {
+  width: number;
+  height: number;
+}
+
 /** One image as the component uses it: a shared loader, and the file it reads, fetched once. */
 export interface CacheEntry {
   key: string;
@@ -39,6 +46,12 @@ export interface CacheEntry {
   info: () => Promise<ImageInfo>;
   /** Fetches with this URL and these headers from now on, such as a newly signed URL for the same key. */
   retarget: (source: Resolved) => void;
+  /** Estimated bytes of the decoded image at the largest view size it was asked for. */
+  bytes: number;
+  /** Views showing the entry now: the memory cache never evicts those, it would free nothing. */
+  users: number;
+  /** The largest view size it was shown at. */
+  target: TargetSize | undefined;
 }
 
 export interface Resolved {
@@ -70,7 +83,10 @@ function native(): NativeImageCache {
 export function setImageCacheNative(next?: NativeImageCache) {
   override = next;
   memory.clear();
+  memoryBytes = 0;
   inflight.clear();
+  prefetchQueue.length = 0;
+  prefetchActive = 0;
 }
 
 /** The source's URL, headers and cache key. A plain path is a mistake in the calling code. */
@@ -95,9 +111,9 @@ function fetchFile(resolved: Resolved, persist: boolean): Promise<CachedImageFil
   const id = `${persist ? "disk" : "temp"}:${resolved.key}`;
   const running = inflight.get(id);
   if (running !== undefined) return running;
-  const started = call(() => native().fetch(resolved.uri, resolved.headers, resolved.key, persist)).finally(() =>
-    inflight.delete(id),
-  );
+  const started = call(() => native().fetch(resolved.uri, resolved.headers, resolved.key, persist)).finally(() => {
+    if (inflight.get(id) === started) inflight.delete(id);
+  });
   inflight.set(id, started);
   return started;
 }
@@ -108,6 +124,16 @@ function fetchFile(resolved: Resolved, persist: boolean): Promise<CachedImageFil
  */
 const memory = new Map<string, CacheEntry>();
 let memoryCapacity = 100;
+let memoryByteLimit = 96 * 1024 * 1024;
+/** Sum of `bytes` over the entries in `memory`. */
+let memoryBytes = 0;
+
+/** Points to pixels when the screen scale is unknown: the densest phones are 3x. */
+const ASSUMED_SCALE = 3;
+/** Bytes assumed for an image whose size is not known yet (a 256 x 256 RGBA bitmap). */
+const UNKNOWN_BYTES = 256 * 256 * 4;
+/** Fraction of the byte limit kept under each pressure level: all, half, only what views show. */
+const PRESSURE_SHARE = [1, 0.5, 0] as const;
 
 /** How many decoded images the memory cache keeps loaders for. Defaults to 100. */
 export function setMemoryCacheSize(size: number) {
@@ -117,76 +143,227 @@ export function setMemoryCacheSize(size: number) {
   trim();
 }
 
+/**
+ * Bounds the memory cache by entries and by the estimated bytes of the decoded images: width x
+ * height x 4 at the size of the largest view that showed each, at most the image's own size.
+ * Defaults: 100 entries, 96 MiB. Under the shared frame scheduler's pressure the byte limit halves
+ * (moderate) or drops to the images on screen (critical), and returns once pressure clears.
+ */
+export function setMemoryCacheLimit(limit: { entries?: number; bytes?: number }) {
+  if (limit.bytes !== undefined && (!Number.isFinite(limit.bytes) || limit.bytes < 0))
+    throw new RangeError(`flyck: the memory cache byte limit must be 0 or more, not ${limit.bytes}.`);
+  if (limit.entries !== undefined) setMemoryCacheSize(limit.entries);
+  if (limit.bytes !== undefined) memoryByteLimit = limit.bytes;
+  trim();
+}
+
+/** What the memory cache holds now, for profiling. */
+export function getMemoryCacheStats() {
+  let inUse = 0;
+  for (const entry of memory.values()) if (entry.users > 0) inUse++;
+  return {
+    entries: memory.size,
+    inUse,
+    bytes: memoryBytes,
+    byteLimit: memoryByteLimit * PRESSURE_SHARE[pressure()],
+    entryLimit: memoryCapacity,
+  };
+}
+
+/**
+ * Estimated bytes of the decoded image: Nitro UI decodes at the view's pixel size, never above the
+ * image's own. Without a view size, the whole image; without the image's size, 256 x 256.
+ */
+export function decodedBytes(image: { width: number; height: number }, view?: TargetSize, scale = ASSUMED_SCALE) {
+  if (!(image.width > 0 && image.height > 0)) return UNKNOWN_BYTES;
+  let factor = 1;
+  if (view !== undefined && view.width > 0 && view.height > 0) {
+    // The larger of the two ratios: `cover` fills both axes.
+    factor = Math.min(1, Math.max((view.width * scale) / image.width, (view.height * scale) / image.height));
+  }
+  return Math.max(1, Math.round(image.width * factor)) * Math.max(1, Math.round(image.height * factor)) * 4;
+}
+
+/** Evicts least recently used entries no view shows until both limits hold. */
 function trim() {
-  while (memory.size > memoryCapacity) {
-    const oldest = memory.keys().next().value as string;
-    memory.delete(oldest);
+  const byteLimit = memoryByteLimit * PRESSURE_SHARE[pressure()];
+  if (memory.size <= memoryCapacity && memoryBytes <= byteLimit) return;
+  for (const [id, entry] of memory) {
+    if (memory.size <= memoryCapacity && memoryBytes <= byteLimit) break;
+    if (entry.users > 0) continue;
+    memory.delete(id);
+    memoryBytes -= entry.bytes;
   }
 }
 
-function createEntry(resolved: Resolved, policy: CachePolicy): CacheEntry {
+/** Sets an entry's estimated size and trims if it is cached. */
+function setBytes(entry: InternalEntry, bytes: number) {
+  if (bytes === entry.bytes) return;
+  const cached = memory.get(entry.id) === entry;
+  if (cached) memoryBytes += bytes - entry.bytes;
+  entry.bytes = bytes;
+  if (cached) trim();
+}
+
+/** Marks the entry shown by one more view; the returned function undoes it once. */
+export function retain(entry: CacheEntry): () => void {
+  entry.users++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    entry.users--;
+    if (entry.users === 0) trim();
+  };
+}
+
+// Pressure from the shared scheduler shrinks the cache at once; recovery only raises the limit.
+onPressure((level, previous) => {
+  if (level > previous) trim();
+});
+
+interface InternalEntry extends CacheEntry {
+  id: string;
+}
+
+function createEntry(resolved: Resolved, policy: CachePolicy, id: string): InternalEntry {
   const persist = policy === "memory-disk" || policy === "disk";
   let current = resolved;
   let file: Promise<CachedImageFile> | undefined;
+  let size: { width: number; height: number } | undefined;
   // A failed fetch is forgotten, so the next view to show the image tries again.
   const info = () =>
-    (file ??= fetchFile(current, persist).catch((error: unknown) => {
-      file = undefined;
-      throw error;
-    }));
+    (file ??= fetchFile(current, persist).then(
+      (found) => {
+        size = { width: found.width, height: found.height };
+        setBytes(entry, decodedBytes(size, entry.target));
+        return found;
+      },
+      (error: unknown) => {
+        file = undefined;
+        throw error;
+      },
+    ));
   // The loader asks for the bytes each time a view needs them decoded: Nitro UI decodes them at
   // the view's size, off the main thread. A downloaded file may have gone since (clearDiskCache,
   // or the system emptying the caches directory), so a failed read downloads it once more.
   const read = async () => {
+    const requested = info();
+    const downloaded = await requested;
     try {
-      return await native().read((await info()).path);
+      return await native().read(downloaded.path);
     } catch (error) {
       if (current.local) throw error;
-      file = undefined;
+      if (file === requested) file = undefined;
       return native().read((await info()).path);
     }
   };
   const loader = new ImageLoader(read, { allowCaching: policy === "memory-disk" || policy === "memory" });
-  return {
+  const entry: InternalEntry = {
+    id,
     key: resolved.key,
     loader,
     info,
     retarget: (next) => {
       current = next;
     },
+    // Counted once the file's header gives the image's size: a guess would evict real entries.
+    bytes: 0,
+    users: 0,
+    target: undefined,
   };
+  return Object.assign(entry, {
+    /** A view of this size shows the entry: the estimate grows to the largest one. */
+    noteTarget(target: TargetSize) {
+      const known = entry.target;
+      if (known !== undefined && known.width >= target.width && known.height >= target.height) return;
+      entry.target = {
+        width: Math.max(known?.width ?? 0, target.width),
+        height: Math.max(known?.height ?? 0, target.height),
+      };
+      if (size !== undefined) setBytes(entry, decodedBytes(size, entry.target));
+    },
+  });
 }
 
-/** The cache entry for a source under a policy: shared from memory when the policy allows. */
-export function entryFor(source: ImageSource, policy: CachePolicy = "memory-disk"): CacheEntry {
+type TargetedEntry = InternalEntry & { noteTarget(target: TargetSize): void };
+
+/**
+ * The cache entry for a source under a policy: shared from memory when the policy allows.
+ * `target`, the view's size in points when known, bounds the decoded size the cache accounts for.
+ */
+export function entryFor(source: ImageSource, policy: CachePolicy = "memory-disk", target?: TargetSize): CacheEntry {
   const resolved = resolveSource(source);
+  connectPressure();
   const shared = policy === "memory-disk" || policy === "memory";
-  if (!shared) return createEntry(resolved, policy);
   const id = `${policy}:${resolved.key}`;
-  const found = memory.get(id);
+  if (!shared) {
+    const entry = createEntry(resolved, policy, id) as TargetedEntry;
+    if (target !== undefined) entry.noteTarget(target);
+    return entry;
+  }
+  const found = memory.get(id) as TargetedEntry | undefined;
   if (found !== undefined) {
     // Most recently used goes last.
     memory.delete(id);
     memory.set(id, found);
     found.retarget(resolved);
+    if (target !== undefined) found.noteTarget(target);
     return found;
   }
-  const entry = createEntry(resolved, policy);
+  const entry = createEntry(resolved, policy, id) as TargetedEntry;
+  if (target !== undefined) entry.noteTarget(target);
   memory.set(id, entry);
+  memoryBytes += entry.bytes;
   trim();
   return entry;
 }
 
-/** Downloads images into the disk cache ahead of time, each URL once. Resolves when all are on disk. */
+/** Prefetch downloads running at once, by pressure level. */
+const PREFETCH_CONCURRENCY = [4, 2, 1] as const;
+const prefetchQueue: (() => void)[] = [];
+let prefetchActive = 0;
+
+/** Starts queued prefetches while fewer than the pressure allows run; later ones wait for a frame slice. */
+function pumpPrefetch() {
+  while (prefetchQueue.length > 0 && prefetchActive < PREFETCH_CONCURRENCY[pressure()]) {
+    prefetchActive++;
+    prefetchQueue.shift()!();
+  }
+}
+
+/** Queues one prefetch download, started now when a slot is free and through the scheduler otherwise. */
+function queuePrefetch(resolved: Resolved): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const start = () => {
+      fetchFile(resolved, true)
+        .then(resolve, reject)
+        .finally(() => {
+          prefetchActive--;
+          // The next download starts in a background frame slice, not inside the frame that
+          // delivered this one.
+          if (prefetchQueue.length > 0) defer(pumpPrefetch, { priority: "background", label: "image.prefetch" });
+        });
+    };
+    prefetchQueue.push(start);
+    pumpPrefetch();
+  });
+}
+
+/**
+ * Downloads images into the disk cache ahead of time, each URL once. Resolves when all are on
+ * disk. At most 4 download at once (2 under moderate pressure, 1 under critical); the rest start
+ * in background slices of the shared frame scheduler.
+ */
 export async function prefetch(sources: ImageSource | readonly ImageSource[]): Promise<void> {
   const list = (Array.isArray(sources) ? sources : [sources]) as ImageSource[];
   const seen = new Set<string>();
   const pending: Promise<unknown>[] = [];
-  for (const source of list) {
-    const resolved = resolveSource(source);
+  connectPressure();
+  for (const resolved of list.map(resolveSource)) {
     if (resolved.local || seen.has(resolved.key)) continue;
     seen.add(resolved.key);
-    pending.push(fetchFile(resolved, true));
+    pending.push(queuePrefetch(resolved));
   }
   await Promise.all(pending);
 }
@@ -194,11 +371,12 @@ export async function prefetch(sources: ImageSource | readonly ImageSource[]): P
 /** Forgets the decoded images held in memory. Views showing them keep them until they redraw. */
 export function clearMemoryCache() {
   memory.clear();
+  memoryBytes = 0;
 }
 
 /** Deletes every image in the disk cache. */
 export async function clearDiskCache(): Promise<void> {
-  memory.clear();
+  clearMemoryCache();
   await native().clear();
 }
 
