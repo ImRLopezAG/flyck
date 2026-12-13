@@ -38,12 +38,17 @@ import { Button, VStack } from "@flyck/ui";
 
 export function PiPProbe({ uri }: { uri: string }) {
   const player = useRef<VideoRef>(null);
-  return <VStack>
-    <Video source={uri} ref={player} autoplay pictureInPicture layout={{ height: 220 }} />
-    <Button title="Picture in Picture" onPress={() => {
-      if (!player.current?.enterPictureInPicture()) console.log("Continuing inline");
-    }} />
-  </VStack>;
+  return (
+    <VStack>
+      <Video source={uri} ref={player} autoplay pictureInPicture layout={{ height: 220 }} />
+      <Button
+        title="Picture in Picture"
+        onPress={() => {
+          if (!player.current?.enterPictureInPicture()) console.log("Continuing inline");
+        }}
+      />
+    </VStack>
+  );
 }
 ```
 

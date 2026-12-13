@@ -7,10 +7,17 @@ text reduce the space available for two panes. Apply safe-area padding in the sc
 ```tsx
 import { AdaptivePanes, SnapView } from "@flyck/ui";
 
-<AdaptivePanes active={selectedPane} primary={search} detail={editor}
-  focused={editingPane} focusTargets={{ primary: searchRef, detail: editorRef }} />;
+<AdaptivePanes
+  active={selectedPane}
+  primary={search}
+  detail={editor}
+  focused={editingPane}
+  focusTargets={{ primary: searchRef, detail: editorRef }}
+/>;
 
-<SnapView distance={96} open={open} onOpenChange={setOpen}>{handle}</SnapView>;
+<SnapView distance={96} open={open} onOpenChange={setOpen}>
+  {handle}
+</SnapView>;
 ```
 
 ## Native validation screen
