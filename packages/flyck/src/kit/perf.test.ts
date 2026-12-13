@@ -274,10 +274,17 @@ describe("runtime metrics", () => {
       ["memory", "js", "jsHeap"],
       ["unavailable", "native", "processMemory"],
       ["unavailable", "native", "frameTime"],
+      ["unavailable", "native", "gpuTime"],
+      ["unavailable", "native", "presentTime"],
       ["unavailable", "js", "jsHeap"],
       ["unavailable", "native", "processMemory"],
       ["unavailable", "native", "frameTime"],
+      ["unavailable", "native", "gpuTime"],
+      ["unavailable", "native", "presentTime"],
     ]);
+    expect(new Set(samples.map((s) => s.kind === "unavailable" && s.source === "native" && s.reason))).toEqual(
+      new Set([false, "noNativeProbe"]),
+    );
     stop();
   });
 });
@@ -418,6 +425,9 @@ describe("native probe", () => {
     expect(samples.map((s) => [s.kind, s.source, "metric" in s ? s.metric : undefined])).toEqual([
       ["memory", "js", "jsHeap"],
       ["memory", "native", "residentSetSize"],
+      // Display callbacks are live; this probe has no GPU source and no platform reports presentation.
+      ["unavailable", "native", "gpuTime"],
+      ["unavailable", "native", "presentTime"],
     ]);
     expect(samples[1]).toMatchObject({ bytes: 123_456_789 });
     stop();
@@ -441,6 +451,8 @@ describe("native probe", () => {
       ).toEqual([
         ["processMemory", "nativeModuleMissing"],
         ["frameTime", "nativeModuleMissing"],
+        ["gpuTime", "nativeModuleMissing"],
+        ["presentTime", "nativeModuleMissing"],
       ]);
       stop();
     }
@@ -460,8 +472,15 @@ describe("native probe", () => {
     expect(
       samples
         .filter((s) => s.kind === "unavailable" && s.source === "native")
-        .map((s) => s.kind === "unavailable" && s.reason),
-    ).toEqual(["unsupportedRuntime", "unsupportedRuntime"]);
+        .map((s) => s.kind === "unavailable" && [s.metric, s.reason]),
+    ).toEqual([
+      ["processMemory", "unsupportedRuntime"],
+      ["frameTime", "unsupportedRuntime"],
+      // A probe without a GPU source is an older native module, not a platform limit.
+      ["gpuTime", "unsupportedRuntime"],
+      // Neither platform exposes when an app's frame reached the display.
+      ["presentTime", "platformUnsupported"],
+    ]);
     stop();
   });
 
@@ -476,4 +495,185 @@ describe("native probe", () => {
     stop();
   });
 });
+
+// gpu — begin
+const FRAME_GPU = { measure: "frameGpuDuration", windowMs: 1001.5, frames: 58, gpuMs: 87, maxFrameGpuMs: 6.25 };
+/** A probe with a GPU source that reports the given support; windows are delivered by hand. */
+function fakeGpuProbe(support: unknown) {
+  const { state, load: loadBase } = fakeProbe();
+  const gpu = {
+    observing: 0,
+    stops: 0,
+    windows: [] as number[],
+    report: undefined as ((w: unknown) => void) | undefined,
+  };
+  const load = () => {
+    const base = loadBase();
+    return {
+      ...base,
+      gpuSupport: () => support,
+      observeGpu(windowMs: number, report: (window: unknown) => void) {
+        gpu.observing++;
+        gpu.windows.push(windowMs);
+        gpu.report = report;
+        let stopped = false;
+        return () => {
+          if (stopped) return;
+          stopped = true;
+          gpu.observing--;
+          gpu.stops++;
+        };
+      },
+    } satisfies NativePerfProbe;
+  };
+  return { state, gpu, load };
+}
+const unavailableNative = (samples: PerfSample[]) =>
+  samples.flatMap((s) => (s.kind === "unavailable" && s.source === "native" ? [[s.metric, s.reason]] : []));
+
+describe("native GPU probe", () => {
+  it("streams per-frame GPU durations apart from display callbacks while observed, then stops", () => {
+    const { state, gpu, load } = fakeGpuProbe({ status: "supported", measure: "frameGpuDuration" });
+    installNativePerfProbe(load);
+    expect(gpu.observing).toBe(0);
+    const { samples, stop } = collect();
+    expect([gpu.observing, state.observing]).toEqual([1, 1]);
+    expect(gpu.windows).toEqual([PERF_DISPLAY_WINDOW_MS]);
+    gpu.report!(FRAME_GPU);
+    state.report!(WINDOW);
+    expect(samples.filter((s) => s.kind === "gpu" || s.kind === "frames")).toEqual([
+      expect.objectContaining({
+        kind: "gpu",
+        source: "native",
+        measure: "frameGpuDuration",
+        windowMs: 1001.5,
+        frames: 58,
+        meanMs: 1.5,
+        maxMs: 6.25,
+      }),
+      expect.objectContaining({ kind: "frames", ...WINDOW }),
+    ]);
+    // Live GPU means only the presentation time is reported missing.
+    sampleRuntimeMetrics(undefined);
+    expect(unavailableNative(samples)).toEqual([["presentTime", "platformUnsupported"]]);
+    stop();
+    expect(gpu.stops).toBe(1);
+    // A window the platform had already queued is dropped after the stop.
+    const late = collect();
+    const stale = gpu.report;
+    late.stop();
+    stale!(FRAME_GPU);
+    expect(late.samples.filter((s) => s.kind === "gpu")).toEqual([]);
+  });
+
+  it("reports process GPU time as its own measure, without per-frame fields", () => {
+    const { gpu, load } = fakeGpuProbe({ status: "supported", measure: "processGpuTime" });
+    installNativePerfProbe(load);
+    const { samples, stop } = collect();
+    gpu.report!({ measure: "processGpuTime", windowMs: 1000, frames: 0, gpuMs: 3.456, maxFrameGpuMs: 0 });
+    const sample = samples.find((s) => s.kind === "gpu");
+    expect(sample).toEqual({
+      kind: "gpu",
+      source: "native",
+      measure: "processGpuTime",
+      windowMs: 1000,
+      gpuMs: 3.46,
+      id: expect.any(Number),
+      at: expect.any(Number),
+    });
+    stop();
+  });
+
+  it("does not start a GPU source the platform cannot back, and says why", () => {
+    for (const [support, reason] of [
+      [{ status: "osTooOld", measure: "frameGpuDuration" }, "osTooOld"],
+      [{ status: "platformUnsupported", measure: "processGpuTime" }, "platformUnsupported"],
+      // Anything the stream does not recognise counts as an unsupported runtime, never as supported.
+      [{ status: "maybe", measure: "frameGpuDuration" }, "unsupportedRuntime"],
+      [{ status: "supported", measure: "fps" }, "unsupportedRuntime"],
+      ["supported", "unsupportedRuntime"],
+    ] as const) {
+      resetPerf();
+      const { gpu, load } = fakeGpuProbe(support);
+      installNativePerfProbe(load);
+      const { samples, stop } = collect();
+      expect(gpu.observing).toBe(0);
+      sampleRuntimeMetrics(undefined);
+      expect(unavailableNative(samples)).toContainEqual(["gpuTime", reason]);
+      stop();
+    }
+  });
+
+  it("drops GPU windows that are malformed or claim another measure", () => {
+    const { gpu, load } = fakeGpuProbe({ status: "supported", measure: "frameGpuDuration" });
+    installNativePerfProbe(load);
+    const { samples, stop } = collect();
+    for (const bad of [
+      { ...FRAME_GPU, frames: 0 },
+      { ...FRAME_GPU, frames: 2.5 },
+      { ...FRAME_GPU, gpuMs: -1 },
+      { ...FRAME_GPU, gpuMs: Number.POSITIVE_INFINITY },
+      { ...FRAME_GPU, maxFrameGpuMs: 0.5 },
+      { ...FRAME_GPU, windowMs: "1000" },
+      { ...FRAME_GPU, measure: "processGpuTime" },
+      "1.5 ms",
+      null,
+    ])
+      gpu.report!(bad);
+    expect(samples.filter((s) => s.kind === "gpu")).toEqual([]);
+    expect(
+      sanitizePerf({ kind: "gpu", source: "js", measure: "processGpuTime", windowMs: 1, gpuMs: 1 }),
+    ).toBeUndefined();
+    expect(
+      sanitizePerf({ kind: "gpu", source: "native", measure: "processGpuTime", windowMs: 1, gpuMs: 1, url: "x" }),
+    ).toEqual({ kind: "gpu", source: "native", measure: "processGpuTime", windowMs: 1, gpuMs: 1 });
+    stop();
+  });
+
+  it("isolates a throwing GPU source and capability read", () => {
+    for (const probe of [
+      {
+        gpuSupport: () => ({ status: "supported", measure: "frameGpuDuration" }),
+        observeGpu: () => {
+          throw new Error("FrameMetrics");
+        },
+      },
+      {
+        gpuSupport: () => {
+          throw new Error("sysctl");
+        },
+        observeGpu: () => () => {},
+      },
+    ]) {
+      resetPerf();
+      installNativePerfProbe(() => ({
+        observeDisplayCallbacks: () => () => {},
+        processMemory: () => undefined,
+        ...probe,
+      }));
+      const { samples, stop } = collect();
+      sampleRuntimeMetrics(undefined);
+      expect(unavailableNative(samples)).toContainEqual(["gpuTime", "unsupportedRuntime"]);
+      stop();
+    }
+  });
+
+  it("stops the GPU source on uninstall and stays inert in release builds", () => {
+    const { gpu, load } = fakeGpuProbe({ status: "supported", measure: "frameGpuDuration" });
+    const { stop } = collect();
+    const uninstall = installNativePerfProbe(load);
+    expect(gpu.observing).toBe(1);
+    uninstall();
+    expect(gpu.observing).toBe(0);
+    stop();
+    resetPerf();
+    vi.stubGlobal("__DEV__", false);
+    const release = fakeGpuProbe({ status: "supported", measure: "frameGpuDuration" });
+    installNativePerfProbe(release.load);
+    const releaseObserver = collect();
+    expect(release.gpu.observing).toBe(0);
+    releaseObserver.stop();
+  });
+});
+// gpu — end
 // native — end

@@ -13,7 +13,8 @@ export const isDevelopment = () => typeof __DEV__ !== "undefined" && __DEV__;
 
 /**
  * Where a number was measured. `js` is time on the JavaScript thread, which is not a displayed
- * frame; `native` comes from the platform, such as process start, display callbacks or process memory.
+ * frame; `native` comes from the platform, such as process start, display callbacks, GPU time or
+ * process memory.
  */
 export type PerfSource = "js" | "native";
 export type RenderPhase = "mount" | "update" | "nested-update";
@@ -22,9 +23,26 @@ export type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | 
 export type NetworkOutcome = "ok" | "httpError" | "aborted" | "failed";
 export type DatabaseOperation = "query" | "exec" | "run" | "transaction" | "push" | "pull";
 export type StartupMark = "bundleLoad" | "splash" | "firstDraw" | "processToFirstDraw";
-/** Measurements flyck cannot take on this host, reported instead of a made-up number. */
-export type UnavailableMetric = "frameTime" | "processMemory" | "jsHeap" | "processStart";
-export type UnavailableReason = "noNativeProbe" | "unsupportedRuntime" | "nativeModuleMissing";
+/**
+ * Measurements flyck cannot take on this host, reported instead of a made-up number. `frameTime`
+ * is display callback timing, `gpuTime` GPU work and `presentTime` when a frame reached the display.
+ */
+export type UnavailableMetric = "frameTime" | "gpuTime" | "presentTime" | "processMemory" | "jsHeap" | "processStart";
+/**
+ * `platformUnsupported`: the OS has no public API for it. `osTooOld`: a newer OS version has one.
+ * The others: no native probe installed, its module missing, or the runtime failed to provide it.
+ */
+export type UnavailableReason =
+  | "noNativeProbe"
+  | "unsupportedRuntime"
+  | "nativeModuleMissing"
+  | "platformUnsupported"
+  | "osTooOld";
+/**
+ * `frameGpuDuration`: Android FrameMetrics GPU time of each frame the app's window rendered.
+ * `processGpuTime`: GPU time iOS charged to this process; the system compositor's work is not in it.
+ */
+export type GpuMeasure = "frameGpuDuration" | "processGpuTime";
 /** iOS reports the physical footprint (what jetsam counts); Android the resident set size. */
 export type ProcessMemoryMeasure = "physFootprint" | "residentSetSize";
 
@@ -93,6 +111,24 @@ export type PerfSample = Base &
         /** Intervals over 1.5 times the expected one: at least one refresh had no callback. */
         lateIntervals: number;
       }
+    | {
+        kind: "gpu";
+        source: "native";
+        measure: "frameGpuDuration";
+        windowMs: number;
+        /** Frames the window rendered with a GPU duration. */
+        frames: number;
+        meanMs: number;
+        maxMs: number;
+      }
+    | {
+        kind: "gpu";
+        source: "native";
+        measure: "processGpuTime";
+        windowMs: number;
+        /** GPU time charged to the process during the window; not per frame. */
+        gpuMs: number;
+      }
     | { kind: "unavailable"; source: PerfSource; metric: UnavailableMetric; reason: UnavailableReason }
   );
 
@@ -120,6 +156,22 @@ const amount = (value: unknown): number | undefined =>
 const count = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 const METHODS: readonly HttpMethod[] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "OTHER"];
+const GPU_MEASURES: readonly GpuMeasure[] = ["frameGpuDuration", "processGpuTime"];
+const UNAVAILABLE_METRICS: readonly UnavailableMetric[] = [
+  "frameTime",
+  "gpuTime",
+  "presentTime",
+  "processMemory",
+  "jsHeap",
+  "processStart",
+];
+const UNAVAILABLE_REASONS: readonly UnavailableReason[] = [
+  "noNativeProbe",
+  "unsupportedRuntime",
+  "nativeModuleMissing",
+  "platformUnsupported",
+  "osTooOld",
+];
 
 /**
  * Copies only the known fields of a sample, with closed labels checked and numbers clamped.
@@ -222,10 +274,26 @@ export function sanitizePerf(input: unknown): PerfInput | undefined {
         lateIntervals,
       };
     }
+    case "gpu": {
+      const windowMs = amount(value.windowMs);
+      if (value.source !== "native" || windowMs === undefined) return undefined;
+      if (value.measure === "processGpuTime") {
+        const gpuMs = amount(value.gpuMs);
+        if (gpuMs === undefined) return undefined;
+        return { kind: "gpu", source: "native", measure: "processGpuTime", windowMs, gpuMs };
+      }
+      if (value.measure !== "frameGpuDuration") return undefined;
+      const frames = count(value.frames);
+      const meanMs = amount(value.meanMs);
+      const maxMs = amount(value.maxMs);
+      if (frames === undefined || frames === 0 || meanMs === undefined || maxMs === undefined || maxMs < meanMs)
+        return undefined;
+      return { kind: "gpu", source: "native", measure: "frameGpuDuration", windowMs, frames, meanMs, maxMs };
+    }
     case "unavailable":
       if (!oneOf(["js", "native"], value.source)) return undefined;
-      if (!oneOf(["frameTime", "processMemory", "jsHeap", "processStart"], value.metric)) return undefined;
-      if (!oneOf(["noNativeProbe", "unsupportedRuntime", "nativeModuleMissing"], value.reason)) return undefined;
+      if (!oneOf(UNAVAILABLE_METRICS, value.metric)) return undefined;
+      if (!oneOf(UNAVAILABLE_REASONS, value.reason)) return undefined;
       return { kind: "unavailable", source: value.source, metric: value.metric, reason: value.reason };
     default:
       return undefined;
@@ -238,7 +306,7 @@ const startup = new Map<string, PerfSample>();
 let nextId = 0;
 
 // native — begin
-/** How long a native display callback window is; the platform reports one sample per window. */
+/** How long a native display callback or GPU window is; the platform reports one sample per window. */
 export const PERF_DISPLAY_WINDOW_MS = 1000;
 /**
  * What a native module supplies to the development stream. Values it reports are untrusted and
@@ -249,11 +317,26 @@ export interface NativePerfProbe {
   observeDisplayCallbacks(windowMs: number, report: (window: unknown) => void): () => void;
   /** Process memory now as `{ bytes, measure }`, or undefined when the platform will not say. */
   processMemory(): unknown;
+  /**
+   * Whether this device can measure GPU time, as `{ status, measure }`: `status` is `supported`,
+   * `platformUnsupported` or `osTooOld`, `measure` a `GpuMeasure`. Probes without it report no GPU time.
+   */
+  gpuSupport?(): unknown;
+  /**
+   * Starts reporting GPU windows `{ measure, windowMs, frames, gpuMs, maxFrameGpuMs }`, where `gpuMs`
+   * is the window's total GPU time. Called only when `gpuSupport` says supported. Returns an
+   * idempotent stop that releases `report`.
+   */
+  observeGpu?(windowMs: number, report: (window: unknown) => void): () => void;
 }
+type GpuCapability = { status: "supported"; measure: GpuMeasure } | { status: UnavailableReason };
 let probeLoader: (() => NativePerfProbe | undefined) | undefined;
 /** The loaded probe; null when loading found no native module. Loaded on first use, once per install. */
 let probe: NativePerfProbe | null | undefined;
 let stopDisplay: (() => void) | undefined;
+/** What the loaded probe said about GPU time; read once per load. */
+let gpuCapability: GpuCapability | undefined;
+let stopGpu: (() => void) | undefined;
 
 function loadedProbe(): NativePerfProbe | null | undefined {
   if (probeLoader === undefined) return undefined;
@@ -270,37 +353,99 @@ function loadedProbe(): NativePerfProbe | null | undefined {
 const nativeGap = (): UnavailableReason =>
   probeLoader === undefined ? "noNativeProbe" : loadedProbe() === null ? "nativeModuleMissing" : "unsupportedRuntime";
 
-/** Display callbacks run only while someone observes and a probe is installed. */
-function syncDisplay() {
-  const wanted = listeners.size > 0 && isDevelopment() && probeLoader !== undefined;
-  if (!wanted) {
-    const stop = stopDisplay;
-    stopDisplay = undefined;
-    try {
-      stop?.();
-    } catch {
-      // A failing native stop leaves nothing for JS to release.
-    }
-    return;
-  }
-  if (stopDisplay !== undefined) return;
-  const native = loadedProbe();
-  if (native == null) return;
-  let live = true;
-  let stop: (() => void) | undefined;
+/** The probe's GPU support, or why there is none. Anything unrecognised is not support. */
+function gpuSupport(native: NativePerfProbe): GpuCapability {
+  if (gpuCapability !== undefined) return gpuCapability;
+  let value: unknown;
   try {
-    stop = native.observeDisplayCallbacks(PERF_DISPLAY_WINDOW_MS, (window) => {
+    value = typeof native.observeGpu === "function" ? native.gpuSupport?.() : undefined;
+  } catch {
+    // A failing read counts as an unsupported runtime.
+  }
+  const { status, measure } = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+  gpuCapability =
+    status === "supported" && oneOf(GPU_MEASURES, measure)
+      ? { status, measure }
+      : { status: status === "platformUnsupported" || status === "osTooOld" ? status : "unsupportedRuntime" };
+  return gpuCapability;
+}
+
+/** Turns a native GPU window into a sample of the measure the probe declared, or undefined. */
+function gpuSample(window: unknown, measure: GpuMeasure): PerfInput | undefined {
+  if (typeof window !== "object" || window === null) return undefined;
+  const { measure: reported, windowMs, frames, gpuMs, maxFrameGpuMs } = window as Record<string, unknown>;
+  if (reported !== measure) return undefined;
+  if (measure === "processGpuTime") return sanitizePerf({ kind: "gpu", source: "native", measure, windowMs, gpuMs });
+  const total = amount(gpuMs);
+  const frameCount = count(frames);
+  if (total === undefined || frameCount === undefined || frameCount === 0) return undefined;
+  return sanitizePerf({
+    kind: "gpu",
+    source: "native",
+    measure,
+    windowMs,
+    frames: frameCount,
+    meanMs: total / frameCount,
+    maxMs: maxFrameGpuMs,
+  });
+}
+
+/** Starts one native source; returns its stop, or undefined when it failed to start. */
+function observeNative(
+  start: (report: (window: unknown) => void) => (() => void) | void,
+  toSample: (window: unknown) => PerfInput | undefined,
+): (() => void) | undefined {
+  let live = true;
+  let stop: (() => void) | void;
+  try {
+    stop = start((window) => {
       // The platform may deliver a window already in flight when it stops.
-      if (live && typeof window === "object" && window !== null)
-        recordPerf({ ...(window as object), kind: "frames", source: "native" } as PerfInput);
+      if (!live) return;
+      const sample = toSample(window);
+      if (sample !== undefined) recordPerf(sample);
     });
   } catch {
-    return;
+    return undefined;
   }
-  stopDisplay = () => {
+  return () => {
     live = false;
     stop?.();
   };
+}
+
+function release(stop: (() => void) | undefined) {
+  try {
+    stop?.();
+  } catch {
+    // A failing native stop leaves nothing for JS to release.
+  }
+}
+
+/** Display callbacks and GPU windows run only while someone observes and a probe is installed. */
+function syncDisplay() {
+  const wanted = listeners.size > 0 && isDevelopment() && probeLoader !== undefined;
+  if (!wanted) {
+    const stops = [stopDisplay, stopGpu];
+    stopDisplay = undefined;
+    stopGpu = undefined;
+    for (const stop of stops) release(stop);
+    return;
+  }
+  const native = loadedProbe();
+  if (native == null) return;
+  stopDisplay ??= observeNative(
+    (report) => native.observeDisplayCallbacks(PERF_DISPLAY_WINDOW_MS, report),
+    (window) =>
+      typeof window === "object" && window !== null
+        ? sanitizePerf({ ...(window as object), kind: "frames", source: "native" })
+        : undefined,
+  );
+  const gpu = gpuSupport(native);
+  if (stopGpu === undefined && gpu.status === "supported")
+    stopGpu = observeNative(
+      (report) => native.observeGpu!(PERF_DISPLAY_WINDOW_MS, report),
+      (window) => gpuSample(window, gpu.measure),
+    );
 }
 
 /**
@@ -324,6 +469,7 @@ function uninstallProbe() {
   probeLoader = undefined;
   syncDisplay();
   probe = undefined;
+  gpuCapability = undefined;
 }
 // native — end
 
@@ -518,8 +664,9 @@ export function installFetchProfiler(target: { fetch?: Fetch } = globalThis as {
 // memory — begin
 /**
  * Samples what this host can measure about memory: Hermes's JS heap, and process memory from the
- * native probe when one is installed. Display callback timing is reported by the probe on its own
- * while observed. Measurements the host lacks are reported as unavailable rather than estimated.
+ * native probe when one is installed. Display callback timing and GPU time are reported by the probe
+ * on their own while observed. Measurements the host lacks are reported as unavailable rather than
+ * estimated, with the reason.
  */
 function sampleMetrics(
   runtime: unknown = (globalThis as { HermesInternal?: unknown }).HermesInternal,
@@ -545,8 +692,22 @@ function sampleMetrics(
   if (memory !== undefined) recordPerf(memory);
   else if (reportUnavailable)
     recordPerf({ kind: "unavailable", source: "native", metric: "processMemory", reason: nativeGap() });
-  if (reportUnavailable && stopDisplay === undefined)
+  if (!reportUnavailable) return;
+  if (stopDisplay === undefined)
     recordPerf({ kind: "unavailable", source: "native", metric: "frameTime", reason: nativeGap() });
+  const native = loadedProbe();
+  if (stopGpu === undefined) {
+    const gpu = native == null ? undefined : gpuSupport(native);
+    const reason = gpu === undefined || gpu.status === "supported" ? nativeGap() : gpu.status;
+    recordPerf({ kind: "unavailable", source: "native", metric: "gpuTime", reason });
+  }
+  // These window-level probes do not own the compositor surface or individual drawables.
+  recordPerf({
+    kind: "unavailable",
+    source: "native",
+    metric: "presentTime",
+    reason: native == null ? nativeGap() : "platformUnsupported",
+  });
 }
 
 /** Register the optional telemetry bridge through the kit’s existing runtime sampler. */

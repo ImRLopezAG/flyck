@@ -63,6 +63,18 @@ abstract class HybridRouterTelemetrySpec: HybridObject() {
   @Keep
   abstract fun processMemory(): ProcessMemory?
 
+  @DoNotStrip
+  @Keep
+  abstract fun gpuSupport(): GpuSupport
+
+  @DoNotStrip
+  @Keep
+  abstract fun observeGpu(windowMs: Double, callback: Callback<(window: GpuWindow) -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun stopGpu(): Unit
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject RouterTelemetry]"

@@ -93,6 +93,15 @@ export interface PerfSummary {
         late: number;
       }
     | undefined;
+  /**
+   * Native GPU windows combined, apart from display callbacks. `frameGpuDuration` (Android) averages
+   * per-frame GPU time weighted by frames; `processGpuTime` (iOS) sums the GPU time charged to the
+   * process over `windowMs`, which excludes the system compositor.
+   */
+  gpu:
+    | { measure: "frameGpuDuration"; windows: number; frames: number; meanMs: number; maxMs: number }
+    | { measure: "processGpuTime"; windows: number; windowMs: number; gpuMs: number }
+    | undefined;
   /** What this host cannot measure, as `source:metric (reason)`. */
   unavailable: string[];
   /** Samples a window dropped while its backlog was full. */
@@ -116,7 +125,9 @@ function stat(entries: readonly { durationMs: number; outcome: string }[]): Perf
 }
 
 type PanelFields<T> = T extends PerfSample
-  ? Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows" | "windowMs">
+  ? T extends { kind: "gpu" }
+    ? T
+    : Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows" | "windowMs">
   : never;
 export type PanelSample = PanelFields<PerfSample>;
 
@@ -132,6 +143,8 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
   let processMemory: PerfSummary["processMemory"];
   let display: PerfSummary["display"];
   let intervalTotal = 0;
+  let gpu: PerfSummary["gpu"];
+  let gpuTotal = 0;
   for (const sample of samples) {
     switch (sample.kind) {
       case "render":
@@ -162,6 +175,24 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
         display.late += sample.lateIntervals;
         intervalTotal += sample.meanIntervalMs * sample.intervals;
         break;
+      case "gpu":
+        // A device reports one measure; should it change, the latest measure wins.
+        if (sample.measure === "frameGpuDuration") {
+          if (gpu?.measure !== "frameGpuDuration") {
+            gpu = { measure: "frameGpuDuration", windows: 0, frames: 0, meanMs: 0, maxMs: 0 };
+            gpuTotal = 0;
+          }
+          gpu.windows++;
+          gpu.frames += sample.frames;
+          gpu.maxMs = Math.max(gpu.maxMs, sample.maxMs);
+          gpuTotal += sample.meanMs * sample.frames;
+        } else {
+          if (gpu?.measure !== "processGpuTime") gpu = { measure: "processGpuTime", windows: 0, windowMs: 0, gpuMs: 0 };
+          gpu.windows++;
+          gpu.windowMs += sample.windowMs;
+          gpu.gpuMs += sample.gpuMs;
+        }
+        break;
       case "unavailable":
         unavailable.add(`${sample.source}:${sample.metric} (${sample.reason})`);
         break;
@@ -176,6 +207,7 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
     jsHeapBytes,
     processMemory,
     display: display === undefined ? undefined : { ...display, meanIntervalMs: intervalTotal / display.intervals },
+    gpu: gpu?.measure === "frameGpuDuration" ? { ...gpu, meanMs: gpuTotal / gpu.frames } : gpu,
     unavailable: [...unavailable].sort(),
     dropped,
   };
@@ -186,7 +218,7 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
 export function panelSample(input: unknown) {
   if (!input || typeof input !== "object") return;
   const value = input as Record<string, unknown>;
-  const { id, at, kind, source, durationMs, outcome, phase, actualMs, mark, metric, reason, bytes } = value;
+  const { id, at, kind, source, durationMs, outcome, phase, actualMs, mark, metric, reason, bytes, measure } = value;
   const valid = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
   const whole = (n: unknown): n is number => valid(n) && Number.isSafeInteger(n);
   if (!valid(id) || !valid(at) || (source !== "js" && source !== "native")) return;
@@ -238,12 +270,29 @@ export function panelSample(input: unknown) {
         return { ...base, intervals, lateIntervals, expectedIntervalMs, meanIntervalMs, maxIntervalMs };
       break;
     }
+    case "gpu": {
+      const { windowMs, frames, meanMs, maxMs, gpuMs } = value;
+      if (source !== "native" || !valid(windowMs)) break;
+      if (measure === "processGpuTime" && valid(gpuMs)) return { ...base, measure, windowMs, gpuMs };
+      if (
+        measure === "frameGpuDuration" &&
+        whole(frames) &&
+        frames > 0 &&
+        valid(meanMs) &&
+        valid(maxMs) &&
+        maxMs >= meanMs
+      )
+        return { ...base, measure, windowMs, frames, meanMs, maxMs };
+      break;
+    }
     case "unavailable":
       if (
         typeof metric === "string" &&
-        ["frameTime", "processMemory", "jsHeap", "processStart"].includes(metric) &&
+        ["frameTime", "gpuTime", "presentTime", "processMemory", "jsHeap", "processStart"].includes(metric) &&
         typeof reason === "string" &&
-        ["noNativeProbe", "unsupportedRuntime", "nativeModuleMissing"].includes(reason)
+        ["noNativeProbe", "unsupportedRuntime", "nativeModuleMissing", "platformUnsupported", "osTooOld"].includes(
+          reason,
+        )
       )
         return { ...base, metric, reason };
   }

@@ -150,6 +150,7 @@ export {
   sanitizePerf,
   sanitizeRouteId,
   type DatabaseOperation,
+  type GpuMeasure,
   type HttpMethod,
   type NavigationOutcome,
   type NetworkOutcome,

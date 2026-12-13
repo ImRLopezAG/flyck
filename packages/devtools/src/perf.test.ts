@@ -189,6 +189,61 @@ describe("native perf samples", () => {
     ])
       expect(panelSample({ ...base, ...bad })).toBeUndefined();
   });
+
+  it("relays GPU windows by measure and the new unavailable reasons, and nothing else", () => {
+    const base = { id: 1, at: 2 };
+    const frameGpu = { kind: "gpu", source: "native", measure: "frameGpuDuration", windowMs: 1000, frames: 60 };
+    expect(panelSample({ ...base, ...frameGpu, meanMs: 2, maxMs: 9, gpuMs: 4, note: "x" })).toEqual({
+      ...base,
+      ...frameGpu,
+      meanMs: 2,
+      maxMs: 9,
+    });
+    expect(
+      panelSample({ ...base, kind: "gpu", source: "native", measure: "processGpuTime", windowMs: 1000, gpuMs: 3 }),
+    ).toEqual({ ...base, kind: "gpu", source: "native", measure: "processGpuTime", windowMs: 1000, gpuMs: 3 });
+    for (const [metric, reason] of [
+      ["gpuTime", "osTooOld"],
+      ["presentTime", "platformUnsupported"],
+    ])
+      expect(panelSample({ ...base, kind: "unavailable", source: "native", metric, reason })).toEqual({
+        ...base,
+        kind: "unavailable",
+        source: "native",
+        metric,
+        reason,
+      });
+    for (const bad of [
+      { ...frameGpu, source: "js", meanMs: 2, maxMs: 9 },
+      { ...frameGpu, frames: 0, meanMs: 2, maxMs: 9 },
+      { ...frameGpu, meanMs: 2, maxMs: 1 },
+      { ...frameGpu, measure: "fps", meanMs: 2, maxMs: 9 },
+      { kind: "gpu", source: "native", measure: "processGpuTime", windowMs: 1000, gpuMs: -1 },
+      { kind: "gpu", source: "native", measure: "processGpuTime", gpuMs: 1 },
+      { kind: "unavailable", source: "native", metric: "presentTime", reason: "unknown" },
+      { kind: "unavailable", source: "native", metric: "fps", reason: "osTooOld" },
+    ])
+      expect(panelSample({ ...base, ...bad })).toBeUndefined();
+  });
+
+  it("summarizes GPU time apart from display callbacks, weighting frames and summing process time", () => {
+    const frameGpu = { kind: "gpu", source: "native", measure: "frameGpuDuration" } as const;
+    const frames = summarizePerf([
+      sample({ ...frameGpu, windowMs: 1000, frames: 30, meanMs: 2, maxMs: 5 }, 1),
+      sample({ ...frameGpu, windowMs: 1000, frames: 10, meanMs: 6, maxMs: 12 }, 2),
+      sample({ kind: "frames", source: "native", ...DISPLAY }, 3),
+    ]);
+    expect(frames.gpu).toEqual({ measure: "frameGpuDuration", windows: 2, frames: 40, meanMs: 3, maxMs: 12 });
+    expect(frames.display).toMatchObject({ windows: 1 });
+    const process = { kind: "gpu", source: "native", measure: "processGpuTime" } as const;
+    expect(
+      summarizePerf([
+        sample({ ...process, windowMs: 1000, gpuMs: 4 }, 1),
+        sample({ ...process, windowMs: 1500, gpuMs: 6 }, 2),
+      ]).gpu,
+    ).toEqual({ measure: "processGpuTime", windows: 2, windowMs: 2500, gpuMs: 10 });
+    expect(summarizePerf([]).gpu).toBeUndefined();
+  });
 });
 // native — end
 
@@ -222,7 +277,7 @@ describe("devtools perf stream", () => {
       unavailable
         .map((s) => s.kind === "unavailable" && `${s.source}:${s.metric}`)
         .sort((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(["js:jsHeap", "native:frameTime", "native:processMemory"]);
+    ).toEqual(["js:jsHeap", "native:frameTime", "native:gpuTime", "native:presentTime", "native:processMemory"]);
 
     recordPerf(query(1));
     recordPerf(query(2));
@@ -274,7 +329,8 @@ describe("devtools perf stream", () => {
     await vi.advanceTimersByTimeAsync(10_000 + PERF_BATCH_MS);
     const kinds = socket.perf().flatMap((message) => message.samples.map((s) => s.kind));
     expect(kinds.filter((kind) => kind === "memory")).toHaveLength(3);
-    expect(kinds.filter((kind) => kind === "unavailable")).toHaveLength(2);
+    // Process memory, display callbacks, GPU and presentation time, once each.
+    expect(kinds.filter((kind) => kind === "unavailable")).toHaveLength(4);
     devtools.dispose();
   });
 
@@ -299,8 +355,11 @@ describe("devtools perf stream", () => {
       expect.objectContaining({ source: "native", ...DISPLAY }),
     ]);
     expect(received.filter((s) => s.kind === "memory" && s.source === "native")).toHaveLength(2);
-    // Measured natively: neither frame time nor process memory is reported missing.
-    expect(received.filter((s) => s.kind === "unavailable" && s.source === "native")).toEqual([]);
+    // Measured natively: neither frame time nor process memory is reported missing. This probe has
+    // no GPU source, and no platform reports presentation.
+    expect(
+      received.flatMap((s) => (s.kind === "unavailable" && s.source === "native" ? [`${s.metric} (${s.reason})`] : [])),
+    ).toEqual(["gpuTime (unsupportedRuntime)", "presentTime (platformUnsupported)"]);
     expect(stopDisplay).not.toHaveBeenCalled();
     devtools.dispose();
     expect(stopDisplay).toHaveBeenCalledTimes(1);

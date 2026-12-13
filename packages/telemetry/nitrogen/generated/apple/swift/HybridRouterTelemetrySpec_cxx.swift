@@ -205,6 +205,36 @@ public final class HybridRouterTelemetrySpec_cxx {
     }
   }
 
+  public final func gpuSupport(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.gpuSupport()
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func observeGpu(windowMs: Double, callback: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.observeGpu(windowMs: windowMs, callback: callback.load(as: margelo.nitro.flyck_telemetry.swift_bridge.Callback_void___FlyckTelemetry__GpuWindow.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func stopGpu() -> bridge.Result_void {
+    do {
+      try __implementation.stopGpu()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

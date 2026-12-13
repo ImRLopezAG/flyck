@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { PerfSample } from "flyck/kit";
 
 // index.ts installs the native probe when it is evaluated, so development mode is set before the import.
@@ -14,7 +14,7 @@ vi.mock("nitro-mmkv", () => ({ MMKV: class {} }));
 import { NitroModules } from "nitro-core";
 import { observePerf, sampleRuntimeMetrics } from "flyck/kit";
 import { createPerfProbe } from "./native";
-import type { DisplayCallbackWindow, ProcessMemory } from "./specs/RouterTelemetry.nitro";
+import type { DisplayCallbackWindow, GpuSupport, GpuWindow, ProcessMemory } from "./specs/RouterTelemetry.nitro";
 import "./index";
 
 afterEach(() => {
@@ -25,7 +25,10 @@ afterAll(() => {
 });
 
 /** A RouterTelemetry stand-in with the profiling methods; windows are delivered by hand. */
-function fakeHybrid(memory: ProcessMemory | undefined) {
+function fakeHybrid(
+  memory: ProcessMemory | undefined,
+  gpu: GpuSupport = { status: "osTooOld", measure: "frameGpuDuration" },
+) {
   const hybrid = {
     reports: [] as ((window: DisplayCallbackWindow) => void)[],
     observeDisplayCallbacks: vi.fn((_windowMs: number, report: (window: DisplayCallbackWindow) => void) => {
@@ -33,6 +36,12 @@ function fakeHybrid(memory: ProcessMemory | undefined) {
     }),
     stopDisplayCallbacks: vi.fn(),
     processMemory: vi.fn(() => memory),
+    gpuReports: [] as ((window: GpuWindow) => void)[],
+    gpuSupport: vi.fn(() => gpu),
+    observeGpu: vi.fn((_windowMs: number, report: (window: GpuWindow) => void) => {
+      hybrid.gpuReports.push(report);
+    }),
+    stopGpu: vi.fn(),
   };
   vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(
     class {
@@ -108,6 +117,77 @@ describe("telemetry's development performance probe", () => {
   });
 });
 
+const FRAME_GPU: GpuWindow = {
+  measure: "frameGpuDuration",
+  windowMs: 1000.2,
+  frames: 40,
+  gpuMs: 60,
+  maxFrameGpuMs: 4.5,
+};
+
+describe("telemetry's development GPU probe", () => {
+  // The stream loads a probe once per install; reinstall so each test reads its own native stand-in.
+  beforeEach(() => {
+    sampleRuntimeMetrics.installNativePerfProbe(createPerfProbe);
+  });
+
+  it("streams GPU windows apart from display callbacks while supported and observed, then stops", () => {
+    const hybrid = fakeHybrid(undefined, { status: "supported", measure: "frameGpuDuration" });
+    const samples: PerfSample[] = [];
+    const stop = observePerf((sample) => samples.push(sample));
+    expect(hybrid.observeGpu).toHaveBeenCalledTimes(1);
+    expect(hybrid.observeGpu.mock.calls[0]![0]).toBe(1000);
+    hybrid.gpuReports[0]!(FRAME_GPU);
+    hybrid.reports[0]!(WINDOW);
+    expect(samples.filter((s) => s.kind === "gpu" || s.kind === "frames")).toEqual([
+      expect.objectContaining({ kind: "gpu", measure: "frameGpuDuration", frames: 40, meanMs: 1.5, maxMs: 4.5 }),
+      expect.objectContaining({ kind: "frames", ...WINDOW }),
+    ]);
+    stop();
+    expect(hybrid.stopGpu).toHaveBeenCalledTimes(1);
+    // A queued window from the stopped observation is dropped.
+    const after: PerfSample[] = [];
+    const stopAfter = observePerf((sample) => after.push(sample));
+    hybrid.gpuReports[0]!(FRAME_GPU);
+    expect(after.filter((s) => s.kind === "gpu")).toEqual([]);
+    stopAfter();
+  });
+
+  it("never starts GPU sampling the device cannot back, and reports why", () => {
+    const hybrid = fakeHybrid(undefined, { status: "osTooOld", measure: "frameGpuDuration" });
+    const samples: PerfSample[] = [];
+    const stop = observePerf((sample) => samples.push(sample));
+    sampleRuntimeMetrics(undefined);
+    expect(hybrid.observeGpu).not.toHaveBeenCalled();
+    expect(samples).toContainEqual(
+      expect.objectContaining({ kind: "unavailable", metric: "gpuTime", reason: "osTooOld" }),
+    );
+    expect(samples).toContainEqual(
+      expect.objectContaining({ kind: "unavailable", metric: "presentTime", reason: "platformUnsupported" }),
+    );
+    stop();
+    expect(hybrid.stopGpu).not.toHaveBeenCalled();
+  });
+
+  it("guards each GPU observation with its own token", () => {
+    const hybrid = fakeHybrid(undefined, { status: "supported", measure: "processGpuTime" });
+    const probe = createPerfProbe()!;
+    expect(probe.gpuSupport!()).toEqual({ status: "supported", measure: "processGpuTime" });
+    const first: unknown[] = [];
+    const stopFirst = probe.observeGpu!(1000, (window) => first.push(window));
+    const second: unknown[] = [];
+    const stopSecond = probe.observeGpu!(1000, (window) => second.push(window));
+    hybrid.gpuReports[0]!(FRAME_GPU);
+    hybrid.gpuReports[1]!(FRAME_GPU);
+    expect([first.length, second.length]).toEqual([0, 1]);
+    stopFirst();
+    expect(hybrid.stopGpu).not.toHaveBeenCalled();
+    stopSecond();
+    stopSecond();
+    expect(hybrid.stopGpu).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("native bridge consistency", () => {
   const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
   const swift = read("../ios/HybridRouterTelemetry.swift");
@@ -118,7 +198,14 @@ describe("native bridge consistency", () => {
   );
 
   it("implements every generated profiling method on both platforms", () => {
-    for (const method of ["observeDisplayCallbacks", "stopDisplayCallbacks", "processMemory"]) {
+    for (const method of [
+      "observeDisplayCallbacks",
+      "stopDisplayCallbacks",
+      "processMemory",
+      "gpuSupport",
+      "observeGpu",
+      "stopGpu",
+    ]) {
       expect(swiftSpec).toContain(`func ${method}(`);
       expect(kotlinSpec).toContain(`abstract fun ${method}(`);
       expect(swift).toContain(`func ${method}(`);
@@ -137,5 +224,32 @@ describe("native bridge consistency", () => {
     expect(swift).toContain("link?.invalidate()");
     expect(kotlin).toContain("removeFrameCallback(this)");
     expect(kotlin).toContain("RuntimeListeners.add");
+  });
+
+  it("reports the GPU measure each platform can back and releases its source", () => {
+    // Android: per-frame GPU time from FrameMetrics, which has it from Android 12.
+    expect(kotlin).toContain("FrameMetrics.GPU_DURATION");
+    expect(kotlin).toContain("Build.VERSION_CODES.S");
+    expect(kotlin).toContain("GpuSupportStatus.OSTOOOLD");
+    expect(kotlin).toContain("GpuMeasure.FRAMEGPUDURATION");
+    expect(kotlin).toContain("removeOnFrameMetricsAvailableListener(listener)");
+    expect(kotlin).toContain("thread.quitSafely()");
+    expect(read("../android/src/main/java/com/margelo/nitro/flyck_telemetry/TelemetryActivityListener.kt")).toContain(
+      "attachGpu(activity.window)",
+    );
+    expect(read("../android/src/main/java/com/margelo/nitro/flyck_telemetry/TelemetryActivityListener.kt")).toContain(
+      "detachGpu(activity.window)",
+    );
+    expect(swift).not.toContain("Self.read() ?? 0");
+    // iOS: process GPU time from the kernel, unsupported on the simulator.
+    expect(swift).toContain("TASK_POWER_INFO_V2");
+    expect(swift).toContain("task_gpu_utilisation");
+    expect(swift).toContain("measure: .processgputime");
+    expect(swift).toContain("targetEnvironment(simulator)");
+    expect(swift).toContain("timer.cancel()");
+    // Both clamp the window like display callbacks; neither claims presentation timing.
+    expect(swift.match(/min\(10_000, max\(250,/g)).toHaveLength(2);
+    expect(kotlin.match(/coerceIn\(250\.0, 10_000\.0\)/g)).toHaveLength(2);
+    expect(`${swift}${kotlin}`).not.toMatch(/presentedTime|addPresentedHandler|DISPLAY_PRESENT/);
   });
 });

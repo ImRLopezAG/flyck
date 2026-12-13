@@ -26,6 +26,31 @@ export interface ProcessMemory {
   measure: ProcessMemoryMeasure;
 }
 
+/**
+ * `frameGpuDuration`: Android FrameMetrics GPU time of each frame the app's window rendered (API 31+).
+ * `processGpuTime`: GPU time iOS charged to this process; the system compositor's work is not in it.
+ */
+export type GpuMeasure = "frameGpuDuration" | "processGpuTime";
+/** `platformUnsupported`: no public API on this OS or device. `osTooOld`: a newer OS version has one. */
+export type GpuSupportStatus = "supported" | "platformUnsupported" | "osTooOld";
+export interface GpuSupport {
+  status: GpuSupportStatus;
+  /** What `observeGpu` reports on this platform. */
+  measure: GpuMeasure;
+}
+/** One window of GPU time. */
+export interface GpuWindow {
+  measure: GpuMeasure;
+  /** Milliseconds the window covered. */
+  windowMs: number;
+  /** Frames with a GPU duration; 0 for `processGpuTime`, which is not per frame. */
+  frames: number;
+  /** Total GPU milliseconds in the window. */
+  gpuMs: number;
+  /** The longest single frame's GPU milliseconds; 0 for `processGpuTime`. */
+  maxFrameGpuMs: number;
+}
+
 @Android({ language: "kotlin", implementation: { className: "HybridRouterTelemetry" } })
 @iOS({ language: "swift", implementation: { className: "HybridRouterTelemetry" } })
 export declare class RouterTelemetry extends HybridObject {
@@ -46,4 +71,14 @@ export declare class RouterTelemetry extends HybridObject {
   stopDisplayCallbacks(): void;
   /** Development profiling: this process's memory now, or undefined when the platform will not say. */
   processMemory(): ProcessMemory | undefined;
+  /** Development profiling: whether this device can report GPU time, and which measure. */
+  gpuSupport(): GpuSupport;
+  /**
+   * Development profiling: reports GPU time once per `windowMs` (clamped to 250–10000) while
+   * observed, replacing any earlier observer. Does nothing when `gpuSupport` is not supported.
+   * Android reports nothing for a window in which the app rendered no frames.
+   */
+  observeGpu(windowMs: number, callback: (window: GpuWindow) => void): void;
+  /** Stops GPU sampling and releases the callback. Idempotent. */
+  stopGpu(): void;
 }

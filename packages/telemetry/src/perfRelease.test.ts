@@ -16,7 +16,15 @@ async function bundle(dev: boolean) {
   return output.map((chunk) => (chunk.type === "chunk" ? chunk.code : "")).join("\n");
 }
 
-const MARKERS = ["installNativePerfProbe", "observeDisplayCallbacks", "stopDisplayCallbacks", "processMemory"];
+const MARKERS = [
+  "installNativePerfProbe",
+  "observeDisplayCallbacks",
+  "stopDisplayCallbacks",
+  "processMemory",
+  "gpuSupport",
+  "observeGpu",
+  "stopGpu",
+];
 
 describe("telemetry's native performance probe in builds", () => {
   it("is installed in a development build", async () => {

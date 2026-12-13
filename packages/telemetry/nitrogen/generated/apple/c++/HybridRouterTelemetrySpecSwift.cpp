@@ -85,6 +85,32 @@ namespace margelo::nitro::flyck_telemetry {
     return std::move(__result.value());
   }
 
+  ::FlyckTelemetry::GpuSupport HybridRouterTelemetrySpecSwift::gpuSupport() {
+    auto __result = receiveSwiftResult<::FlyckTelemetry::GpuSupport>([&](const void* __onResult) {
+      return _swiftPart.gpuSupport(__onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridRouterTelemetrySpecSwift::observeGpu(double windowMs, const Callback<void(const ::FlyckTelemetry::GpuWindow&)>& callback) {
+    auto __result = ([&](const void* callback) {
+      return _swiftPart.observeGpu(windowMs, callback);
+    })(std::addressof(callback));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridRouterTelemetrySpecSwift::stopGpu() {
+    auto __result = _swiftPart.stopGpu();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::FlyckTelemetry::HybridRouterTelemetrySpec_cxx HybridRouterTelemetrySpecSwift::constructor() {
@@ -105,6 +131,9 @@ namespace margelo::nitro::flyck_telemetry {
       clazz.registerHybridMethod("observeDisplayCallbacks", &HybridRouterTelemetrySpecSwift::observeDisplayCallbacks);
       clazz.registerHybridMethod("stopDisplayCallbacks", &HybridRouterTelemetrySpecSwift::stopDisplayCallbacks);
       clazz.registerHybridMethod("processMemory", &HybridRouterTelemetrySpecSwift::processMemory);
+      clazz.registerHybridMethod("gpuSupport", &HybridRouterTelemetrySpecSwift::gpuSupport);
+      clazz.registerHybridMethod("observeGpu", &HybridRouterTelemetrySpecSwift::observeGpu);
+      clazz.registerHybridMethod("stopGpu", &HybridRouterTelemetrySpecSwift::stopGpu);
       clazz.registerHybridConstructor(&HybridRouterTelemetrySpecSwift::constructor);
     });
     return hybridClass;
