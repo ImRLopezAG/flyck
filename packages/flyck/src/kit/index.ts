@@ -133,6 +133,15 @@ export { isNotFound } from "../router/context";
 export type { MiddlewareTiming } from "../middleware/compose";
 export type { IncomingUrls } from "../specs/IncomingUrls.nitro";
 export type { NavigationState } from "../specs/NavigationState.nitro";
+export type {
+  InspectedAccessibility,
+  InspectedFrame,
+  InspectedHit,
+  InspectedNativeView,
+  TapCaptureSubscription,
+  TapPoint,
+  ViewInspector,
+} from "../specs/ViewInspector.nitro";
 // inspector and harness — end
 
 // perf — begin

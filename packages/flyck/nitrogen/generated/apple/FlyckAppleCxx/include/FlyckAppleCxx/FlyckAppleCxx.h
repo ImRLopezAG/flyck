@@ -91,11 +91,25 @@ namespace Flyck { class CaptureKind; }
 namespace Flyck { class CaptureEvent; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridSecureRandomSpec_cxx; }
+// Forward declaration of `HybridViewInspectorSpec_cxx` to properly resolve imports.
+namespace Flyck { class HybridViewInspectorSpec_cxx; }
+// Forward declaration of `TapCaptureSubscription` to properly resolve imports.
+namespace Flyck { class TapCaptureSubscription; }
+// Forward declaration of `InspectedFrame` to properly resolve imports.
+namespace Flyck { class InspectedFrame; }
+// Forward declaration of `InspectedAccessibility` to properly resolve imports.
+namespace Flyck { class InspectedAccessibility; }
+// Forward declaration of `InspectedNativeView` to properly resolve imports.
+namespace Flyck { class InspectedNativeView; }
+// Forward declaration of `InspectedHit` to properly resolve imports.
+namespace Flyck { class InspectedHit; }
+#include <NitroModules/Promise.hpp>
+// Forward declaration of `TapPoint` to properly resolve imports.
+namespace Flyck { class TapPoint; }
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridAppLifecycleSpecSwift; }
 #include <NitroModules/NitroDefines.hpp>
-#include <NitroModules/Promise.hpp>
 // Forward declaration of `HybridViewSpecSwift` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridViewSpecSwift; }
 // Forward declaration of `HybridAnimatorSpecSwift` to properly resolve imports.
@@ -122,6 +136,8 @@ namespace margelo::nitro::flyck { class HybridRouterThemeSpecSwift; }
 namespace margelo::nitro::flyck { class HybridScreenSecuritySpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridSecureRandomSpecSwift; }
+// Forward declaration of `HybridViewInspectorSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck { class HybridViewInspectorSpecSwift; }
 
 namespace margelo::nitro::flyck::swift_bridge {
   using std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridAppLifecycleSpecSwift>;
@@ -269,4 +285,22 @@ namespace margelo::nitro::flyck::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridViewInspectorSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridViewInspectorSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise___Flyck__InspectedHit = Promise<::Flyck::InspectedHit>;
+  Promise___Flyck__InspectedHit create_Promise___Flyck__InspectedHit();
+  void reject_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::exception_ptr error);
+  void listenRejected_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, const void* NON_NULL value);
+  void listen_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::function<void(const void* NON_NULL)> listener);
+  using Callback_void___Flyck__TapPoint = Callback<void(const ::Flyck::TapPoint&)>;
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0);
+  Callback_void___Flyck__TapPoint create_Callback_void___Flyck__TapPoint(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
 } // namespace margelo::nitro::flyck::swift_bridge

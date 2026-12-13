@@ -61,6 +61,7 @@ import { firstLoadSettled } from "flyck/kit";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
 import { overlayVisible, setOverlayVisible } from "./overlayState";
 import type { DevtoolsAppSnapshot } from "./protocol";
+import { NitroModules } from "nitro-core";
 // auth — begin
 import { defineExtension, currentAuth, publishAuth } from "flyck/kit";
 import { publishInstrumentation } from "flyck/kit";
@@ -248,6 +249,83 @@ describe("connectDevtools", () => {
     vi.advanceTimersByTime(100);
     expect(socket.snapshots()).toHaveLength(2);
     devtools.dispose();
+  });
+
+  it("picks a tapped styled view on the panel's command and releases the capture on dispose", async () => {
+    vi.useFakeTimers();
+    let inspector: StyledViewInspector | undefined;
+    provideThemeStyles({
+      setRootVariables() {},
+      inspectStyledViews(target) {
+        inspector = target;
+        return () => {
+          inspector = undefined;
+        };
+      },
+    });
+    const captures: { onTap: (point: { x: number; y: number }) => void; removed: boolean }[] = [];
+    class FakeViewInspector {
+      captureTap(onTap: (point: { x: number; y: number }) => void) {
+        const capture = { onTap, removed: false };
+        captures.push(capture);
+        return { remove: () => void (capture.removed = true) };
+      }
+      async hitTest(_x: number, _y: number, candidates: unknown[]) {
+        const native = {
+          attached: true,
+          frame: { x: 0, y: 0, width: 10, height: 10 },
+          nativeClass: "UIView",
+          hidden: false,
+          alpha: 1,
+          accessibility: { element: false, role: "none", secure: false },
+        };
+        return { candidate: candidates.indexOf(button), hit: native, target: native };
+      }
+    }
+    const button = { hybrid: "button" };
+    const getHybridClass = vi.spyOn(NitroModules, "getHybridClass").mockImplementation(((name: string) => {
+      if (name === "flyck.ViewInspector") return FakeViewInspector;
+      throw new Error(name);
+    }) as never);
+    const router = createRouter({ routeTree: createRootRoute({} as never) } as never) as unknown as AnyFlyck;
+    const devtools = connectDevtools({
+      windowId: "main",
+      tree: createTree(),
+      layout: { kind: "stack", outlet: "a" },
+      router,
+    });
+    const socket = FakeSocket.last!;
+    socket.open();
+    inspector!.report({ id: "button", component: "Pressable", className: "p-4", native: {}, view: () => button });
+    vi.advanceTimersByTime(120);
+    // Nothing native is created, and nothing is reported, before the panel asks for a pick.
+    expect(getHybridClass).not.toHaveBeenCalledWith("flyck.ViewInspector");
+    expect(socket.snapshots().at(-1)?.tapInspection).toBeUndefined();
+    const command = (body: object) =>
+      socket.receive(JSON.stringify({ type: "command", windowId: "main", command: body }));
+    command({ type: "inspectTap", active: true });
+    vi.advanceTimersByTime(16);
+    expect(socket.snapshots().at(-1)?.tapInspection).toEqual({ active: true });
+    captures[0]!.onTap({ x: 5, y: 5 });
+    await vi.advanceTimersByTimeAsync(16);
+    expect(socket.snapshots().at(-1)?.tapInspection?.result?.target).toMatchObject({
+      id: "button",
+      component: "Pressable",
+    });
+    command({ type: "inspectTap", active: true });
+    // A dropped bus ends a waiting pick, so the app does not keep losing taps nobody sees.
+    socket.drop();
+    expect(captures[1]!.removed).toBe(true);
+    // After the client reconnects, a new pick works and dispose removes it.
+    vi.advanceTimersByTime(2000);
+    const next = FakeSocket.last!;
+    expect(next).not.toBe(socket);
+    next.open();
+    next.receive(JSON.stringify({ type: "command", windowId: "main", command: { type: "inspectTap", active: true } }));
+    expect(captures).toHaveLength(3);
+    devtools.dispose();
+    expect(captures[2]!.removed).toBe(true);
+    getHybridClass.mockRestore();
   });
 
   it("does nothing when __DEV__ is false", () => {

@@ -14,8 +14,12 @@ import { inspectorContributions } from "./contributions";
 import { auditIssues, subscribeAudit } from "flyck/kit";
 // accessibility — end
 // styling — begin
-import { styledViews, watchStyles } from "./styles";
+import { styledView, styledViewHandles, styledViews, watchStyles } from "./styles";
 // styling — end
+// tap-inspection — begin
+import { loadHybrid, type ViewInspector } from "flyck/kit";
+import { createTapInspection, type TapInspectorHost } from "./tapInspection";
+// tap-inspection — end
 import type { AppMessage, DevtoolsCommand } from "./protocol";
 import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
@@ -86,6 +90,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       ...contribution.state,
       panels: contribution.panels,
       overlay: overlayVisible(),
+      // tap-inspection — begin
+      tapInspection: tapInspection.state(),
+      // tap-inspection — end
     };
     // auth — end
     // accessibility — begin
@@ -132,6 +139,15 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     schedule(false);
   }
 
+  // tap-inspection — begin
+  const tapInspection = createTapInspection({
+    host: () => loadHybrid<ViewInspector>("ViewInspector") as TapInspectorHost | undefined,
+    handles: styledViewHandles,
+    snapshot: styledView,
+    onChange: publish,
+  });
+  // tap-inspection — end
+
   // perf — begin
   // Samples wait in a bounded backlog while the bus is unreachable and go out in batches once it is.
   const perfBacklog = createPerfBuffer();
@@ -158,7 +174,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     } catch {
       return;
     }
-    if (command !== undefined) void runCommand(router, command, options.relaunch);
+    if (command !== undefined) void runCommand(router, command, options.relaunch, tapInspection);
   }
 
   function connect() {
@@ -173,6 +189,10 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       onClose: () => {
         if (!disposed && socket === next) {
           cancelPending();
+          // tap-inspection — begin
+          // Without a panel nobody would see the pick, and the app would keep losing taps.
+          tapInspection.stop();
+          // tap-inspection — end
           // perf — begin
           clearTimeout(perfTimer);
           perfTimer = undefined;
@@ -240,6 +260,9 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       // styling — begin
       stopStyles();
       // styling — end
+      // tap-inspection — begin
+      tapInspection.dispose();
+      // tap-inspection — end
       stopTimeline?.();
       // perf — begin
       clearTimeout(perfTimer);

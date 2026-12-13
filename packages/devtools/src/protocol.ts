@@ -15,7 +15,11 @@ export type DevtoolsCommand =
   /** Moves the window to an app state, as the native lifecycle callbacks would. */
   | { type: "setAppState"; state: AppState }
   /** Shows or hides the on-device URL overlay. */
-  | { type: "overlay"; visible: boolean };
+  | { type: "overlay"; visible: boolean }
+  // tap-inspection — begin
+  /** Starts or stops waiting for a picking tap on the device; see `TapInspection`. */
+  | { type: "inspectTap"; active: boolean };
+// tap-inspection — end
 
 /** One finished navigation, as the Timeline panel lists it. */
 export interface TimelineEvent {
@@ -44,6 +48,10 @@ export interface DevtoolsAppSnapshot extends DevtoolsSnapshot {
    * panel reads it here instead of remembering its own.
    */
   overlay?: boolean;
+  // tap-inspection — begin
+  /** Element picking, once the panel has asked for a pick. */
+  tapInspection?: import("./tapInspection").TapInspectionState;
+  // tap-inspection — end
 }
 
 export type AppMessage =
@@ -106,6 +114,10 @@ export function parseCommand(value: unknown): DevtoolsCommand | undefined {
         : undefined;
     case "overlay":
       return typeof command.visible === "boolean" ? { type: "overlay", visible: command.visible } : undefined;
+    // tap-inspection — begin
+    case "inspectTap":
+      return typeof command.active === "boolean" ? { type: "inspectTap", active: command.active } : undefined;
+    // tap-inspection — end
     default:
       return undefined;
   }

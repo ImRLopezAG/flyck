@@ -18,6 +18,8 @@ export interface StyledViewSnapshot {
 const MAX_VIEWS = 300;
 
 const views = new Map<string, StyledViewSnapshot>();
+// Readers of each listed view's native view, for tap inspection; never sent to the panel.
+const readers = new Map<string, () => unknown>();
 const listeners = new Set<() => void>();
 let stopInspecting: (() => void) | undefined;
 
@@ -72,12 +74,15 @@ export function watchStyles(onChange: () => void): () => void {
     report(view) {
       const next = snapshotOf(view);
       const previous = views.get(view.id);
+      if (view.view !== undefined && (previous !== undefined || views.size < MAX_VIEWS))
+        readers.set(view.id, view.view);
       if (previous !== undefined && JSON.stringify(previous) === JSON.stringify(next)) return;
       if (previous === undefined && views.size >= MAX_VIEWS) return;
       views.set(view.id, next);
       notify();
     },
     remove(id) {
+      readers.delete(id);
       if (views.delete(id)) notify();
     },
   });
@@ -87,8 +92,19 @@ export function watchStyles(onChange: () => void): () => void {
     stopInspecting?.();
     stopInspecting = undefined;
     views.clear();
+    readers.clear();
   };
 }
 
 /** The styled views mounted now, in mount order. */
 export const styledViews = (): StyledViewSnapshot[] => [...views.values()];
+
+/** The listed styled view `id` now, or undefined once it unmounted. */
+export const styledView = (id: string): StyledViewSnapshot | undefined => views.get(id);
+
+/**
+ * The listed styled views with readers for their native views, for tap inspection. A reader
+ * returns null once its view detached.
+ */
+export const styledViewHandles = (): { id: string; view: () => unknown }[] =>
+  [...readers].map(([id, view]) => ({ id, view }));

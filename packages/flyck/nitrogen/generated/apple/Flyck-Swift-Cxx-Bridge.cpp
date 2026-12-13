@@ -29,6 +29,13 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
+#include <Flyck/private/HybridViewInspectorSpecSwift.hpp>
+#include <Flyck/private/InspectedFrame-Swift.hpp>
+#include <Flyck/private/InspectedAccessibility-Swift.hpp>
+#include <Flyck/private/InspectedNativeView-Swift.hpp>
+#include <Flyck/private/InspectedHit-Swift.hpp>
+#include <NitroModules/Promise.hpp>
+#include <Flyck/private/TapPoint-Swift.hpp>
 
 namespace margelo::nitro::flyck::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_(void* NON_NULL pointer) {
@@ -389,5 +396,61 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck::HybridViewInspectorSpecSwift>(::Flyck::HybridViewInspectorSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridViewInspectorSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridViewInspectorSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Promise___Flyck__InspectedHit create_Promise___Flyck__InspectedHit() { return Promise___Flyck__InspectedHit::pending(); }
+
+  void reject_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::Flyck::InspectedHit>(value));
+  }
+
+  void listen_Promise___Flyck__InspectedHit(const Promise___Flyck__InspectedHit& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::Flyck::InspectedHit& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Result<void, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::Flyck::TapPoint>(param0));
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::Flyck::TapPoint>(param0));
+  }
+
+  void callAndForget_Callback_void___Flyck__TapPoint(const Callback_void___Flyck__TapPoint& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::Flyck::TapPoint>(param0));
+  }
+
+  Callback_void___Flyck__TapPoint create_Callback_void___Flyck__TapPoint(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___Flyck__TapPoint::make([closure = std::move(closure)](const ::Flyck::TapPoint& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 } // namespace margelo::nitro::flyck::swift_bridge

@@ -67,6 +67,12 @@ A mounted styled view's class names and the styles they resolve to. Pick a view 
 
 <Screenshot src="/media/devtools/styles.webp" alt="The Styles panel: the chat composer field selected, with its class names and the layout and style values they resolve to, its light and dark colors in hex" />
 
+**Pick on device** waits for one tap on the device and selects the styled view under it. The app does not receive that tap. The panel then shows the view's frame in window coordinates (points on iOS, dp on Android), its native class, whether it is hidden and its alpha, and what accessibility reads: whether it is one element, its role, and its label and hint cut to 80 characters. Secure text fields report no label, and a field's typed value is never read. When a plain view without classes is the one tapped, the panel names it and selects the nearest styled view that holds it.
+
+Picking is opt-in and one tap at a time. Nothing native is loaded or captured until you press the button, and cancelling, a reload or closing the connection removes the capture. It needs flyck's `ViewInspector` native module, so rebuild the app after upgrading; until then the panel says picking is unavailable.
+
+Limits: on Android the search follows drawing order and ignores elevation, so a raised sibling drawn earlier can lose to one drawn later. Only views styled with `className` (Tailwind or StyleX) can be selected; the frontmost native view is reported either way. A view that unmounts while the device answers is reported as gone, not guessed.
+
   </Tab>
   <Tab value="Actions">
 Runs `router.invalidate()`, relaunches as a cold start (optionally restoring saved state), moves the window to an app state, and toggles the overlay. Use it to test state restoration and app-state handling without touching the device.
