@@ -200,6 +200,33 @@ describe("requireAuth", () => {
     expect(router.state.location.pathname).not.toMatch(/^\/(chats|settings)/);
   });
 
+  it("signing in again after a sign-out goes home, not to a stack of the one screen signed out from", async () => {
+    const { auth, router, stack } = setup({ signedIn: true, navigationFixes: true, initialHref: "/chats" });
+    await settle();
+    await router.navigate({ to: "/settings" } as never);
+    await settle();
+    await auth.signOut();
+    await settle();
+    expect(router.state.location.search).toEqual({ redirect: "/settings" });
+    await auth.signIn();
+    await settle();
+    expect(router.state.location.pathname).toBe("/");
+    expect(stack()).not.toContain("/settings");
+  });
+
+  it("a deep link opened after a sign-out still continues to its target after sign-in", async () => {
+    const { auth, router } = setup({ signedIn: true, navigationFixes: true, initialHref: "/settings" });
+    await settle();
+    await auth.signOut();
+    await settle();
+    expect(await router.openUrl("myapp://chats/7")).toBe(true);
+    await settle();
+    expect(router.state.location.search).toEqual({ redirect: "/chats/7" });
+    await auth.signIn();
+    await settle();
+    expect(router.state.location.pathname).toBe("/chats/7");
+  });
+
   it("AE28: a loader under requireAuth reads the user and a token refreshed when expired", async () => {
     const { router, state, loaderSaw } = setup({ signedIn: true, initialHref: "/chats" });
     await settle();
