@@ -5,7 +5,7 @@
 // `isDevelopment()` so release bundles drop them.
 import type { View } from "nitro-ui-renderer/hybrids";
 import { loadHybrid } from "../native/hybrid";
-import type { ViewLifetime, ViewProbe } from "../specs/ViewLifetime.nitro";
+import type { NativeViewLifetime, ViewProbe } from "../specs/NativeViewLifetime.nitro";
 import type { OutletTree } from "../history/outletHistory";
 import { nativeKeyOf, visibleNativeKeys, type NativeState } from "../native/reconciler";
 import { isDevelopment, sanitizeRouteId } from "./perf";
@@ -200,7 +200,7 @@ export function watchNativeViewRelease(view: View) {
   if (atCapacity()) return untracked("nativeView", "overCapacity");
   let probe: ViewProbe | undefined;
   try {
-    probe = loadHybrid<ViewLifetime>("ViewLifetime")?.probe(view);
+    probe = loadHybrid<NativeViewLifetime>("NativeViewLifetime")?.probe(view);
   } catch {
     // A renderer may have already invalidated the ref.
   }

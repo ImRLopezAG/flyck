@@ -8,7 +8,7 @@ private final class WeakElement: @unchecked Sendable {
   init(_ element: UIView) { self.element = element }
 }
 
-final class HybridViewLifetime: HybridViewLifetimeSpec {
+final class HybridNativeViewLifetime: HybridNativeViewLifetimeSpec {
   func probe(view: any HybridViewSpec) throws -> ViewProbe? {
     #if DEBUG
     guard let native = view as? any View else { return nil }

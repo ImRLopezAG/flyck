@@ -63,6 +63,8 @@
 #include <Flyck/private/HybridIncomingUrlsSpec_cxx-Swift.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
 #include <Flyck/private/UrlSubscription-Swift.hpp>
+#include <Flyck/private/HybridNativeViewLifetimeSpec_cxx-Swift.hpp>
+#include <Flyck/private/ViewProbe-Swift.hpp>
 #include <Flyck/private/HybridNavigationStateSpec_cxx-Swift.hpp>
 #include <Flyck/private/SavedNavigationState-Swift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpec_cxx-Swift.hpp>
@@ -78,5 +80,3 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
-#include <Flyck/private/HybridViewLifetimeSpec_cxx-Swift.hpp>
-#include <Flyck/private/ViewProbe-Swift.hpp>

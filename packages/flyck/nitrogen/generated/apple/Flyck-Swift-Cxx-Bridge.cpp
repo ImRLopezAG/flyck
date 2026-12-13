@@ -18,6 +18,7 @@
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <Flyck/private/IncomingUrl-Swift.hpp>
+#include <Flyck/private/HybridNativeViewLifetimeSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <Flyck/private/NetworkType-Swift.hpp>
@@ -29,7 +30,6 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
-#include <Flyck/private/HybridViewLifetimeSpecSwift.hpp>
 
 namespace margelo::nitro::flyck::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_(void* NON_NULL pointer) {
@@ -248,6 +248,34 @@ namespace margelo::nitro::flyck::swift_bridge {
     });
   }
 
+  std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck::HybridNativeViewLifetimeSpecSwift>(::Flyck::HybridNativeViewLifetimeSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridNativeViewLifetimeSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridNativeViewLifetimeSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_bool(const Callback_bool& callback) noexcept {
+    try {
+      return Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue(callback.callSync());
+    } catch (...) {
+      return Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Callback_bool create_Callback_bool(std::function<Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>()> closure) {
+    return Callback_bool::make([closure = std::move(closure)]() -> bool {
+      auto __result = closure();
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      return std::move(__result.value());
+    });
+  }
+
   std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck::HybridNavigationStateSpecSwift>(::Flyck::HybridNavigationStateSpec_cxx::fromUnsafe(pointer));
   }
@@ -390,33 +418,5 @@ namespace margelo::nitro::flyck::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_(void* NON_NULL pointer) {
-    return std::make_shared<margelo::nitro::flyck::HybridViewLifetimeSpecSwift>(::Flyck::HybridViewLifetimeSpec_cxx::fromUnsafe(pointer));
-  }
-
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_(const std::shared_ptr<HybridObject>& value) {
-    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridViewLifetimeSpecSwift>(value);
-    if (!wrapper) throw std::runtime_error("HybridViewLifetimeSpec is not implemented in Swift");
-    return wrapper->getSwiftPart().toUnsafe();
-  }
-
-  Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_bool(const Callback_bool& callback) noexcept {
-    try {
-      return Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>::withValue(callback.callSync());
-    } catch (...) {
-      return Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Callback_bool create_Callback_bool(std::function<Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>()> closure) {
-    return Callback_bool::make([closure = std::move(closure)]() -> bool {
-      auto __result = closure();
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-      return std::move(__result.value());
-    });
   }
 } // namespace margelo::nitro::flyck::swift_bridge

@@ -61,6 +61,10 @@ namespace Flyck { class HybridIncomingUrlsSpec_cxx; }
 namespace Flyck { class IncomingUrl; }
 // Forward declaration of `UrlSubscription` to properly resolve imports.
 namespace Flyck { class UrlSubscription; }
+// Forward declaration of `HybridNativeViewLifetimeSpec_cxx` to properly resolve imports.
+namespace Flyck { class HybridNativeViewLifetimeSpec_cxx; }
+// Forward declaration of `ViewProbe` to properly resolve imports.
+namespace Flyck { class ViewProbe; }
 // Forward declaration of `HybridNavigationStateSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridNavigationStateSpec_cxx; }
 // Forward declaration of `SavedNavigationState` to properly resolve imports.
@@ -91,10 +95,6 @@ namespace Flyck { class CaptureKind; }
 namespace Flyck { class CaptureEvent; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridSecureRandomSpec_cxx; }
-// Forward declaration of `HybridViewLifetimeSpec_cxx` to properly resolve imports.
-namespace Flyck { class HybridViewLifetimeSpec_cxx; }
-// Forward declaration of `ViewProbe` to properly resolve imports.
-namespace Flyck { class ViewProbe; }
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridAppLifecycleSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridAppLifecycleSpecSwift; }
@@ -114,6 +114,8 @@ namespace margelo::nitro::renderer { class HybridViewControllerSpecSwift; }
 namespace margelo::nitro::flyck { class HybridDurableStoreSpecSwift; }
 // Forward declaration of `HybridIncomingUrlsSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridIncomingUrlsSpecSwift; }
+// Forward declaration of `HybridNativeViewLifetimeSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck { class HybridNativeViewLifetimeSpecSwift; }
 // Forward declaration of `HybridNavigationStateSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridNavigationStateSpecSwift; }
 // Forward declaration of `HybridNetworkMonitorSpecSwift` to properly resolve imports.
@@ -126,8 +128,6 @@ namespace margelo::nitro::flyck { class HybridRouterThemeSpecSwift; }
 namespace margelo::nitro::flyck { class HybridScreenSecuritySpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridSecureRandomSpecSwift; }
-// Forward declaration of `HybridViewLifetimeSpecSwift` to properly resolve imports.
-namespace margelo::nitro::flyck { class HybridViewLifetimeSpecSwift; }
 
 namespace margelo::nitro::flyck::swift_bridge {
   using std__shared_ptr_margelo__nitro__flyck__HybridAppLifecycleSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridAppLifecycleSpecSwift>;
@@ -217,6 +217,17 @@ namespace margelo::nitro::flyck::swift_bridge {
   Promise<void> callAsync_Callback_void___Flyck__IncomingUrl(const Callback_void___Flyck__IncomingUrl& callback, const void* NON_NULL param0);
   void callAndForget_Callback_void___Flyck__IncomingUrl(const Callback_void___Flyck__IncomingUrl& callback, const void* NON_NULL param0);
   Callback_void___Flyck__IncomingUrl create_Callback_void___Flyck__IncomingUrl(std::function<Result<void, margelo::nitro::flyck::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+  using std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridNativeViewLifetimeSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridNativeViewLifetimeSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridNativeViewLifetimeSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_bool = Promise<bool>;
+  using Callback_bool = Callback<bool()>;
+  Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_bool(const Callback_bool& callback) noexcept;
+  Callback_bool create_Callback_bool(std::function<Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>()> closure);
   using std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridNavigationStateSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridNavigationStateSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridNavigationStateSpec_& value) {
@@ -275,15 +286,4 @@ namespace margelo::nitro::flyck::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
-  using std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridViewLifetimeSpecSwift>;
-  using std__weak_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridViewLifetimeSpecSwift>;
-  inline std__weak_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_& value) {
-    return value;
-  }
-  std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_(void* NON_NULL pointer);
-  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridViewLifetimeSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise_bool = Promise<bool>;
-  using Callback_bool = Callback<bool()>;
-  Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag> callSync_Callback_bool(const Callback_bool& callback) noexcept;
-  Callback_bool create_Callback_bool(std::function<Result<bool, margelo::nitro::flyck::swift_bridge::ResultTag>()> closure);
 } // namespace margelo::nitro::flyck::swift_bridge

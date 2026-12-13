@@ -57,6 +57,20 @@
         "language": "swift"
       }
     },
+    "NativeViewLifetime": {
+      "android": {
+        "implementation": {
+          "className": "HybridNativeViewLifetime"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNativeViewLifetime"
+        },
+        "language": "swift"
+      }
+    },
     "NavigationState": {
       "android": {
         "implementation": {
@@ -137,20 +151,6 @@
       "apple": {
         "implementation": {
           "className": "HybridSecureRandom"
-        },
-        "language": "swift"
-      }
-    },
-    "ViewLifetime": {
-      "android": {
-        "implementation": {
-          "className": "HybridViewLifetime"
-        },
-        "language": "kotlin"
-      },
-      "apple": {
-        "implementation": {
-          "className": "HybridViewLifetime"
         },
         "language": "swift"
       }
