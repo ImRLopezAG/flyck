@@ -40,6 +40,11 @@ func flyckLoadImages(_ urls: [String]) async -> [String: UIImage] {
   await withTaskGroup(of: (String, UIImage?).self) { group in
     for source in Set(urls) {
       group.addTask {
+        // A bundled image `notificationImage` encoded, such as an avatar the app ships.
+        if source.hasPrefix("data:"), let comma = source.firstIndex(of: ","), source[..<comma].hasSuffix(";base64") {
+          let data = Data(base64Encoded: String(source[source.index(after: comma)...]), options: .ignoreUnknownCharacters)
+          return (source, data.flatMap { $0.count <= 5_000_000 ? UIImage(data: $0) : nil })
+        }
         guard let url = URL(string: source) else { return (source, nil) }
         if url.isFileURL {
           return (source, UIImage(contentsOfFile: url.path))

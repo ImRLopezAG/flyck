@@ -9,6 +9,9 @@ internal import UserNotifications
 internal import WidgetKit
 
 final class HybridRouterActivity: HybridRouterActivitySpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   /// Each window's published activity, kept so it is not released while current.
   private static var activities: [String: NSUserActivity] = [:]
 
@@ -131,7 +134,9 @@ final class HybridRouterActivity: HybridRouterActivitySpec {
 
   func addLiveActivityListener(listener: any Callback<(String, LiveSurface), Void>) throws -> LiveActivitySubscription {
     let key = LiveSurfaces.shared.add { id, surface in listener.callAndForget(id, surface) }
-    return LiveActivitySubscription(remove: .native { LiveSurfaces.shared.remove(key) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { LiveSurfaces.shared.remove(key) }
+    return LiveActivitySubscription(remove: .native { dispose() })
   }
 
   func canPromoteLiveActivities() throws -> Bool {

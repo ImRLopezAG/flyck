@@ -152,7 +152,9 @@ class HybridRouterActivity : HybridRouterActivitySpec() {
   override fun addLiveActivityListener(listener: Callback<(id: String, surface: LiveSurface) -> Unit>): LiveActivitySubscription {
     val key = Any()
     synchronized(LOCK) { listeners[key] = { id, surface -> listener.callAndForget(id, surface) } }
-    val remove: Callback<() -> Unit> = Callback.native { synchronized(LOCK) { listeners.remove(key) } }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { synchronized(LOCK) { listeners.remove(key) } }
+    val remove: Callback<() -> Unit> = Callback.native { dispose() }
     return LiveActivitySubscription(remove)
   }
 

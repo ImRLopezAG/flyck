@@ -95,6 +95,16 @@ private actor PurchaseStore {
 }
 
 final class HybridPurchases: HybridPurchasesSpec {
+  private let listenerLock = NSLock()
+  private var listenerIds: Set<UUID> = []
+
+  /// The runtime that made this object released it (a reload, or a restart): its listeners can't
+  /// be called any more, so they leave the shared store. The next runtime adds its own.
+  deinit {
+    let ids = listenerIds
+    Task { for id in ids { await PurchaseStore.shared.remove(id) } }
+  }
+
   func configure(catalog: String, externalVerification: Bool) throws {
     // Configuration precedes every operation on this object, even when the actor is first created.
     configuration = Task { try await PurchaseStore.shared.configure(catalog) }
@@ -128,6 +138,9 @@ final class HybridPurchases: HybridPurchasesSpec {
   }
   func addListener(changed: any Callback<(), Void>) throws -> PurchasesSubscription {
     let id = UUID()
+    listenerLock.lock()
+    listenerIds.insert(id)
+    listenerLock.unlock()
     let registration = Task { await PurchaseStore.shared.add(id) { changed.callAndForget() } }
     return PurchasesSubscription(remove: .native { Task { await registration.value; await PurchaseStore.shared.remove(id) } })
   }

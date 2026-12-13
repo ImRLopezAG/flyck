@@ -55,6 +55,11 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
       callback.callAndForget(online())
       connectivity.registerDefaultNetworkCallback(listener)
       networkCallback = listener
+      // The system keeps the callback until it is unregistered, past this runtime's close.
+      com.margelo.nitro.flyck.RuntimeListeners.add {
+        runCatching { connectivity.unregisterNetworkCallback(listener) }
+        if (networkCallback === listener) networkCallback = null
+      }
     } catch (_: SecurityException) { callback.callAndForget(false) }
   }
 

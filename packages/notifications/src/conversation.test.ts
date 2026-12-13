@@ -14,7 +14,7 @@ const native = {
 vi.mock("./native", () => ({ nativeNotifications: () => native }));
 import { createRouter, createRootRoute, createRoute } from "flyck";
 import { clearConversation, schedule } from "./index";
-import { conversationText, nativeConversation } from "./conversation";
+import { conversationText, nativeConversation, notificationImage } from "./conversation";
 
 function app() {
   const root = createRootRoute({} as never);
@@ -185,5 +185,22 @@ describe("conversationText", () => {
         ],
       }),
     ).toEqual({ title: "Maya", body: "Hey" });
+  });
+});
+
+describe("notificationImage", () => {
+  it("turns a bundled image into a small data URL a notification view can draw", async () => {
+    const { loader, image } = bundled(800, 400);
+    expect(await notificationImage(loader as never)).toBe("data:image/png;base64,iVBORw0KGgo=");
+    expect(image.resizeAsync).toHaveBeenCalledWith(192, 96);
+  });
+
+  it("keeps a URL, and leaves out a picture it can't read", async () => {
+    expect(await notificationImage("https://example.com/a.png")).toBe("https://example.com/a.png");
+    expect(await notificationImage(undefined)).toBeUndefined();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const broken = { loadImage: vi.fn(async () => Promise.reject(new Error("missing"))) };
+    expect(await notificationImage(broken as never)).toBeUndefined();
+    warn.mockRestore();
   });
 });

@@ -46,7 +46,7 @@ export function requireAuth<TUser = RegisteredUser>(
 }
 
 interface ConnectableRouter extends RouteMatcher {
-  state: { location: { pathname: string; search: Record<string, unknown> } };
+  state: { location: { href: string; pathname: string; search: Record<string, unknown> } };
   invalidate(): Promise<void>;
   navigate(options: { href: string; replace?: boolean }): Promise<void>;
 }
@@ -55,12 +55,20 @@ interface ConnectableRouter extends RouteMatcher {
  * Follows the session: sign-out and expiry reload every match, so `requireAuth` redirects away
  * from protected screens. Sign-in continues to the `redirect` the login screen was opened with,
  * or reloads when there is none.
+ *
+ * The screen the user was on when the session ended is not a target: `requireAuth` puts it in
+ * `?redirect=` like a deep link's, but reopening it would reset the stacks to that one screen,
+ * such as an account page with no back button. Sign-in after a sign-out goes home instead.
  */
 export function connectAuth(router: ConnectableRouter, auth: AnyAuth): () => void {
+  let leftAt: string | undefined;
   return auth.subscribe((state, previous) => {
     const target = router.state.location.search.redirect;
+    if (state.status === "signedOut" && previous.status === "signedIn") leftAt = router.state.location.href;
     if (state.status === "signedIn" && previous.status !== "signedIn" && target !== undefined) {
-      void router.navigate({ href: safeRedirect(router, target), replace: true });
+      const resumes = target === leftAt;
+      leftAt = undefined;
+      void router.navigate({ href: resumes ? "/" : safeRedirect(router, target), replace: true });
       return;
     }
     void router.invalidate();

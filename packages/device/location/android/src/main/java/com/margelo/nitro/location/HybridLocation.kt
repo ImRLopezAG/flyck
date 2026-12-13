@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import java.util.concurrent.ConcurrentHashMap
@@ -67,10 +68,23 @@ private fun listener(onLocation: (Location) -> Unit, onDisabled: () -> Unit) =
  * provider on Android 12 and later, else GPS for `high` and `best` and the network provider for the
  * rest when it is on. Without fine location permission only the network provider is used.
  */
-class HybridLocation : HybridLocationSpec() {
+class HybridLocation : HybridLocationSpec(), AutoCloseable {
   private val main = Handler(Looper.getMainLooper())
   private val watches = ConcurrentHashMap<Double, LocationListener>()
   private var nextWatch = 0.0
+
+  init {
+    // Outside a runtime, as in a unit test, nothing closes it.
+    runCatching { RuntimeResources.register(this) }
+  }
+
+  /** The runtime that made this object closed: the system stops sending its watches positions. */
+  override fun close() {
+    main.post {
+      for (watch in watches.values) runCatching { manager.removeUpdates(watch) }
+      watches.clear()
+    }
+  }
 
   private val context: Context
     get() = AndroidHost.context

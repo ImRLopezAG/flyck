@@ -17,6 +17,7 @@ import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.flyck.AppContext
 import com.margelo.nitro.flyck.BACKGROUND_TAG
+import com.margelo.nitro.flyck.RuntimeListeners
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,6 +32,12 @@ internal object TransferStore {
   private const val KEPT = "kept"
   private val main = Handler(Looper.getMainLooper())
   private var listener: ((TransferResult) -> Unit)? = null
+
+  /** Forgets [current], set by a runtime that closed, unless a newer listener replaced it. */
+  @Synchronized
+  fun clearListener(current: (TransferResult) -> Unit) {
+    if (listener === current) listener = null
+  }
 
   @Synchronized
   fun setListener(context: Context, next: (TransferResult) -> Unit) {
@@ -105,7 +112,10 @@ class HybridTransfers : HybridTransfersSpec() {
   }
 
   override fun setListener(listener: Callback<(result: TransferResult) -> Unit>) {
-    TransferStore.setListener(AppContext.value) { result -> listener.callAndForget(result) }
+    val receive: (TransferResult) -> Unit = { result -> listener.callAndForget(result) }
+    TransferStore.setListener(AppContext.value, receive)
+    // Results that finish while no runtime listens are kept for the next one's listener.
+    RuntimeListeners.add { TransferStore.clearListener(receive) }
   }
 
   override fun acknowledge(id: String) = TransferStore.acknowledge(AppContext.value, id)

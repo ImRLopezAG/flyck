@@ -21,7 +21,7 @@ export {
 } from "./player";
 export { useHoldToRecord, useVoicePlayer, useVoiceRecorder, type HoldToRecordState } from "./hooks";
 export { createHoldTracker, type HoldAction, type HoldTracker, type HoldTrackerOptions } from "./hold";
-export { downsample, formatDuration, positionAt } from "./waveform";
+export { downsample, formatDuration, positionAt, voiceNoteProgress } from "./waveform";
 export { setAudioNatives, type AudioNatives } from "./native";
 export type {
   AudioPlayer,

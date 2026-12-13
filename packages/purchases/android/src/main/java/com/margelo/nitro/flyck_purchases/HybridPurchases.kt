@@ -11,6 +11,7 @@ import android.util.Base64
 import com.android.billingclient.api.*
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Direct Play Billing. Acknowledge/consume only after receipt verification. */
-class HybridPurchases : HybridPurchasesSpec() {
+class HybridPurchases : HybridPurchasesSpec(), AutoCloseable {
   private var catalog = mapOf<String, String>()
   private var externalVerification = false
   private val connectLock = Mutex()
@@ -75,6 +76,26 @@ class HybridPurchases : HybridPurchasesSpec() {
     activity.application.registerActivityLifecycleCallbacks(lifecycle)
   }
   private var nextListener = 0
+
+  init {
+    // Outside a runtime, as in a unit test, nothing closes it.
+    runCatching { RuntimeResources.register(this) }
+  }
+
+  /**
+   * The runtime that made this object closed (a reload, or a restart): its listeners can't be
+   * called any more, so the ownership tick stops and the lifecycle callbacks that kept this
+   * object alive go. The next runtime makes its own.
+   */
+  override fun close() {
+    synchronized(listeners) { listeners.clear() }
+    handler.removeCallbacks(ownershipTick)
+    if (lifecycleRegistered) {
+      lifecycleRegistered = false
+      startedActivities = 0
+      runCatching { (AndroidHost.context.applicationContext as Application).unregisterActivityLifecycleCallbacks(lifecycle) }
+    }
+  }
   private val owned = mutableMapOf<String, Purchase>()
   private var buying: ((BillingResult, List<Purchase>?) -> Unit)? = null
   private val client by lazy {
