@@ -7,6 +7,7 @@
 //
 //   AGENT_DEVICE=<path from device_open> bun scripts/run-list-bench.ts --platform ios \
 //     --device <udid|serial> [--lists flyck,flashlist,legendlist] [--scenarios cold,fling,...] [--runs 3] \
+//     [--renderer Metal --refresh-hz 120 --build-mode release] (supply for iOS comparisons)
 //     [--port 8095] [--max-load 8]
 //
 // Several devices run in parallel with one driver each, each on its own --port: the apps post to
@@ -38,7 +39,7 @@ type Result = {
   scenario: string;
   run: number;
   metrics: Record<string, number>;
-  environment?: ReturnType<typeof androidEnvironment> | undefined;
+  environment?: (Partial<ReturnType<typeof androidEnvironment>> & { buildMode?: string | undefined }) | undefined;
 };
 
 const OUT = process.env.BENCH_OUT ?? "/tmp/flyck-bench/list-bench-v2";
@@ -280,7 +281,13 @@ async function main() {
           console.error(`waiting for host load ${loadavg()[0]!.toFixed(1)} < ${maxLoad}`);
           while (loadavg()[0]! >= maxLoad) await new Promise((resolve) => setTimeout(resolve, 5000));
         }
-        const environment = platform === "android" ? androidEnvironment(device, app.id) : undefined;
+        const observed = platform === "android" ? androidEnvironment(device, app.id) : undefined;
+        const environment = {
+          ...observed,
+          renderer: observed?.renderer ?? arg("renderer"),
+          refreshHz: observed?.refreshHz ?? Number(arg("refresh-hz")),
+          buildMode: observed?.debuggable === undefined ? arg("build-mode") : observed.debuggable ? "debug" : "release",
+        };
         if (environment?.softwareRendering)
           console.error("Android is using software rendering. Compare only like configurations.");
         const hostLoad = loadavg()[0]!;

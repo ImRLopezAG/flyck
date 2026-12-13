@@ -60,6 +60,33 @@ jobs:
       - run: bun run generate:examples
       - run: bun run lint
       - run: bunx turbo run typecheck
+      - name: Gate flyck package JavaScript size against the event base
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(bun scripts/perf-size.ts --base)"
+          if [[ -z "$base" ]]; then
+            echo "No previous revision for this event. Skipping size comparison."
+            exit 0
+          fi
+          echo "Comparing $base to $GITHUB_SHA"
+          root="$(mktemp -d "$RUNNER_TEMP/perf.XXXXXXXX")"
+          build_revision() {
+            mkdir "$2"
+            git archive "$1" | tar -x -C "$2"
+            (
+              cd "$2"
+              bun install --frozen-lockfile
+              bun run turbo run build --filter=flyck --force
+            )
+          }
+          build_revision "$base" "$root/base"
+          build_revision "$GITHUB_SHA" "$root/next"
+          bun scripts/perf-size.ts "$root/base/packages/flyck/dist" "$root/next/packages/flyck/dist"
+      - name: Check benchmark comparator fixtures
+        run: bun scripts/perf.ts scripts/perf-baseline.jsonl scripts/perf-candidate.jsonl
       - run: bun run test:scripts && bunx turbo run test --concurrency=4
       - name: Cross-package augmentation checks
         run: bun run --cwd packages/type-tests test
