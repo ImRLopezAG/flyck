@@ -90,6 +90,8 @@ jobs:
       - run: bun run test:scripts && bunx turbo run test --concurrency=4
       - name: Cross-package augmentation checks
         run: bun run --cwd packages/type-tests test
+      - name: Check transfer recovery and update rollback
+        run: bash scripts/test-recovery-swift.sh
       - name: Native consent shells
         run: bun run --cwd packages/telemetry test:native
       - name: Documentation build
