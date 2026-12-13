@@ -59,6 +59,32 @@ namespace margelo::nitro::flyck_telemetry {
     }
   }
 
+  void HybridRouterTelemetrySpecSwift::observeDisplayCallbacks(double windowMs, const Callback<void(const ::FlyckTelemetry::DisplayCallbackWindow&)>& callback) {
+    auto __result = ([&](const void* callback) {
+      return _swiftPart.observeDisplayCallbacks(windowMs, callback);
+    })(std::addressof(callback));
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  void HybridRouterTelemetrySpecSwift::stopDisplayCallbacks() {
+    auto __result = _swiftPart.stopDisplayCallbacks();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
+  swift::Optional<::FlyckTelemetry::ProcessMemory> HybridRouterTelemetrySpecSwift::processMemory() {
+    auto __result = receiveSwiftResult<swift::Optional<::FlyckTelemetry::ProcessMemory>>([&](const void* __onResult) {
+      return _swiftPart.processMemory(__onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   // Constructor
 
   ::FlyckTelemetry::HybridRouterTelemetrySpec_cxx HybridRouterTelemetrySpecSwift::constructor() {
@@ -76,6 +102,9 @@ namespace margelo::nitro::flyck_telemetry {
       clazz.registerHybridMethod("captureEnvelope", &HybridRouterTelemetrySpecSwift::captureEnvelope);
       clazz.registerHybridMethod("addBreadcrumb", &HybridRouterTelemetrySpecSwift::addBreadcrumb);
       clazz.registerHybridMethod("observeConnectivity", &HybridRouterTelemetrySpecSwift::observeConnectivity);
+      clazz.registerHybridMethod("observeDisplayCallbacks", &HybridRouterTelemetrySpecSwift::observeDisplayCallbacks);
+      clazz.registerHybridMethod("stopDisplayCallbacks", &HybridRouterTelemetrySpecSwift::stopDisplayCallbacks);
+      clazz.registerHybridMethod("processMemory", &HybridRouterTelemetrySpecSwift::processMemory);
       clazz.registerHybridConstructor(&HybridRouterTelemetrySpecSwift::constructor);
     });
     return hybridClass;

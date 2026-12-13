@@ -312,6 +312,56 @@ describe("devtools server", () => {
     app.socket.close();
     panel.socket.close();
   });
+
+  it("relays native display and process memory samples as numbers with closed labels", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    const app = connect("app");
+    await app.opened;
+    app.socket.send(JSON.stringify(snapshot("main")));
+    const frames = {
+      id: 2,
+      at: 2,
+      kind: "frames",
+      source: "native",
+      windowMs: 1000,
+      intervals: 60,
+      expectedIntervalMs: 16.67,
+      meanIntervalMs: 17,
+      maxIntervalMs: 40,
+      lateIntervals: 1,
+    };
+    const memory = { id: 3, at: 3, kind: "memory", source: "native", metric: "physFootprint", bytes: 1024 };
+    // One malformed native sample rejects its whole batch.
+    app.socket.send(
+      JSON.stringify({ type: "perf", windowId: "main", samples: [frames, { ...memory, metric: "dirty" }], dropped: 0 }),
+    );
+    app.socket.send(
+      JSON.stringify({ type: "perf", windowId: "main", samples: [{ ...frames, device: "x" }, memory], dropped: 0 }),
+    );
+    await until(() => panel.messages.length === 2);
+    expect(panel.messages[1]).toEqual({
+      type: "perf",
+      windowId: "main",
+      samples: [
+        {
+          id: 2,
+          at: 2,
+          kind: "frames",
+          source: "native",
+          intervals: 60,
+          lateIntervals: 1,
+          expectedIntervalMs: 16.67,
+          meanIntervalMs: 17,
+          maxIntervalMs: 40,
+        },
+        memory,
+      ],
+      dropped: 0,
+    });
+    app.socket.close();
+    panel.socket.close();
+  });
   // perf — end
 
   it("passes feature instrumentation to panels only for the windows the app published", async () => {

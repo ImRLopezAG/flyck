@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   installFetchProfiler,
+  installNativePerfProbe,
   observePerf,
   perfActive,
   profileFetch,
@@ -10,6 +11,8 @@ import {
   sampleRuntimeMetrics,
   sanitizePerf,
   sanitizeRouteId,
+  PERF_DISPLAY_WINDOW_MS,
+  type NativePerfProbe,
   type PerfSample,
 } from "./perf";
 import { startupMark } from "../router/instrumentation";
@@ -286,3 +289,191 @@ it("skips unavailable reports on periodic heap samples", () => {
   expect(samples.map((s) => s.kind)).toEqual(["memory"]);
   stop();
 });
+
+// native — begin
+/** A native probe stand-in that records what the stream asks of it. */
+function fakeProbe(memory: unknown = { bytes: 50_000_000, measure: "physFootprint" }) {
+  const state = {
+    loads: 0,
+    observing: 0,
+    windows: [] as number[],
+    report: undefined as ((window: unknown) => void) | undefined,
+    stops: 0,
+  };
+  const probe: NativePerfProbe = {
+    observeDisplayCallbacks(windowMs, report) {
+      state.observing++;
+      state.windows.push(windowMs);
+      state.report = report;
+      let stopped = false;
+      return () => {
+        if (stopped) return;
+        stopped = true;
+        state.observing--;
+        state.stops++;
+      };
+    },
+    processMemory: () => memory,
+  };
+  const load = () => {
+    state.loads++;
+    return probe;
+  };
+  return { state, load };
+}
+const WINDOW = {
+  windowMs: 1003.2,
+  intervals: 60,
+  expectedIntervalMs: 16.67,
+  meanIntervalMs: 16.72,
+  maxIntervalMs: 50.01,
+  lateIntervals: 1,
+};
+
+describe("native probe", () => {
+  it("starts display callbacks with the first observer and stops with the last", () => {
+    const { state, load } = fakeProbe();
+    installNativePerfProbe(load);
+    // Installed but unobserved: nothing loaded or running.
+    expect(state.loads).toBe(0);
+    const first = collect();
+    const second = collect();
+    expect(state.loads).toBe(1);
+    expect(state.observing).toBe(1);
+    expect(state.windows).toEqual([PERF_DISPLAY_WINDOW_MS]);
+    state.report!(WINDOW);
+    expect(first.samples.at(-1)).toMatchObject({ kind: "frames", source: "native", ...WINDOW });
+    expect(second.samples.at(-1)).toMatchObject({ kind: "frames" });
+    first.stop();
+    expect(state.observing).toBe(1);
+    second.stop();
+    second.stop();
+    expect(state.observing).toBe(0);
+    expect(state.stops).toBe(1);
+    // A window delivered after the stop is dropped.
+    const late = collect();
+    const staleReport = state.report;
+    late.stop();
+    staleReport!(WINDOW);
+    expect(late.samples.filter((s) => s.kind === "frames")).toEqual([]);
+    // Restarting reuses the loaded probe.
+    const again = collect();
+    expect(state.loads).toBe(1);
+    expect(state.observing).toBe(1);
+    again.stop();
+  });
+
+  it("starts for observers already present at install, and stops on uninstall and reset", () => {
+    const { state, load } = fakeProbe();
+    const { stop } = collect();
+    const uninstall = installNativePerfProbe(load);
+    expect(state.observing).toBe(1);
+    uninstall();
+    uninstall();
+    expect(state.observing).toBe(0);
+    installNativePerfProbe(load);
+    expect(state.observing).toBe(1);
+    resetPerf();
+    expect(state.observing).toBe(0);
+    stop();
+  });
+
+  it("drops malformed display windows and native memory", () => {
+    const { state, load } = fakeProbe({ bytes: -1, measure: "physFootprint" });
+    installNativePerfProbe(load);
+    const { samples, stop } = collect();
+    for (const bad of [
+      { ...WINDOW, intervals: 0 },
+      { ...WINDOW, intervals: 1.5 },
+      { ...WINDOW, lateIntervals: 61 },
+      { ...WINDOW, meanIntervalMs: Number.NaN },
+      { ...WINDOW, maxIntervalMs: 1 },
+      { ...WINDOW, windowMs: "1000" },
+      "60 fps",
+      null,
+    ])
+      state.report!(bad);
+    // A window claiming another kind or source is forced back to native frames, then validated.
+    state.report!({ ...WINDOW, kind: "startup", source: "js", mark: "firstDraw", durationMs: 1 });
+    expect(samples.filter((s) => s.kind !== "frames")).toEqual([]);
+    expect(samples).toHaveLength(1);
+    expect(JSON.stringify(samples[0])).not.toContain("mark");
+    sampleRuntimeMetrics(undefined);
+    expect(samples.filter((s) => s.kind === "memory")).toEqual([]);
+    expect(samples).toContainEqual(
+      expect.objectContaining({ kind: "unavailable", metric: "processMemory", reason: "unsupportedRuntime" }),
+    );
+    expect(sanitizePerf({ kind: "memory", source: "native", metric: "jsHeap", bytes: 1 })).toBeUndefined();
+    expect(sanitizePerf({ kind: "memory", source: "js", metric: "physFootprint", bytes: 1 })).toBeUndefined();
+    expect(sanitizePerf({ kind: "memory", source: "native", metric: "pss", bytes: 1 })).toBeUndefined();
+    expect(sanitizePerf({ ...WINDOW, kind: "frames", source: "js" })).toBeUndefined();
+    stop();
+  });
+
+  it("samples process memory in bytes with its platform measure and reports frames as live", () => {
+    const { load } = fakeProbe({ bytes: 123_456_789.4, measure: "residentSetSize" });
+    installNativePerfProbe(load);
+    const { samples, stop } = collect();
+    sampleRuntimeMetrics({ getInstrumentedStats: () => ({ js_heapSize: 10 }) });
+    expect(samples.map((s) => [s.kind, s.source, "metric" in s ? s.metric : undefined])).toEqual([
+      ["memory", "js", "jsHeap"],
+      ["memory", "native", "residentSetSize"],
+    ]);
+    expect(samples[1]).toMatchObject({ bytes: 123_456_789 });
+    stop();
+  });
+
+  it("reports a missing native module, and a throwing loader, as nativeModuleMissing", () => {
+    for (const load of [
+      () => undefined,
+      () => {
+        throw new Error("no module");
+      },
+    ]) {
+      resetPerf();
+      installNativePerfProbe(load);
+      const { samples, stop } = collect();
+      sampleRuntimeMetrics(undefined);
+      expect(
+        samples
+          .filter((s) => s.kind === "unavailable" && s.source === "native")
+          .map((s) => s.kind === "unavailable" && [s.metric, s.reason]),
+      ).toEqual([
+        ["processMemory", "nativeModuleMissing"],
+        ["frameTime", "nativeModuleMissing"],
+      ]);
+      stop();
+    }
+  });
+
+  it("isolates a throwing native probe", () => {
+    installNativePerfProbe(() => ({
+      observeDisplayCallbacks: () => {
+        throw new Error("display link");
+      },
+      processMemory: () => {
+        throw new Error("task_info");
+      },
+    }));
+    const { samples, stop } = collect();
+    sampleRuntimeMetrics(undefined);
+    expect(
+      samples
+        .filter((s) => s.kind === "unavailable" && s.source === "native")
+        .map((s) => s.kind === "unavailable" && s.reason),
+    ).toEqual(["unsupportedRuntime", "unsupportedRuntime"]);
+    stop();
+  });
+
+  it("is inert in release builds", () => {
+    vi.stubGlobal("__DEV__", false);
+    const { state, load } = fakeProbe();
+    installNativePerfProbe(load);
+    const { stop } = collect();
+    sampleRuntimeMetrics(undefined);
+    expect(state.loads).toBe(0);
+    expect(state.observing).toBe(0);
+    stop();
+  });
+});
+// native — end

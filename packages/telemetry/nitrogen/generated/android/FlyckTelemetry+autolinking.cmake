@@ -13,9 +13,13 @@ target_include_directories(FlyckTelemetry PRIVATE
 )
 target_sources(FlyckTelemetry PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/FlyckTelemetryOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_DisplayCallbackWindow.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double_double.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JDisplayCallbackWindow.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterTelemetrySpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JProcessMemory.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JProcessMemoryMeasure.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/FlyckTelemetryCxxModule.cpp"
 )
 

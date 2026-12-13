@@ -8,11 +8,11 @@ export const PERF_BACKLOG_CAPACITY = 256;
 export const PERF_BATCH_MS = 250;
 /** Samples in one bus message. */
 export const PERF_MAX_BATCH = 100;
-/** How often a connected window samples its JS heap. */
+/** How often a connected window samples its JS heap and process memory. */
 export const PERF_MEMORY_INTERVAL_MS = 5000;
 /**
- * A JS render longer than this is counted as slow. It is JS-thread time, not a displayed frame:
- * flyck has no native frame probe, so it cannot say whether a frame was missed.
+ * A JS render longer than this is counted as slow. It is JS-thread time, not a displayed frame;
+ * missed refreshes show in the native display callback summary instead.
  */
 export const SLOW_JS_RENDER_MS = 16;
 
@@ -77,6 +77,22 @@ export interface PerfSummary {
   startup: Record<string, number>;
   /** The latest Hermes JS heap size, when the runtime reports it. Not process memory. */
   jsHeapBytes: number | undefined;
+  /** The latest native process memory and what the platform measured. */
+  processMemory: { bytes: number; measure: "physFootprint" | "residentSetSize" } | undefined;
+  /**
+   * Native display callback windows combined: intervals between vsync timestamps of consecutive
+   * main-thread display callbacks. `late` counts intervals over 1.5 times the expected one.
+   */
+  display:
+    | {
+        windows: number;
+        intervals: number;
+        expectedIntervalMs: number;
+        meanIntervalMs: number;
+        maxIntervalMs: number;
+        late: number;
+      }
+    | undefined;
   /** What this host cannot measure, as `source:metric (reason)`. */
   unavailable: string[];
   /** Samples a window dropped while its backlog was full. */
@@ -100,7 +116,7 @@ function stat(entries: readonly { durationMs: number; outcome: string }[]): Perf
 }
 
 type PanelFields<T> = T extends PerfSample
-  ? Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows">
+  ? Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows" | "windowMs">
   : never;
 export type PanelSample = PanelFields<PerfSample>;
 
@@ -113,6 +129,9 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
   const startup: Record<string, number> = {};
   const unavailable = new Set<string>();
   let jsHeapBytes: number | undefined;
+  let processMemory: PerfSummary["processMemory"];
+  let display: PerfSummary["display"];
+  let intervalTotal = 0;
   for (const sample of samples) {
     switch (sample.kind) {
       case "render":
@@ -131,7 +150,17 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
         startup[`${sample.source}:${sample.mark}`] = sample.durationMs;
         break;
       case "memory":
-        jsHeapBytes = sample.bytes;
+        if (sample.metric === "jsHeap") jsHeapBytes = sample.bytes;
+        else processMemory = { bytes: sample.bytes, measure: sample.metric };
+        break;
+      case "frames":
+        display ??= { windows: 0, intervals: 0, expectedIntervalMs: 0, meanIntervalMs: 0, maxIntervalMs: 0, late: 0 };
+        display.windows++;
+        display.intervals += sample.intervals;
+        display.expectedIntervalMs = sample.expectedIntervalMs;
+        display.maxIntervalMs = Math.max(display.maxIntervalMs, sample.maxIntervalMs);
+        display.late += sample.lateIntervals;
+        intervalTotal += sample.meanIntervalMs * sample.intervals;
         break;
       case "unavailable":
         unavailable.add(`${sample.source}:${sample.metric} (${sample.reason})`);
@@ -145,6 +174,8 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
     query: stat(queries),
     startup,
     jsHeapBytes,
+    processMemory,
+    display: display === undefined ? undefined : { ...display, meanIntervalMs: intervalTotal / display.intervals },
     unavailable: [...unavailable].sort(),
     dropped,
   };
@@ -156,7 +187,8 @@ export function panelSample(input: unknown) {
   if (!input || typeof input !== "object") return;
   const value = input as Record<string, unknown>;
   const { id, at, kind, source, durationMs, outcome, phase, actualMs, mark, metric, reason, bytes } = value;
-  const valid = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n >= 0;
+  const valid = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0;
+  const whole = (n: unknown): n is number => valid(n) && Number.isSafeInteger(n);
   if (!valid(id) || !valid(at) || (source !== "js" && source !== "native")) return;
   const base = { id, at, kind, source };
   switch (kind) {
@@ -185,8 +217,27 @@ export function panelSample(input: unknown) {
         return { ...base, mark, durationMs };
       break;
     case "memory":
-      if (valid(bytes) && metric === "jsHeap") return { ...base, metric, bytes };
+      if (!whole(bytes)) break;
+      if (source === "js" && metric === "jsHeap") return { ...base, metric, bytes };
+      if (source === "native" && (metric === "physFootprint" || metric === "residentSetSize"))
+        return { ...base, metric, bytes };
       break;
+    case "frames": {
+      const { intervals, lateIntervals, expectedIntervalMs, meanIntervalMs, maxIntervalMs } = value;
+      if (
+        source === "native" &&
+        whole(intervals) &&
+        intervals > 0 &&
+        whole(lateIntervals) &&
+        lateIntervals <= intervals &&
+        valid(expectedIntervalMs) &&
+        valid(meanIntervalMs) &&
+        valid(maxIntervalMs) &&
+        maxIntervalMs >= meanIntervalMs
+      )
+        return { ...base, intervals, lateIntervals, expectedIntervalMs, meanIntervalMs, maxIntervalMs };
+      break;
+    }
     case "unavailable":
       if (
         typeof metric === "string" &&

@@ -45,9 +45,17 @@ const { FakeSocket } = vi.hoisted(() => {
 });
 vi.mock("nitro-networking", () => ({ WebSocket: FakeSocket }));
 
-import { createOutletTree, perfActive, recordPerf, resetPerf } from "flyck/kit";
+import { createOutletTree, sampleRuntimeMetrics, perfActive, recordPerf, resetPerf } from "flyck/kit";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
-import { createPerfBuffer, PERF_BACKLOG_CAPACITY, PERF_BATCH_MS, PERF_MAX_BATCH, summarizePerf } from "./perf";
+import {
+  createPerfBuffer,
+  panelSample,
+  PERF_BACKLOG_CAPACITY,
+  PERF_BATCH_MS,
+  PERF_MAX_BATCH,
+  PERF_MEMORY_INTERVAL_MS,
+  summarizePerf,
+} from "./perf";
 
 const query = (durationMs: number, outcome: "ok" | "error" = "ok") =>
   ({ kind: "query", source: "js", operation: "query", outcome, durationMs, waitMs: 0 }) as const;
@@ -98,6 +106,91 @@ describe("perf summaries", () => {
     expect(summary.dropped).toBe(4);
   });
 });
+
+// native — begin
+const DISPLAY = {
+  windowMs: 1000,
+  intervals: 60,
+  expectedIntervalMs: 16.67,
+  meanIntervalMs: 17,
+  maxIntervalMs: 50,
+  lateIntervals: 2,
+};
+describe("native perf samples", () => {
+  it("combines display windows weighted by interval count and keeps the latest process memory and measure", () => {
+    const summary = summarizePerf([
+      sample({ kind: "frames", source: "native", ...DISPLAY }, 1),
+      sample(
+        {
+          kind: "frames",
+          source: "native",
+          ...DISPLAY,
+          intervals: 120,
+          meanIntervalMs: 8,
+          maxIntervalMs: 70,
+          expectedIntervalMs: 8.33,
+          lateIntervals: 1,
+        },
+        2,
+      ),
+      sample({ kind: "memory", source: "js", metric: "jsHeap", bytes: 10 }, 3),
+      sample({ kind: "memory", source: "native", metric: "residentSetSize", bytes: 300 }, 4),
+      sample({ kind: "memory", source: "native", metric: "physFootprint", bytes: 200 }, 5),
+    ]);
+    expect(summary.display).toEqual({
+      windows: 2,
+      intervals: 180,
+      expectedIntervalMs: 8.33,
+      meanIntervalMs: 11,
+      maxIntervalMs: 70,
+      late: 3,
+    });
+    // JS heap and process memory stay separate measures.
+    expect(summary.jsHeapBytes).toBe(10);
+    expect(summary.processMemory).toEqual({ bytes: 200, measure: "physFootprint" });
+    expect(summarizePerf([]).display).toBeUndefined();
+    expect(summarizePerf([]).processMemory).toBeUndefined();
+  });
+
+  it("relays only numeric native fields with closed labels", () => {
+    const base = { id: 1, at: 2 };
+    expect(panelSample({ ...base, kind: "frames", source: "native", ...DISPLAY, note: "x" })).toEqual({
+      ...base,
+      kind: "frames",
+      source: "native",
+      intervals: 60,
+      lateIntervals: 2,
+      expectedIntervalMs: 16.67,
+      meanIntervalMs: 17,
+      maxIntervalMs: 50,
+    });
+    expect(
+      panelSample({ ...base, kind: "memory", source: "native", metric: "physFootprint", bytes: 5, path: "/x" }),
+    ).toEqual({
+      ...base,
+      kind: "memory",
+      source: "native",
+      metric: "physFootprint",
+      bytes: 5,
+    });
+    for (const bad of [
+      { kind: "frames", source: "js", ...DISPLAY },
+      { kind: "frames", source: "native", ...DISPLAY, intervals: 0 },
+      { kind: "frames", source: "native", ...DISPLAY, intervals: 2.5 },
+      { kind: "frames", source: "native", ...DISPLAY, lateIntervals: 61 },
+      { kind: "frames", source: "native", ...DISPLAY, meanIntervalMs: "17" },
+      { kind: "frames", source: "native", ...DISPLAY, maxIntervalMs: Infinity },
+      { kind: "frames", source: "native", ...DISPLAY, maxIntervalMs: 1 },
+      { kind: "memory", source: "native", metric: "jsHeap", bytes: 5 },
+      { kind: "memory", source: "js", metric: "residentSetSize", bytes: 5 },
+      { kind: "memory", source: "native", metric: "pss", bytes: 5 },
+      { kind: "memory", source: "native", metric: "physFootprint", bytes: -5 },
+      { kind: "memory", source: "native", metric: "physFootprint", bytes: 1.5 },
+    ])
+      expect(panelSample({ ...base, ...bad })).toBeUndefined();
+  });
+});
+// native — end
 
 describe("devtools perf stream", () => {
   beforeEach(() => {
@@ -184,4 +277,38 @@ describe("devtools perf stream", () => {
     expect(kinds.filter((kind) => kind === "unavailable")).toHaveLength(2);
     devtools.dispose();
   });
+
+  // native — begin
+  it("streams native display windows and process memory, then stops the native probe on dispose", async () => {
+    let report: ((window: unknown) => void) | undefined;
+    const stopDisplay = vi.fn();
+    sampleRuntimeMetrics.installNativePerfProbe(() => ({
+      observeDisplayCallbacks: (_windowMs, next) => {
+        report = next;
+        return stopDisplay;
+      },
+      processMemory: () => ({ bytes: 1_000_000, measure: "residentSetSize" }),
+    }));
+    const devtools = connect();
+    const socket = FakeSocket.last!;
+    socket.open();
+    report!(DISPLAY);
+    await vi.advanceTimersByTimeAsync(PERF_MEMORY_INTERVAL_MS + PERF_BATCH_MS);
+    const received = socket.perf().flatMap((message) => message.samples);
+    expect(received.filter((s) => s.kind === "frames")).toEqual([
+      expect.objectContaining({ source: "native", ...DISPLAY }),
+    ]);
+    expect(received.filter((s) => s.kind === "memory" && s.source === "native")).toHaveLength(2);
+    // Measured natively: neither frame time nor process memory is reported missing.
+    expect(received.filter((s) => s.kind === "unavailable" && s.source === "native")).toEqual([]);
+    expect(stopDisplay).not.toHaveBeenCalled();
+    devtools.dispose();
+    expect(stopDisplay).toHaveBeenCalledTimes(1);
+    const count = socket.sent.length;
+    report!(DISPLAY);
+    await vi.advanceTimersByTimeAsync(PERF_MEMORY_INTERVAL_MS * 2);
+    expect(socket.sent).toHaveLength(count);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  // native — end
 });

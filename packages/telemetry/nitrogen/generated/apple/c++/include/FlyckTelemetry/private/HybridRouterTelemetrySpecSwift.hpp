@@ -62,6 +62,9 @@ namespace margelo::nitro::flyck_telemetry {
     void captureEnvelope(const swift::String& envelope);
     void addBreadcrumb(const swift::String& breadcrumb);
     void observeConnectivity(const Callback<void(bool)>& callback);
+    void observeDisplayCallbacks(double windowMs, const Callback<void(const ::FlyckTelemetry::DisplayCallbackWindow&)>& callback);
+    void stopDisplayCallbacks();
+    swift::Optional<::FlyckTelemetry::ProcessMemory> processMemory();
     // Constructor
     static ::FlyckTelemetry::HybridRouterTelemetrySpec_cxx constructor();
 

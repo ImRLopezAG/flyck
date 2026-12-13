@@ -13,7 +13,7 @@ export const isDevelopment = () => typeof __DEV__ !== "undefined" && __DEV__;
 
 /**
  * Where a number was measured. `js` is time on the JavaScript thread, which is not a displayed
- * frame; `native` comes from the platform, such as process start.
+ * frame; `native` comes from the platform, such as process start, display callbacks or process memory.
  */
 export type PerfSource = "js" | "native";
 export type RenderPhase = "mount" | "update" | "nested-update";
@@ -25,6 +25,8 @@ export type StartupMark = "bundleLoad" | "splash" | "firstDraw" | "processToFirs
 /** Measurements flyck cannot take on this host, reported instead of a made-up number. */
 export type UnavailableMetric = "frameTime" | "processMemory" | "jsHeap" | "processStart";
 export type UnavailableReason = "noNativeProbe" | "unsupportedRuntime" | "nativeModuleMissing";
+/** iOS reports the physical footprint (what jetsam counts); Android the resident set size. */
+export type ProcessMemoryMeasure = "physFootprint" | "residentSetSize";
 
 interface Base {
   /** Process-local sequence number; windows relay the same sample, so viewers dedupe on it. */
@@ -74,6 +76,23 @@ export type PerfSample = Base &
         durationMs: number;
       }
     | { kind: "memory"; source: "js"; metric: "jsHeap"; bytes: number }
+    | { kind: "memory"; source: "native"; metric: ProcessMemoryMeasure; bytes: number }
+    | {
+        kind: "frames";
+        source: "native";
+        /**
+         * One window of intervals between the vsync timestamps of consecutive main-thread display
+         * callbacks (CADisplayLink, Choreographer). Not GPU or compositor frame times.
+         */
+        windowMs: number;
+        intervals: number;
+        /** The display's nominal refresh interval. */
+        expectedIntervalMs: number;
+        meanIntervalMs: number;
+        maxIntervalMs: number;
+        /** Intervals over 1.5 times the expected one: at least one refresh had no callback. */
+        lateIntervals: number;
+      }
     | { kind: "unavailable"; source: PerfSource; metric: UnavailableMetric; reason: UnavailableReason }
   );
 
@@ -98,6 +117,8 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown): value is
 /** A finite, non-negative number rounded to hundredths, or undefined. */
 const amount = (value: unknown): number | undefined =>
   typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.round(value * 100) / 100 : undefined;
+const count = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
 const METHODS: readonly HttpMethod[] = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "OTHER"];
 
 /**
@@ -171,8 +192,35 @@ export function sanitizePerf(input: unknown): PerfInput | undefined {
     }
     case "memory": {
       const bytes = amount(value.bytes);
-      if (value.metric !== "jsHeap" || bytes === undefined) return undefined;
-      return { kind: "memory", source: "js", metric: "jsHeap", bytes: Math.round(bytes) };
+      if (bytes === undefined) return undefined;
+      if (value.source === "js" && value.metric === "jsHeap")
+        return { kind: "memory", source: "js", metric: "jsHeap", bytes: Math.round(bytes) };
+      if (value.source === "native" && oneOf(["physFootprint", "residentSetSize"], value.metric))
+        return { kind: "memory", source: "native", metric: value.metric, bytes: Math.round(bytes) };
+      return undefined;
+    }
+    case "frames": {
+      if (value.source !== "native") return undefined;
+      const intervals = count(value.intervals);
+      const lateIntervals = count(value.lateIntervals);
+      const windowMs = amount(value.windowMs);
+      const expectedIntervalMs = amount(value.expectedIntervalMs);
+      const meanIntervalMs = amount(value.meanIntervalMs);
+      const maxIntervalMs = amount(value.maxIntervalMs);
+      if (intervals === undefined || intervals === 0 || lateIntervals === undefined || lateIntervals > intervals)
+        return undefined;
+      if (windowMs === undefined || expectedIntervalMs === undefined || meanIntervalMs === undefined) return undefined;
+      if (maxIntervalMs === undefined || maxIntervalMs < meanIntervalMs) return undefined;
+      return {
+        kind: "frames",
+        source: "native",
+        windowMs,
+        intervals,
+        expectedIntervalMs,
+        meanIntervalMs,
+        maxIntervalMs,
+        lateIntervals,
+      };
     }
     case "unavailable":
       if (!oneOf(["js", "native"], value.source)) return undefined;
@@ -188,6 +236,96 @@ const listeners = new Set<(sample: PerfSample) => void>();
 /** Startup happens before any inspector connects; its few marks are kept and replayed to each observer. */
 const startup = new Map<string, PerfSample>();
 let nextId = 0;
+
+// native — begin
+/** How long a native display callback window is; the platform reports one sample per window. */
+export const PERF_DISPLAY_WINDOW_MS = 1000;
+/**
+ * What a native module supplies to the development stream. Values it reports are untrusted and
+ * pass through `sanitizePerf` like any other.
+ */
+export interface NativePerfProbe {
+  /** Starts reporting display callback windows; returns an idempotent stop that releases `report`. */
+  observeDisplayCallbacks(windowMs: number, report: (window: unknown) => void): () => void;
+  /** Process memory now as `{ bytes, measure }`, or undefined when the platform will not say. */
+  processMemory(): unknown;
+}
+let probeLoader: (() => NativePerfProbe | undefined) | undefined;
+/** The loaded probe; null when loading found no native module. Loaded on first use, once per install. */
+let probe: NativePerfProbe | null | undefined;
+let stopDisplay: (() => void) | undefined;
+
+function loadedProbe(): NativePerfProbe | null | undefined {
+  if (probeLoader === undefined) return undefined;
+  if (probe === undefined) {
+    try {
+      probe = probeLoader() ?? null;
+    } catch {
+      probe = null;
+    }
+  }
+  return probe;
+}
+/** Why a native measure is missing on this host. */
+const nativeGap = (): UnavailableReason =>
+  probeLoader === undefined ? "noNativeProbe" : loadedProbe() === null ? "nativeModuleMissing" : "unsupportedRuntime";
+
+/** Display callbacks run only while someone observes and a probe is installed. */
+function syncDisplay() {
+  const wanted = listeners.size > 0 && isDevelopment() && probeLoader !== undefined;
+  if (!wanted) {
+    const stop = stopDisplay;
+    stopDisplay = undefined;
+    try {
+      stop?.();
+    } catch {
+      // A failing native stop leaves nothing for JS to release.
+    }
+    return;
+  }
+  if (stopDisplay !== undefined) return;
+  const native = loadedProbe();
+  if (native == null) return;
+  let live = true;
+  let stop: (() => void) | undefined;
+  try {
+    stop = native.observeDisplayCallbacks(PERF_DISPLAY_WINDOW_MS, (window) => {
+      // The platform may deliver a window already in flight when it stops.
+      if (live && typeof window === "object" && window !== null)
+        recordPerf({ ...(window as object), kind: "frames", source: "native" } as PerfInput);
+    });
+  } catch {
+    return;
+  }
+  stopDisplay = () => {
+    live = false;
+    stop?.();
+  };
+}
+
+/**
+ * Lets a native module (telemetry's bridge) supply display callback timing and process memory.
+ * `load` runs at most once, when first needed; returning undefined means the module is missing.
+ * Returns an idempotent uninstall. A no-op in release builds.
+ */
+export function installNativePerfProbe(load: () => NativePerfProbe | undefined): () => void {
+  if (!isDevelopment()) return () => {};
+  uninstallProbe();
+  probeLoader = load;
+  syncDisplay();
+  let installed = true;
+  return () => {
+    if (!installed) return;
+    installed = false;
+    if (probeLoader === load) uninstallProbe();
+  };
+}
+function uninstallProbe() {
+  probeLoader = undefined;
+  syncDisplay();
+  probe = undefined;
+}
+// native — end
 
 /** Whether a consumer is observing; probes skip their timing work otherwise. */
 export const perfActive = () => listeners.size > 0 && isDevelopment();
@@ -218,6 +356,7 @@ export function observePerf(listener: (sample: PerfSample) => void): () => void 
   if (!isDevelopment()) return () => {};
   const own = (sample: PerfSample) => listener(sample);
   listeners.add(own);
+  syncDisplay();
   for (const sample of startup.values()) {
     try {
       own(sample);
@@ -227,13 +366,15 @@ export function observePerf(listener: (sample: PerfSample) => void): () => void 
   }
   return () => {
     listeners.delete(own);
+    syncDisplay();
   };
 }
 
-/** Forgets the recorded startup marks and observers. For tests. */
+/** Forgets the recorded startup marks, observers and native probe. For tests. */
 export function resetPerf(): void {
   listeners.clear();
   startup.clear();
+  uninstallProbe();
 }
 
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -376,13 +517,13 @@ export function installFetchProfiler(target: { fetch?: Fetch } = globalThis as {
 
 // memory — begin
 /**
- * Reports what this host can measure about memory and frames. Hermes exposes its JS heap; process
- * memory and displayed frame times need a native probe flyck does not have, so they are reported
- * as unavailable rather than estimated from JS timers.
+ * Samples what this host can measure about memory: Hermes's JS heap, and process memory from the
+ * native probe when one is installed. Display callback timing is reported by the probe on its own
+ * while observed. Measurements the host lacks are reported as unavailable rather than estimated.
  */
-export function sampleRuntimeMetrics(
+function sampleMetrics(
   runtime: unknown = (globalThis as { HermesInternal?: unknown }).HermesInternal,
-  /** Whether to report the measurements this host lacks; periodic heap samples skip them after the first. */
+  /** Whether to report the measurements this host lacks; periodic samples skip them after the first. */
   reportUnavailable = true,
 ) {
   if (!perfActive()) return;
@@ -393,8 +534,21 @@ export function sampleRuntimeMetrics(
   if (typeof heap === "number") recordPerf({ kind: "memory", source: "js", metric: "jsHeap", bytes: heap });
   else if (reportUnavailable)
     recordPerf({ kind: "unavailable", source: "js", metric: "jsHeap", reason: "unsupportedRuntime" });
-  if (!reportUnavailable) return;
-  recordPerf({ kind: "unavailable", source: "native", metric: "processMemory", reason: "noNativeProbe" });
-  recordPerf({ kind: "unavailable", source: "native", metric: "frameTime", reason: "noNativeProbe" });
+  let memory: PerfInput | undefined;
+  try {
+    const value = loadedProbe()?.processMemory() as { bytes?: unknown; measure?: unknown } | undefined;
+    if (typeof value === "object" && value !== null)
+      memory = sanitizePerf({ kind: "memory", source: "native", metric: value.measure, bytes: value.bytes });
+  } catch {
+    // A failing native read counts as unsupported.
+  }
+  if (memory !== undefined) recordPerf(memory);
+  else if (reportUnavailable)
+    recordPerf({ kind: "unavailable", source: "native", metric: "processMemory", reason: nativeGap() });
+  if (reportUnavailable && stopDisplay === undefined)
+    recordPerf({ kind: "unavailable", source: "native", metric: "frameTime", reason: nativeGap() });
 }
+
+/** Register the optional telemetry bridge through the kit’s existing runtime sampler. */
+export const sampleRuntimeMetrics = /* @__PURE__ */ Object.assign(sampleMetrics, { installNativePerfProbe });
 // memory — end

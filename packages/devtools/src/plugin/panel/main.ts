@@ -88,7 +88,17 @@ function renderPerformance(el: HTMLElement) {
         .map(([mark, ms]) => `${mark} ${ms.toFixed(0)} ms`)
         .join(", ") || "none yet"
     }`,
-    `JS heap (Hermes): ${summary.jsHeapBytes === undefined ? "unavailable" : `${(summary.jsHeapBytes / 1048576).toFixed(1)} MB`}`,
+    `Native display callbacks (vsync-to-vsync intervals of main-thread callbacks, not GPU frame time): ${
+      summary.display === undefined
+        ? "none yet"
+        : `${summary.display.intervals} intervals in ${summary.display.windows} windows, expected ${summary.display.expectedIntervalMs.toFixed(1)} ms, mean ${summary.display.meanIntervalMs.toFixed(1)} ms, max ${summary.display.maxIntervalMs.toFixed(1)} ms, late (> 1.5× expected) ${summary.display.late}`
+    }`,
+    `JS heap (Hermes): ${summary.jsHeapBytes === undefined ? "unavailable" : `${(summary.jsHeapBytes / 1048576).toFixed(1)} MiB`}`,
+    summary.processMemory === undefined
+      ? "Process memory (native): none yet"
+      : `Process memory (native ${
+          summary.processMemory.measure === "physFootprint" ? "physical footprint" : "resident set size"
+        }): ${(summary.processMemory.bytes / 1048576).toFixed(1)} MiB`,
     `Unavailable on this host: ${summary.unavailable.join(", ") || "none"}`,
     ...(summary.dropped > 0 ? [`History incomplete: ${summary.dropped} samples dropped while disconnected.`] : []),
   ];

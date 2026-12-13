@@ -9,8 +9,17 @@
 
 // Forward declaration of `HybridRouterTelemetrySpec_cxx` to properly resolve imports.
 namespace FlyckTelemetry { class HybridRouterTelemetrySpec_cxx; }
+// Forward declaration of `ProcessMemoryMeasure` to properly resolve imports.
+namespace FlyckTelemetry { class ProcessMemoryMeasure; }
+// Forward declaration of `ProcessMemory` to properly resolve imports.
+namespace FlyckTelemetry { class ProcessMemory; }
+#ifndef SWIFT_SWIFT_H
+namespace swift { template <class T> class Optional; }
+#endif
 #include <NitroModules/Callback.hpp>
 namespace swift { class String; }
+// Forward declaration of `DisplayCallbackWindow` to properly resolve imports.
+namespace FlyckTelemetry { class DisplayCallbackWindow; }
 #include <NitroModules/Result.hpp>
 #include <NitroModules/HybridObject.hpp>
 // Forward declaration of `HybridRouterTelemetrySpecSwift` to properly resolve imports.
@@ -36,5 +45,10 @@ namespace margelo::nitro::flyck_telemetry::swift_bridge {
   using Callback_void_bool = Callback<void(bool)>;
   Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
   Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(bool param0)> closure);
+  using Callback_void___FlyckTelemetry__DisplayCallbackWindow = Callback<void(const ::FlyckTelemetry::DisplayCallbackWindow&)>;
+  Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag> callSync_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0);
+  void callAndForget_Callback_void___FlyckTelemetry__DisplayCallbackWindow(const Callback_void___FlyckTelemetry__DisplayCallbackWindow& callback, const void* NON_NULL param0);
+  Callback_void___FlyckTelemetry__DisplayCallbackWindow create_Callback_void___FlyckTelemetry__DisplayCallbackWindow(std::function<Result<void, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
   using Result_void_ = Result<void*, margelo::nitro::flyck_telemetry::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_telemetry::swift_bridge

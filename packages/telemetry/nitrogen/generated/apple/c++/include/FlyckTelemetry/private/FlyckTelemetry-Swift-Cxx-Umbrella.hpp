@@ -28,7 +28,11 @@
 
 
 #include <FlyckTelemetry/private/HybridRouterTelemetrySpec_cxx-Swift.hpp>
+#include <FlyckTelemetry/private/ProcessMemoryMeasure-Swift.hpp>
+#include <FlyckTelemetry/private/ProcessMemory-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <NitroModules/Callback.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
+#include <FlyckTelemetry/private/DisplayCallbackWindow-Swift.hpp>
 #include <NitroModules/Result.hpp>
