@@ -30,6 +30,7 @@ namespace margelo::nitro {
       case hashString("location"): return 4;
       case hashString("locationAlways"): return 5;
       case hashString("notifications"): return 6;
+      case hashString("bluetooth"): return 7;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum PermissionName - invalid value!");
     }
@@ -44,6 +45,7 @@ namespace margelo::nitro {
       case 4: return createJSIString<"location">(runtime);
       case 5: return createJSIString<"locationAlways">(runtime);
       case 6: return createJSIString<"notifications">(runtime);
+      case 7: return createJSIString<"bluetooth">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert PermissionName to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -60,6 +62,7 @@ namespace margelo::nitro {
       case hashString("location"): return true;
       case hashString("locationAlways"): return true;
       case hashString("notifications"): return true;
+      case hashString("bluetooth"): return true;
       default: return false;
     }
   }

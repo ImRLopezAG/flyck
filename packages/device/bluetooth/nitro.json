@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["bluetooth"],
+  "apple": {
+    "moduleName": "FlyckBluetooth"
+  },
+  "android": {
+    "namespace": ["bluetooth"],
+    "cxxLibName": "FlyckBluetooth"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

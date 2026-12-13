@@ -1,7 +1,7 @@
 {
   "name": "@flyck/device",
   "version": "0.0.1-alpha.0",
-  "description": "Device APIs for flyck: voice notes, clipboard, files and downloads, haptics, the system photo picker, location and review requests. Each one is a separate native module the app links only when it lists it.",
+  "description": "Device APIs for flyck: voice notes, clipboard, files and downloads, haptics, the system photo picker, location, Bluetooth LE, NFC tags, native maps and review requests. Each one is a separate native module the app links only when it lists it.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,11 +24,14 @@
   "exports": {
     "./audio": "./audio/src/index.ts",
     "./audio/ui": "./audio/src/ui/index.tsx",
+    "./bluetooth": "./bluetooth/src/index.ts",
     "./clipboard": "./clipboard/src/index.ts",
     "./file-system": "./file-system/src/index.ts",
     "./haptics": "./haptics/src/index.ts",
     "./image-picker": "./image-picker/src/index.ts",
     "./location": "./location/src/index.ts",
+    "./maps": "./maps/src/index.ts",
+    "./nfc": "./nfc/src/index.ts",
     "./review": "./review/src/index.ts",
     "./plugin": {
       "types": "./dist/plugin/index.d.ts",
@@ -42,7 +45,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "codegen": "for m in audio clipboard file-system haptics image-picker location review; do (cd $m && nitrogen) || exit 1; done",
+    "codegen": "for m in audio bluetooth clipboard file-system haptics image-picker location maps nfc review; do (cd $m && nitrogen) || exit 1; done",
     "test": "vp test run",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

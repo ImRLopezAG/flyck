@@ -1,0 +1,5 @@
+// The runtime project applies this file, so its dependencies reach the module's Kotlin sources.
+dependencies {
+  // The Google Maps SDK draws the map; it needs Google Play services and an API key at runtime.
+  implementation "com.google.android.gms:play-services-maps:19.2.0"
+}

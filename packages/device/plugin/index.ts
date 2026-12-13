@@ -11,16 +11,22 @@ import {
 import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import type { Plugin } from "rolldown";
+import { doctorMaps, hardwareChecks, setupMaps } from "./hardware";
 import { moduleRequests } from "./scan";
+
+export { doctorMaps, hardwareChecks, mapsApiKey, setupMaps, withMapsKey } from "./hardware";
 
 /** The native modules `@flyck/device` ships, one folder and one subpath each. */
 export const DEVICE_MODULES = [
   "audio",
+  "bluetooth",
   "clipboard",
   "file-system",
   "haptics",
   "image-picker",
   "location",
+  "maps",
+  "nfc",
   "review",
 ] as const;
 export type DeviceModuleName = (typeof DEVICE_MODULES)[number];
@@ -33,18 +39,32 @@ export type DeviceModuleName = (typeof DEVICE_MODULES)[number];
  * - `strict`: a declared module nothing imports fails `flyck prepare` (and `flyck prepare --check`)
  *   instead of warning. The bundle never fails on it, since a test bundle sees only part of the app;
  *   an imported module that is not linked fails both, strict or not.
+ * - `maps`: the map provider's credentials. Android's Google Maps SDK needs an API key, given as
+ *   `androidApiKey` or, to keep it out of app.json, `androidApiKeyEnv`, the environment variable
+ *   `flyck setup` reads it from. iOS uses MapKit, which needs none.
+ *
+ * Hardware modules are opt-in twice: linking `bluetooth` or `nfc` also needs its usage string in the
+ * `@flyck/permissions/plugin` options, and linking `maps` with an Android project needs a key.
+ * `flyck prepare` fails until both are there, so no app ships hardware access without its consent text.
  */
 export interface DevicePluginOptions {
   modules?: "auto" | readonly DeviceModuleName[];
   strict?: boolean;
+  maps?: MapsOptions;
+}
+export interface MapsOptions {
+  androidApiKey?: string;
+  androidApiKeyEnv?: string;
 }
 export interface ResolvedOptions {
   modules: "auto" | readonly DeviceModuleName[];
   strict: boolean;
+  maps?: MapsOptions;
 }
 
 const NAME = "@flyck/device/plugin";
-const IMPORT = /^@flyck\/device\/(audio|clipboard|file-system|haptics|image-picker|location|review)(?:\/.*)?$/;
+const IMPORT =
+  /^@flyck\/device\/(audio|bluetooth|clipboard|file-system|haptics|image-picker|location|maps|nfc|review)(?:\/.*)?$/;
 /** nitro-ui's default for app.json `modules` when the app does not set it. */
 const DEFAULT_MODULES = ["Modules/*"];
 /** The generated record of what the app uses and links, beside nitro-ui's own generated files. */
@@ -65,21 +85,44 @@ function sorted(names: Iterable<DeviceModuleName>): DeviceModuleName[] {
   return DEVICE_MODULES.filter((name) => set.has(name));
 }
 
+function parseMaps(value: unknown): MapsOptions | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    throw new Error(`${NAME}: "maps" must be an object such as { "androidApiKeyEnv": "GOOGLE_MAPS_API_KEY" }.`);
+  const { androidApiKey, androidApiKeyEnv, ...rest } = value as Record<string, unknown>;
+  const unknown = Object.keys(rest);
+  if (unknown.length > 0)
+    throw new Error(`${NAME}: unknown option ${unknown.map((key) => `"maps.${key}"`).join(", ")}.`);
+  if (androidApiKey !== undefined && androidApiKeyEnv !== undefined)
+    throw new Error(`${NAME}: set "maps.androidApiKey" or "maps.androidApiKeyEnv", not both.`);
+  for (const [key, entry] of Object.entries({ androidApiKey, androidApiKeyEnv }))
+    if (entry !== undefined && (typeof entry !== "string" || entry.trim() === ""))
+      throw new Error(`${NAME}: "maps.${key}" must be a non-empty string.`);
+  if (typeof androidApiKeyEnv === "string" && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(androidApiKeyEnv))
+    throw new Error(`${NAME}: "maps.androidApiKeyEnv" must be an environment variable name.`);
+  return {
+    ...(androidApiKey === undefined ? {} : { androidApiKey: androidApiKey as string }),
+    ...(androidApiKeyEnv === undefined ? {} : { androidApiKeyEnv: androidApiKeyEnv as string }),
+  };
+}
+
 export function parseOptions(options: unknown): ResolvedOptions {
   if (options === undefined || options === null) return { modules: "auto", strict: false };
   if (typeof options !== "object" || Array.isArray(options))
     throw new Error(`${NAME}: options must be an object such as { "modules": ["audio"] }.`);
-  const { modules = "auto", strict = false, ...rest } = options as Record<string, unknown>;
+  const { modules = "auto", strict = false, maps: rawMaps, ...rest } = options as Record<string, unknown>;
   const unknown = Object.keys(rest);
   if (unknown.length > 0) throw new Error(`${NAME}: unknown option ${unknown.map((key) => `"${key}"`).join(", ")}.`);
   if (typeof strict !== "boolean") throw new Error(`${NAME}: "strict" must be true or false.`);
-  if (modules === "auto") return { modules, strict };
+  const maps = parseMaps(rawMaps);
+  const withMaps = <T extends object>(resolved: T) => (maps === undefined ? resolved : { ...resolved, maps });
+  if (modules === "auto") return withMaps({ modules, strict });
   if (!Array.isArray(modules))
     throw new Error(`${NAME}: "modules" must be "auto" or a list of ${DEVICE_MODULES.join(", ")}.`);
   for (const name of modules)
     if (!DEVICE_MODULES.includes(name))
       throw new Error(`${NAME}: unknown module ${JSON.stringify(name)}; use ${DEVICE_MODULES.join(", ")}.`);
-  return { modules: sorted(modules as DeviceModuleName[]), strict };
+  return withMaps({ modules: sorted(modules as DeviceModuleName[]), strict });
 }
 
 /** The app.json entry that links one device module, for an app that installs the package normally. */
@@ -369,7 +412,9 @@ export function prepareModules(root: string, { check = false }: { check?: boolea
   if (plan.unusedDeclared.length > 0) lines.push(`  unused but declared: ${plan.unusedDeclared.join(", ")}`);
   if (plan.usedUndeclared.length > 0) lines.push(`  used but undeclared: ${plan.usedUndeclared.join(", ")}`);
   for (const warning of plan.warnings) lines.push(`  warning: ${warning}`);
-  const errors = [...plan.errors];
+  const hardware = hardwareChecks(root, options.maps, plan.target);
+  for (const warning of hardware.warnings) lines.push(`  warning: ${warning}`);
+  const errors = [...plan.errors, ...hardware.errors];
   const changed = plan.added.length > 0 || plan.removed.length > 0;
   const written: string[] = [];
   if (check) {
@@ -401,6 +446,30 @@ export const defaultPlugin = NAME;
 
 /** The contribution `flyck prepare` runs before `nitro-ui prepare`. */
 export const prepare = [{ name: "device modules", run: prepareModules }];
+
+/** Whether app.json links the maps module, and the plugin's maps options. */
+function mapsState(root: string) {
+  const options = readPluginOptions(root);
+  return { maps: options?.maps, linked: options !== undefined && linkedModules(root).has("maps") };
+}
+
+/** The `flyck setup` step that writes the Android Maps key, or removes it once maps is unlinked. */
+export const setup = [
+  {
+    name: "device maps",
+    run: (root: string) => {
+      const { maps, linked } = mapsState(root);
+      return setupMaps(root, maps, linked);
+    },
+  },
+];
+
+export const doctor = [
+  (root: string) => {
+    const { maps, linked } = mapsState(root);
+    return doctorMaps(root, maps, linked);
+  },
+];
 
 // --- Bundler plugin --------------------------------------------------------------------------------
 

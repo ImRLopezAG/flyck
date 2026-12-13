@@ -98,7 +98,7 @@ describe("plugin", () => {
 describe("parseOptions", () => {
   it("accepts location and names it in the list of modules", () => {
     expect(parseOptions({ modules: ["review", "location"] }).modules).toEqual(["location", "review"]);
-    expect(() => parseOptions({ modules: ["gps"] })).toThrow(/image-picker, location, review/);
+    expect(() => parseOptions({ modules: ["gps"] })).toThrow(/image-picker, location, maps, nfc, review/);
   });
 
   it("defaults to auto and sorts a list", () => {
@@ -111,7 +111,7 @@ describe("parseOptions", () => {
 
   it("accepts file-system and names it in the list of modules", () => {
     expect(parseOptions({ modules: ["review", "file-system"] }).modules).toEqual(["file-system", "review"]);
-    expect(() => parseOptions({ modules: ["files"] })).toThrow(/use audio, clipboard, file-system, haptics/);
+    expect(() => parseOptions({ modules: ["files"] })).toThrow(/use audio, bluetooth, clipboard, file-system, haptics/);
   });
 });
 

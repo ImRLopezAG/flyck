@@ -6,7 +6,8 @@ import { parsePermissions, type PermissionsPluginOptions } from "../plugin/permi
 import { readAppEntry } from "flyck/cli-kit";
 const readNotificationsEntry = (root: string) => readAppEntry(root, "@flyck/notifications/plugin");
 import { parsePlist, type PlistValue } from "flyck/cli-kit";
-import { iosAppFolder } from "flyck/cli-kit";
+import { iosAppFolder, writePlist, findEntitlements } from "flyck/cli-kit";
+import { basename } from "node:path";
 import { type Output } from "flyck/cli-kit";
 import { planUsageStrings } from "flyck/cli-kit";
 
@@ -15,6 +16,10 @@ type Dict = Record<string, PlistValue>;
 const ENTRY = "@flyck/permissions/plugin";
 /** The Info.plist key `setup` owns: the usage-string keys it wrote, so it can remove them later. */
 export const PERMISSIONS_KEY = "FlyckPermissions";
+/** The entitlement Core NFC needs. `TAG` covers NDEF reader sessions; App Store builds refuse `NDEF`. */
+export const NFC_ENTITLEMENT = "com.apple.developer.nfc.readersession.formats";
+const NFC_TAG_OWNED = "FlyckOwnsNfcTag";
+const NFC_USAGE = "NFCReaderUsageDescription";
 const MANIFEST = "android/app/src/main/AndroidManifest.xml";
 const MARKERS = {
   start: "<!-- flyck permissions: generated from app.json by `flyck setup`. -->",
@@ -50,6 +55,8 @@ export function usageStrings(options: PermissionsPluginOptions): Record<string, 
             ? {}
             : { NSLocationAlwaysAndWhenInUseUsageDescription: options.location.always }),
         }),
+    ...(options.bluetooth === undefined ? {} : { NSBluetoothAlwaysUsageDescription: options.bluetooth }),
+    ...(options.nfc === undefined ? {} : { [NFC_USAGE]: options.nfc }),
   };
 }
 
@@ -77,12 +84,18 @@ const withPermissionsKey =
 export function androidPermissionNames(
   options: PermissionsPluginOptions,
   notificationsPluginUsed: boolean,
-): { name: string; attributes?: string }[] {
+): { name: string; attributes?: string; element?: "uses-feature" }[] {
   const named = (name: string, attributes?: string) => ({
     name: `android.permission.${name}`,
     ...(attributes === undefined ? {} : { attributes }),
   });
-  return [
+  const legacy = 'android:maxSdkVersion="30"';
+  const optionalFeature = (name: string) => ({
+    name: `android.hardware.${name}`,
+    attributes: 'android:required="false"',
+    element: "uses-feature" as const,
+  });
+  const all = [
     ...(options.camera === undefined ? [] : [named("CAMERA")]),
     ...(options.microphone === undefined ? [] : [named("RECORD_AUDIO")]),
     ...(options.photos === undefined
@@ -96,7 +109,21 @@ export function androidPermissionNames(
     ...(options.location === undefined ? [] : [named("ACCESS_FINE_LOCATION"), named("ACCESS_COARSE_LOCATION")]),
     ...(options.location?.always === undefined ? [] : [named("ACCESS_BACKGROUND_LOCATION")]),
     ...(options.notifications === true && !notificationsPluginUsed ? [named("POST_NOTIFICATIONS")] : []),
+    ...(options.bluetooth === undefined
+      ? []
+      : [
+          named("BLUETOOTH_SCAN", 'android:usesPermissionFlags="neverForLocation"'),
+          named("BLUETOOTH_CONNECT"),
+          named("BLUETOOTH", legacy),
+          named("BLUETOOTH_ADMIN", legacy),
+          // Scans return nothing without it before Android 12. Skipped below when `location` asks for it.
+          named("ACCESS_FINE_LOCATION", legacy),
+          optionalFeature("bluetooth_le"),
+        ]),
+    ...(options.nfc === undefined ? [] : [named("NFC"), optionalFeature("nfc")]),
   ];
+  // The first declaration of a name wins, so location's unrestricted one replaces Bluetooth's legacy one.
+  return all.filter((entry, index) => all.findIndex((other) => other.name === entry.name) === index);
 }
 
 /** `source` without the lines between the markers, and where they were (or -1). */
@@ -121,7 +148,10 @@ export function withPermissionManifest(
   const asks = (name: string) => new RegExp(`android:name="${name.replace(/\./g, "\\.")}"`).test(source);
   const lines = androidPermissionNames(options, notificationsPluginUsed)
     .filter(({ name }) => !asks(name))
-    .map(({ name, attributes }) => `<uses-permission android:name="${name}"${attributes ? ` ${attributes}` : ""} />`);
+    .map(
+      ({ name, attributes, element = "uses-permission" }) =>
+        `<${element} android:name="${name}"${attributes ? ` ${attributes}` : ""} />`,
+    );
   if (lines.length === 0) return source;
   const indent = application[1]!;
   const block = [MARKERS.start, ...lines, MARKERS.end].map((line) => `${indent}${line}\n`).join("");
@@ -142,16 +172,50 @@ export function planPermissions(
   const plist = parsePlist(readFileSync(join(iosAppFolder(root), "Info.plist"), "utf8"));
   if (!isDict(plist)) throw new Error("Info.plist is not a dictionary.");
   const strings = options === undefined ? {} : usageStrings(options);
+  const ios = iosAppFolder(root);
+  const ownedTag = (plist as Dict)[NFC_TAG_OWNED] === true;
+  const enableNfc = options?.nfc !== undefined;
+  const entitlements = enableNfc || ownedTag ? findEntitlements(ios) : undefined;
+  const current = entitlements === undefined ? {} : parsePlist(readFileSync(entitlements, "utf8"));
+  if (!isDict(current)) throw new Error("The app entitlements must be a dictionary.");
+  const formats = (current as Dict)[NFC_ENTITLEMENT];
+  const addTag = enableNfc && (ownedTag || !Array.isArray(formats) || !formats.includes("TAG"));
   const { outputs, notes } = planUsageStrings(root, {
     strings,
     stale: staleKeys(plist, strings),
-    plist: withPermissionsKey(Object.keys(strings)),
+    plist: (value) => {
+      const next = withPermissionsKey(Object.keys(strings))(value);
+      if (addTag) next[NFC_TAG_OWNED] = true;
+      else delete next[NFC_TAG_OWNED];
+      return next;
+    },
     label: "The permission usage strings",
   });
+  if (enableNfc || (ownedTag && entitlements !== undefined)) {
+    const path = entitlements ?? join(ios, `${basename(ios)}.entitlements`);
+    outputs.push({ path, text: writePlist(withNfcEntitlement(current, enableNfc)) });
+    if (entitlements === undefined)
+      notes.push(`ios: set the app target's Code Signing Entitlements to ${basename(ios)}/${basename(path)}.`);
+  }
   const manifestPath = join(root, MANIFEST);
   const used = readNotificationsEntry(root) !== undefined;
   outputs.push({ path: manifestPath, text: withPermissionManifest(readFileSync(manifestPath, "utf8"), options, used) });
   return { outputs, notes };
+}
+
+/**
+ * Entitlements with Core NFC's tag-reading formats when `nfc` is on, or without the key when it is
+ * off. Formats another tool added (such as `PACE`) are kept.
+ */
+export function withNfcEntitlement(entitlements: Dict, nfc: boolean): Dict {
+  const { [NFC_ENTITLEMENT]: previous, ...rest } = entitlements;
+  if (!nfc) {
+    if (!Array.isArray(previous)) return entitlements;
+    const kept = previous.filter((format) => format !== "TAG");
+    return kept.length ? { ...entitlements, [NFC_ENTITLEMENT]: kept } : rest;
+  }
+  const formats = Array.isArray(previous) ? previous.filter((format) => format !== "NDEF") : [];
+  return { ...entitlements, [NFC_ENTITLEMENT]: formats.includes("TAG") ? formats : [...formats, "TAG"] };
 }
 
 /** What differs between the permissions plugin entry and the native files, one line each. */
@@ -162,6 +226,13 @@ export function doctorPermissions(root: string): string[] {
   const plist = parsePlist(readFileSync(join(iosAppFolder(root), "Info.plist"), "utf8")) as Dict;
   for (const [key, value] of Object.entries(usageStrings(options))) {
     if (plist[key] !== value) problems.push(`ios: Info.plist lacks ${key} from app.json.`);
+  }
+  if (options.nfc !== undefined) {
+    const path = findEntitlements(iosAppFolder(root));
+    const current = path === undefined ? {} : (parsePlist(readFileSync(path, "utf8")) as Dict);
+    const formats = (current as Dict)[NFC_ENTITLEMENT];
+    if (!Array.isArray(formats) || !formats.includes("TAG"))
+      problems.push(`ios: the entitlements lack ${NFC_ENTITLEMENT} with "TAG"; run flyck setup.`);
   }
   const manifestPath = join(root, MANIFEST);
   if (existsSync(manifestPath)) {

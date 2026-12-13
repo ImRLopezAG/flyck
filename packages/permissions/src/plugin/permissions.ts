@@ -12,10 +12,22 @@ export interface PermissionsPluginOptions {
   location?: { whenInUse: string; always?: string };
   /** The app asks for notification permission. The notifications plugin declares it when both are used. */
   notifications?: boolean;
+  /**
+   * Why the app uses Bluetooth LE. Declares the iOS usage string and, on Android, the nearby-devices
+   * permissions (scan marked `neverForLocation`) with the location permission scans need before
+   * Android 12. Leave it out and nothing about Bluetooth is declared.
+   */
+  bluetooth?: string;
+  /**
+   * Why the app reads or writes NFC tags. Declares the iOS usage string and tag-reading entitlement,
+   * and Android's NFC permission with the NFC feature marked optional. Leave it out and nothing about
+   * NFC is declared.
+   */
+  nfc?: string;
 }
 
 const NAME = "@flyck/permissions/plugin";
-const USAGE = ["camera", "microphone", "photos", "contacts"] as const;
+const USAGE = ["camera", "microphone", "photos", "contacts", "bluetooth", "nfc"] as const;
 
 function record(value: unknown, path: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {

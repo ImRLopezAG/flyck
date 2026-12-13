@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Nfc": {
+      "android": {
+        "implementation": {
+          "className": "HybridNfc"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNfc"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

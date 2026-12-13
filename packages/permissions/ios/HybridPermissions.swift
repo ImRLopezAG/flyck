@@ -1,6 +1,7 @@
 internal import Flyck
 internal import AVFoundation
 internal import Contacts
+internal import CoreBluetooth
 internal import CoreLocation
 internal import Foundation
 internal import NitroModules
@@ -67,6 +68,40 @@ private final class LocationAuthorizer: NSObject, CLLocationManagerDelegate {
   }
 }
 
+/// Asks for Bluetooth access. iOS shows the prompt the first time a central manager is created and
+/// reports the answer through a state update, so the manager lives until that update arrives. The
+/// power alert stays off: a radio that is off is the Bluetooth module's to report, not a prompt's.
+@MainActor
+private final class BluetoothAuthorizer: NSObject, CBCentralManagerDelegate {
+  static let shared = BluetoothAuthorizer()
+
+  private var manager: CBCentralManager?
+  private var continuations: [CheckedContinuation<Void, Never>] = []
+
+  func request() async {
+    guard CBManager.authorization == .notDetermined else { return }
+    await withCheckedContinuation { (next: CheckedContinuation<Void, Never>) in
+      continuations.append(next)
+      if manager == nil {
+        manager = CBCentralManager(
+          delegate: self, queue: .main, options: [CBCentralManagerOptionShowPowerAlertKey: false])
+      }
+    }
+  }
+
+  nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    Task { @MainActor in
+      // `.unknown` comes first while the system is still deciding; wait for an answer.
+      guard CBManager.authorization != .notDetermined || central.state == .unsupported else { return }
+      let waiting = self.continuations
+      self.continuations = []
+      self.manager?.delegate = nil
+      self.manager = nil
+      for continuation in waiting { continuation.resume() }
+    }
+  }
+}
+
 final class HybridPermissions: HybridPermissionsSpec {
   func check(name: PermissionName) throws -> any Promise<PermissionStatus> {
     .async { await Self.status(of: name) }
@@ -83,6 +118,7 @@ final class HybridPermissions: HybridPermissionsSpec {
       case .contacts: _ = try? await CNContactStore().requestAccess(for: .contacts)
       case .location: await LocationAuthorizer.shared.request(always: false)
       case .locationalways: await LocationAuthorizer.shared.request(always: true)
+      case .bluetooth: await BluetoothAuthorizer.shared.request()
       case .notifications:
         let options = Bundle.main.object(forInfoDictionaryKey: "FlyckNotifications") as? [String: Any]
         _ = try await PermissionRequests.notifications(provisional: options?["provisional"] as? Bool ?? false)
@@ -164,6 +200,12 @@ final class HybridPermissions: HybridPermissionsSpec {
         case .authorizedWhenInUse: return LocationAuthorizer.alwaysAsked ? .blocked : .undetermined
         default: return .blocked
         }
+      }
+    case .bluetooth:
+      switch CBManager.authorization {
+      case .notDetermined: return .undetermined
+      case .allowedAlways: return .granted
+      default: return .blocked
       }
     case .notifications:
       switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
