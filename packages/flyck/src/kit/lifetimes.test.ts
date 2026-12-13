@@ -337,7 +337,7 @@ describe("native screens", () => {
   it("stays detached from the tree until observed, and detaches again on stop", () => {
     const tree = fakeTree();
     const connection = connectNativeLifetimes(tree);
-    stops.push(connection.dispose);
+    stops.push(() => connection.dispose());
     expect(tree.listeners()).toBe(0);
     const { stop } = observe();
     expect(tree.listeners()).toBe(1);
@@ -348,7 +348,7 @@ describe("native screens", () => {
   it("proves release when native drops a screen the router removed", () => {
     const tree = fakeTree();
     const connection = connectNativeLifetimes(tree);
-    stops.push(connection.dispose);
+    stops.push(() => connection.dispose());
     const { reports } = observe();
     tree.set([
       ["a", "/"],
@@ -374,7 +374,7 @@ describe("native screens", () => {
   it("suspects a native screen that outlives its removal, then reports when native drops it", () => {
     const tree = fakeTree();
     const connection = connectNativeLifetimes(tree);
-    stops.push(connection.dispose);
+    stops.push(() => connection.dispose());
     const { reports } = observe();
     tree.set([
       ["a", "/"],
@@ -398,7 +398,7 @@ describe("native screens", () => {
   it("ignores a screen the router shows again and keys the router never showed", () => {
     const tree = fakeTree();
     const connection = connectNativeLifetimes(tree);
-    stops.push(connection.dispose);
+    stops.push(() => connection.dispose());
     const { reports } = observe();
     tree.set([
       ["a", "/"],
@@ -418,7 +418,7 @@ describe("native screens", () => {
   it("reports nothing for a screen native removed before the router did, as on a back swipe", () => {
     const tree = fakeTree();
     const connection = connectNativeLifetimes(tree);
-    stops.push(connection.dispose);
+    stops.push(() => connection.dispose());
     const { reports } = observe();
     tree.set([
       ["a", "/"],

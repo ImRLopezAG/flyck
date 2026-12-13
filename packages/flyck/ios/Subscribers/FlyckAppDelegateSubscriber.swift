@@ -1,6 +1,8 @@
-public import Foundation
 #if canImport(UIKit)
+public import Foundation
 public import UIKit
+#else
+internal import Foundation
 #endif
 
 /// Hooks a package into the app delegate's events without the app changing `FlyckAppDelegate`.
