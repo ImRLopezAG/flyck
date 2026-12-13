@@ -26,6 +26,8 @@ export interface VideoProps extends Omit<SharedViewProps, "children"> {
   source: VideoSource | null | undefined;
   /** Shows the system playback controls. Defaults to false. */
   controls?: boolean;
+  /** Enables PiP on configured hosts. Defaults to false. */
+  pictureInPicture?: boolean;
   /** Starts playing as soon as the video is ready. Defaults to false. */
   autoplay?: boolean;
   /** Starts again at the end. Defaults to false. */
@@ -43,6 +45,10 @@ export interface VideoProps extends Omit<SharedViewProps, "children"> {
 export interface VideoRef {
   /** Plays. After an error, it loads the source again first, such as once the network is back. */
   play(): void;
+  /** Whether the host supports PiP and this player opted in. */
+  readonly pictureInPictureSupported: boolean;
+  /** Returns whether the system accepted the request. */
+  enterPictureInPicture(): boolean;
   pause(): void;
   /**
    * Seeks to `seconds`, clamped to the video, and resolves once there. Before the video is ready,
@@ -62,6 +68,7 @@ const CONTENT_FITS: readonly VideoContentFit[] = ["contain", "cover", "fill"];
 interface NativeVideoProps extends Omit<SharedViewProps, "children"> {
   source: string;
   headers: Record<string, string>;
+  pictureInPicture: boolean;
   controls: boolean;
   autoplay: boolean;
   loop: boolean;
@@ -98,6 +105,9 @@ const NativeVideo = registerView("FlyckVideo", createView, {
   },
   headers: (view, value) => {
     view.headers = value ?? {};
+  },
+  pictureInPicture: (view, value) => {
+    view.pictureInPicture = value ?? false;
   },
   controls: (view, value) => {
     view.controls = value ?? false;
@@ -141,6 +151,7 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
   const {
     source,
     controls = false,
+    pictureInPicture = false,
     autoplay = false,
     loop = false,
     muted = false,
@@ -171,6 +182,10 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
     ref,
     () => ({
       play: () => native.current?.play(),
+      get pictureInPictureSupported() {
+        return native.current?.pictureInPictureSupported ?? false;
+      },
+      enterPictureInPicture: () => native.current?.enterPictureInPicture?.() ?? false,
       pause: () => native.current?.pause(),
       seek: async (seconds) => {
         if (!Number.isFinite(seconds) || seconds < 0)
@@ -198,6 +213,7 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
       source={uri}
       headers={headers}
       controls={controls}
+      pictureInPicture={pictureInPicture}
       autoplay={autoplay}
       loop={loop}
       muted={muted}

@@ -152,6 +152,15 @@ public final class HybridFlyckVideoViewSpec_cxx: HybridViewSpec_cxx {
     __implementation.headers = headers.dictionary
   }
 
+  public final func getPictureInPicture() -> Bool {
+    let value = __implementation.pictureInPicture
+    return value
+  }
+
+  public final func setPictureInPicture(pictureInPicture: Bool) -> Void {
+    __implementation.pictureInPicture = pictureInPicture
+  }
+
   public final func getControls() -> Bool {
     let value = __implementation.controls
     return value
@@ -224,6 +233,11 @@ public final class HybridFlyckVideoViewSpec_cxx: HybridViewSpec_cxx {
     __implementation.onEnd = onEnd.map { $0 }
   }
 
+  public final func getPictureInPictureSupported() -> Bool {
+    let value = __implementation.pictureInPictureSupported
+    return value
+  }
+
   public final func getCurrentTime() -> Double {
     let value = __implementation.currentTime
     return value
@@ -242,6 +256,15 @@ public final class HybridFlyckVideoViewSpec_cxx: HybridViewSpec_cxx {
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func enterPictureInPicture() -> bridge.Result_bool {
+    do {
+      let value = try __implementation.enterPictureInPicture()
+      return bridge.Result_bool.withValue(value)
+    } catch {
+      return bridge.Result_bool.withError(error.toCpp())
     }
   }
 

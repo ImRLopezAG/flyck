@@ -16,6 +16,7 @@ public protocol HybridFlyckVideoViewSpec_protocol: HybridFlyckVideoViewSpec_base
   // Properties
   var source: String { get set }
   var headers: Dictionary<String, String> { get set }
+  var pictureInPicture: Bool { get set }
   var controls: Bool { get set }
   var autoplay: Bool { get set }
   var loop: Bool { get set }
@@ -24,11 +25,13 @@ public protocol HybridFlyckVideoViewSpec_protocol: HybridFlyckVideoViewSpec_base
   var onStatus: (any Callback<(/* status */ VideoStatus, /* duration */ Double, /* error */ String), Void>)? { get set }
   var onProgress: (any Callback<(/* currentTime */ Double, /* duration */ Double), Void>)? { get set }
   var onEnd: (any Callback<(), Void>)? { get set }
+  var pictureInPictureSupported: Bool { get }
   var currentTime: Double { get }
   var duration: Double { get }
 
   // Methods
   func play() throws -> Void
+  func enterPictureInPicture() throws -> Bool
   func pause() throws -> Void
   func seek(seconds: Double) throws -> any Promise<Void>
 

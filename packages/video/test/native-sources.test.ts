@@ -8,6 +8,14 @@ const specDir = join(root, "nitrogen/generated/android/kotlin/com/margelo/nitro/
 const read = (path: string) => readFileSync(path, "utf8");
 
 describe("video native sources", () => {
+  it("rebinds PiP and playback lifecycle to the current activity after recreation", () => {
+    const video = read(join(kotlinDir, "HybridFlyckVideoView.kt"));
+    expect(video).toContain("AndroidHost.register(this)");
+    expect(video).toMatch(/override fun onActivityAttached[\s\S]*activity.lifecycle.addObserver/);
+    expect(video).toMatch(/override fun onActivityDetached[\s\S]*removeObserver[\s\S]*activity = null/);
+    expect(video).toContain("val host = activity ?: return false");
+  });
+
   it("give every Kotlin hybrid with a generated constructor a companion implementing Spec.Companion", () => {
     const kotlin = readdirSync(kotlinDir)
       .filter((file) => file.endsWith(".kt"))

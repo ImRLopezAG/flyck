@@ -1,10 +1,14 @@
 package com.margelo.nitro.flyck_video
 
+import android.app.PictureInPictureParams
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.AudioAttributes
@@ -24,6 +28,7 @@ import com.margelo.nitro.core.Promise
 import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.core.callSync
 import com.margelo.nitro.core.resolve
+import com.margelo.nitro.renderer.ActivityAttachment
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.NitroViewGroup
@@ -59,7 +64,7 @@ private val MEDIA_AUDIO: AudioAttributes =
 class HybridFlyckVideoView private constructor(
   private val shell: Shell,
   override val nativeState: ViewState,
-) : HybridFlyckVideoViewSpec(), NativeView, ViewOperations by nativeState, AutoCloseable {
+) : HybridFlyckVideoViewSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment, AutoCloseable {
   private val playerView = PlayerView(shell.context)
   private val main = Handler(Looper.getMainLooper())
   private var player: ExoPlayer? = null
@@ -82,6 +87,24 @@ class HybridFlyckVideoView private constructor(
       if (field != value) needsLoad = true
       field = value
     }
+  private var activity: FragmentActivity? = null
+  override var pictureInPicture = false
+  override val pictureInPictureSupported: Boolean
+    get() = pictureInPicture && Build.VERSION.SDK_INT >= 26 &&
+      activity?.packageManager?.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) == true
+
+  override fun enterPictureInPicture(): Boolean {
+    val host = activity ?: return false
+    if (Build.VERSION.SDK_INT < 26 || !pictureInPictureSupported || !shell.isShown ||
+      player?.playbackState != Player.STATE_READY || host.isFinishing || host.isDestroyed) return false
+    return try {
+      host.isInPictureInPictureMode || host.enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+    } catch (_: RuntimeException) {
+      // Missing activity opt-in, restricted system settings or a host no longer in the foreground.
+      false
+    }
+  }
+
   override var controls: Boolean = false
     set(value) {
       field = value
@@ -207,7 +230,20 @@ class HybridFlyckVideoView private constructor(
         leaveWindow()
       }
     }
-    AndroidHost.activity.lifecycle.addObserver(lifecycle)
+    AndroidHost.register(this)
+    onActivityAttached(AndroidHost.activity)
+  }
+
+  override fun onActivityAttached(activity: FragmentActivity) {
+    if (closed || this.activity === activity) return
+    onActivityDetached()
+    this.activity = activity
+    activity.lifecycle.addObserver(lifecycle)
+  }
+
+  override fun onActivityDetached() {
+    activity?.lifecycle?.removeObserver(lifecycle)
+    activity = null
   }
 
   override fun afterUpdate() {
@@ -348,7 +384,7 @@ class HybridFlyckVideoView private constructor(
     release()
     pendingSeek?.promise?.resolve()
     pendingSeek = null
-    runCatching { AndroidHost.activity.lifecycle.removeObserver(lifecycle) }
+    onActivityDetached()
   }
 
   override fun dispose() {

@@ -23,6 +23,7 @@ export declare class FlyckVideoView extends View {
   source: string;
   /** Request headers for the source. */
   headers: Record<string, string>;
+  pictureInPicture: boolean;
   controls: boolean;
   autoplay: boolean;
   loop: boolean;
@@ -38,6 +39,10 @@ export declare class FlyckVideoView extends View {
 
   /** Plays; after an error, loads the source again first. */
   play(): void;
+  /** Whether the host supports PiP and this player opted in. */
+  readonly pictureInPictureSupported: boolean;
+  /** Returns whether the system accepted the request. */
+  enterPictureInPicture(): boolean;
   pause(): void;
   /** Seeks to `seconds`, clamped to the video, and resolves once the frame there shows. Before the video is ready, it applies when it is. Rejects with no source or after an error. */
   seek(seconds: number): Promise<void>;
