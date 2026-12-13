@@ -28,6 +28,20 @@
         },
         "language": "swift"
       }
+    },
+    "Workers": {
+      "android": {
+        "implementation": {
+          "className": "HybridWorkers"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridWorkers"
+        },
+        "language": "swift"
+      }
     }
   }
 }

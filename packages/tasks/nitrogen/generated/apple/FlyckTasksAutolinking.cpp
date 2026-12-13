@@ -10,6 +10,7 @@
 
 #include <FlyckTasks/private/HybridBackgroundTasksSpecSwift.hpp>
 #include <FlyckTasks/private/HybridTransfersSpecSwift.hpp>
+#include <FlyckTasks/private/HybridWorkersSpecSwift.hpp>
 
 namespace margelo::nitro::flyck_tasks {
   void registerHybridClasses() {
@@ -18,5 +19,6 @@ namespace margelo::nitro::flyck_tasks {
 
     HybridClassRegistry::registerHybridClass("flyck_tasks.BackgroundTasks", HybridBackgroundTasksSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_tasks.Transfers", HybridTransfersSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_tasks.Workers", HybridWorkersSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck_tasks
