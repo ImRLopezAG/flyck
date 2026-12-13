@@ -21,6 +21,10 @@ import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
 import { overlayVisible, subscribeOverlay } from "./overlayState";
 import { openBusSocket, type BusSocket } from "./socket";
+// perf — begin
+import { installFetchProfiler, observePerf, sampleRuntimeMetrics } from "flyck/kit";
+import { createPerfBuffer, PERF_BATCH_MS, PERF_MAX_BATCH, PERF_MEMORY_INTERVAL_MS } from "./perf";
+// perf — end
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
 declare const __DEV__: boolean;
@@ -128,6 +132,22 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     schedule(false);
   }
 
+  // perf — begin
+  // Samples wait in a bounded backlog while the bus is unreachable and go out in batches once it is.
+  const perfBacklog = createPerfBuffer();
+  let perfTimer: ReturnType<typeof setTimeout> | undefined;
+  function flushPerf() {
+    clearTimeout(perfTimer);
+    perfTimer = undefined;
+    if (socket?.open !== true) return;
+    let dropped = perfBacklog.takeDropped();
+    while (perfBacklog.size > 0) {
+      send({ type: "perf", windowId, samples: perfBacklog.take(PERF_MAX_BATCH), dropped });
+      dropped = 0;
+    }
+  }
+  // perf — end
+
   /** Runs a command the server forwarded from the panel; malformed ones are dropped. */
   function receive(text: string) {
     const router = options.router;
@@ -143,11 +163,20 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   function connect() {
     const next = openBusSocket(url, {
-      onOpen: flush,
+      onOpen: () => {
+        flush();
+        // perf — begin
+        flushPerf();
+        // perf — end
+      },
       onMessage: receive,
       onClose: () => {
         if (!disposed && socket === next) {
           cancelPending();
+          // perf — begin
+          clearTimeout(perfTimer);
+          perfTimer = undefined;
+          // perf — end
           retry = setTimeout(connect, 2000);
         }
       },
@@ -166,6 +195,15 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       send({ type: "instrumentation", windowId, event, at: Date.now() });
   });
   // telemetry-adapters — end
+  // perf — begin
+  const stopPerf = observePerf((sample) => {
+    perfBacklog.push(sample);
+    if (socket?.open === true) perfTimer ??= setTimeout(flushPerf, PERF_BATCH_MS);
+  });
+  const releaseFetch = installFetchProfiler();
+  sampleRuntimeMetrics();
+  const memoryTimer = setInterval(() => sampleRuntimeMetrics(undefined, false), PERF_MEMORY_INTERVAL_MS);
+  // perf — end
   // accessibility — begin
   const stopAudit = subscribeAudit(publish);
   // accessibility — end
@@ -203,6 +241,13 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       stopStyles();
       // styling — end
       stopTimeline?.();
+      // perf — begin
+      clearTimeout(perfTimer);
+      clearInterval(memoryTimer);
+      stopPerf();
+      releaseFetch();
+      perfBacklog.clear();
+      // perf — end
       socket?.close();
     },
   };

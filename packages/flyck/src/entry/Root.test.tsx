@@ -173,3 +173,27 @@ it("lets the launch layer go after the static splash cap when the first load han
   await act(async () => resolveLoad());
   expect(firstLoad).toHaveBeenCalledOnce();
 });
+
+// perf — begin
+it("profiles the root's JS commits only in development and while observed", async () => {
+  const { observePerf, resetPerf } = await import("../kit/perf");
+  const samples: { kind: string; label?: string; phase?: string }[] = [];
+  try {
+    await mount(createElement(Root, { getRouter: () => router }));
+    vi.stubGlobal("__DEV__", true);
+    const stop = observePerf((sample) => samples.push(sample));
+    await mount(createElement(Root, { getRouter: () => router, reduceMotion: true }));
+    await act(async () => resolveLoad());
+    expect(samples.filter((sample) => sample.kind === "render").length).toBeGreaterThan(0);
+    expect(samples.find((sample) => sample.kind === "render")).toMatchObject({ label: "root", source: "js" });
+    expect(samples.map((sample) => sample.kind)).toContain("startup");
+    stop();
+    const count = samples.length;
+    await mount(createElement(Root, { getRouter: () => router, reduceMotion: false }));
+    expect(samples).toHaveLength(count);
+  } finally {
+    vi.unstubAllGlobals();
+    resetPerf();
+  }
+});
+// perf — end

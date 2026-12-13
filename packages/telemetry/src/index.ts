@@ -7,6 +7,11 @@ import { observeNativeErrors } from "./nativeErrors";
 import { observeGlobalErrors } from "./global";
 import { MMKV } from "nitro-mmkv";
 import { installInstrumentation, installStartupObserver } from "flyck/kit";
+// perf — begin
+import { recordPerf } from "flyck/kit";
+/** Defined by the bundler: true in development, false in release builds. */
+declare const __DEV__: boolean;
+// perf — end
 import { connectTelemetry } from "./connect";
 import { createTelemetry, type TelemetryClient } from "./core";
 import type { TelemetryOptions, TelemetryProperties } from "./events";
@@ -31,12 +36,28 @@ installStartupObserver((mark) => {
   if (mark === "splash") splash = Date.now();
   if (mark === "firstDraw")
     native?.firstDraw((firstDraw, processStart) => {
+      // perf — begin
+      // Only the platform knows process start; the development stream gets it as a native measure.
+      if (typeof __DEV__ !== "undefined" && __DEV__)
+        recordPerf({
+          kind: "startup",
+          source: "native",
+          mark: "processToFirstDraw",
+          durationMs: firstDraw - processStart,
+        });
+      // perf — end
       client?.record({
         type: "cold_start",
         name: "cold_start",
         properties: { processStart, splash, bundleLoad, firstDraw, durationMs: firstDraw - processStart },
       });
     });
+  // perf — begin
+  // Without a connected native module (telemetry off, or the module missing) there is no process
+  // start to measure; say so instead of guessing.
+  if (mark === "firstDraw" && native === undefined && typeof __DEV__ !== "undefined" && __DEV__)
+    recordPerf({ kind: "unavailable", source: "native", metric: "processStart", reason: "noNativeProbe" });
+  // perf — end
 });
 installInstrumentation((router, slot) => {
   const own = router.routeTree.options.telemetry;

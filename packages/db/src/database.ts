@@ -1,4 +1,53 @@
 import { withDatabaseLock } from "./connection";
+// perf — begin
+import { perfActive, perfNow, recordPerf, type DatabaseOperation } from "flyck/kit";
+/** Defined by the bundler: true in development, false in release builds, which drop the profiler. */
+declare const __DEV__: boolean;
+/**
+ * Runs `operation` behind `lock` and reports its kind, outcome, queue wait, duration and row count
+ * to the development stream. Never the SQL, parameters or values.
+ */
+function profiled<T>(
+  operation: DatabaseOperation,
+  lock: (body: () => Promise<T>) => Promise<T>,
+  body: () => Promise<T>,
+): Promise<T> {
+  const start = perfNow();
+  let started: number | undefined;
+  const settle = (outcome: "ok" | "error", rows?: number) => {
+    const end = perfNow();
+    recordPerf({
+      kind: "query",
+      source: "js",
+      operation,
+      outcome,
+      durationMs: end - start,
+      waitMs: (started ?? end) - start,
+      rows,
+    });
+  };
+  let pending: Promise<T>;
+  try {
+    pending = lock(() => {
+      started = perfNow();
+      return body();
+    });
+  } catch (error) {
+    settle("error");
+    throw error;
+  }
+  return pending.then(
+    (value) => {
+      settle("ok", operation === "query" && Array.isArray(value) ? value.length : undefined);
+      return value;
+    },
+    (error: unknown) => {
+      settle("error");
+      throw error;
+    },
+  );
+}
+// perf — end
 
 export type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array;
 export type Row = Record<string, SQLValue>;
@@ -85,15 +134,21 @@ export function databaseFromClient(
     // True while a transaction callback of this scope runs synchronously. A call on this
     // (outer) scope from there would queue behind the transaction awaiting it: a deadlock.
     let entering = false;
-    const execute = <T>(fn: () => Promise<T>) => {
-      if (entering)
-        return Promise.reject(
-          new Error(
-            "flyck: a transaction callback used the outer database, which waits for the transaction to finish " +
-              "(deadlock). Use the database passed to the callback instead.",
-          ),
-        );
-      return withDatabaseLock(queue, fn);
+    const execute = <T>(fn: () => Promise<T>, operation: DatabaseOperation) => {
+      const run = (body: () => Promise<T>) => {
+        if (entering)
+          return Promise.reject(
+            new Error(
+              "flyck: a transaction callback used the outer database, which waits for the transaction to finish " +
+                "(deadlock). Use the database passed to the callback instead.",
+            ),
+          );
+        return withDatabaseLock(queue, body);
+      };
+      // perf — begin
+      if (typeof __DEV__ !== "undefined" && __DEV__ && perfActive()) return profiled(operation, run, fn);
+      // perf — end
+      return run(fn);
     };
     return {
       path,
@@ -135,13 +190,13 @@ export function databaseFromClient(
             statement._execLock?.release();
             await statement.finalize();
           }
-        });
+        }, "query");
       },
       exec: (sql) =>
         execute(async () => {
           await client.exec(sql);
-        }),
-      run: (sql, ...params) => execute(() => client.run(sql, ...params)),
+        }, "exec"),
+      run: (sql, ...params) => execute(() => client.run(sql, ...params), "run"),
       transaction: (fn, behavior = "immediate") =>
         execute(async () => {
           const name = `flyck_db_${++nextSavepoint}`;
@@ -167,9 +222,9 @@ export function databaseFromClient(
             }
             throw error;
           }
-        }),
-      push: () => execute(() => measure("pushing", () => client.push())),
-      pull: () => execute(() => measure("pulling", () => client.pull())),
+        }, "transaction"),
+      push: () => execute(() => measure("pushing", () => client.push()), "push"),
+      pull: () => execute(() => measure("pulling", () => client.pull()), "pull"),
       close: () => client.close(),
     };
   };

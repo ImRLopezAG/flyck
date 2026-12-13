@@ -278,6 +278,42 @@ describe("devtools server", () => {
     panel.socket.close();
   });
 
+  // perf — begin
+  it("passes bounded profiling batches to panels only for the windows the app published", async () => {
+    const panel = connect("panel");
+    await panel.opened;
+    const app = connect("app");
+    await app.opened;
+    app.socket.send(JSON.stringify(snapshot("main")));
+    const sample = {
+      id: 1,
+      at: 1,
+      kind: "query",
+      source: "js",
+      operation: "run",
+      outcome: "ok",
+      durationMs: 2,
+      waitMs: 0,
+    };
+    app.socket.send(JSON.stringify({ type: "perf", windowId: "other", samples: [sample], dropped: 0 }));
+    app.socket.send(JSON.stringify({ type: "perf", windowId: "main", samples: Array(101).fill(sample), dropped: 0 }));
+    app.socket.send(JSON.stringify({ type: "perf", windowId: "main", samples: "not a list", dropped: 0 }));
+    app.socket.send(JSON.stringify({ type: "perf", windowId: "main", samples: [null], dropped: 0 }));
+    app.socket.send(
+      JSON.stringify({ type: "perf", windowId: "main", samples: [{ ...sample, sql: "secret" }], dropped: 3 }),
+    );
+    await until(() => panel.messages.length === 2);
+    expect(panel.messages[1]).toEqual({
+      type: "perf",
+      windowId: "main",
+      samples: [{ id: 1, at: 1, source: "js", kind: "query", durationMs: 2, outcome: "ok" }],
+      dropped: 3,
+    });
+    app.socket.close();
+    panel.socket.close();
+  });
+  // perf — end
+
   it("passes feature instrumentation to panels only for the windows the app published", async () => {
     const panel = connect("panel");
     await panel.opened;

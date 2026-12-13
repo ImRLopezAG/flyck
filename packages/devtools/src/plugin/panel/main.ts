@@ -10,6 +10,9 @@ import type {
   TimelineEvent,
 } from "../../protocol";
 import { colourSegments, overlayToggle, panelId, panelNames, telemetryDetails } from "./panels";
+// perf — begin
+import { summarizePerf, SLOW_JS_RENDER_MS, type PerfStat } from "../../perf";
+// perf — end
 
 const windows = new Map<string, DevtoolsAppSnapshot>();
 let catalog: DevtoolsCatalog = {};
@@ -49,6 +52,53 @@ function renderTelemetry(el: HTMLElement) {
   el.append(element("div", "Development feature instrumentation (last 200 records)."), features);
 }
 // telemetry-adapters — end
+// perf — begin
+const MAX_PERF = 500;
+const perfSamples: (import("../../perf").PanelSample & { windowId: string })[] = [];
+const perfSeen = new Set<string>();
+let perfDropped = 0;
+function renderPerformance(el: HTMLElement) {
+  const summary = summarizePerf(perfSamples, perfDropped);
+  const table = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
+  table.append(rowOf(["Measure", "Source", "Count", "p50 ms", "p95 ms", "Max ms", "Outcomes"], true));
+  const rows: [string, string, PerfStat][] = [
+    ["Root render (JS)", "js", summary.render],
+    ["Navigation", "js", summary.navigation],
+    ["Network (to headers)", "js", summary.network],
+    ["Database", "js", summary.query],
+  ];
+  for (const [name, source, stat] of rows)
+    table.append(
+      rowOf([
+        name,
+        source,
+        String(stat.count),
+        stat.p50.toFixed(1),
+        stat.p95.toFixed(1),
+        stat.max.toFixed(1),
+        Object.entries(stat.outcomes)
+          .map(([outcome, count]) => `${outcome}: ${count}`)
+          .join(", "),
+      ]),
+    );
+  const notes = [
+    `Slow JS renders (> ${SLOW_JS_RENDER_MS} ms, not displayed frames): ${summary.render.slow}`,
+    `Startup: ${
+      Object.entries(summary.startup)
+        .map(([mark, ms]) => `${mark} ${ms.toFixed(0)} ms`)
+        .join(", ") || "none yet"
+    }`,
+    `JS heap (Hermes): ${summary.jsHeapBytes === undefined ? "unavailable" : `${(summary.jsHeapBytes / 1048576).toFixed(1)} MB`}`,
+    `Unavailable on this host: ${summary.unavailable.join(", ") || "none"}`,
+    ...(summary.dropped > 0 ? [`History incomplete: ${summary.dropped} samples dropped while disconnected.`] : []),
+  ];
+  el.replaceChildren(
+    element("div", `Development profiling, last ${MAX_PERF} samples. No URLs, SQL or payloads are collected.`),
+    table,
+    ...notes.map((note) => element("div", note)),
+  );
+}
+// perf — end
 let status = "Connecting to the bus…";
 let socket: WebSocket | undefined;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
@@ -457,6 +507,22 @@ function connect() {
       if (telemetryEvents.length > MAX_TIMELINE) telemetryEvents.shift();
     }
     // telemetry-adapters — end
+    // perf — begin
+    else if (message.type === "perf") {
+      perfDropped += message.dropped;
+      for (const sample of message.samples) {
+        // Every window of a process relays its process-wide samples; keep each once.
+        const key = `${sample.id}:${sample.at}:${sample.kind}`;
+        if (perfSeen.has(key)) continue;
+        perfSeen.add(key);
+        perfSamples.push({ ...sample, windowId: message.windowId });
+      }
+      while (perfSamples.length > MAX_PERF) {
+        const old = perfSamples.shift()!;
+        perfSeen.delete(`${old.id}:${old.at}:${old.kind}`);
+      }
+    }
+    // perf — end
     else if (message.type === "event") {
       timeline.push({ ...message.event, windowId: message.windowId });
       if (timeline.length > MAX_TIMELINE) timeline.shift();
@@ -481,6 +547,9 @@ const draws: Record<string, (el: HTMLElement) => void> = {
   // telemetry-adapters — begin
   Telemetry: renderTelemetry,
   // telemetry-adapters — end
+  // perf — begin
+  Performance: renderPerformance,
+  // perf — end
   Linking: renderLinking,
   // accessibility — begin
   Accessibility: renderAccessibility,
