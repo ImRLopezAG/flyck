@@ -15,6 +15,9 @@
 #include <FlyckTasks/private/TransferKind-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
 #include <FlyckTasks/private/TransferResult-Swift.hpp>
+#include <FlyckTasks/private/HybridWorkersSpecSwift.hpp>
+#include <FlyckTasks/private/WorkerEventKind-Swift.hpp>
+#include <FlyckTasks/private/WorkerEvent-Swift.hpp>
 
 namespace margelo::nitro::flyck_tasks::swift_bridge {
   std__shared_ptr_margelo__nitro__flyck_tasks__HybridBackgroundTasksSpec_ create_std__shared_ptr_margelo__nitro__flyck_tasks__HybridBackgroundTasksSpec_(void* NON_NULL pointer) {
@@ -132,6 +135,44 @@ namespace margelo::nitro::flyck_tasks::swift_bridge {
 
   Callback_void___FlyckTasks__TransferResult create_Callback_void___FlyckTasks__TransferResult(std::function<Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
     return Callback_void___FlyckTasks__TransferResult::make([closure = std::move(closure)](const ::FlyckTasks::TransferResult& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_ create_std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_tasks::HybridWorkersSpecSwift>(::FlyckTasks::HybridWorkersSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_tasks__HybridWorkersSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_tasks::HybridWorkersSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridWorkersSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag> callSync_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckTasks::WorkerEvent>(param0));
+      return Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckTasks::WorkerEvent>(param0));
+  }
+
+  void callAndForget_Callback_void___FlyckTasks__WorkerEvent(const Callback_void___FlyckTasks__WorkerEvent& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckTasks::WorkerEvent>(param0));
+  }
+
+  Callback_void___FlyckTasks__WorkerEvent create_Callback_void___FlyckTasks__WorkerEvent(std::function<Result<void, margelo::nitro::flyck_tasks::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___FlyckTasks__WorkerEvent::make([closure = std::move(closure)](const ::FlyckTasks::WorkerEvent& param0) -> void {
       auto __result = borrowSwiftValue(param0, [&](const void* param0) {
         return closure(param0);
       });

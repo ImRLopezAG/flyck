@@ -13,6 +13,8 @@
 #include <FlyckTasks/private/JCallback_void.hpp>
 #include <FlyckTasks/private/JHybridTransfersSpec.hpp>
 #include <FlyckTasks/private/JCallback_void_TransferResult.hpp>
+#include <FlyckTasks/private/JHybridWorkersSpec.hpp>
+#include <FlyckTasks/private/JCallback_void_WorkerEvent.hpp>
 
 namespace margelo::nitro::flyck_tasks {
   void registerAllNatives() {
@@ -22,8 +24,11 @@ namespace margelo::nitro::flyck_tasks {
     margelo::nitro::flyck_tasks::JCallback_void::registerNatives();
     margelo::nitro::flyck_tasks::JHybridTransfersSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_tasks::JCallback_void_TransferResult::registerNatives();
+    margelo::nitro::flyck_tasks::JHybridWorkersSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_tasks::JCallback_void_WorkerEvent::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_tasks.BackgroundTasks", JHybridBackgroundTasksSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_tasks.Transfers", JHybridTransfersSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_tasks.Workers", JHybridWorkersSpec::Class::get());
   }
 }
