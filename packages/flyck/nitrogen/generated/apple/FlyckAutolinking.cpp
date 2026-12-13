@@ -18,6 +18,7 @@
 #include <Flyck/private/HybridRouterThemeSpecSwift.hpp>
 #include <Flyck/private/HybridScreenSecuritySpecSwift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
+#include <Flyck/private/HybridViewLifetimeSpecSwift.hpp>
 
 namespace margelo::nitro::flyck {
   void registerHybridClasses() {
@@ -34,5 +35,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", HybridRouterThemeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", HybridScreenSecuritySpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", HybridSecureRandomSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.ViewLifetime", HybridViewLifetimeSpecSwift::Class::get());
   }
 } // namespace margelo::nitro::flyck

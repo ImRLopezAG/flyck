@@ -26,6 +26,8 @@
 #include <Flyck/private/JHybridScreenSecuritySpec.hpp>
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
 #include <Flyck/private/JHybridSecureRandomSpec.hpp>
+#include <Flyck/private/JHybridViewLifetimeSpec.hpp>
+#include <Flyck/private/JCallback_bool.hpp>
 
 namespace margelo::nitro::flyck {
   void registerAllNatives() {
@@ -48,6 +50,8 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridScreenSecuritySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JHybridViewLifetimeSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JCallback_bool::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck.AppLifecycle", JHybridAppLifecycleSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DrawerHost", JHybridDrawerHostSpec::Class::get());
@@ -59,5 +63,6 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.ViewLifetime", JHybridViewLifetimeSpec::Class::get());
   }
 }

@@ -167,6 +167,7 @@ export {
   LIFETIME_GRACE_MS,
   lifetimesActive,
   observeLifetimes,
+  watchNativeViewRelease,
   type LifetimeEvidence,
   type LifetimeHolds,
   type LifetimeReport,

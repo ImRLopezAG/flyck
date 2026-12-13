@@ -9,6 +9,7 @@ import {
   lifetimesActive,
   observeLifetimes,
   watchMount,
+  watchNativeViewRelease,
   watchRelease,
   type LifetimeReport,
 } from "./lifetimes";
@@ -446,4 +447,30 @@ describe("native screens", () => {
     vi.advanceTimersByTime(LIFETIME_GRACE_MS);
     expect(reports).toEqual([]);
   });
+});
+
+const probe = vi.hoisted(() => vi.fn());
+vi.mock("../native/hybrid", () => ({ loadHybrid: () => ({ probe }) }));
+
+it("checks platform weak handles separately from container state and cancels pending checks", () => {
+  const view = {} as Parameters<typeof watchNativeViewRelease>[0];
+  watchNativeViewRelease(view);
+  expect(probe).not.toHaveBeenCalled();
+  const { reports, stop } = observe();
+  probe.mockReturnValueOnce({ alive: () => true }).mockReturnValueOnce({ alive: () => false });
+  watchNativeViewRelease(view);
+  watchNativeViewRelease(view);
+  vi.advanceTimersByTime(LIFETIME_GRACE_MS);
+  expect(reports).toMatchObject([
+    { subject: "nativeView", kind: "retained", certainty: "suspect", evidence: "nativeWeakRef" },
+    { subject: "nativeView", kind: "released", certainty: "proof", evidence: "nativeWeakRef" },
+  ]);
+  watchNativeViewRelease(view);
+  expect(reports[2]).toMatchObject({ kind: "untracked", reason: "noNativeProbe" });
+  const alive = vi.fn();
+  probe.mockReturnValueOnce({ alive });
+  watchNativeViewRelease(view);
+  stop();
+  vi.advanceTimersByTime(LIFETIME_GRACE_MS);
+  expect(alive).not.toHaveBeenCalled();
 });

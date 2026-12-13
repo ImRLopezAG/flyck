@@ -140,6 +140,20 @@
         },
         "language": "swift"
       }
+    },
+    "ViewLifetime": {
+      "android": {
+        "implementation": {
+          "className": "HybridViewLifetime"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridViewLifetime"
+        },
+        "language": "swift"
+      }
     }
   }
 }

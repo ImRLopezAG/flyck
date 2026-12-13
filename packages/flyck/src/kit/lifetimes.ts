@@ -3,6 +3,9 @@
 // carries closed labels, sanitized route ids and counts, never persists, and stays dormant (no
 // subscriptions, timers or weak references) until a consumer observes it. Call sites guard on
 // `isDevelopment()` so release bundles drop them.
+import type { View } from "nitro-ui-renderer/hybrids";
+import { loadHybrid } from "../native/hybrid";
+import type { ViewLifetime, ViewProbe } from "../specs/ViewLifetime.nitro";
 import type { OutletTree } from "../history/outletHistory";
 import { nativeKeyOf, visibleNativeKeys, type NativeState } from "../native/reconciler";
 import { isDevelopment, sanitizeRouteId } from "./perf";
@@ -16,15 +19,15 @@ export const LIFETIME_MAX_WATCHED = 128;
  * What ended. `screen` is a flyck screen's JS screen object, which its hooks and handlers capture;
  * `scope` a disposed `Lifetime`; `nativeScreen` a screen in the native navigation state.
  */
-export type LifetimeSubject = "screen" | "scope" | "nativeScreen";
+export type LifetimeSubject = "screen" | "scope" | "nativeScreen" | "nativeView";
 /**
  * How a verdict was reached. `finalizer`: the engine collected the object. `weakRef`: its weak
  * reference was cleared (released) or still resolved (retained) at the grace check. `nativeState`:
  * the native container's navigation state dropped (or still held) the screen; this says nothing
  * about when the platform frees the view itself.
  */
-export type LifetimeEvidence = "finalizer" | "weakRef" | "nativeState";
-export type LifetimeUntrackedReason = "noWeakRefs" | "overCapacity";
+export type LifetimeEvidence = "finalizer" | "weakRef" | "nativeState" | "nativeWeakRef";
+export type LifetimeUntrackedReason = "noWeakRefs" | "overCapacity" | "noNativeProbe";
 /** Resources a scope still held when disposed, which disposal then released. */
 export interface LifetimeHolds {
   timer: number;
@@ -162,12 +165,12 @@ function graceCheck(token: object) {
  * {@link LIFETIME_GRACE_MS}. Ending the same target again restarts its check. A no-op while
  * nobody observes.
  */
-export function watchRelease(subject: Exclude<LifetimeSubject, "nativeScreen">, target: object, routeId?: string) {
+export function watchRelease(subject: "screen" | "scope", target: object, routeId?: string) {
   if (!lifetimesActive()) return;
   const Ref = (globalThis as { WeakRef?: typeof WeakRef }).WeakRef;
   if (typeof Ref !== "function") return untracked(subject, "noWeakRefs");
   watchMount(target);
-  if (watches.size >= LIFETIME_MAX_WATCHED) return untracked(subject, "overCapacity");
+  if (atCapacity()) return untracked(subject, "overCapacity");
   const token = {};
   const watch: Watch = { subject, routeId, endedAt: clock(), ref: new Ref(target), timer: undefined };
   watches.set(token, watch);
@@ -185,6 +188,43 @@ export function watchMount(target: object) {
   if (watch !== undefined) forget(token, watch);
 }
 // weak — end
+
+// Count pending checks across all containers and subjects.
+let pendingCount = 0;
+const viewTimers = new Set<ReturnType<typeof setTimeout>>();
+const atCapacity = () => watches.size + pendingCount + viewTimers.size >= LIFETIME_MAX_WATCHED;
+
+/** Call when a renderer ref detaches. Only the platform's weak handle survives this call. */
+export function watchNativeViewRelease(view: View) {
+  if (!lifetimesActive()) return;
+  if (atCapacity()) return untracked("nativeView", "overCapacity");
+  let probe: ViewProbe | undefined;
+  try {
+    probe = loadHybrid<ViewLifetime>("ViewLifetime")?.probe(view);
+  } catch {
+    // A renderer may have already invalidated the ref.
+  }
+  if (!probe) return untracked("nativeView", "noNativeProbe");
+  scheduleViewCheck(probe);
+}
+
+// Keep the view argument out of the timer's lexical scope.
+function scheduleViewCheck(probe: ViewProbe) {
+  const endedAt = clock();
+  const timer = setTimeout(() => {
+    if (!viewTimers.delete(timer)) return;
+    const detail = { subject: "nativeView", evidence: "nativeWeakRef", afterMs: clock() - endedAt } as const;
+    try {
+      const alive = probe.alive();
+      if (typeof alive !== "boolean") return untracked("nativeView", "noNativeProbe");
+      if (alive) emit({ ...detail, kind: "retained", certainty: "suspect" });
+      else emit({ ...detail, kind: "released", certainty: "proof" });
+    } catch {
+      untracked("nativeView", "noNativeProbe");
+    }
+  }, LIFETIME_GRACE_MS);
+  viewTimers.add(timer);
+}
 
 // native — begin
 interface NativeConnection {
@@ -219,6 +259,7 @@ export function connectNativeLifetimes(tree: Pick<OutletTree, "snapshot" | "subs
   >();
   const clear = () => {
     for (const entry of pending.values()) clearTimeout(entry.timer);
+    pendingCount -= pending.size;
     pending.clear();
     shown = new Map();
   };
@@ -238,9 +279,11 @@ export function connectNativeLifetimes(tree: Pick<OutletTree, "snapshot" | "subs
         // The router shows it again: nothing to release.
         clearTimeout(entry.timer);
         pending.delete(key);
+        pendingCount--;
       } else if (!present.has(key)) {
         clearTimeout(entry.timer);
         pending.delete(key);
+        pendingCount--;
         emit({
           kind: "released",
           subject: "nativeScreen",
@@ -254,7 +297,7 @@ export function connectNativeLifetimes(tree: Pick<OutletTree, "snapshot" | "subs
     // Only screens the router showed count: a key native reports first is not one it removed.
     for (const [key, routeId] of shown) {
       if (next.has(key) || pending.has(key) || !present.has(key)) continue;
-      if (watches.size + pending.size >= LIFETIME_MAX_WATCHED) {
+      if (atCapacity()) {
         untracked("nativeScreen", "overCapacity");
         continue;
       }
@@ -271,6 +314,7 @@ export function connectNativeLifetimes(tree: Pick<OutletTree, "snapshot" | "subs
         });
       }, LIFETIME_GRACE_MS);
       pending.set(key, entry);
+      pendingCount++;
     }
     shown = next;
   };
@@ -326,6 +370,8 @@ export function observeLifetimes(listener: (report: LifetimeReport) => void): ()
     if (!listeners.delete(own) || listeners.size > 0) return;
     for (const [token, watch] of watches) forget(token, watch);
     for (const connection of connections) connection.detach();
+    for (const timer of viewTimers) clearTimeout(timer);
+    viewTimers.clear();
     untrackedSaid.clear();
     // The next observation looks the runtime's support up again.
     registry = undefined;

@@ -78,3 +78,5 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
+#include <Flyck/private/HybridViewLifetimeSpec_cxx-Swift.hpp>
+#include <Flyck/private/ViewProbe-Swift.hpp>
