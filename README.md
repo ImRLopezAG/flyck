@@ -27,7 +27,7 @@ Flyck is a mobile-only, file-based router for [Nitro UI](https://nitro-ui.com), 
 
 - **Files are routes.** `src/routes/notes/$id.tsx` is the screen at `/notes/$id`, with typed params, search params and loaders, the TanStack Router way.
 - **Truly native navigation.** Layouts render nitro-ui-navigation's native stacks, tab bars and split views. Swipe-back, transitions and large titles are the platform's own.
-- **One config, no native boilerplate.** One plugin entry in `app.json`, one `src/router.tsx` and a `__root` route. `flyck setup` edits only Flyck's own native settings, and you keep and commit `ios/` and `android/`.
+- **One config, no native boilerplate.** One plugin entry in `app.json`, one `src/router.ts` and a `__root` route. `flyck setup` edits only Flyck's own native settings, and you keep and commit `ios/` and `android/`.
 - **Platform variants built in.** `about.ios.tsx` and `about.android.tsx` sit side by side. Each build picks its own, and the generated tree type-checks that they agree.
 - **Features as packages.** Notifications, auth, purchases, i18n, a local database, OTA updates and more ship as `@flyck/*` packages. `flyck add` wires one in.
 - **Built to ship.** `flyck release` builds signed store artifacts (arm64-only on Android by default, with native symbols trimmed), `flyck size` breaks a build down, and `flyck release --eas` writes the EAS Build config.
@@ -54,8 +54,7 @@ An app looks like this:
 my-app/
 ├── app.json                # Nitro UI config; registers flyck/plugin
 └── src/
-    ├── index.tsx           # import "flyck/entry"
-    ├── router.tsx          # exports getRouter()
+    ├── router.ts           # exports getRouter(); the only entry file
     ├── routeTree.gen.ts    # generated; do not edit
     └── routes/
         ├── __root.tsx      # the app root layout
@@ -90,7 +89,7 @@ The full guide, routing reference and feature docs live in [`apps/docs`](apps/do
 
 ## Coming from Expo Router?
 
-Flyck covers the same ground (file-based routes, native stacks and tabs, deep links) but runs on Nitro UI instead of React Native. `flyck setup` replaces `expo prebuild` and edits only its own settings. The migration guide is at [`apps/docs/content/docs/guides/migrating-from-expo-router.mdx`](apps/docs/content/docs/guides/migrating-from-expo-router.mdx).
+Flyck covers the same ground (file-based routes, native stacks and tabs, deep links) but runs on Nitro UI instead of React Native. `flyck setup` replaces `expo prebuild` and edits only its own settings. The migration guide is at [`apps/docs/content/docs/(framework)/guides/migrating-from-expo-router.mdx`](apps/docs/content/docs/%28framework%29/guides/migrating-from-expo-router.mdx).
 
 ## Packages
 
@@ -147,6 +146,8 @@ bun run build && bun run typecheck && bun run test && bun run lint && bun run fo
 The example apps apply a few Nitro UI patches from `patches/` while those changes wait upstream. Published packages never depend on them.
 
 CI runs the checks above on every pull request. It builds the starter natively on iOS and Android only on pushes to `main` and on manual runs, never on pull requests. To build a branch natively, run `gh workflow run ci.yml --ref <branch> -f platform=ios|android|both`.
+
+Vercel deploys the docs site (`apps/docs`), but only for pushes that can change it. The `ignoreCommand` in [`apps/docs/vercel.json`](apps/docs/vercel.json) runs `turbo query affected --tasks build` for `@flyck/docs` against the last deployed commit, and skips the build when `@flyck/docs#build` isn't affected. That task's `inputs` in [`turbo.json`](turbo.json) list what the docs read from outside `apps/docs`: package sources and `package.json` files (for type tables, Twoslash and the API pages), chat-bench (for `<include>` examples) and `patches/`. Native code, tests, `.github/`, changesets and `docs/` don't trigger a build. If the docs start reading another file outside `apps/docs`, add it to those `inputs`. To force a deploy, redeploy from the Vercel dashboard with the project's Ignored Build Step turned off.
 
 ## Releasing
 

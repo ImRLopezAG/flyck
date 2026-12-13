@@ -19,6 +19,7 @@ export default defineConfig({
       "src/entry/index.tsx",
       "src/state/index.ts",
       "src/store/index.ts",
+      "src/socket/index.ts",
 
       // kit — begin
       "src/kit/index.ts",

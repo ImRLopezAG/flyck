@@ -1,9 +1,17 @@
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
 import { diffOutlets, type DevtoolsSnapshot, type OutletDiff } from "../../model";
-import type { DevtoolsCatalog, DevtoolsCommand, PanelMessage, ServerMessage, TimelineEvent } from "../../protocol";
+import type {
+  DevtoolsAppSnapshot,
+  DevtoolsCatalog,
+  DevtoolsCommand,
+  PanelMessage,
+  ServerMessage,
+  TimelineEvent,
+} from "../../protocol";
+import { colourSegments, overlayToggle, panelId, panelNames, telemetryDetails } from "./panels";
 
-const windows = new Map<string, DevtoolsSnapshot>();
+const windows = new Map<string, DevtoolsAppSnapshot>();
 let catalog: DevtoolsCatalog = {};
 const timeline: (TimelineEvent & { windowId: string })[] = [];
 const MAX_TIMELINE = 200;
@@ -12,7 +20,7 @@ const telemetryEvents: (import("flyck/kit").TelemetryEvent & { windowId: string 
 const featureEvents: Extract<ServerMessage, { type: "instrumentation" }>[] = [];
 function renderTelemetry(el: HTMLElement) {
   const table = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
-  table.append(rowOf(["Time", "Relay window", "Type", "Name", "Route", "Spans"], true));
+  table.append(rowOf(["Time", "Relay window", "Type", "Name", "Route", "Details", "Spans"], true));
   for (const event of telemetryEvents) {
     table.append(
       rowOf([
@@ -21,6 +29,7 @@ function renderTelemetry(el: HTMLElement) {
         event.type,
         event.name,
         event.routeId ?? "",
+        telemetryDetails(event),
         (event.spans ?? []).map((span) => `${span.name}: ${span.endTime - span.startTime}ms`).join("; "),
       ]),
     );
@@ -42,7 +51,6 @@ function renderTelemetry(el: HTMLElement) {
 // telemetry-adapters — end
 let status = "Connecting to the bus…";
 let socket: WebSocket | undefined;
-let overlayShown = false;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
 const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
 
@@ -324,6 +332,20 @@ function renderAccessibility(el: HTMLElement) {
 // styling — begin
 let selectedStyle: string | undefined;
 
+/** A quoted hex colour with a swatch before it, over a checkerboard so translucent colours read as such. */
+function colourChip(colour: string) {
+  const chip = element("span", JSON.stringify(colour));
+  chip.dataset.colour = colour;
+  const swatch = element(
+    "span",
+    undefined,
+    "display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border:1px solid #fff4;" +
+      `background:linear-gradient(${colour},${colour}),repeating-conic-gradient(#999 0 25%,#ddd 0 50%) 0 0/6px 6px`,
+  );
+  chip.prepend(swatch);
+  return chip;
+}
+
 function renderStyles(el: HTMLElement) {
   const views = [...windows.values()].flatMap((snapshot) =>
     (snapshot.styles ?? []).map((view) => ({
@@ -358,17 +380,30 @@ function renderStyles(el: HTMLElement) {
   const view = views.find((candidate) => candidate.key === selectedStyle)!;
   const resolved = element("pre", undefined, "font:12px ui-monospace,monospace;white-space:pre-wrap");
   resolved.dataset.styles = "resolved";
-  resolved.textContent = JSON.stringify(
+  const json = JSON.stringify(
     { layout: view.layout ?? {}, style: view.style ?? {}, ...(view.text && { text: view.text }) },
     null,
     2,
+  );
+  resolved.append(
+    ...colourSegments(json).map((segment) => ("text" in segment ? segment.text : colourChip(segment.colour))),
   );
   el.replaceChildren(select, element("div", `class: ${view.className}`, "opacity:.7;margin-bottom:4px"), resolved);
 }
 // styling — end
 
+/** The overlay toggle as the target window reports it: the device owns the state, not the page. */
+const overlayAction = () => {
+  const windowId = targetWindow();
+  return overlayToggle(windowId === undefined ? undefined : windows.get(windowId));
+};
+
 function renderActions(el: HTMLElement) {
-  if (el.dataset.ready === "true") return;
+  if (el.dataset.ready === "true") {
+    const overlay = el.querySelector<HTMLButtonElement>('button[data-action="overlay"]');
+    if (overlay !== null) overlay.textContent = overlayAction().label;
+    return;
+  }
   el.dataset.ready = "true";
   el.append(
     button("Invalidate", () => send({ type: "invalidate" }), "invalidate"),
@@ -379,14 +414,7 @@ function renderActions(el: HTMLElement) {
     button("Inactive", () => send({ type: "setAppState", state: "inactive" }), "state-inactive"),
     button("Background", () => send({ type: "setAppState", state: "background" }), "state-background"),
     element("div", "On-device overlay", "margin-top:8px;opacity:.7"),
-    button(
-      "Toggle URL overlay",
-      () => {
-        overlayShown = !overlayShown;
-        send({ type: "overlay", visible: overlayShown });
-      },
-      "overlay",
-    ),
+    button(overlayAction().label, () => send(overlayAction().command), "overlay"),
   );
 }
 
@@ -445,46 +473,53 @@ function connect() {
   };
 }
 
-const panel = (name: string, draw: (el: HTMLElement) => void, defaultOpen = false) => ({
+const draws: Record<string, (el: HTMLElement) => void> = {
+  Navigators: renderNavigators,
+  Routes: renderRoutes,
+  Matches: renderMatches,
+  Timeline: renderTimeline,
+  // telemetry-adapters — begin
+  Telemetry: renderTelemetry,
+  // telemetry-adapters — end
+  Linking: renderLinking,
+  // accessibility — begin
+  Accessibility: renderAccessibility,
+  // accessibility — end
+  // auth — begin
+  Session: renderSession,
+  // auth — end
+  // styling — begin
+  Styles: renderStyles,
+  // styling — end
+  Actions: renderActions,
+  Env: renderEnv,
+};
+
+const panel = (name: string) => ({
+  id: panelId(name),
   name,
-  defaultOpen,
-  render(el: HTMLElement) {
-    el.style.cssText = "padding:12px;overflow:auto;height:100%;box-sizing:border-box";
+  defaultOpen: name === "Navigators",
+  render(container: HTMLElement) {
+    // TanStack places the container below the pane's tab strip with inline left, top, width and
+    // height, and sets them again only when they change, so the panel draws into its own child.
+    const el = element("div", undefined, "padding:12px;overflow:auto;height:100%;box-sizing:border-box");
     el.dataset.panel = name;
+    container.replaceChildren(el);
+    const draw = draws[name]!;
     panels.set(name, { el, draw });
     draw(el);
   },
 });
+
+function installedPanels() {
+  const installed = new Set([...windows.values()].flatMap((snapshot) => snapshot.panels ?? []));
+  return panelNames(installed, catalog.env !== undefined).map(panel);
+}
 
 const devtools = new TanStackDevtoolsCore({
   config: { defaultOpen: true, hideUntilHover: false, hideInAutomation: false, requireUrlFlag: false },
   eventBusConfig: { connectToServerBus: false },
   plugins: installedPanels(),
 });
-
-function installedPanels() {
-  const installed = new Set([...windows.values()].flatMap((snapshot) => snapshot.panels ?? []));
-  return [
-    panel("Navigators", renderNavigators, true),
-    panel("Routes", renderRoutes),
-    panel("Matches", renderMatches),
-    panel("Timeline", renderTimeline),
-    // telemetry-adapters — begin
-    ...(installed.has("Telemetry") ? [panel("Telemetry", renderTelemetry)] : []),
-    // telemetry-adapters — end
-    panel("Linking", renderLinking),
-    // accessibility — begin
-    panel("Accessibility", renderAccessibility),
-    // accessibility — end
-    // auth — begin
-    ...(installed.has("Session") ? [panel("Session", renderSession)] : []),
-    // auth — end
-    // styling — begin
-    panel("Styles", renderStyles),
-    // styling — end
-    panel("Actions", renderActions),
-    ...(catalog.env === undefined ? [] : [panel("Env", renderEnv)]),
-  ];
-}
 devtools.mount(document.body);
 connect();

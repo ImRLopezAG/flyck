@@ -62,7 +62,7 @@ describe("router telemetry", () => {
     expect(hits).toEqual([true, false]);
   });
 
-  it("records a leaf route id and duration on blur, excluding layout views and params", async () => {
+  it("records the screen being entered, by leaf route id, excluding layout views and params", async () => {
     const { client, events } = setup();
     const root = createRootRoute({ navigator: "tabs" });
     const tab = createRoute({ getParentRoute: () => root, path: "notes" });
@@ -77,18 +77,51 @@ describe("router telemetry", () => {
     await settle();
     await router.navigate({ to: "/notes/$id", params: { id: "42" } } as never);
     await settle();
-    await router.navigate({ to: "/notes/hidden" } as never);
-    await settle();
     await client.flush();
+    // Recorded on arrival, not one navigation later when the screen is left.
     const views = events.filter((event) => event.type === "screen_view");
     expect(views).toHaveLength(1);
     expect(views[0]).toMatchObject({
       routeId: "/notes/$id",
       name: "/notes/$id",
-      properties: { navigator: "stack", tab: "/notes", durationMs: expect.any(Number) },
+      properties: { navigator: "stack", tab: "/notes" },
     });
+    expect(views[0]?.properties).not.toHaveProperty("durationMs");
     expect(views[0]?.properties).not.toHaveProperty("params");
     expect(views[0]?.properties).not.toHaveProperty("id");
+    expect(events.some((event) => event.name === "screen_leave")).toBe(false);
+
+    await router.navigate({ to: "/notes/hidden" } as never);
+    await settle();
+    await client.flush();
+    expect(events.filter((event) => event.type === "screen_view")).toHaveLength(1);
+    expect(events.find((event) => event.name === "screen_leave")).toMatchObject({
+      type: "event",
+      routeId: "/notes/$id",
+      properties: { screen: "/notes/$id", navigator: "stack", tab: "/notes", durationMs: expect.any(Number) },
+    });
+  });
+
+  it("records no error while navigating between healthy screens", async () => {
+    const { client, events } = setup();
+    const root = createRootRoute();
+    const a = createRoute({ getParentRoute: () => root, path: "a", loader: () => "a" });
+    const b = createRoute({ getParentRoute: () => root, path: "b", beforeLoad: () => ({}) });
+    const router = createRouter({ routeTree: root.addChildren([a, b]), initialHref: "/a" });
+    routers.push(router as AnyFlyck);
+    await settle();
+    for (const to of ["/b", "/a", "/b"]) {
+      await router.navigate({ to } as never);
+      await settle();
+    }
+    await client.flush();
+    expect(events.filter((event) => event.type === "error")).toEqual([]);
+    expect(events.filter((event) => event.type === "screen_view").map((event) => event.routeId)).toEqual([
+      "/a",
+      "/b",
+      "/a",
+      "/b",
+    ]);
   });
 
   it("links loader errors to spans and keeps only the last 20 route breadcrumbs", async () => {
@@ -190,7 +223,6 @@ describe("telemetry lifecycle timing", () => {
     const router = createRouter({ routeTree: root.addChildren([note, home]), initialHref: "/notes/42" });
     routers.push(router as AnyFlyck);
     await settle();
-    await router.navigate({ to: "/" } as never);
     await client.flush();
     expect(events.find((event) => event.type === "screen_view")).toMatchObject({
       name: "Note",

@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseOptions } from "flyck/cli-kit";
 import { doctorNotifications } from "./notifications";
@@ -45,6 +45,39 @@ describe("flyck setup: notifications", () => {
     expect(delegate).toContain("final class AppDelegate: FlyckAppDelegate {");
     expect(delegate).toMatch(/^import Flyck$/m);
     expect(setup()).toEqual([]);
+  });
+
+  test("iOS: communication notifications add the entitlement and the message intent, and go when turned off", () => {
+    const info = read("ios/App/Info.plist").replace(
+      "</dict>\n</plist>",
+      "\t<key>NSUserActivityTypes</key>\n\t<array>\n\t\t<string>ViewNote</string>\n\t</array>\n</dict>\n</plist>",
+    );
+    writeFileSync(join(root, "ios/App/Info.plist"), info);
+    withNotifications({ ios: { communicationNotifications: true } });
+    setup();
+    expect(entitlements()["com.apple.developer.usernotifications.communication"]).toBe(true);
+    expect(plist().NSUserActivityTypes).toEqual(["ViewNote", "INSendMessageIntent"]);
+    expect(plist().FlyckNotifications).toEqual({ provisional: false, communicationNotifications: true });
+    expect(doctorNotifications(root)).toEqual([]);
+    expect(setup()).toEqual([]);
+
+    withNotifications({});
+    setup();
+    expect(entitlements()).not.toHaveProperty("com.apple.developer.usernotifications.communication");
+    expect(plist().NSUserActivityTypes).toEqual(["ViewNote"]);
+    expect(plist().FlyckNotifications).toEqual({ provisional: false });
+  });
+
+  test("doctor: reports a missing communication entitlement", () => {
+    withNotifications({});
+    setup();
+    withNotifications({ ios: { communicationNotifications: true } });
+    expect(doctorNotifications(root)).toEqual(
+      expect.arrayContaining([
+        'ios: the entitlements lack "com.apple.developer.usernotifications.communication".',
+        `ios: Info.plist's NSUserActivityTypes lacks "INSendMessageIntent".`,
+      ]),
+    );
   });
 
   test("iOS: defaults to the development push environment and keeps other background modes", () => {
@@ -138,6 +171,32 @@ describe("flyck setup: notifications", () => {
     setup();
     expect(manifest().match(/POST_NOTIFICATIONS"/g)).toHaveLength(1);
     expect(setup()).toEqual([]);
+  });
+});
+
+describe("flyck setup: notification views", () => {
+  const LAYOUT = "android/app/src/main/res/layout/flyck_nv_text.xml";
+
+  test("copies the RemoteViews layouts into the app, and removes them with the plugin", () => {
+    withNotifications({});
+    setup();
+    expect(read(LAYOUT)).toContain("<TextView");
+    expect(read("android/app/src/main/res/layout/flyck_nv_vstack.xml")).toContain('android:id="@+id/flyck_nv_root"');
+    withNotifications(undefined);
+    setup();
+    expect(existsSync(join(root, LAYOUT))).toBe(false);
+  });
+
+  test("notes that expanded views need the activity plugin for the iOS content extension", () => {
+    withNotifications({});
+    const file = join(root, "src/routes/chats/photo.notification.tsx");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      'export const Notification = createNotification("photo")({ validateData: (d: object) => d, content: () => ({ title: "x" }), expanded: () => null });\n',
+    );
+    const notes = runSetup(root, parseOptions(readPluginEntry(root))).notes;
+    expect(notes.some((note) => note.includes('"@flyck/activity/plugin"'))).toBe(true);
   });
 });
 

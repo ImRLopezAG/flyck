@@ -1,0 +1,109 @@
+---
+title: Splash screen
+description: A generated static launch layer, an optional image or video intro, and a fade into the first screen.
+platforms: [ios, android]
+package: "@flyck/splash"
+---
+
+<Status kind="implemented" />
+
+A cold start shows three layers in order:
+
+1. A static launch layer the OS shows before JavaScript runs.
+2. An optional image or video intro, rendered by Flyck above every navigator.
+3. A fade into the first screen once the first navigation has settled and the intro is done.
+
+The splash never shows again in the same process. `router.invalidate()`, signing out or a redirect do not replay it.
+
+## Install
+
+```npm
+npx flyck add splash
+```
+
+This installs the package and adds `"@flyck/splash/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/splash/plugin"
+```
+
+The static launch layer is part of `flyck` itself and needs no package. `@flyck/splash` adds the video or image intro.
+
+## Configure
+
+Image and video paths are relative to the app's [`public/` folder](/docs/getting-started/project-structure#the-public-folder): `"logo.png"` is `public/logo.png`. The build fails when a path leaves `public/` or the folder is missing.
+
+```json title="app.json"
+[
+  "flyck/plugin",
+  {
+    "splash": {
+      "backgroundColor": "#1d3557",
+      "image": "logo.png",
+      "dark": { "backgroundColor": "#0b0f1a", "image": "logo-dark.png" },
+      "intro": {
+        "video": "intro.mp4",
+        "until": "ended",
+        "maxDurationMs": 5000,
+        "respectReduceMotion": true
+      }
+    }
+  }
+]
+```
+
+<TypeTable
+  type={{
+    "backgroundColor": { type: "string", description: <>{"The launch layer color, "}<code>{"#rrggbb"}</code>{"."}</> },
+    "image": { type: "string", description: <>{"The launch layer's centered image, relative to "}<code>{"public/"}</code>{"."}</> },
+    "dark": { type: "{ backgroundColor?: string; image?: string }", description: <><code>{"backgroundColor"}</code>{" and "}<code>{"image"}</code>{" for dark mode."}</> },
+    "intro.video": { type: "string", description: <>{"A muted video played after launch. Needs "}<code>{"@flyck/splash"}</code>{"."}</> },
+    "intro.image": { type: "string", description: <>{"An image shown after launch instead of a video."}</> },
+    "intro.resizeMode": { type: "\"contain\" | \"cover\"", description: <>{"How the intro fills the screen."}</> },
+    "intro.until": { type: "\"ended\"", description: <><code>{"\"ended\""}</code>{": wait for the video to finish."}</> },
+    "intro.minDurationMs": { type: "number", description: <>{"The shortest time the intro shows."}</> },
+    "intro.maxDurationMs": { type: "number", required: true, description: <>{"The overlay fades by then even if a loader is still pending. Required when "}<code>{"intro"}</code>{" is set."}</> },
+    "intro.respectReduceMotion": { type: "boolean", description: <>{"Skip the intro when reduced motion is on."}</> },
+  }}
+/>
+
+An intro needs either `video` or `image`.
+
+## Generate the static layer
+
+<Steps>
+<Step>
+Run the splash command from the app root:
+
+```npm
+npx flyck splash
+```
+
+It writes `launch_screen.storyboard`, the Android `Theme.SplashScreen` style, and the light and dark assets. It also writes `UILaunchStoryboardName` and the activity theme when they are missing.
+</Step>
+<Step>
+Commit the output. The command is idempotent, so a second run changes nothing.
+</Step>
+</Steps>
+
+`flyck/entry` shows the launch layer before rendering and hands over to the overlay once the overlay's first frame has committed, so there is no flash between layers.
+
+## Video intros
+
+The video player is a separate Nitro module, so apps without a video intro do not ship it.
+
+```npm
+npm i @flyck/splash
+```
+
+Flyck loads it only when `splash.intro.video` is set. Without the package, the build fails with a message that names it. The video plays muted with no controls, using `AVPlayerLayer` on iOS and Media3 on Android.
+
+## When the overlay fades
+
+- It waits for both the first router load and the intro, in either order.
+- `maxDurationMs` caps the wait. If a loader is still pending, the first route's pending screen shows after the fade.
+- A first navigation that redirects, for example to login, fades straight into the redirect target.
+
+<Callout type="warn">
+On Android there is a gap of about 1.5 seconds with no logo between the system splash and the overlay while the overlay image decodes.
+</Callout>

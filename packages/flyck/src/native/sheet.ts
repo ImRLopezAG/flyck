@@ -11,18 +11,25 @@ export type SheetDetent = "medium" | "large" | number;
 
 /** How a `presentation: 'sheet'` route's sheet looks and behaves. */
 export interface SheetOptions<TSearch = any> {
-  /** The heights the sheet rests at. Defaults to `['medium', 'large']`. Android allows at most 3. */
+  /**
+   * The heights the sheet rests at. Android allows at most 3.
+   * @defaultValue ['medium', 'large']
+   */
   detents?: readonly SheetDetent[];
   /** The height it opens at. Defaults to the lowest. */
   initialDetent?: SheetDetent;
-  /** Whether a grabber shows at its top edge. Defaults to true. */
+  /**
+   * Whether a grabber shows at its top edge.
+   * @defaultValue true
+   */
   grabber?: boolean;
   /** The radius of its top corners. Defaults to the platform's own. */
   cornerRadius?: number;
   /**
    * `false` keeps the user from closing it: swipe-down, a tap outside it and Android Back do
    * nothing, though the router can still go back. A dismissible sheet asks the route's
-   * `onBeforeRemove` first. Defaults to true.
+   * `onBeforeRemove` first.
+   * @defaultValue true
    */
   dismissible?: boolean;
   /**
@@ -33,7 +40,8 @@ export interface SheetOptions<TSearch = any> {
   /**
    * The search param that holds the current detent, so a deep link such as
    * `/filters?detent=large` opens the sheet there. It is used when the route has a
-   * `validateSearch`, and `false` turns it off. Defaults to `detent`.
+   * `validateSearch`, and `false` turns it off.
+   * @defaultValue 'detent'
    */
   param?: SearchParam<TSearch> | false;
 }

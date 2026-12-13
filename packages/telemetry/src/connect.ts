@@ -150,7 +150,12 @@ export function connectTelemetry(
     const view = views.get(key);
     if (view === undefined) return;
     views.delete(key);
-    client.record({ ...view.event, properties: { ...view.event.properties, durationMs: Date.now() - view.started } });
+    client.record({
+      ...view.event,
+      type: "event",
+      name: "screen_leave",
+      properties: { ...view.event.properties, screen: view.event.name, durationMs: Date.now() - view.started },
+    });
   };
   return {
     captureError,
@@ -175,21 +180,16 @@ export function connectTelemetry(
       } catch (error) {
         captureError(error, match.routeId, "telemetry.properties");
       }
-      views.set(entry.nativeKey, {
-        started: Date.now(),
-        event: {
-          type: "screen_view",
-          name: config?.name ?? match.routeId,
-          routeId: match.routeId,
-          properties: {
-            ...properties,
-            navigator,
-            tab,
-            slot,
-          },
-        },
-      });
+      const event = {
+        type: "screen_view",
+        name: config?.name ?? match.routeId,
+        routeId: match.routeId,
+        properties: { ...properties, navigator, tab, slot },
+      } as const;
+      // The view is recorded as the screen is entered; its time on screen follows when it leaves.
       client.setRoute(match.routeId);
+      client.record(event);
+      views.set(entry.nativeKey, { started: Date.now(), event });
     },
     blur,
     nativeState() {

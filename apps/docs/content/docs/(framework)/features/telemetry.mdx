@@ -1,0 +1,125 @@
+---
+title: Telemetry
+description: Screen views, navigation traces, cold start and errors through adapters, held until consent, with Sentry, PostHog and native crash reporting.
+platforms: [ios, android]
+package: "@flyck/telemetry"
+---
+
+<Status kind="implemented" />
+
+## Install
+
+```npm
+npx flyck add telemetry
+```
+
+This adds the dependency and runs setup, then prints the plugin entry instead of writing it. Add the entry to `bundler.plugins` in `app.json` yourself:
+
+```json title="app.json"
+"@flyck/telemetry/plugin"
+```
+
+`flyck add telemetry` never writes this entry, by design. Native crash reporting starts before your consent screen, so add `@flyck/telemetry/plugin` yourself, with its options (see [Bundler plugins](/docs/guides/plugins#flycktelemetryplugin)). Without the entry the package isn't registered, so nothing is tracked.
+
+## Turn it on
+
+Set `telemetry` on `__root`. Without it, nothing is tracked, and the build plugin replaces `@flyck/telemetry` with a no-op, so no telemetry code is in the bundle.
+
+```tsx twoslash title="src/routes/__root.tsx"
+import { createRootRoute } from "flyck";
+import type { TelemetryAdapter } from "@flyck/telemetry";
+
+const logAdapter: TelemetryAdapter = {
+  name: "console",
+  send(events) {
+    for (const event of events) console.log(event.type, event.name);
+  },
+};
+
+export const Route = createRootRoute({
+  telemetry: { adapters: [logAdapter], consent: false, sampleRate: { performance: 0.2 } },
+});
+```
+
+- `adapters`: each has a `name` and `send(events)`. `send` may return a promise.
+- `consent`: the initial consent. Nothing leaves the device until consent is true.
+- `sampleRate.performance`: the share of navigation traces kept.
+
+## The API
+
+```ts twoslash
+import { telemetry } from "@flyck/telemetry";
+
+telemetry.setConsent(true); // persisted in nitro-mmkv
+telemetry.track("note_created", { words: 120 });
+telemetry.identify(userId);
+await telemetry.flush();
+```
+
+`telemetry.resetIdentity()` forgets the identified user; `createAuth` calls it on sign-out. `telemetry.setOnline(value)` also accepts connectivity from an app's own network monitor.
+
+## What is recorded
+
+Each event has a `type`: `event`, `identify`, `screen_view`, `trace`, `error` or `cold_start`.
+
+- **Screen views.** Each leaf screen emits a `screen_view` as it gains focus, keyed by route id, such as `/notes/$id`, never the real path. It carries its navigator, tab and slot. When the screen loses focus, an `event` named `screen_leave` follows with the same route id and its time on screen in `durationMs`. Layout routes emit neither.
+- **Traces.** Each navigation is a trace in an OpenTelemetry-compatible shape, with spans for each phase.
+- **Cold start.** From native process start to first draw, with splash and bundle-load marks.
+- **Errors.** `errorComponent` catches, loader and `beforeLoad` failures, redirect loops, global JS errors and unhandled rejections, each with the route and the last 20 navigations as breadcrumbs.
+
+Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns.
+
+### Per route
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/notes/$id")({
+  telemetry: { name: "note", properties: ({ params }) => ({ id: params.id }), track: true },
+});
+```
+
+`name` replaces the route id. `properties({ params, loaderData })` is the only way params are sent. `track: false` opts the route out.
+
+### Current limits
+
+- Spans end on native state acknowledgement rather than at the end of the transition.
+- Cold start uses process start and display ticks.
+
+## Sentry, PostHog and native crashes
+
+```json title="app.json"
+["@flyck/telemetry/plugin", { "native": { "sentry": { "dsn": { "env": "SENTRY_DSN" } } }, "posthog": true }]
+```
+
+<TypeTable
+  type={{
+    "native.sentry": { type: "{ dsn: string | { env: string }; release?: string; environment?: string }", description: <><code>{"dsn"}</code>{" is a DSN, or "}<code>{"{ env: NAME }"}</code>{" to read it from an environment variable. The build fails clearly when the variable is missing. "}<code>{"release"}</code>{" and "}<code>{"environment"}</code>{" are optional strings."}</> },
+    "posthog": { type: "boolean", description: <><code>{"true"}</code>{" when the app sends app interactions to PostHog, so the privacy manifest declares them."}</> },
+    "sourceMaps": { type: "boolean", deprecated: true, description: <>{"Has no effect. Nitro UI 0.5.0 and later write a source map on every native Release build."}</> },
+  }}
+/>
+
+`flyck setup` adds sentry-cocoa and sentry-android and starts them at launch, before the bundle loads. Then add the adapters in `__root`:
+
+```tsx twoslash
+import { createRootRoute } from "flyck";
+import { posthog } from "@flyck/telemetry/posthog";
+import { sentry } from "@flyck/telemetry/sentry";
+
+export const Route = createRootRoute({
+  telemetry: {
+    adapters: [sentry({ release: "1.4.0", dist: "ios-42" }), posthog({ apiKey: "phc_...", distinctId })],
+    consent: false,
+  },
+});
+```
+
+- `sentry({ release, environment?, dist? })` builds Sentry envelopes with `@sentry/core` and hands them to the native SDK's durable transport, so JS and native events share sessions and breadcrumbs. `dist` must match the `--dist` of `sourcemaps upload`.
+- `posthog({ apiKey, distinctId, host? })` sends screen views, `track` events and identify calls through PostHog's batch API. `distinctId` is a stable installation id your app generates and persists, and `identify()` overrides it per event. `host` defaults to PostHog Cloud (US).
+- JS errors that Nitro dispatches from native threads are observed too, and reach the adapters as `error` events.
+- `flyck sourcemaps upload --release NAME [--dist BUILD] [--bundle FILE [--map FILE]] [--dsym PATH] [--symbols PATH]` uploads the Release source map with the dSYMs and Android native symbols, through `sentry-cli`. Nitro UI writes one map per Release build, already composed from bytecode offsets to the original sources, outside the app bundle: `main.hbc.map` in Xcode's `DERIVED_FILE_DIR` on iOS, and `.nitro/android/runtime-build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map` on Android. Each `--bundle` takes the next `--map`, which defaults to `FILE.map`. Needs Nitro UI 0.5.0 or later.
+
+## Privacy manifest and devtools
+
+`flyck setup` adds the collected data types to `PrivacyInfo.xcprivacy`: crash, performance and other diagnostic data, and user ids when the app identifies users. It also prints an Android Data safety checklist for the data you declare in Play Console. The devtools show a live stream of telemetry events, see [Devtools](/docs/features/devtools).

@@ -1,0 +1,68 @@
+---
+title: Search indexing
+description: System search indexing with CoreSpotlight and AppSearch, through the route index option and @flyck/spotlight.
+platforms: [ios, android]
+package: "@flyck/spotlight"
+---
+
+<Status kind="implemented" />
+
+Pages are added to the system search index: CoreSpotlight on iOS and an AppSearch corpus on Android. [`useUserActivity`](/docs/features/activity#handoff-and-spotlight) with `spotlight: true` also indexes the focused screen on iOS.
+
+## Install
+
+```npm
+npx flyck add spotlight
+```
+
+This adds the dependency, appends `"@flyck/spotlight/plugin"` to `bundler.plugins` in `app.json` once, and runs setup, which regenerates the native subscriber list. Nothing is left to do by hand.
+
+```json title="app.json"
+"@flyck/spotlight/plugin"
+```
+
+## Route `index` option
+
+A visited page is indexed when its route describes it. Without an `index` option, a page whose `screen` options have a plain `title` is indexed under that title.
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/notes/$id")({
+  index: ({ params, loaderData }) => ({
+    title: loaderData?.title ?? "Note",
+    description: loaderData?.preview,
+    keywords: loaderData?.tags,
+    thumbnail: loaderData?.image,
+    expires: loaderData?.expiresAt,
+  }),
+});
+```
+
+<TypeTable
+  type={{
+    "title": { type: "string", required: true, description: <>{"An entry with an empty title is not indexed."}</> },
+    "description": { type: "string", description: <>{"Text that matches the page. Long text is clipped at 500 characters."}</> },
+    "keywords": { type: "string[]", description: <>{"Words that match the page. At most 50 are kept."}</> },
+    "thumbnail": { type: "string", description: <>{"An absolute path or "}<code>{"file://"}</code>{" URL of the result's image."}</> },
+    "expires": { type: "Date | number", description: <>{"A "}<code>{"Date"}</code>{" or epoch milliseconds. An entry past it leaves the index."}</> },
+  }}
+/>
+
+`index: false` keeps a route and its children out. A function returning `false` skips that page. A route that sets `linking: false` cannot be indexed, because a result would open it.
+
+## Manage entries directly
+
+```ts twoslash
+import { spotlight } from "@flyck/spotlight";
+
+await spotlight.index({ to: "/notes/$id", params: { id: "42" }, title: "Groceries" });
+await spotlight.remove({ to: "/notes/$id", params: { id: "42" } });
+await spotlight.removeAll(); // for example when the user signs out
+const results = await spotlight.query("milk"); // flyck's own index, for tests
+spotlight.openResult("/notes/42"); // Android only
+```
+
+`to`, `params` and `search` are typed against the route tree. Android has no system search results list inside the app, so `openResult(href)` is Android-only and throws on iOS.
+
+Opening a search result goes through `router.openUrl` with the source `search`, so auth, biometrics and middleware apply.

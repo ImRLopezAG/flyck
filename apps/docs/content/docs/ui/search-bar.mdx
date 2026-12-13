@@ -1,0 +1,41 @@
+---
+title: SearchBar
+description: "A search field: a UISearchBar on iOS, and Material's search bar or docked search bar on Android."
+platforms: [ios, android]
+source: packages/ui/src/SearchBar.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="search-bar" title="SearchBar">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/search-bar.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { SearchBar } from "@flyck/ui";
+```
+
+```tsx
+<SearchBar value={query} onChangeText={setQuery} placeholder="Search" />
+```
+
+The field is controlled: it shows `value`. `onSubmit` runs with the text when the search key is pressed. `docked` (or `android.docked`) picks Material's docked search bar.
+
+For a search field in the navigation bar, use [header search](/docs/routing/header-search) on the route.
+
+`DockedSearchBar` is the same component under Compose's name; pass `docked` for its look.
+
+## API reference
+
+### SearchBar
+
+<auto-type-table path="../../../../../packages/ui/src/SearchBar.tsx" name="SearchBarOptions" />
+
+### Android options
+
+<auto-type-table path="../../../../../packages/ui/src/SearchBar.tsx" name="AndroidSearchBarOptions" />
+
+See [`SearchBar`](/docs/reference/ui#searchbar) in the API reference for every export.

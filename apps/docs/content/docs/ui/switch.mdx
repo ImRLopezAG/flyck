@@ -1,0 +1,35 @@
+---
+title: Switch
+description: "An on/off switch: a UISwitch on iOS and a MaterialSwitch on Android."
+platforms: [ios, android]
+source: packages/ui/src/Switch.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="switch" title="Switch">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/switch.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Switch } from "@flyck/ui";
+```
+
+```tsx
+<Switch value={enabled} onChange={setEnabled} />
+```
+
+The switch is controlled: it shows `value`. Inside a [ListItem](/docs/ui/list-item)'s `trailing`, it sits at the row's end; with a `title` outside a row, the title is its label.
+
+`Toggle` is the same component under SwiftUI's name.
+
+## API reference
+
+### Switch
+
+<auto-type-table path="../../../../../packages/ui/src/Switch.tsx" name="SwitchOptions" />
+
+See [`Switch`](/docs/reference/ui#switch) in the API reference for every export.

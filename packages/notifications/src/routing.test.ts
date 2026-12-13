@@ -48,6 +48,7 @@ function nativeEvents() {
   const foreground = new Set<(notification: ForegroundNotification) => void>();
   const action = new Set<(event: NotificationActionEvent) => void>();
   const presented: [string, string][] = [];
+  const replies: [string, string | undefined][] = [];
   const events: NotificationEvents = {
     subscribeForeground: (listener) => {
       foreground.add(listener);
@@ -58,10 +59,12 @@ function nativeEvents() {
       action.add(listener);
       return () => action.delete(listener);
     },
+    finishReply: (notificationId, text) => replies.push([notificationId, text]),
   };
   return {
     events,
     presented,
+    replies,
     arrive: (notification: Partial<ForegroundNotification> & { requestId: string }) => {
       for (const listener of foreground)
         listener({ notificationId: notification.requestId, data: {}, ...notification });
@@ -262,6 +265,46 @@ describe("notification actions", () => {
       }),
     );
     expect(rootAction).not.toHaveBeenCalled();
+  });
+
+  it("tells the native side a reply was handled, with its text and conversation, once onAction finishes", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    let finish!: () => void;
+    const onAction = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { router } = chatApp({ chatNotification: { onAction } });
+    await router.launched;
+    const event = { actionId: "reply", text: "Sure", url: "myapp://chats/7", data: {}, conversationId: "7" };
+    native.respond({ ...event, notificationId: "conversation:7" });
+    await settle();
+    expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ conversationId: "7", text: "Sure" }));
+    expect(native.replies).toEqual([]);
+    finish();
+    await settle();
+    expect(native.replies).toEqual([["conversation:7", "Sure"]]);
+  });
+
+  it("reports a reply no route handled, or whose handler threw, without its text; other actions report nothing", async () => {
+    const native = nativeEvents();
+    setNotificationEvents(native.events);
+    const { router } = chatApp({
+      chatNotification: {
+        onAction: () => {
+          throw new Error("offline");
+        },
+      },
+    });
+    await router.launched;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    native.respond({ notificationId: "a", actionId: "reply", text: "x", url: "myapp://chats/7", data: {} });
+    native.respond({ notificationId: "b", actionId: "reply", text: "y", url: "/notes/3", data: {} });
+    native.respond({ notificationId: "c", actionId: "archive", url: "myapp://chats/7", data: {} });
+    await settle();
+    error.mockRestore();
+    expect(native.replies).toEqual([
+      ["a", undefined],
+      ["b", undefined],
+    ]);
   });
 
   it("__root's onAction takes actions whose target sets none, or that carry no URL", async () => {

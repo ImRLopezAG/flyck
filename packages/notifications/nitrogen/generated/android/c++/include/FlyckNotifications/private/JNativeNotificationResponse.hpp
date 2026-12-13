@@ -22,10 +22,10 @@ namespace margelo::nitro::flyck_notifications {
   struct JNativeNotificationResponse final : public jni::JavaClass<JNativeNotificationResponse> {
     static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/flyck_notifications/NativeNotificationResponse;";
 
-    static jni::local_ref<JNativeNotificationResponse> create(jni::alias_ref<jni::JString> notificationId, jni::alias_ref<jni::JString> actionId, jni::alias_ref<JOptional<jni::JString>> text, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JString> data) {
+    static jni::local_ref<JNativeNotificationResponse> create(jni::alias_ref<jni::JString> notificationId, jni::alias_ref<jni::JString> actionId, jni::alias_ref<JOptional<jni::JString>> text, jni::alias_ref<JOptional<jni::JString>> url, jni::alias_ref<jni::JString> data, jni::alias_ref<JOptional<jni::JString>> conversationId) {
       static const auto clazz = javaClassStatic();
-      static const auto create = clazz->getStaticMethod<JNativeNotificationResponse(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>)>("fromCpp");
-      return create(clazz, notificationId, actionId, text, url, data);
+      static const auto create = clazz->getStaticMethod<JNativeNotificationResponse(jni::alias_ref<jni::JString>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<JOptional<jni::JString>>, jni::alias_ref<jni::JString>, jni::alias_ref<JOptional<jni::JString>>)>("fromCpp");
+      return create(clazz, notificationId, actionId, text, url, data, conversationId);
     }
 
     jni::local_ref<jni::JString> getNotificationId() const {
@@ -50,6 +50,11 @@ namespace margelo::nitro::flyck_notifications {
 
     jni::local_ref<jni::JString> getData() const {
       static const auto field = javaClassStatic()->getField<jni::JString>("data");
+      return getFieldValue(field);
+    }
+
+    jni::local_ref<JOptional<jni::JString>> getConversationId() const {
+      static const auto field = javaClassStatic()->getField<JOptional<jni::JString>>("conversationId");
       return getFieldValue(field);
     }
   };

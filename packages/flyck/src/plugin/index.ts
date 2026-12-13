@@ -10,7 +10,7 @@ import { splashPlugin } from "./splash";
 import { publicPlugin } from "./public";
 import { themePlugin } from "./theme";
 import { shippedPackagePlugins } from "./shipped";
-import { navigatorsPlugin, queryPlugin, routerEntryPlugin } from "./virtualEntry";
+import { appEntryPlugin, navigatorsPlugin, queryPlugin, routerEntryPlugin } from "./virtualEntry";
 import type { BuildContext } from "./registry";
 import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
 import { reactCompilerPlugin } from "./reactCompiler";
@@ -38,6 +38,22 @@ export { readRouterPluginEntry, resolveConventions, type ConventionOptions } fro
 export { posixRelative } from "./paths";
 export { PUBLIC_DIRECTORY, ensurePublicDirectory, publicAsset, requirePublicDirectory } from "./public";
 // tasks — end
+
+// suffix files — begin
+export {
+  SUFFIX_KINDS,
+  checkUniqueIds,
+  findForbiddenImport,
+  scanSuffixFiles,
+  standaloneError,
+  suffixFileId,
+  suffixKindOf,
+  type StandaloneRules,
+  type SuffixFile,
+  type SuffixKind,
+} from "./suffixFiles";
+export { scaffoldSuffixFile, suffixFilesPlugin, type SuffixPluginOptions } from "./standalone";
+// suffix files — end
 export { THEME_COLOR_NAMES, themeColorVariable, themePreamble } from "../theme/preamble";
 
 const IS_SERVER = "@tanstack/router-core/isServer";
@@ -99,6 +115,7 @@ export default function flyck(
   const plugins = [
     publicPlugin(root),
     clientModePlugin(),
+    appEntryPlugin(root, options),
     routerEntryPlugin(root, options, context.platform),
     routeTreePlugin(generator),
     // After the route tree, whose first run at buildStart reads the navigators.

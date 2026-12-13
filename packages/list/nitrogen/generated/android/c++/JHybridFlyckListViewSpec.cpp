@@ -42,6 +42,7 @@ namespace margelo::nitro::flyck_list {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridFlyckListViewSpec::getShowsVerticalScrollIndicator, &JHybridFlyckListViewSpec::setShowsVerticalScrollIndicator);
       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridFlyckListViewSpec::getShowsHorizontalScrollIndicator, &JHybridFlyckListViewSpec::setShowsHorizontalScrollIndicator);
+      clazz.registerHybridProperty("refreshRate", &JHybridFlyckListViewSpec::getRefreshRate);
       clazz.registerHybridMethod("setOnScroll", &JHybridFlyckListViewSpec::setOnScroll);
       clazz.registerHybridMethod("setHorizontal", &JHybridFlyckListViewSpec::setHorizontal);
       clazz.registerHybridMethod("setRefreshControl", &JHybridFlyckListViewSpec::setRefreshControl);
@@ -53,6 +54,7 @@ namespace margelo::nitro::flyck_list {
       clazz.registerHybridMethod("applySnapshot", &JHybridFlyckListViewSpec::applySnapshot);
       clazz.registerHybridMethod("applySnapshotChanges", &JHybridFlyckListViewSpec::applySnapshotChanges);
       clazz.registerHybridMethod("clearDataSource", &JHybridFlyckListViewSpec::clearDataSource);
+      clazz.registerHybridMethod("setPrewarmRowsPerType", &JHybridFlyckListViewSpec::setPrewarmRowsPerType);
       clazz.registerHybridMethod("scrollToOffset", &JHybridFlyckListViewSpec::scrollToOffset);
       clazz.registerHybridMethod("simulateTouch", &JHybridFlyckListViewSpec::simulateTouch);
       clazz.registerHybridConstructor(&JHybridFlyckListViewSpec::constructor);
@@ -112,6 +114,11 @@ namespace margelo::nitro::flyck_list {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* showsHorizontalScrollIndicator */)>("setShowsHorizontalScrollIndicator");
     __method(_javaPart, CxxPart::getClass(), showsHorizontalScrollIndicator);
   }
+  jdouble JHybridFlyckListViewSpec::getRefreshRate() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getRefreshRate");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
 
   // Methods
   void JHybridFlyckListViewSpec::setOnScroll(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_list::JCallback_void_FlyckListScrollEvent::JavaPart>>>& callback) {
@@ -157,6 +164,10 @@ namespace margelo::nitro::flyck_list {
   void JHybridFlyckListViewSpec::clearDataSource() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearDataSource");
     __method(_javaPart, CxxPart::getClass());
+  }
+  void JHybridFlyckListViewSpec::setPrewarmRowsPerType(jdouble count) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* count */)>("setPrewarmRowsPerType");
+    __method(_javaPart, CxxPart::getClass(), count);
   }
   void JHybridFlyckListViewSpec::scrollToOffset(jdouble offset, jboolean animated) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* offset */, jboolean /* animated */)>("scrollToOffset");

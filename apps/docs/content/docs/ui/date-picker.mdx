@@ -1,0 +1,41 @@
+---
+title: DatePicker
+description: "A date or time: a UIDatePicker on iOS, and on Android a field that opens the platform's date and time dialogs."
+platforms: [ios, android]
+source: packages/ui/src/DatePicker.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="date-picker" title="DatePicker">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/date-picker.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { DatePicker } from "@flyck/ui";
+```
+
+```tsx
+<DatePicker value={date} onChange={setDate} mode="datetime" />
+```
+
+`mode` is `date` (the default), `time` or `datetime`. `min` and `max` bound the range. The picker is controlled: it shows `value`.
+
+`ios.pickerStyle` picks UIKit's `compact` (the default), `inline` or `wheels` style.
+
+`DateTimePicker` is the same component under Compose's name.
+
+## API reference
+
+### DatePicker
+
+<auto-type-table path="../../../../../packages/ui/src/DatePicker.tsx" name="DatePickerOptions" />
+
+### iOS options
+
+<auto-type-table path="../../../../../packages/ui/src/DatePicker.tsx" name="IosDatePickerOptions" />
+
+See [`DatePicker`](/docs/reference/ui#datepicker) in the API reference for every export.

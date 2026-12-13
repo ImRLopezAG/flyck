@@ -25,7 +25,7 @@ const isTask = (value: unknown): value is TaskDefinition =>
   typeof (value as TaskDefinition).run === "function";
 
 /**
- * Runs the tasks in `src/tasks/` when the OS starts them, and asks the OS to schedule each one.
+ * Runs the app's tasks when the OS starts them, and asks the OS to schedule each one.
  * `flyck/entry` calls it with the plugin's task registry while the bundle evaluates, so
  * a background launch with no window finds the handlers in place.
  */
@@ -38,7 +38,7 @@ export function registerTasks(
   const tasks: [string, TaskDefinition][] = [];
   for (const [taskId, module] of Object.entries(modules)) {
     if (!isTask(module.Task)) {
-      console.warn(`flyck: src/tasks/${taskId} does not export \`Task = defineTask(...)\`.`);
+      console.warn(`flyck: task "${taskId}" does not export \`Task = defineTask(...)\`.`);
       continue;
     }
     runs.set(taskId, module.Task.run);

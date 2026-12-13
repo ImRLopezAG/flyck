@@ -1,0 +1,33 @@
+---
+title: FloatingActionButton
+description: "A Material FloatingActionButton, or an ExtendedFloatingActionButton with text."
+platforms: [android]
+source: packages/ui/src/android/components.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="floating-action-button" title="FloatingActionButton" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/floating-action-button.android.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { FloatingActionButton } from "@flyck/ui/android";
+```
+
+```tsx
+<FloatingActionButton icon="add" accessibilityLabel="New chat" onPress={compose} />
+```
+
+`size` is `small`, `normal` (the default) or `large`. With `text` it is an extended FAB with a label.
+
+## API reference
+
+### FloatingActionButton
+
+<auto-type-table path="../../../../../packages/ui/src/android/components.tsx" name="FloatingActionButtonProps" />
+
+See [`FloatingActionButton`](/docs/reference/ui-android#floatingactionbutton) in the API reference for every export.

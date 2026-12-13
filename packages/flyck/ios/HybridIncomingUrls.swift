@@ -118,6 +118,9 @@ public enum InstallToken {
 }
 
 final class HybridIncomingUrls: HybridIncomingUrlsSpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   func takeInitialUrl(windowId: String) throws -> IncomingUrl? {
     IncomingUrlStore.shared.takeInitialUrl(windowId)
   }
@@ -134,7 +137,9 @@ final class HybridIncomingUrls: HybridIncomingUrlsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return UrlSubscription(remove: .native { IncomingUrlStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { IncomingUrlStore.shared.remove(id) }
+    return UrlSubscription(remove: .native { dispose() })
   }
 
   func prepareRelaunch(url: String?) throws {

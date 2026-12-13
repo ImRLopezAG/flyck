@@ -152,6 +152,11 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
     __implementation.showsHorizontalScrollIndicator = showsHorizontalScrollIndicator
   }
 
+  public final func getRefreshRate() -> Double {
+    let value = __implementation.refreshRate
+    return value
+  }
+
   // Methods
 
   public final func setOnScroll(callback: (margelo.nitro.flyck_list.swift_bridge.Callback_void___FlyckList__FlyckListScrollEvent)?) -> bridge.Result_void {
@@ -247,6 +252,15 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
   public final func clearDataSource() -> bridge.Result_void {
     do {
       try __implementation.clearDataSource()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func setPrewarmRowsPerType(count: Double) -> bridge.Result_void {
+    do {
+      try __implementation.setPrewarmRowsPerType(count: count)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

@@ -8,11 +8,12 @@ enum NotificationPayload {
     content.userInfo["url"] as? String
   }
 
-  /// The payload's keys other than `aps` and `url`, as a JSON object; `{}` when they are not JSON.
+  /// The payload's keys other than `aps`, `url` and a notification view's `flyck.view`, as a JSON object; `{}` when they are not JSON.
   static func data(of content: UNNotificationContent) -> String {
     var custom: [String: Any] = [:]
     for (key, value) in content.userInfo {
-      guard let key = key as? String, key != "aps", key != "url" else { continue }
+      guard let key = key as? String, key != "aps", key != "url", key != "conversationId", key != "flyck.view"
+      else { continue }
       custom[key] = value
     }
     guard JSONSerialization.isValidJSONObject(custom),
@@ -49,11 +50,12 @@ final class ForegroundNotifications {
     let content = notification.request.content
     let event = NativeForegroundNotification(
       requestId: requestId,
-      notificationId: notification.request.identifier,
+      notificationId: ConversationNotifications.notificationId(of: notification.request.identifier),
       title: content.title.isEmpty ? nil : content.title,
       body: content.body.isEmpty ? nil : content.body,
       url: NotificationPayload.url(of: content),
-      data: NotificationPayload.data(of: content)
+      data: NotificationPayload.data(of: content),
+      conversationId: ConversationNotifications.conversationId(of: content)
     )
     for listener in current { listener(event) }
     DispatchQueue.main.asyncAfter(deadline: .now() + Self.answerTimeout) { [weak self] in
@@ -95,11 +97,12 @@ final class NotificationResponses {
   func receive(_ response: UNNotificationResponse) {
     let content = response.notification.request.content
     let event = NativeNotificationResponse(
-      notificationId: response.notification.request.identifier,
+      notificationId: ConversationNotifications.notificationId(of: response.notification.request.identifier),
       actionId: response.actionIdentifier,
       text: (response as? UNTextInputNotificationResponse)?.userText,
       url: NotificationPayload.url(of: content),
-      data: NotificationPayload.data(of: content)
+      data: NotificationPayload.data(of: content),
+      conversationId: ConversationNotifications.conversationId(of: content)
     )
     lock.lock()
     let current = Array(listeners.values)

@@ -14,7 +14,13 @@ target_include_directories(FlyckActivity PRIVATE
 target_sources(FlyckActivity PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/FlyckActivityOnLoad.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppShortcut.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_std__string_LiveSurface.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterActivitySpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLiveActivityFields.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLiveActivitySubscription.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLivePresentation.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JLiveSurface.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JUserActivityOptions.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/FlyckActivityCxxModule.cpp"
 )

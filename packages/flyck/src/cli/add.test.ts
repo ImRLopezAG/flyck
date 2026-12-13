@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vite-plus/test";
-import { addFeature, ensureNativeDependencies } from "./add";
+import { addFeature, ensureNativeDependencies, runGenerator } from "./add";
 import { doctorSubscribers } from "./subscribers";
 import { discoverModules } from "./discover";
 import { runSetup } from "./setup";
@@ -295,4 +295,38 @@ it("puts package.json back when the install fails, as for a misspelt feature", a
     }),
   ).rejects.toThrow("404");
   expect(readFileSync(join(root, "package.json"), "utf8")).toBe(before);
+});
+
+it("flyck add <kind> <name> runs the generator an installed package contributes", async () => {
+  const calls: string[] = [];
+  const modules = [
+    {
+      name: "@flyck/activity",
+      module: {
+        generators: [
+          {
+            name: "widget",
+            argument: "<name>",
+            description: "",
+            run: (_root: string, name: string) => {
+              calls.push(name);
+              return { written: ["ios/ScoreWidget/ScoreWidget.swift"], notes: [] };
+            },
+          },
+        ],
+      },
+    },
+  ];
+  expect(await runGenerator("/app", "widget", "score", modules)).toEqual({
+    written: ["ios/ScoreWidget/ScoreWidget.swift"],
+    notes: [],
+  });
+  expect(calls).toEqual(["score"]);
+});
+
+it("flyck add widget names the package to add when it is missing", async () => {
+  await expect(runGenerator("/app", "widget", "score", [])).rejects.toThrow(
+    "flyck add widget needs @flyck/activity. Run `flyck add activity` first.",
+  );
+  await expect(runGenerator("/app", "gadget", "x", [])).rejects.toThrow('No installed package adds "gadget"');
 });

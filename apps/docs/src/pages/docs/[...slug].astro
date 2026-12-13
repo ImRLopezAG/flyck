@@ -3,6 +3,7 @@ import type { GetStaticPaths, InferGetStaticPropsType } from "astro";
 import Layout from "@/layouts/layout.astro";
 import { Docs } from "@/components/docs";
 import { source } from "@/lib/source";
+import { pageLinks, repoUrl } from "@/lib/packages";
 
 export const prerender = true;
 
@@ -18,6 +19,10 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { page } = Astro.props as Props;
 const { body: Content, toc } = await page.data.load();
 const pageTree = await source.serializePageTree(source.getPageTree());
+const markdownUrl = `/llms.mdx/${page.slugs.length === 0 ? "index" : page.slugs.join("/")}.md`;
+const githubUrl = `${repoUrl}/blob/main/apps/docs/content/docs/${page.path}`;
+const { platforms } = page.data;
+const links = pageLinks(page.data);
 ---
 <Layout title={page.data.title} description={page.data.description}>
   <Docs
@@ -29,6 +34,10 @@ const pageTree = await source.serializePageTree(source.getPageTree());
     title={page.data.title}
     description={page.data.description}
     toc={toc}
+    markdownUrl={markdownUrl}
+    githubUrl={githubUrl}
+    platforms={platforms}
+    links={links}
   >
     <Content />
   </Docs>

@@ -87,7 +87,10 @@ export interface BarItemScreenOptions {
   headerLeftItems?: readonly HeaderBarItem[];
   /** The title of this screen's back button on iOS, in place of the previous screen's title. */
   headerBackTitle?: string;
-  /** Whether the navigation bar shows a back button. The iOS edge swipe still goes back. Defaults to true. */
+  /**
+   * Whether the navigation bar shows a back button. The iOS edge swipe still goes back.
+   * @defaultValue true
+   */
   headerBackVisible?: boolean;
   /**
    * Buttons at the trailing edge of the navigation bar, in order, before `headerRight`: each its

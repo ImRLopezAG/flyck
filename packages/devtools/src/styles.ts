@@ -4,7 +4,7 @@ import { themeStyles, type InspectedStyledView as InspectedView, type StyledView
 const inspectStyledViews = (inspector: StyledViewInspector): (() => void) =>
   themeStyles()?.inspectStyledViews?.(inspector) ?? (() => {});
 
-/** A styled view as the Styles panel shows it, colours written as `#rrggbbaa`. */
+/** A styled view as the Styles panel shows it, colours written as `#RRGGBB` or `#RRGGBBAA`. */
 export interface StyledViewSnapshot {
   id: string;
   component: string;
@@ -21,15 +21,26 @@ const views = new Map<string, StyledViewSnapshot>();
 const listeners = new Set<() => void>();
 let stopInspecting: (() => void) | undefined;
 
-const hex = (value: number) => `#${(value >>> 0).toString(16).padStart(8, "0")}`;
+/** A 0xRRGGBBAA colour as `#RRGGBB` when opaque, else `#RRGGBBAA`. */
+export function colourHex(value: number): string {
+  const rgba = value >>> 0;
+  const rgb = (rgba >>> 8).toString(16).padStart(6, "0");
+  const alpha = rgba & 0xff;
+  return `#${rgb}${alpha === 0xff ? "" : alpha.toString(16).padStart(2, "0")}`.toUpperCase();
+}
 
-/** Colour props hold 0xRRGGBBAA numbers; the panel reads them as hex. */
+const COLOUR_KEY = /colou?r|background|tint/i;
+
+/**
+ * Colour props hold 0xRRGGBBAA numbers; the panel reads them as hex. A themed colour nests them
+ * under its scheme (`borderColor: { light, dark }`), so a colour key marks everything below it.
+ */
 function readable(value: unknown, colour = false): unknown {
-  if (typeof value === "number") return colour ? hex(value) : value;
+  if (typeof value === "number") return colour ? colourHex(value) : value;
   if (Array.isArray(value)) return value.map((item) => readable(item, colour));
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, readable(item, /colou?r|background/i.test(key))]),
+      Object.entries(value).map(([key, item]) => [key, readable(item, colour || COLOUR_KEY.test(key))]),
     );
   }
   return value;

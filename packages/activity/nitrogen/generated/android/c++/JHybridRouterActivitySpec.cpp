@@ -8,12 +8,22 @@
 #include <FlyckActivity/private/JHybridRouterActivitySpec.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
-#include <FlyckActivity/private/JAppShortcut.hpp>
-#include <NitroModules/JNIConverter+Array.hpp>
-#include <NitroModules/JSIConverter+JArrayClass.hpp>
-#include <FlyckActivity/private/JUserActivityOptions.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <FlyckActivity/private/JLiveSurface.hpp>
+#include <FlyckActivity/private/JLiveActivitySubscription.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <FlyckActivity/private/JAppShortcut.hpp>
+#include <FlyckActivity/private/JUserActivityOptions.hpp>
+#include <FlyckActivity/private/JLiveActivityFields.hpp>
+#include <FlyckActivity/private/JLivePresentation.hpp>
+#include <FlyckActivity/private/JCallback_void_std__string_LiveSurface.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -32,10 +42,16 @@ namespace margelo::nitro::flyck_activity {
       clazz.registerHybridMethod("setShortcuts", &JHybridRouterActivitySpec::setShortcuts);
       clazz.registerHybridMethod("setUserActivity", &JHybridRouterActivitySpec::setUserActivity);
       clazz.registerHybridMethod("setWidgetData", &JHybridRouterActivitySpec::setWidgetData);
+      clazz.registerHybridMethod("getWidgetData", &JHybridRouterActivitySpec::getWidgetData);
       clazz.registerHybridMethod("reloadWidgets", &JHybridRouterActivitySpec::reloadWidgets);
+      clazz.registerHybridMethod("installedWidgetKinds", &JHybridRouterActivitySpec::installedWidgetKinds);
       clazz.registerHybridMethod("startLiveActivity", &JHybridRouterActivitySpec::startLiveActivity);
       clazz.registerHybridMethod("updateLiveActivity", &JHybridRouterActivitySpec::updateLiveActivity);
       clazz.registerHybridMethod("endLiveActivity", &JHybridRouterActivitySpec::endLiveActivity);
+      clazz.registerHybridMethod("liveActivitySurface", &JHybridRouterActivitySpec::liveActivitySurface);
+      clazz.registerHybridMethod("addLiveActivityListener", &JHybridRouterActivitySpec::addLiveActivityListener);
+      clazz.registerHybridMethod("canPromoteLiveActivities", &JHybridRouterActivitySpec::canPromoteLiveActivities);
+      clazz.registerHybridMethod("openLiveActivitySettings", &JHybridRouterActivitySpec::openLiveActivitySettings);
       clazz.registerHybridConstructor(&JHybridRouterActivitySpec::constructor);
     });
     return hybridClass;
@@ -90,22 +106,51 @@ namespace margelo::nitro::flyck_activity {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* key */, jni::alias_ref<jni::JString> /* json */)>("setWidgetData");
     __method(_javaPart, CxxPart::getClass(), key, json);
   }
+  jni::local_ref<JOptional<jni::JString>> JHybridRouterActivitySpec::getWidgetData(const jni::local_ref<jni::JString>& key) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>(jni::alias_ref<jni::JString> /* key */)>("getWidgetData");
+    auto __result = __method(_javaPart, CxxPart::getClass(), key);
+    return __result;
+  }
   void JHybridRouterActivitySpec::reloadWidgets(const jni::local_ref<JOptional<jni::JString>>& kind) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* kind */)>("reloadWidgets");
     __method(_javaPart, CxxPart::getClass(), kind);
   }
-  jni::local_ref<jni::JString> JHybridRouterActivitySpec::startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JOptional<jni::JString>>& url) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* name */, jni::alias_ref<jni::JString> /* stateJson */, jni::alias_ref<JOptional<jni::JString>> /* url */)>("startLiveActivity");
-    auto __result = __method(_javaPart, CxxPart::getClass(), name, stateJson, url);
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> JHybridRouterActivitySpec::installedWidgetKinds() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>>()>("installedWidgetKinds");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridRouterActivitySpec::updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */, jni::alias_ref<jni::JString> /* stateJson */)>("updateLiveActivity");
-    __method(_javaPart, CxxPart::getClass(), id, stateJson);
+  jni::local_ref<jni::JString> JHybridRouterActivitySpec::startLiveActivity(const jni::local_ref<jni::JString>& name, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields, const jni::local_ref<JOptional<jni::JString>>& url, const jni::local_ref<JLivePresentation>& presentation) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* name */, jni::alias_ref<jni::JString> /* stateJson */, jni::alias_ref<JLiveActivityFields> /* fields */, jni::alias_ref<JOptional<jni::JString>> /* url */, jni::alias_ref<JLivePresentation> /* presentation */)>("startLiveActivity");
+    auto __result = __method(_javaPart, CxxPart::getClass(), name, stateJson, fields, url, presentation);
+    return __result;
+  }
+  void JHybridRouterActivitySpec::updateLiveActivity(const jni::local_ref<jni::JString>& id, const jni::local_ref<jni::JString>& stateJson, const jni::local_ref<JLiveActivityFields>& fields) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */, jni::alias_ref<jni::JString> /* stateJson */, jni::alias_ref<JLiveActivityFields> /* fields */)>("updateLiveActivity");
+    __method(_javaPart, CxxPart::getClass(), id, stateJson, fields);
   }
   void JHybridRouterActivitySpec::endLiveActivity(const jni::local_ref<jni::JString>& id) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JString> /* id */)>("endLiveActivity");
     __method(_javaPart, CxxPart::getClass(), id);
+  }
+  jni::local_ref<JLiveSurface> JHybridRouterActivitySpec::liveActivitySurface(const jni::local_ref<jni::JString>& id) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JLiveSurface>(jni::alias_ref<jni::JString> /* id */)>("liveActivitySurface");
+    auto __result = __method(_javaPart, CxxPart::getClass(), id);
+    return __result;
+  }
+  jni::local_ref<JLiveActivitySubscription> JHybridRouterActivitySpec::addLiveActivityListener(const jni::local_ref<JCallback<margelo::nitro::flyck_activity::JCallback_void_std__string_LiveSurface::JavaPart>>& listener) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JLiveActivitySubscription>(jni::alias_ref<JCallback<margelo::nitro::flyck_activity::JCallback_void_std__string_LiveSurface::JavaPart>> /* listener */)>("addLiveActivityListener");
+    auto __result = __method(_javaPart, CxxPart::getClass(), listener);
+    return __result;
+  }
+  jboolean JHybridRouterActivitySpec::canPromoteLiveActivities() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("canPromoteLiveActivities");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridRouterActivitySpec::openLiveActivitySettings() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("openLiveActivitySettings");
+    __method(_javaPart, CxxPart::getClass());
   }
 
 } // namespace margelo::nitro::flyck_activity

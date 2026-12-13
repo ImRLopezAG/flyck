@@ -1,6 +1,7 @@
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { Platform } from "nitro-ui-core";
 import { renderedNativeViews } from "../../test/stubs/nitro-ui-renderer";
 import {
   Badge,
@@ -26,10 +27,16 @@ const view = (name: string) => renderedNativeViews.find((rendered) => rendered.n
 
 describe("Android-only components", () => {
   it("Badge is a dot without text and a pill with it", () => {
-    draw(<Badge />);
-    expect(view("FlyckAndroidBadge").props).toMatchObject({ text: "", containerColor: -1 });
-    draw(<Badge text={3} />);
-    expect(view("FlyckAndroidBadge").props).toMatchObject({ text: "3" });
+    // Badge is shared now; it is a Material badge when the app runs on Android.
+    Platform.OS = "android";
+    try {
+      draw(<Badge />);
+      expect(view("FlyckAndroidBadge").props).toMatchObject({ text: "", containerColor: -1 });
+      draw(<Badge text={3} />);
+      expect(view("FlyckAndroidBadge").props).toMatchObject({ text: "3" });
+    } finally {
+      Platform.OS = "ios";
+    }
   });
 
   it("Card keeps Material's defaults without a theme and is pressable only with onPress", () => {

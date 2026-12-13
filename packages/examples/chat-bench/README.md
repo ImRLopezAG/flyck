@@ -19,7 +19,7 @@ bun run test                           # unit tests (test/)
 
 ## Device tests
 
-`__tests__/*.harness.ts[x]` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/routes/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
+`__tests__/*.harness.ts[x]` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/app/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.
 
 `nitro-ui test` starts the processes under `harness.servers` in `app.json` after installing the app: the local OIDC provider (`scripts/auth-oidc.mjs`, port 8099) and Better Auth server (`scripts/auth-better.mjs`, port 8100) for `lab/auth-adapters`, `scripts/grant-permissions.ts` (port 8097), which grants the microphone to the new install on booted simulators and connected Android devices so the voice tests pass on a fresh install, and `scripts/updates-server.ts` (port 8123), the signed OTA update server for `__tests__/updates.harness.ts`. The OIDC provider approves every sign-in as `alice` without a page.
 
@@ -31,34 +31,34 @@ While `bun run start` runs, the workspace packages (`@flyck/ui` and the rest) ar
 
 ## Routes
 
-`/` redirects to `/chats`. The tabs (`src/routes/_tabs`) are Chats, Updates, Communities, Calls and You.
+`/` redirects to `/chats`. The tabs (`src/app/_tabs`) are Chats, Updates, Communities, Calls and You.
 
-| Route                                            | Screen                                                                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `/chats`                                         | The chat list, inside the Lists drawer (`_tabs/chats/_lists.tsx`), with Archived at `/chats/archived`.                 |
-| `/chats/$chatId`                                 | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`). |
-| `/contact/$chatId`                               | Contact info, a sheet opened from the conversation's header.                                                           |
-| `/attach/$chatId`                                | The attach sheet.                                                                                                      |
-| `/updates`                                       | Status updates (from a `flyck/store` store, `src/app/updates.ts`) and channels; `/story/$id` plays one full screen.    |
-| `/communities`                                   | Communities, each a section of its groups.                                                                             |
-| `/calls`                                         | The call log, with a call screen, New call, Schedule and Keypad.                                                       |
-| `/you`                                           | The profile, with Edit, Accounts (`/accounts`) and Usernames (`/usernames`).                                           |
-| `/settings`                                      | Settings, a modal with its own stack, opened from the You tab's bar.                                                   |
-| `/sign-in`, `/new-chat`, `/premium`, `/share-to` | Sign-in, starting a chat, the Premium sheet and "Share to…" for content other apps share.                              |
+| Route                                            | Screen                                                                                                                            |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `/chats`                                         | The chat list, inside the Lists drawer (`_tabs/chats/_lists.tsx`), with Archived at `/chats/archived`.                            |
+| `/chats/$chatId`                                 | The conversation, with its own messenger header, and the composer above the keyboard (`keyboard: { avoid: "inset" }`).            |
+| `/contact/$chatId`                               | Contact info, a sheet opened from the conversation's header.                                                                      |
+| `/attach/$chatId`                                | The attach sheet.                                                                                                                 |
+| `/updates`                                       | Status updates (from a `flyck/store` store, `src/app/modules/store/updates.ts`) and channels; `/story/$id` plays one full screen. |
+| `/communities`                                   | Communities, each a section of its groups.                                                                                        |
+| `/calls`                                         | The call log, with a call screen, New call, Schedule and Keypad.                                                                  |
+| `/you`                                           | The profile, with Edit, Accounts (`/accounts`) and Usernames (`/usernames`).                                                      |
+| `/settings`                                      | Settings, a modal with its own stack, opened from the You tab's bar.                                                              |
+| `/sign-in`, `/new-chat`, `/premium`, `/share-to` | Sign-in, starting a chat, the Premium sheet and "Share to…" for content other apps share.                                         |
 
 ## Sign-in and the app lock
 
-`@flyck/auth` guards every screen but `/sign-in` (`src/app/guard.ts`). The local provider (`src/app/session.ts`) needs no server: any phone number and any 6-digit code sign in, and the session is kept in the secure store. Settings › Account signs out; Settings › Privacy › App lock asks for Face ID, Touch ID or a fingerprint when the app comes back after 15 seconds away. Device harnesses start signed in as a test user (`startTestSession()` in `__tests__/app.ts`).
+`@flyck/auth` guards every screen but `/sign-in` (`src/app/modules/helpers/guard.ts`). The local provider (`src/lib/session.ts`) needs no server: any phone number and any 6-digit code sign in, and the session is kept in the secure store. Settings › Account signs out; Settings › Privacy › App lock asks for Face ID, Touch ID or a fingerprint when the app comes back after 15 seconds away. Device harnesses start signed in as a test user (`startTestSession()` in `__tests__/app.ts`).
 
 ## Saved state and the outbox
 
-`@flyck/db` keeps what the user changes in a local Turso database (`src/database.ts`, migrated on open): the chats' pinned, archived, favorite and unread flags, the messages they send with their status, the settings and the profile (`src/app/persist.ts`). The root route waits for it, so a relaunch opens where the user left off. The generated conversation is never stored.
+`@flyck/db` keeps what the user changes in a local Turso database (`src/lib/database.ts`, migrated on open): the chats' pinned, archived, favorite and unread flags, the messages they send with their status, the settings and the profile (`src/lib/persist.ts`). The root route waits for it, so a relaunch opens where the user left off. The generated conversation is never stored.
 
-Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/mockServer.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
+Sending writes the message as pending and queues it in `@flyck/db`'s outbox (`src/app/_tabs/chats/modules/store/outbox.ts`), on flyck's paused-mutation queue: offline, it waits, also across a restart, and goes out in order when the network returns. The bubble shows a clock while pending, grey ticks once sent and accent ticks once read (with read receipts on). The server is simulated on the phone (`src/app/_tabs/chats/modules/helpers/mock-server.ts`); it refuses a message starting with `/fail`, which shows the red failed mark.
 
 ## Settings, languages and feature flags
 
-Every Settings page is wired to a stored preference with a native control: theme, chat wallpaper and the messages' font size (a new size re-measures the conversation), read receipts, secure screens, the app lock, notification toggles, storage used by the local database, the app language and the feature flags. `@flyck/i18n` translates every UI string into Spanish (`src/locales/es.po`); the generated message bodies stay as written. Settings › Language switches the app's language at once, as the OS per-app language. `@flyck/flags` declares `premium`, `stickers` and the `chat-list-density` experiment in `src/flags.ts`; Settings › Developer › Feature flags sets local values, which the local provider answers with.
+Every Settings page is wired to a stored preference with a native control: theme, chat wallpaper and the messages' font size (a new size re-measures the conversation), read receipts, secure screens, the app lock, notification toggles, storage used by the local database, the app language and the feature flags. `@flyck/i18n` translates every UI string into Spanish (`src/lib/locales/es.po`); the generated message bodies stay as written. Settings › Language switches the app's language at once, as the OS per-app language. `@flyck/flags` declares `premium`, `stickers` and the `chat-list-density` experiment in `src/lib/flags.ts`; Settings › Developer › Feature flags sets local values, which the local provider answers with.
 
 ## Photos and videos
 
@@ -66,7 +66,7 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 ## Notifications, search and the rest
 
-- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/incomingMessages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
+- **Notifications** (`@flyck/notifications`, `@flyck/permissions`): after sign-in the app explains, then asks for permission. Now and then a message arrives in another chat (simulated: `src/app/_tabs/chats/modules/helpers/incoming-messages.ts`), raising its unread count and showing a notification with a Reply action; the reply goes out through the outbox. The open chat's own notifications stay quiet.
 - **System search** (`@flyck/spotlight`): every chat that is not archived is in Spotlight / AppSearch, opening the conversation; sign-out clears it.
 - **Usage data** (`@flyck/telemetry`): asked once after sign-in, and in Settings › Privacy; nothing leaves the device without consent.
 - **Premium** (`@flyck/purchases`): the sheet lists `premium_monthly` from the store, with buy, restore and manage. `Premium.storekit` is the StoreKit test configuration for Xcode; Android needs a Play test track.
@@ -75,15 +75,15 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 ## The Lists drawer
 
-`src/routes/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.
+`src/app/_tabs/chats/_lists.tsx` is a `navigator: "drawer"` layout around the chat list and Archived: All, Unread, Favorites, Groups, the user's own lists (`?list=work`) and Archived, with counts. On an iPad or a wide Android window it docks beside the chats as a sidebar of folders, where a messenger on a tablet shows them. On a phone it opens from the "…" menu's Lists entry or an edge swipe, and on Android also from the menu icon at the start of the top app bar; there it is Material's modal navigation drawer, over the top app bar, the bottom navigation and the status bar, and "…" is the overflow at the end of the bar. It sits inside the Chats tab, and the conversation is outside it, so the conversation's back swipe is never taken by the drawer.
 
 ## The conversation
 
 - The native navigation bar: a round back button, the avatar (with its status ring) and name as the title view, which opens contact info, and the video and voice call buttons in one capsule (`group: "calls"`). Android shows the same in its Material top app bar.
-- Bubbles follow light and dark palettes (`src/chat/theme.ts`): white or dark grey incoming, and outgoing tinted from the app's teal. A group's first bubble has a tail; the time and ticks sit inside the bubble, coloured once read.
-- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/chat/richText.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
+- Bubbles follow light and dark palettes (`src/app/_tabs/chats/$chatId/modules/helpers/theme.ts`): white or dark grey incoming, and outgoing tinted from the app's teal. A group's first bubble has a tail; the time and ticks sit inside the bubble, coloured once read.
+- Formatting: `*bold*`, `_italic_`, `~strike~`, `` `code` `` and links (`src/app/_tabs/chats/modules/helpers/rich-text.ts`). Formatted messages are drawn by the app module's native `RichText` and measured by `TextMetrics.richSizes`, which build the same attributed string or spans, so their rows keep exact heights. Links open in the in-app browser on iOS and the browser on Android. About one generated text in nine is formatted.
 - Photos: rounded, with the time on a scrim, and a round share button beside the bubble that encodes the bundled photo, writes it to the cache folder and opens `@flyck/share`'s share sheet with the file.
-- The composer: "+" for the attach sheet, the pill field with the sticker button inside, the camera, and the round accent button: a microphone, and send once there is text (`src/chat/composer.ts`).
+- The composer: "+" for the attach sheet, the pill field with the sticker button inside, the camera, and the round accent button: a microphone, and send once there is text (`src/app/_tabs/chats/$chatId/modules/helpers/composer.ts`).
 
 ## The benchmark's rules
 
@@ -95,8 +95,8 @@ The attach sheet's Camera and Photo & video library rows and the composer's came
 
 ## How it's built
 
-- `src/chat/engine.ts` turns messages into list rows, with exact heights, and owns the paging window. It is plain TypeScript with unit tests.
-- `src/chat/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`) in its NitroUI form (`dataSource` and `renderers`): data source, bottom anchor, paging, and whether the reader is at the bottom.
+- `src/app/_tabs/chats/modules/helpers/engine.ts` turns messages into list rows, with exact heights, and owns the paging window. It is plain TypeScript with unit tests.
+- `src/app/_tabs/chats/modules/helpers/controller.ts` connects the engine to flyck's `List` (from `@flyck/ui`) in its NitroUI form (`dataSource` and `renderers`): data source, bottom anchor, paging, and whether the reader is at the bottom.
 - `Modules/TextMetrics` is an app-local native module that measures text the way `<Text>` lays it out (UILabel on iOS, TextView on Android). Neither flyck nor NitroUI measures text from JavaScript, and exact row heights need text heights before rows are shown.
 - flyck's `List` takes FlashList v2 / Legend List props (`data`, `renderItem`, `keyExtractor` and the rest) and still accepts NitroUI's `dataSource` form, which this conversation uses. See the List page in the docs.
 

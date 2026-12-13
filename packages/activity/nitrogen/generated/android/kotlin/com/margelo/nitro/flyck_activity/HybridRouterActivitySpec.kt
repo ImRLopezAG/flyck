@@ -11,6 +11,8 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.flyck_activity.HybridRouterActivity
 import com.margelo.nitro.core.HybridObject
 
@@ -44,19 +46,43 @@ abstract class HybridRouterActivitySpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun getWidgetData(key: String): String?
+
+  @DoNotStrip
+  @Keep
   abstract fun reloadWidgets(kind: String?): Unit
 
   @DoNotStrip
   @Keep
-  abstract fun startLiveActivity(name: String, stateJson: String, url: String?): String
+  abstract fun installedWidgetKinds(): Promise<Array<String>>
 
   @DoNotStrip
   @Keep
-  abstract fun updateLiveActivity(id: String, stateJson: String): Unit
+  abstract fun startLiveActivity(name: String, stateJson: String, fields: LiveActivityFields, url: String?, presentation: LivePresentation): String
+
+  @DoNotStrip
+  @Keep
+  abstract fun updateLiveActivity(id: String, stateJson: String, fields: LiveActivityFields): Unit
 
   @DoNotStrip
   @Keep
   abstract fun endLiveActivity(id: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun liveActivitySurface(id: String): LiveSurface
+
+  @DoNotStrip
+  @Keep
+  abstract fun addLiveActivityListener(listener: Callback<(id: String, surface: LiveSurface) -> Unit>): LiveActivitySubscription
+
+  @DoNotStrip
+  @Keep
+  abstract fun canPromoteLiveActivities(): Boolean
+
+  @DoNotStrip
+  @Keep
+  abstract fun openLiveActivitySettings(): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

@@ -68,7 +68,11 @@ class HybridShare : HybridShareSpec() {
   override fun takeIncoming(): IncomingShare? = IncomingShares.take()
 
   override fun setIncomingListener(listener: Callback<(share: IncomingShare) -> Unit>?) {
-    IncomingShares.listener = if (listener == null) null else { share -> listener.callSync(share) }
+    val receive: ((IncomingShare) -> Unit)? = if (listener == null) null else { share -> listener.callSync(share) }
+    IncomingShares.listener = receive
+    if (receive == null) return
+    // A share arriving after this runtime closes waits in `take` for the next one.
+    com.margelo.nitro.flyck.RuntimeListeners.add { if (IncomingShares.listener === receive) IncomingShares.listener = null }
   }
 
   private fun contentUri(context: Context, file: String): Uri {

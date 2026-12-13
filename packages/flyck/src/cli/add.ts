@@ -2,7 +2,14 @@ import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } fr
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { applySplash } from "../cli-kit/apply";
-import { discoverModules, packageFolder, readManifest, type PackageManifest, type SetupResult } from "./discover";
+import {
+  discoverModules,
+  packageFolder,
+  readManifest,
+  type DiscoveredModule,
+  type PackageManifest,
+  type SetupResult,
+} from "./discover";
 
 export function installDependencies(root: string): void {
   const declared = readManifest(root).packageManager?.split("@")[0];
@@ -179,4 +186,28 @@ export async function addFeature(root: string, feature: string, hooks: AddHooks)
   const result = await hooks.setup();
   log(`flyck add: ${name}@${version} is installed and setup is complete.`);
   return { written: [...new Set([...written, ...result.written])], notes: result.notes };
+}
+
+/** The package that contributes each generator, for the error when it is not installed. */
+const generatorPackages: Readonly<Record<string, string>> = { widget: "@flyck/activity" };
+
+/** `flyck add <name> <argument>`: runs the generator an installed package contributes. */
+export async function runGenerator(
+  root: string,
+  name: string,
+  argument: string,
+  modules: readonly DiscoveredModule[],
+): Promise<SetupResult> {
+  const matches = modules.flatMap(({ module }) => (module.generators ?? []).filter((entry) => entry.name === name));
+  if (matches.length > 1) throw new Error(`More than one installed package adds "${name}".`);
+  const generator = matches[0];
+  if (generator === undefined) {
+    const owner = generatorPackages[name];
+    throw new Error(
+      owner === undefined
+        ? `No installed package adds "${name}". Usage: flyck add <feature> | flyck add <kind> <name>`
+        : `flyck add ${name} needs ${owner}. Run \`flyck add ${owner.replace("@flyck/", "")}\` first.`,
+    );
+  }
+  return generator.run(root, argument);
 }

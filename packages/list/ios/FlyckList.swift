@@ -67,8 +67,8 @@ final class HybridFlyckListCellView: HybridFlyckListCellViewSpec {
 }
 
 final class FlyckListCell: UICollectionViewCell {
-  let content = FlyckListCellContentView()
-  let container: HybridFlyckListCellView
+  private(set) var content = FlyckListCellContentView()
+  private(set) var container: HybridFlyckListCellView
   var cellId: Double?
   var itemId: String?
   weak var list: FlyckCollectionView?
@@ -84,8 +84,22 @@ final class FlyckListCell: UICollectionViewCell {
     fatalError("init(coder:) has not been implemented")
   }
 
+  /// [16] Takes a prewarmed root, its React content already rendered, in place of this new cell's empty one.
+  func adopt(_ spare: FlyckPrewarmedRoot) {
+    content.removeFromSuperview()
+    content = spare.content
+    container = spare.container
+    cellId = spare.cellId
+    content.cell = self
+    contentView.addSubview(content)
+  }
+
   /// Fixes the root's size on the axes the list decides; nil leaves the axis to the content.
   func constrain(width: CGFloat?, height: CGFloat?) {
+    FlyckListCell.constrain(container: container, content: content, width: width, height: height)
+  }
+
+  static func constrain(container: HybridFlyckListCellView, content: UIView, width: CGFloat?, height: CGFloat?) {
     let node = container.layoutNode.ref
     NLSetWidth(node, width.map { Float($0) } ?? .nan, NLPoint)
     NLSetHeight(node, height.map { Float($0) } ?? .nan, NLPoint)
@@ -109,6 +123,13 @@ final class FlyckListCell: UICollectionViewCell {
   func contentResized(from old: CGSize, to new: CGSize) {
     list?.cellContentResized(self, from: old, to: new)
   }
+}
+
+/// [16] A cell root rendered ahead for a row type that has no cell yet, waiting for its first cell.
+struct FlyckPrewarmedRoot {
+  let cellId: Double
+  let content: FlyckListCellContentView
+  let container: HybridFlyckListCellView
 }
 
 // MARK: - Collection view
@@ -231,6 +252,15 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   /// Index of each row's id, built when first needed after a change.
   private var lookup: [String: Int]?
   private var renderer: FlyckCellRenderer?
+  /// [16] Cells to prepare ahead per row type; see `prewarmStep`.
+  var prewarmPerType = 1 {
+    didSet { schedulePrewarm() }
+  }
+  /// [16] Roots rendered ahead, by row type, and the cells (with roots) created per type.
+  private var spares: [String: [FlyckPrewarmedRoot]] = [:]
+  private var createdByType: [String: Int] = [:]
+  private var prewarmQueued = false
+  private var prewarmRetries = 0
   private var onApplied: (any Callback<(), Void>)?
   private var generation = 0
   private var registered: Set<String> = []
@@ -328,6 +358,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     // finger is down (a chat message arriving as a drag starts) would pin the rows back under it.
     anchorId = fingerDown ? nil : id
     setNeedsLayout()
+  }
+
+  func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+    if !decelerate { schedulePrewarm() }
+  }
+
+  func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) {
+    schedulePrewarm()
   }
 
   func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -851,6 +889,8 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   func disconnect() {
+    // JavaScript releases every cell's content when the list disconnects.
+    spares.removeAll()
     stopMomentum()
     stickyShown = nil
     stickyContent.isHidden = true
@@ -869,6 +909,94 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     } catch {
       UIErrorHandler.report(error)
     }
+    schedulePrewarm()
+  }
+
+  // MARK: Prewarm [16]
+
+  // The first row of a type to appear costs far more than the next ones on iOS: 6-10 ms for the
+  // list bench's photo row in a Release build on a simulator, against 0.5-1.5 ms for later rows
+  // that also mount into new cells. That is the first use of the row's code and native
+  // classes, paid inside the frame that shows it. While the run loop is idle (default mode, so
+  // never during a drag or a fling), this renders the nearest offscreen row of each type in the
+  // data that has fewer than `prewarmPerType` cells into a spare cell root, one per pass. The first
+  // cell UIKit creates for the type adopts it, so that row's bind is an update, or nothing at all
+  // when it is the row rendered ahead. Bounded: at most 4 per type and 16 types; 0 turns it off.
+
+  private static let prewarmMaxTypes = 16
+  private static let prewarmScan = 300
+
+  func schedulePrewarm() {
+    guard !prewarmQueued, prewarmPerType > 0, renderer != nil else { return }
+    prewarmQueued = true
+    RunLoop.main.perform(inModes: [.default]) { [weak self] in
+      guard let self else { return }
+      self.prewarmQueued = false
+      if self.prewarmStep() { self.schedulePrewarm() }
+    }
+    // perform(inModes:) does not wake a sleeping run loop: an idle list would wait for the next event.
+    CFRunLoopWakeUp(CFRunLoopGetMain())
+  }
+
+  /// Renders one root ahead. True when more remain.
+  private func prewarmStep() -> Bool {
+    guard prewarmPerType > 0, window != nil, onApplied == nil, let renderer, !items.isEmpty else { return false }
+    if isTracking || isDecelerating { return false }
+    let visible = indexPathsForVisibleItems.map(\.item)
+    guard let first = visible.min(), let last = visible.max() else {
+      // Not laid out yet: look again shortly, a few times.
+      if prewarmRetries < 20 {
+        prewarmRetries += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.schedulePrewarm() }
+      }
+      return false
+    }
+    var types = Set<String>()
+    var nearest: [String: Int] = [:]
+    func consider(_ index: Int) {
+      let type = items[index].type
+      if types.count >= Self.prewarmMaxTypes && !types.contains(type) { return }
+      types.insert(type)
+      if nearest[type] != nil || (createdByType[type] ?? 0) >= prewarmPerType { return }
+      nearest[type] = index
+    }
+    var below = last + 1
+    var above = first - 1
+    let end = min(items.count, last + 1 + Self.prewarmScan)
+    let start = max(0, first - Self.prewarmScan)
+    while below < end || above >= start {
+      if below < end { consider(below); below += 1 }
+      if above >= start { consider(above); above -= 1 }
+    }
+    prewarmRetries = 0
+    guard let (type, index) = nearest.min(by: { distance($0.value, first, last) < distance($1.value, first, last) })
+    else { return false }
+    let item = items[index]
+    let content = FlyckListCellContentView()
+    let container = HybridFlyckListCellView(content: content)
+    let width = item.width.map { CGFloat($0) } ?? (isHorizontal ? nil : crossAxisSize)
+    let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
+    FlyckListCell.constrain(container: container, content: content, width: width, height: height)
+    let spare = FlyckPrewarmedRoot(cellId: nextCellId, content: content, container: container)
+    nextCellId += 1
+    createdByType[type, default: 0] += 1
+    spares[type, default: []].append(spare)
+    do {
+      try renderer.callSync((spare.cellId, container, item.id, Double(index)))
+    } catch {
+      UIErrorHandler.report(error)
+    }
+    return nearest.count > 1 || (createdByType[type] ?? 0) < prewarmPerType
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    // The first snapshot can apply before the list is in a window.
+    if window != nil { schedulePrewarm() }
+  }
+
+  private func distance(_ index: Int, _ first: Int, _ last: Int) -> Int {
+    index > last ? index - last : first - index
   }
 
   func numberOfSections(in collectionView: UICollectionView) -> Int { 1 }
@@ -881,8 +1009,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let item = items[indexPath.item]
     let cell = dequeueReusableCell(withReuseIdentifier: item.type, for: indexPath) as! FlyckListCell
     if cell.cellId == nil {
-      cell.cellId = nextCellId
-      nextCellId += 1
+      if var waiting = spares[item.type], !waiting.isEmpty {
+        cell.adopt(waiting.removeLast())
+        spares[item.type] = waiting
+      } else {
+        cell.cellId = nextCellId
+        nextCellId += 1
+        createdByType[item.type, default: 0] += 1
+      }
     }
     cell.itemId = item.id
     cell.list = self
@@ -962,6 +1096,10 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
   var showsHorizontalScrollIndicator: Bool {
     get { view.list.showsHorizontalScrollIndicator }
     set { view.list.showsHorizontalScrollIndicator = newValue }
+  }
+
+  var refreshRate: Double {
+    Double(view.window?.screen.maximumFramesPerSecond ?? UIScreen.main.maximumFramesPerSecond)
   }
 
   func setOnScroll(callback: (any Callback<FlyckListScrollEvent, Void>)?) throws {
@@ -1080,6 +1218,10 @@ final class HybridFlyckListView: HybridFlyckListViewSpec {
     view.list.disconnect()
     pending = .clear
     try schedule()
+  }
+
+  func setPrewarmRowsPerType(count: Double) throws {
+    view.list.prewarmPerType = max(0, min(4, Int(count)))
   }
 
   func setFrame(frame: Frame) throws {

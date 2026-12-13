@@ -1,0 +1,51 @@
+---
+title: Middleware and redirects
+description: Route middleware with TanStack Start's builder shape, and redirects.
+---
+
+<Status kind="implemented" />
+
+`createMiddleware()` builds client middleware. A handler must return the result of `next()`, and can add to the route context:
+
+```ts twoslash title="src/auth.ts"
+import { createMiddleware, redirect } from "flyck";
+
+export const authMiddleware = createMiddleware().handler(({ next, location }) => {
+  if (session.user === null) throw redirect({ to: "/login", search: { from: location.pathname } } as never);
+  return next({ context: { user: session.user } });
+});
+```
+
+A route lists it in `middleware`. It runs before `beforeLoad` on every navigation into the route and its children:
+
+```tsx twoslash title="src/routes/_authed.tsx"
+import { createFileRoute } from "flyck";
+import type { AnyMiddleware } from "flyck";
+declare const authMiddleware: AnyMiddleware;
+// ---cut---
+export const Route = createFileRoute("/_authed")({
+  middleware: [authMiddleware],
+});
+```
+
+## Order
+
+1. `__root`'s `middleware` (global middleware)
+2. Layout middleware, parent to child, in array order
+3. `beforeLoad`, then loaders
+
+It all runs on every navigation into the subtree, including back navigation. Middleware can depend on other middleware with `.middleware([...])`; each runs once.
+
+## Redirects
+
+`redirect` is TanStack's, plus `presentation: "modal"`. Throw it from middleware, `beforeLoad` or a loader.
+
+```ts
+throw redirect({ to: "/login", presentation: "modal" });
+```
+
+Without `navigationFixes`, a redirect replaces only the current screen. With it, a redirect resets the stacks and tabs, so protected screens are not left beneath. See [Gated features](/docs/routing/gated-features).
+
+## Blocking navigation
+
+`useBlocker({ shouldBlockFn })` blocks router navigations `shouldBlockFn` returns true for, as TanStack Router's `useBlocker`.

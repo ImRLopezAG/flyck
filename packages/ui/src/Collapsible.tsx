@@ -1,9 +1,11 @@
-import { TapGestureRecognizer, Text, View, type SharedViewProps } from "nitro-ui-renderer";
-import { useMemo, useRef } from "react";
+import { TapGestureRecognizer, Text, View, type SharedViewProps, type ViewProps } from "nitro-ui-renderer";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Platform } from "nitro-ui-core";
 import { useOptionalTheme, useScaledFontSize } from "flyck/kit";
 import { Icon } from "./Icon";
 import { Section, type SectionProps } from "./Form";
+import { useControlTint } from "./base/controls";
+import { NativeDisclosure } from "./ios/native";
 
 /** Props for a {@link DisclosureHeader}. */
 export type DisclosureHeaderProps = Omit<SharedViewProps, "children"> & {
@@ -79,3 +81,51 @@ export function CollapsibleSection({ title, expanded, onToggle, children, ...sec
     </View>
   );
 }
+
+/** Props for a {@link Collapsible}. */
+export type CollapsibleProps = ViewProps & {
+  title: string;
+  /** Whether the content shows; without it the group keeps its own state, starting closed. */
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
+  children?: ReactNode;
+};
+
+/**
+ * A title row that shows or hides its children: SwiftUI's DisclosureGroup on iOS (a chevron in the
+ * accent colour that turns, over indented content) and Material's expandable row on Android (an
+ * expand icon at the row's end).
+ */
+export function Collapsible(props: CollapsibleProps): ReactNode {
+  const { title, expanded, onExpandedChange, children, ...view } = props;
+  const [own, setOwn] = useState(false);
+  const shown = expanded ?? own;
+  const tintColor = useControlTint();
+  const toggle = (next: boolean) => {
+    setOwn(next);
+    onExpandedChange?.(next);
+  };
+  const ios = Platform.OS === "ios";
+  return (
+    <View {...view}>
+      {ios ? (
+        <NativeDisclosure title={title} expanded={shown} tintColor={tintColor} onToggle={toggle} />
+      ) : (
+        <DisclosureHeader
+          title={title}
+          expanded={shown}
+          onToggle={toggle}
+          size={16}
+          layout={{ paddingHorizontal: 0, minHeight: 48 }}
+        />
+      )}
+      {shown ? <View layout={{ paddingLeft: ios ? 16 : 0 }}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** {@link Collapsible} under SwiftUI's name. */
+export const DisclosureGroup = Collapsible;
+
+/** Props for a {@link DisclosureGroup}. */
+export type DisclosureGroupProps = CollapsibleProps;

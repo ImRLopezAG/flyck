@@ -4,20 +4,20 @@ import { renderRouter } from "@flyck/testing";
 import { simulateNotificationTap } from "@flyck/notifications/testing";
 import { spotlight } from "@flyck/spotlight";
 import { routeTree } from "../src/routeTree.gen";
-import { env } from "../src/env";
-import { chatStore } from "../src/app/store";
-import { indexChats } from "../src/app/search";
-import { storedMessages } from "../src/app/persist";
-import { countSend, REVIEW_AFTER_SENDS } from "../src/app/review";
-import { getPreferences, setPreference } from "../src/app/preferences";
-import { setTelemetryConsent } from "../src/app/telemetry";
-import { deliverIncoming } from "../src/app/incomingMessages";
+import { env } from "../src/lib/env";
+import { chatStore } from "../src/lib/store";
+import { indexChats } from "../src/app/modules/helpers/search";
+import { storedMessages } from "../src/lib/persist";
+import { countSend, REVIEW_AFTER_SENDS } from "../src/app/_tabs/chats/modules/helpers/review";
+import { getPreferences, setPreference } from "../src/lib/preferences";
+import { setTelemetryConsent } from "../src/lib/telemetry";
+import { deliverIncoming } from "../src/app/_tabs/chats/modules/helpers/incoming-messages";
 
 // The rest of the app's features: notification replies, system search, the calls screens,
 // configuration, the review request, usage-data consent and simulated arrivals.
 
 const linking = { prefixes: ["chatbench://"] };
-const words = { reply: "Reply", placeholder: "Message", send: "Send" };
+const words = { reply: "Reply", placeholder: "Message", send: "Send", photo: "Photo" };
 
 describe("features", () => {
   it("sends a reply typed in a notification through the outbox", async () => {

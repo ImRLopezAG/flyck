@@ -56,9 +56,11 @@ class HybridAppLifecycle : HybridAppLifecycleSpec() {
 
   override fun addListener(listener: Callback<(windowId: String, state: WindowState) -> Unit>): AppStateSubscription {
     val id = AppLifecycleStore.add { windowId, state -> listener.callAndForget(windowId, state) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { AppLifecycleStore.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        AppLifecycleStore.remove(id)
+        dispose()
         Unit
       }
     return AppStateSubscription(remove)

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { renderRouter } from "@flyck/testing";
 import { mockBiometrics } from "@flyck/auth/testing";
 import { routeTree } from "../src/routeTree.gen";
-import { auth, startTestSession, TEST_USER } from "../src/app/session";
-import { setAppLock } from "../src/app/account";
-import { getPreferences, setPreference } from "../src/app/preferences";
+import { auth, startTestSession, TEST_USER } from "../src/lib/session";
+import { setAppLock } from "../src/app/modules/hooks/account";
+import { getPreferences, setPreference } from "../src/lib/preferences";
 
 // The sign-in gate, sign-out from Settings › Account, and the biometric app lock.
 

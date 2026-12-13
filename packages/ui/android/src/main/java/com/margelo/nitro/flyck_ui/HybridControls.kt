@@ -270,7 +270,9 @@ private constructor(private val hosted: HostedContent, private val group: Materi
       weighSegments()
       if (checked && !applying) onChange?.callSync(group.indexOfChild(group.findViewById(id)).toDouble())
     }
-    hosted.host(group)
+    // A button group's measure resets its buttons' layout params, which requests a layout; measured
+    // again after each layout it would never settle. Its height is final once Yoga sizes it.
+    hosted.host(group, remeasureAfterLayout = false)
     onSchemeChange(group) {
       // Outlined segments take their colours when they are built, so build them again.
       rebuild = true

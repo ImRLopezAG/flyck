@@ -1,0 +1,22 @@
+{
+  "title": "CLI",
+  "description": "The flyck command: add, setup, doctor, release and more",
+  "icon": "SquareTerminal",
+  "root": true,
+  "pages": [
+    "index",
+    "---Commands---",
+    "add",
+    "setup",
+    "doctor",
+    "splash",
+    "prepare",
+    "release",
+    "size",
+    "---Package commands---",
+    "links",
+    "i18n",
+    "sourcemaps",
+    "update"
+  ]
+}

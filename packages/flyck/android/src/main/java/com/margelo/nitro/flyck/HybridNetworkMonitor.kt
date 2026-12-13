@@ -104,9 +104,11 @@ class HybridNetworkMonitor : HybridNetworkMonitorSpec() {
   override fun addListener(listener: Callback<(info: NetworkInfo) -> Unit>): NetworkSubscription {
     NetworkStore.start()
     val id = NetworkStore.add { info -> listener.callAndForget(info) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { NetworkStore.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        NetworkStore.remove(id)
+        dispose()
         Unit
       }
     return NetworkSubscription(remove)

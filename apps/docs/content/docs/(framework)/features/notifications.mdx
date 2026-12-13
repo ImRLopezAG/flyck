@@ -1,0 +1,408 @@
+---
+title: Notifications
+description: Push tokens, permission and typed local notifications from @flyck/notifications; notifications declared in React with optional custom views, tap routing, foreground handling and silent pushes.
+platforms: [ios, android]
+package: "@flyck/notifications"
+---
+
+<Status kind="implemented" />
+
+## Install
+
+```npm
+npx flyck add notifications
+```
+
+This installs the package and adds `"@flyck/notifications/plugin"` to `bundler.plugins` in `app.json`, then runs setup.
+
+```json title="app.json"
+"@flyck/notifications/plugin"
+```
+
+The plugin's options are below.
+
+## Enable notifications
+
+```json title="app.json"
+[
+  "@flyck/notifications/plugin",
+  {
+    "ios": { "mode": "production", "provisional": false },
+    "android": {
+      "provider": "fcm",
+      "channels": [{ "id": "messages", "name": "Messages", "importance": "high" }]
+    }
+  }
+]
+```
+
+- `ios.mode`: `"development"` (the default) or `"production"`, the APNs environment.
+- `ios.provisional`: ask for provisional (quiet) authorization.
+- `ios.communicationNotifications`: show [message notifications](#message-notifications) as iOS communication notifications, with the sender's picture.
+- `android.provider: "fcm"` turns on FCM push. Local notifications work without it.
+- `android.channels`: each has an `id` (letters, digits, `.`, `_` or `-`), a `name`, an optional `importance` (`min`, `low`, `default`, `high`) and an optional `description`. `high` shows a heads-up banner.
+- `icon`: Android's notification small icon, a white, alpha-only square PNG. See [App icons](/docs/features/app-icons#notification-small-icon).
+
+Then run `flyck setup`. It writes, idempotently:
+
+- iOS: the `aps-environment` entitlement, the `remote-notification` background mode, and switches `AppDelegate` to subclass `FlyckAppDelegate`. With `ios.communicationNotifications`, also the `com.apple.developer.usernotifications.communication` entitlement and `INSendMessageIntent` in `NSUserActivityTypes`.
+- Android: the `POST_NOTIFICATIONS` permission, the alarm receiver, the channels, and with FCM the google-services Gradle plugin, `firebase-messaging` and the messaging service.
+
+`flyck doctor` reports problems such as a missing `android/app/google-services.json` with FCM on, or an `AppDelegate` that does not subclass `FlyckAppDelegate`.
+
+<Callout type="warn" title="FCM is not yet proven">
+  `setup` copies the FCM messaging service into the app, because Nitro UI's runtime project has no Firebase dependency. It hands messages to JS through `FlyckPush`. This path has not been compiled against a real Firebase project.
+</Callout>
+
+## Permission and push tokens
+
+```ts twoslash
+import { getPushToken, onTokenChange, requestPermission } from "@flyck/notifications";
+
+const permission = await requestPermission(); // "granted" | "denied" | "provisional"
+const { type, token } = await getPushToken(); // type is "apns" or "fcm"
+const stop = onTokenChange((next) => sendToServer(next));
+```
+
+<Callout type="warn" title="iOS simulator">
+  CLI simulator builds run with `CODE_SIGNING_ALLOWED=NO`, so `aps-environment` is not embedded and `getPushToken()` fails on the iOS simulator. Whether to sign simulator builds ad hoc is an open question.
+</Callout>
+
+These functions throw when Flyck's native module is missing.
+
+## Local notifications
+
+```ts twoslash
+import { cancel, schedule, setBadge } from "@flyck/notifications";
+
+const id = await schedule({
+  title: "Reminder",
+  body: "Check your note",
+  to: "/notes/$id",
+  params: { id: "42" },
+  trigger: { seconds: 5 },
+  channel: "messages",
+  actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+});
+
+cancel(id);
+await setBadge(0);
+```
+
+- `to` and `params` are typed against the route tree like `Link`. The href they build is stored in the notification as its `url`.
+- `trigger` is `{ at: Date | number }`, `{ seconds }` (above 0) or `{ repeat: "daily", hour, minute? }`. Leave it out to show the notification now.
+- `id` replaces a pending notification with the same id. It is generated when left out, and `schedule` resolves to it.
+- `channel` defaults to the first channel in the plugin options.
+- `badge` is the app icon's count on iOS and the notification's count on Android.
+- Actions can take text input with `textInput: true` or `{ placeholder, buttonTitle }`.
+
+Local scheduling uses `UNUserNotificationCenter` on iOS and `AlarmManager` with channels on Android.
+
+## Message notifications
+
+Give a notification a `conversation` and it shows the way a messaging app's does, with the sender's name and picture:
+
+- **Android** shows it in the shade's **Conversations** section, as a messaging-style notification. Each new message is added to the chat's one notification, which keeps the earlier ones. Long-pressing it offers **Priority conversation**.
+- **iOS** shows it as a communication notification, with the sender's picture over the app icon. Messages of one chat stack in one thread.
+
+<div className="grid gap-4 sm:grid-cols-2">
+  <Screenshot src="/media/notifications/android-conversation.webp" alt="Two Android conversation notifications from Flyck Chat. The Family group shows June Park's picture beside two of her messages and the user's reply between them, with a Reply button" />
+  <Screenshot src="/media/notifications/ios-communication.webp" alt="iOS communication notifications from Ilya Brandt and Lena Vogt, each with the sender's picture and the Flyck Chat icon in its corner" />
+</div>
+
+Long-pressing an Android conversation shows the conversation controls, which ordinary notifications don't have:
+
+<Screenshot src="/media/notifications/android-priority.webp" alt="The Saturday Climbing conversation's long-press menu on Android: Priority, Default and Silent" />
+
+```ts twoslash
+import { schedule } from "@flyck/notifications";
+declare const mayaAvatar: string;
+// ---cut---
+await schedule({
+  to: "/chats/$id",
+  params: { id: "maya" },
+  channel: "messages",
+  conversation: {
+    id: "maya",
+    messages: [{ text: "Coffee at 4?", sender: { id: "maya", name: "Maya Torres", avatar: mayaAvatar } }],
+    me: { name: "Sam" },
+  },
+  actions: [{ id: "reply", title: "Reply", textInput: { placeholder: "Message" } }],
+});
+```
+
+<TypeTable
+  type={{
+    "id": { type: "string", required: true, description: <>{"Stays the same for the chat. It names the Android conversation shortcut and the iOS thread, and the notification's id is "}<code>{"conversation:<id>"}</code>{" unless you pass "}<code>{"id"}</code>{"."}</> },
+    "messages": { type: "{ text: string; at?: Date | number; sender: ConversationPerson | \"me\" }[]", required: true, description: <>{"The new messages, oldest first. They are added to what the notification shows already, so pass only what arrived since the last one. "}<code>{"\"me\""}</code>{" is the user."}</> },
+    "title": { type: "string", description: <>{"The group's name. Required with "}<code>{"isGroup"}</code>{"."}</> },
+    "isGroup": { type: "boolean", default: "false", description: "A group chat: the title shows above each sender's name." },
+    "avatar": { type: "NotificationImage", description: "The group's picture." },
+    "me": { type: "{ name: string; avatar?: NotificationImage }", description: <>{"The user, shown beside their replies. "}<code>{"\"You\""}</code>{" when left out."}</> },
+  }}
+/>
+
+A `ConversationPerson` is `{ id, name, avatar? }`. Keep `id` the same for the same person. A `NotificationImage` is one of:
+
+- a bundled image: `import avatar from "./maya.png"`;
+- a file path or a `file://` URL;
+- an `https://` URL, downloaded off the main thread;
+- a `data:` URL.
+
+A picture that fails to load is left out, and the system shows its placeholder.
+
+With a `conversation`, `title` and `body` are optional. They are worked out from the messages, and only show where the platform has no conversation style.
+
+### Replies
+
+<Screenshot src="/media/notifications/android-reply.webp" alt="The Family conversation collapsed in the Android shade after an inline reply, showing Sam Rivera: On my way" />
+
+A `textInput` action replies to the conversation. As with other actions, the reply opens the app and goes to the target route's `onAction`. When `onAction` returns, the notification is posted again with the reply added as the user's message, which also ends Android's reply spinner. If `onAction` throws, or no route handles the reply, the notification is posted again as it was. `onAction` also gets the `conversationId`.
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function sendMessage(chatId: string, text: string): Promise<void>;
+// ---cut---
+export const Route = createFileRoute("/chats/$id")({
+  notification: {
+    onAction: async ({ action, text, params }) => {
+      if (action === "reply" && text !== undefined) await sendMessage(params.id, text);
+    },
+  },
+});
+```
+
+### When the chat opens
+
+Call `clearConversation(id)` when the user opens the chat. It removes the chat's notifications and their history. On Android it also reports the conversation's shortcut as used, which Android uses to rank conversations.
+
+```tsx twoslash
+import { clearConversation } from "@flyck/notifications";
+import { useEffect } from "react";
+// ---cut---
+function Chat({ id }: { id: string }) {
+  useEffect(() => clearConversation(id), [id]);
+  return null;
+}
+```
+
+### While the app is open
+
+A message notification that arrives while the app is in the foreground goes through the route's [`notification.foreground`](#tap-routing), like any other notification. It gets `notification.conversationId`, so a chat can hide its own messages and show the others:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/chats/$id")({
+  notification: {
+    foreground: ({ params, notification }) => (notification.conversationId === params.id ? "none" : "banner"),
+  },
+});
+```
+
+- `"banner"`, the default, shows the system notification. On iOS that's a banner that is also added to Notification Center. On Android it pops up as a heads-up only on a channel with `importance: "high"`. On a lower channel it goes straight to the shade.
+- `"toast"` shows an in-app toast instead.
+- `"none"` drops it. On Android the chat's earlier messages stay in the shade.
+
+### Requirements
+
+- **iOS**: turn on `ios.communicationNotifications` and run `flyck setup`. The App ID needs the Communication Notifications capability, which Xcode's automatic signing adds. Without the entitlement, iOS shows the message as an ordinary notification, without the picture. Builds that aren't signed, such as `CODE_SIGNING_ALLOWED=NO` simulator builds, have no entitlements, so they show it that way too.
+- **Android**: nothing to set up. Each conversation gets a long-lived dynamic shortcut, which Android requires before it lists a notification under Conversations. Android shows conversations from Android 11; earlier versions show a messaging-style notification. Bubbles are not supported yet.
+
+### Push
+
+- **Android (FCM)**: send a data message with a `conversation` key holding the JSON of a `conversation`, with `at` in epoch milliseconds. The app shows it as a conversation whether it's running in the foreground or not. Picture URLs must be `https://`.
+- **iOS (APNs)**: a remote push needs a Notification Service Extension that builds the same `INSendMessageIntent` and calls `content.updating(from:)` before it shows. `@flyck/notifications` does not include that extension yet, so remote pushes show as ordinary notifications. Local message notifications work without it.
+
+## Notifications in React
+
+A notification you show more than once is better declared in a `*.notification.tsx` file, next to the feature that owns it, as [widgets](/docs/features/widgets) are. Its id is the file name without `.notification.tsx`, so `chats/new-message.notification.tsx` is `"new-message"`. The route tree skips these files, ids are global, and two files with one id fail the build. See [Structuring an app](/docs/guides/structuring-an-app).
+
+```tsx twoslash title="src/app/chats/new-message.notification.tsx"
+import { createNotification } from "@flyck/notifications/notification";
+
+export const Notification = createNotification("new-message")({
+  validateData: (data: { chatId: string; from: string; text: string }) => data, // or a Standard Schema
+  content: ({ data }) => ({
+    title: data.from,
+    body: data.text,
+    to: "/notes/$id", // typed against the route tree, as in schedule()
+    params: { id: data.chatId },
+    channel: "messages",
+    actions: [{ id: "reply", title: "Reply", textInput: true }],
+  }),
+});
+```
+
+- `createNotification("<id>")` must match the file name, and the file exports it as `Notification`.
+- `validateData` takes a function that returns the data, or a [Standard Schema](https://standardschema.dev) such as Zod. It must validate synchronously.
+- `content({ data })` returns what `schedule` takes, without `id` and `trigger`: `title`, `body`, the route a tap opens (`to`, `params`, `search`, `hash`), `channel`, `badge`, `actions`, and a `conversation` for a [message notification](#message-notifications).
+
+Show it by id from anywhere, and never import its file:
+
+```ts twoslash
+import { getNotification, notify } from "@flyck/notifications";
+declare const data: { chatId: string; from: string; text: string };
+declare const tomorrow: Date;
+// ---cut---
+await notify({ from: "new-message", data: { chatId: "42", from: "Maya", text: "Running late" } });
+await notify({ from: "new-message", data, id: "chat-42", trigger: { seconds: 5 } }); // replaces chat-42
+
+// Outside React: tasks, push handlers, stores.
+await getNotification("new-message").show(data, { trigger: { at: tomorrow } });
+```
+
+The plugin writes `notifications.gen.ts` beside the route tree. A wrong id, or data of the wrong shape, is a type error. `notify` and `show` resolve to the notification's id, which `cancel(id)` takes.
+
+A notification file must stand alone, as a widget does. It can import its primitives, types, packages and `modules/` helpers, but not route files, the router or anything that imports them. The build fails with the import chain when it does. While the dev server runs, an empty new `*.notification.tsx` is filled with a starter template.
+
+## Custom notification views
+
+By default, a notification looks like every other notification on the device: iOS, Android and skins such as One UI style it natively. That is usually what you want. For a notification that benefits from more, such as a photo, an order's progress or a match score, add an `expanded` view. It is made of the [widget primitives](/docs/features/widgets#primitives), plus `Image`:
+
+```tsx twoslash title="src/app/chats/photo-message.notification.tsx"
+import { createNotification, HStack, Image, Text, VStack } from "@flyck/notifications/notification";
+
+export const Notification = createNotification("photo-message")({
+  validateData: (data: { chatId: string; from: string; photo: string; avatar?: string; caption?: string }) => data,
+  content: ({ data }) => ({
+    title: data.from,
+    body: data.caption ?? "📷 Photo",
+    to: "/notes/$id",
+    params: { id: data.chatId },
+  }),
+  expanded: ({ data }) => (
+    <VStack spacing={8}>
+      <HStack spacing={10}>
+        <Image src={data.avatar} size={32} round />
+        <Text font="headline">{data.from}</Text>
+      </HStack>
+      <Image src={data.photo} height={150} />
+      {data.caption === undefined ? null : <Text lineLimit={2}>{data.caption}</Text>}
+    </VStack>
+  ),
+});
+```
+
+`notify` renders the view to the same JSON layout widgets use and sends it with the notification. No JavaScript runs when the notification is drawn.
+
+<DeviceShot
+  src="/media/notifications/android-system.webp"
+  alt="The Android notification shade with three chat notifications in the system's standard look: app icon, title, text and a Reply button"
+  caption="Android: without expanded, notifications keep the system's look"
+/>
+
+<DeviceShot
+  src="/media/notifications/android-expanded.webp"
+  alt="An expanded Android notification from Flyck Chat: a round avatar beside the name June and the group Family, a wide photo of a bicycle by a wooden wall, and a Reply button"
+  caption="Android: the expanded view, as RemoteViews inside the system's decoration"
+/>
+
+<DeviceShot
+  src="/media/notifications/android-dark.webp"
+  alt="The same expanded Android notification in dark mode, with light text on a dark background"
+  caption="Android: dark mode, switched natively without the app"
+/>
+
+<DeviceShot
+  src="/media/notifications/ios-banner.webp"
+  alt="An iOS banner from Flyck Chat reading Noor Haddad, Photo"
+  caption="iOS: the banner is always the system's"
+/>
+
+<DeviceShot
+  src="/media/notifications/ios-expanded.webp"
+  alt="A long-pressed iOS notification showing a round avatar, the name Noor Haddad, Photo, and a wide photo of a city street, above the reply field"
+  caption="iOS: long-pressed, the content extension draws the expanded view"
+/>
+
+| | Android | iOS |
+| --- | --- | --- |
+| Drawn by | `RemoteViews` inside `DecoratedCustomViewStyle` | A Notification Content Extension with the widgets' SwiftUI renderer |
+| When it shows | When the notification is expanded in the shade or on the lock screen | When the notification is long-pressed, or pulled down from a banner |
+| What stays the system's | The app icon, app name, time and expand arrow (Android 12 and later always draw them), and the action buttons | The banner, the Lock Screen and Notification Center rows, grouping and the action buttons |
+| Collapsed view | Optional `collapsed`, replacing the title and body row | Not available: iOS always draws its own banner |
+| Height | About 252 dp expanded, 48 dp collapsed; the system clips anything taller | Fitted to the view, up to most of the screen |
+| Dark mode | Colour names switch natively (Android 12 and later), the same names as widgets | Colour names switch natively |
+| Taps | Open the route from `content` | Open the route from `content` |
+
+- **`Image`** takes `src` (an `http(s)://` or `file://` URL, or `{ uri }`), `size` or `width` and `height`, `round` and `fit`. With only a `height`, the image spans the view's width. An undefined `src` draws nothing. Images load when the notification is posted, off the main thread on Android, at most 5 MB each, and an image that fails to load is left out. On iOS, a `file://` URL must point into the App Group container, because the content extension cannot read the app's files.
+- **`Link`** is not available in a view. Tapping anywhere opens the route `content` names, on both platforms.
+- **Colours** are the same names as in widgets: `primary`, `secondary`, tints such as `blue`, and `theme.*` colours from your theme. Text without a colour uses the system's notification text style.
+- Actions and Reply stay the system's buttons, below the view.
+- A [message notification](#message-notifications) keeps its conversation style on Android, so a file whose `content` returns a `conversation` should not also declare `expanded`. On iOS the content extension still draws the view when the notification is long-pressed.
+
+### Setup
+
+Run `flyck setup` after adding the first `expanded` view:
+
+- **iOS:** `@flyck/activity/plugin` adds one Notification Content Extension target, `FlyckNotificationViews`, with a category `flyck.view.<id>` for each file that has an `expanded` view. It shares its renderer with the widget extension. Add `"@flyck/activity/plugin"` to `app.json` if the app has no widgets, because the layout primitives come from `@flyck/activity`.
+- **Android:** `@flyck/notifications/plugin` copies a few small layouts (`res/layout/flyck_nv_*.xml`) into the app. The renderer nests them, because `RemoteViews` can only inflate layout resources.
+
+A new file with an `expanded` view needs `flyck setup` and a native build on iOS, which registers its category. Changing a view needs neither: the next `notify` sends the new layout.
+
+### From a server
+
+A push can carry a view too. Render it on your server with the same file, then send the JSON under `flyck.view`:
+
+```ts
+import { renderNotificationView } from "@flyck/notifications/notification";
+import { Notification } from "./app/chats/photo-message.notification";
+
+const view = JSON.stringify(renderNotificationView(Notification, data));
+// APNs: { aps: { alert: { title, body }, category: "flyck.view.photo-message", "mutable-content": 1 }, "flyck.view": view, url }
+// FCM:  a data message { title, body, url, "flyck.view": view }
+```
+
+On iOS the content extension draws `flyck.view` while the app is closed. On Android a data message with `title` and `flyck.view` is posted with the view by the app's messaging service. A notification message is drawn by the system, so it cannot carry a view. The design note covers rendering from `{ id, data }` on the device instead.
+
+## Tap routing
+
+- Tapping a notification calls `router.openUrl(url, { source: 'notification' })`, so `linking.filter`, rewrites, middleware and stack building apply. A notification action goes through the same URL policy, and the target's `beforeLoad` and middleware run before `onAction`. A refused action is dropped silently.
+- On cold start, the tap becomes the initial URL. Native code buffers it until the router is ready.
+- One focused window owns each notification event.
+
+A route sets `notification` to decide how notifications meet it:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function sendReply(id: string, text: string | undefined): Promise<void>;
+// ---cut---
+export const Route = createFileRoute("/chat/$id")({
+  notification: {
+    foreground: ({ data, params }) => (data.chatId === params.id ? "none" : "toast"),
+    onAction: ({ action, text, params }) => {
+      if (action === "reply") void sendReply(params.id, text);
+    },
+  },
+});
+```
+
+<TypeTable
+  type={{
+    "foreground": { type: "({ data, params, notification }) => \"banner\" | \"toast\" | \"none\"", default: "\"banner\"", description: <>{"How a notification that arrives while this route is on screen shows: "}<code>{"'banner'"}</code>{" (the system banner), "}<code>{"'toast'"}</code>{" (an in-app "}<a href="/docs/ui/toast">{"toast"}</a>{" whose tap opens it like a notification tap) or "}<code>{"'none'"}</code>{". "}<code>{"params"}</code>{" are the route's."}</> },
+    "onAction": { type: "({ action, text, data, params, notificationId, url }) => void | Promise<void>", description: <>{"Hears action buttons and replies, including text input, on notifications whose URL opens this route."}</> },
+  }}
+/>
+
+The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
+
+`@flyck/notifications/testing` has `simulateNotificationTap(app, url, { action, text })`, and `simulateNotificationTap(renderOptions, url)` for a cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
+
+## Silent pushes
+
+```ts twoslash
+import { onSilentPush } from "@flyck/notifications";
+
+onSilentPush(async ({ data, signal }) => {
+  await syncDatabase(db, { signal });
+});
+```
+
+Silent and data-only pushes (`content-available` on iOS, data-only FCM on Android) run a JS handler headlessly, for example to trigger a database pull. `data` is the payload's custom data: for APNs every key except `aps`, for FCM the message's `data`. The app stays awake until the returned promise settles or the OS deadline arrives, about 30 seconds on iOS and 20 on Android, and `signal` aborts at the deadline.
+
+Register handlers while the bundle evaluates, such as in a route file or `src/tasks/`, not inside a component. A push that wakes the app finds a handler only if it was added during startup. A push that arrives in the foreground runs the handler once. `onSilentPush` returns a function that stops the handler. They use the same headless runtime as [background tasks](/docs/features/background-tasks).
+
+<Callout type="info" title="Not yet checked on a device">
+  Silent pushes have not been checked on a device. See [Alpha status](/docs/alpha-status).
+</Callout>

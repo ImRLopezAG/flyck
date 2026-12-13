@@ -15,6 +15,7 @@ export { hrefOf, type RouteTarget } from "../navigation/target";
 export { TAP_TARGET_MINIMUM, useAuditedControl } from "../a11y/audit";
 export { useScaledFontSize } from "../a11y/fontScale";
 export { configureAccessibility, useAccessibility } from "../a11y/state";
+export { AccessibleView, type AccessibleViewProps } from "../a11y/element";
 export { provideNitroModule } from "../capabilities/define";
 export { gateCapability } from "../capabilities/gate";
 export {

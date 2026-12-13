@@ -7,8 +7,10 @@
     "Modules/*",
     "node_modules/@flyck/device/audio",
     "node_modules/@flyck/device/clipboard",
+    "node_modules/@flyck/device/file-system",
     "node_modules/@flyck/device/haptics",
     "node_modules/@flyck/device/image-picker",
+    "node_modules/@flyck/device/location",
     "node_modules/@flyck/device/review"
   ],
   "bundler": {
@@ -16,13 +18,17 @@
       [
         "@flyck/device/plugin",
         {
-          "modules": ["audio", "clipboard", "haptics", "image-picker", "review"],
+          "modules": ["audio", "clipboard", "file-system", "haptics", "image-picker", "location", "review"],
           "strict": true
         }
       ],
       [
         "flyck/plugin",
         {
+          "routesDirectory": "app",
+          "routeFileIgnorePattern": "(^|/)(modules|__tests__)(/|$)",
+          "themeEntry": "lib/theme.ts",
+          "flagsEntry": "lib/flags.ts",
           "linking": {
             "schemes": ["chatbench"]
           },
@@ -51,7 +57,7 @@
       [
         "@flyck/style/plugin/tailwind",
         {
-          "css": "global.css"
+          "css": "app/global.css"
         }
       ],
       "@flyck/style/plugin/stylex",
@@ -66,7 +72,8 @@
       [
         "@flyck/i18n/plugin",
         {
-          "locales": ["en", "es"]
+          "locales": ["en", "es"],
+          "catalogsDir": "lib/locales"
         }
       ],
       [
@@ -87,6 +94,7 @@
       [
         "@flyck/notifications/plugin",
         {
+          "ios": { "communicationNotifications": true },
           "android": {
             "channels": [
               {
@@ -121,7 +129,12 @@
       "@flyck/spotlight/plugin",
       "@flyck/telemetry/plugin",
       "@flyck/devtools/plugin",
-      "@flyck/env/plugin",
+      [
+        "@flyck/env/plugin",
+        {
+          "schema": "lib/env.ts"
+        }
+      ],
       "@flyck/purchases/plugin",
       "@flyck/splash/plugin",
       [
@@ -149,6 +162,26 @@
       {
         "command": ["bun", "scripts/updates-server.ts"],
         "port": 8123
+      },
+      {
+        "command": ["bun", "scripts/ws-echo.ts"],
+        "port": 8124
+      },
+      {
+        "command": ["bun", "scripts/file-server.ts"],
+        "port": 8125
+      },
+      {
+        "command": ["bun", "scripts/image-server.ts"],
+        "port": 8126
+      },
+      {
+        "command": ["bun", "scripts/video-server.ts"],
+        "port": 8127
+      },
+      {
+        "command": ["bun", "scripts/camera-fixtures.ts"],
+        "port": 8128
       }
     ]
   }

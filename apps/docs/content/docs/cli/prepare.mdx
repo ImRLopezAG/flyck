@@ -1,0 +1,15 @@
+---
+icon: PackageCheck
+title: flyck prepare
+description: "Sync the native modules each package links into app.json, then run nitro-ui prepare."
+---
+
+<Status kind="implemented" />
+
+```npm
+npx flyck prepare [--check] [--skip-native]
+```
+
+Native code is linked from app.json `modules` before any bundler plugin runs, so packages that ship optional native modules sync that list here. For `@flyck/device` it compares the modules the app imports with the plugin's `modules` option (a list, or `"auto"`), prints each one as linked (`=`), added (`+`) or removed (`-`), rewrites only the device entries of app.json `modules`, writes `.nitro/flyck-device-modules.json`, then runs `nitro-ui prepare`. Rebuild the app when it reports a native change. `--check` writes nothing and exits 1 when app.json is out of date, for CI. `--skip-native` syncs app.json without running `nitro-ui prepare`. See [Device](/docs/features/device).
+
+**Exit code:** 0, or 1 on an error or, with `--check`, on drift.

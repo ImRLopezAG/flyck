@@ -68,6 +68,9 @@ final class NetworkStore {
 }
 
 final class HybridNetworkMonitor: HybridNetworkMonitorSpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   func getState() throws -> NetworkInfo {
     NetworkStore.shared.state()
   }
@@ -75,6 +78,8 @@ final class HybridNetworkMonitor: HybridNetworkMonitorSpec {
   func addListener(listener: any Callback<(NetworkInfo), Void>) throws -> NetworkSubscription {
     // NWPathMonitor delivers on its own queue; callAndForget hops to the runtime's dispatcher.
     let id = NetworkStore.shared.add { info in listener.callAndForget(info) }
-    return NetworkSubscription(remove: .native { NetworkStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { NetworkStore.shared.remove(id) }
+    return NetworkSubscription(remove: .native { dispose() })
   }
 }

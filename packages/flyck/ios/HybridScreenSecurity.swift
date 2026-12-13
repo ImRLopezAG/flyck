@@ -220,6 +220,9 @@ final class ScreenSecurityStore {
 }
 
 final class HybridScreenSecurity: HybridScreenSecuritySpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   /// Returns whether capture is blocked: only a window layer confirmed inside the secure canvas
   /// counts. A window it could not secure is covered, so nothing sensitive shows.
   func setSecure(blockCapture: Bool, hideSwitcher: Bool) throws -> Bool {
@@ -237,6 +240,8 @@ final class HybridScreenSecurity: HybridScreenSecuritySpec {
 
   func addCaptureListener(listener: any Callback<(CaptureEvent), Void>) throws -> CaptureSubscription {
     let id = ScreenSecurityStore.shared.add { event in listener.callAndForget(event) }
-    return CaptureSubscription(remove: .native { ScreenSecurityStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { ScreenSecurityStore.shared.remove(id) }
+    return CaptureSubscription(remove: .native { dispose() })
   }
 }

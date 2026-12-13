@@ -1,0 +1,15 @@
+---
+icon: Ruler
+title: flyck size
+description: "Break a release build down by what it contains."
+---
+
+<Status kind="implemented" />
+
+```npm
+npx flyck size [artifact] [--json]
+```
+
+Breaks a release build down into the JS bundle, each native library, Dex, resources, images and fonts, with the per-ABI download size of an `.aab` when bundletool is available. With no artifact it reads the newest one in `dist/release/`. See [App size](/docs/guides/app-size).
+
+**Exit code:** 0, or 1 on an error.

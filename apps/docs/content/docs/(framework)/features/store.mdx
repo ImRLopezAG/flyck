@@ -1,0 +1,93 @@
+---
+title: State & Store
+description: flyck/store — TanStack Store as Flyck's built-in store, re-exported as is, with signal modules.
+platforms: [ios, android]
+package: flyck
+---
+
+<Status kind="implemented" />
+
+`flyck/store` is Flyck's one blessed store for app state: [TanStack Store](https://tanstack.com/store), re-exported as is. The core comes from `@tanstack/store` 0.11, the same reactive core the router already runs on, and the React hooks from `@tanstack/react-store` 0.11. Nothing is renamed or wrapped, so [TanStack's own docs](https://tanstack.com/store/latest/docs/overview) apply word for word. It runs on Hermes.
+
+```ts twoslash
+import { batch, createAtom, createStore, shallow, useSelector } from "flyck/store";
+```
+
+| Export                                     | From                    | What it is                                                                                                                                                       |
+| ------------------------------------------ | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createStore(value)`                       | `@tanstack/store`       | A writable store: `.state`, `.get()`, `.setState(prev => next)`, `.subscribe(fn)` (returns `{ unsubscribe }`). |
+| `createStore(value, (store) => actions)`   | `@tanstack/store`       | The same, with actions on `store.actions`.                                                                                                                       |
+| `createStore(() => …)`                     | `@tanstack/store`       | A read-only derived store, recomputed lazily when a store or atom it read changes.                                                                               |
+| `createAtom(value)` / `createAtom(() => …)` | `@tanstack/store`       | A single reactive value, writable or computed.                                                                                                                   |
+| `batch(() => …)`                           | `@tanstack/store`       | Groups changes so subscribers hear them once.                                                                                                                    |
+| `shallow`                                  | `@tanstack/store`       | Shallow equality, for a selector that returns a new object or array.                                                                                             |
+| `useSelector(source, select?, { compare? })` | `@tanstack/react-store` | Reads a store or atom, or the slice `select` picks, and re-renders only when that slice changes.                                                                 |
+| `useStore(source, select?, compare?)`      | `@tanstack/react-store` | TanStack's older name for `useSelector`, kept for code written against it; prefer `useSelector`.                                                                 |
+| `createStoreContext()`                     | `@tanstack/react-store` | Provides stores through React context, for state scoped to a subtree instead of a module.                                                                         |
+
+The types (`Store`, `ReadonlyStore`, `Atom`, `ReadonlyAtom`, `Readable`, `Subscription`, `Observer`, `StoreActionMap`, `StoreActionsFactory`, `AtomOptions`, `UseSelectorOptions`) come along. See the [`flyck/store` reference](/docs/reference/store).
+
+<Callout type="warn">
+  `createStore(fn)` treats a function as a getter and returns a read-only derived store. To hold a
+  function, such as a translator, wrap it: `createStore({ translator })`.
+</Callout>
+
+There is no separate effect API: subscribe. `store.subscribe(fn)` runs `fn` on each change; to react to several stores at once, subscribe to a computed atom or store that reads them, `createAtom(() => a.state + b.state).subscribe(fn)`, and changes inside `batch` reach it once.
+
+<Callout title="react-dom peer warning">
+  `@tanstack/react-store` lists `react-dom` as a peer dependency, so a package manager may warn that it is missing. None of the code `flyck/store` loads imports it: only `react`, `react/jsx-runtime`, `@tanstack/store` and the `use-sync-external-store` shim. The warning is safe to ignore; with pnpm, `pnpm.peerDependencyRules.ignoreMissing: ["react-dom"]` silences it.
+</Callout>
+
+## Signal modules
+
+A signal module is a plain module that exports stores, what is derived from them and the functions that change them. Screens import it; nothing needs a provider.
+
+```ts twoslash
+// src/app/chats.ts
+import { createStore, useSelector } from "flyck/store";
+
+export const chatStore = createStore<readonly Chat[]>([]);
+export const unreadCount = createStore(() => chatStore.state.filter((chat) => chat.unread > 0).length);
+
+export function readChat(id: string) {
+  chatStore.setState((chats) =>
+    chats.map((chat) => (chat.id === id ? { ...chat, unread: 0 } : chat)),
+  );
+}
+
+export const useChats = <S>(select: (chats: readonly Chat[]) => S) => useSelector(chatStore, select);
+```
+
+```tsx
+function Badge() {
+  const count = useSelector(unreadCount);
+  return count > 0 ? <Text>{count}</Text> : null;
+}
+
+function Wallpaper() {
+  // Re-renders when the wallpaper changes, not on every preference.
+  const wallpaper = useSelector(preferencesStore, (p) => p.wallpaper);
+  // …
+}
+```
+
+Persist a store with a subscription: `chatStore.subscribe((chats) => save(chats))`.
+
+## Stores Flyck exposes
+
+| Store                            | Package               | Holds                                                                              |
+| -------------------------------- | --------------------- | ---------------------------------------------------------------------------------- |
+| `networkStore`                   | `flyck/state`         | The network state `useNetwork()` reads.                                            |
+| `localeStore`                    | `@flyck/i18n`         | `{ translator }`; `translator.locale` is the locale shown, readable outside React. |
+| `recorder.store`, `player.store` | `@flyck/device/audio` | The voice recorder's and player's snapshot (`getSnapshot`/`subscribe` still work). |
+| `toastQueue.store`               | `flyck/kit`           | The visible toasts.                                                                |
+| `overlayStore` (internal)        | `@flyck/devtools`     | Whether the URL overlay shows. Not exported; the overlay reads it.                 |
+
+## Where Flyck keeps its own state instead
+
+Some state stays outside `flyck/store` on purpose:
+
+- **Router state, app state, screen focus**: the router's own TanStack Store atoms, read with `useRouterState`, `useAppState`, `useIsFocused`.
+- **Native sources** (theme appearance, accessibility settings, `@flyck/style` condition sources, reduced motion): read straight from the platform on the hot styling path.
+- **Database live queries** (`@flyck/db`): the database is the source of truth.
+- **Auth session, flags, offline mutation sync**: their listeners carry events (who changed, which flags changed, a mutation outcome), not just a new value.

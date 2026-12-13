@@ -1,0 +1,80 @@
+---
+title: Offline
+description: Network state from flyck/state, per-route offline behaviour, and TanStack Query mutations that survive being offline.
+platforms: [ios, android]
+package: flyck
+---
+
+<Status kind="implemented" />
+
+## Network state
+
+```tsx twoslash
+import { useNetwork } from "flyck/state";
+
+function Banner() {
+  const { isConnected, type, isExpensive } = useNetwork();
+  return isConnected ? null : <Text>Offline</Text>;
+}
+```
+
+Outside React, `networkStore` from `flyck/state` holds the same state as a [`flyck/store`](/docs/features/store) store, for `useSelector(networkStore, (n) => n.isConnected)` or a derived store (`createStore(() => …)`).
+
+`type` is `"wifi"`, `"cellular"`, `"ethernet"`, `"other"` or `"none"`. `isExpensive` is true on a metered connection. The state comes from `NWPathMonitor` on iOS and `ConnectivityManager` on Android.
+
+It drives TanStack Query's `onlineManager` automatically, as app state already drives `focusManager`.
+
+## Per-route offline behaviour
+
+Routes backed by the local database work offline by default. For network-only routes, set `offline`:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+import { Text } from "nitro-ui-renderer";
+// ---cut---
+export const Route = createFileRoute("/feed")({
+  offline: "block",
+  offlineComponent: () => <Text>Waiting for the network</Text>,
+});
+```
+
+- `"cache"` (the default) renders cached data.
+- `"block"` shows `offlineComponent` until the network returns. The closest one above wins, then the router's `defaultOfflineComponent`.
+- `"error"` raises an `OfflineError` to the route's `errorComponent`. Check it with `isOfflineError(error)`.
+
+The mode is inherited by child routes. When the network returns, blocked routes reload.
+
+## Offline mutations
+
+For apps without the database layer, TanStack Query mutations made offline are persisted, paused and replayed in order with backoff when the network returns, also after the app was killed. This turns on when the router's context has a `queryClient`.
+
+A mutation needs a `mutationKey` and a `mutationFn` set with `queryClient.setMutationDefaults`, since a function cannot be stored:
+
+```ts
+queryClient.setMutationDefaults(["addNote"], {
+  mutationFn: async (text: string, context) => {
+    await api.addNote(text, { idempotencyKey: context.meta?.offlineMutationId });
+  },
+});
+```
+
+<Callout type="warn" title="Your backend must de-duplicate">
+  A stored mutation keeps a stable id, `context.meta.offlineMutationId`, across retries and restarts, and stays stored until the server acknowledges it. If the app dies after the server commits but before the acknowledgement, the replay reaches the server twice. Send the id as an idempotency key, and have the server treat a repeated id as already applied.
+</Callout>
+
+- A replayed mutation retries 5 times, with a delay doubling from 1 second up to 30 seconds, before it counts as failed. An error with a 4xx `status` (or `response.status`) other than 408 and 429 fails at once, and the next write goes ahead.
+- Failed mutations stay stored and are not retried automatically after a restart.
+- Give a mutation `scope: { id: OFFLINE_SCOPE }` to queue it even while online: a failed send is retried with backoff and kept across an app kill.
+- `cancelOfflineMutation(queryClient, mutation)` takes a write (or an array of writes, or an `offlineMutationId`) out of the queue and storage for good. `replaceOfflineMutation(queryClient, mutation, variables)` swaps the last unfinished write of its queue for one with new variables, such as an edit folded into a create the server never stored, and returns undefined when another write waits behind it.
+- The router connects its context's `queryClient` itself. `connectOfflineMutations(queryClient)` connects another client and returns a function that stops it.
+- Paused mutations are stored in Flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
+
+### Sync status
+
+```tsx twoslash
+import { useSyncStatus } from "flyck/state";
+
+const { pending, failed, lastSyncedAt } = useSyncStatus();
+```
+
+`lastSyncedAt` is milliseconds since the epoch, or `undefined` until a change has synced.

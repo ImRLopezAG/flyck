@@ -1,0 +1,35 @@
+---
+title: SegmentedControl
+description: "Mutually exclusive segments: a UISegmentedControl on iOS and a Material segmented button row on Android."
+platforms: [ios, android]
+source: packages/ui/src/SegmentedControl.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="segmented-control" title="SegmentedControl">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/segmented-control.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { SegmentedControl } from "@flyck/ui";
+```
+
+```tsx
+<SegmentedControl segments={["Day", "Week"]} selectedIndex={index} onChange={setIndex} />
+```
+
+It is controlled: it shows what `selectedIndex` says.
+
+`SegmentedButton` is the same component under Compose's name.
+
+## API reference
+
+### SegmentedControl
+
+<auto-type-table path="../../../../../packages/ui/src/SegmentedControl.tsx" name="SegmentedControlProps" />
+
+See [`SegmentedControl`](/docs/reference/ui#segmentedcontrol) in the API reference for every export.

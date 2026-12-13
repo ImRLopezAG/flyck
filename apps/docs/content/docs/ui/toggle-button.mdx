@@ -1,0 +1,33 @@
+---
+title: ToggleButton
+description: "A button that stays on or off: a checkable MaterialButton on Android and a SwiftUI toggle button on iOS."
+platforms: [ios, android]
+source: packages/ui/src/ToggleButton.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="toggle-button" title="ToggleButton" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/toggle-button.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { ToggleButton } from "@flyck/ui";
+```
+
+```tsx
+<ToggleButton title="Bold" checked={bold} onChange={setBold} />
+```
+
+It is controlled: it shows `checked`.
+
+## API reference
+
+### ToggleButton
+
+<auto-type-table path="../../../../../packages/ui/src/ToggleButton.tsx" name="ToggleButtonProps" />
+
+See [`ToggleButton`](/docs/reference/ui#togglebutton) in the API reference for every export.

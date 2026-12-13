@@ -6,7 +6,8 @@ import { overlayStore } from "./overlayState";
 
 /**
  * The development overlay the devtools panel toggles: the router's current URL and route
- * breadcrumb, at the bottom of the screen above every navigator.
+ * breadcrumb, at the bottom of the screen above every navigator. Each line is cut to one line, so a
+ * long URL never grows the overlay over the screen it describes.
  */
 export function DevtoolsOverlay({ router }: { router: AnyFlyck }) {
   const visible = useSelector(overlayStore);
@@ -21,10 +22,10 @@ export function DevtoolsOverlay({ router }: { router: AnyFlyck }) {
       layout={{ position: "absolute", left: 12, right: 12, bottom: 48, padding: 10 }}
       style={{ background: 0x000000cc, cornerRadius: 10 }}
     >
-      <Text fontSize={14} color={0xffffffff}>
+      <Text fontSize={14} color={0xffffffff} numberOfLines={1} iosRenderer="core-text">
         {href}
       </Text>
-      <Text fontSize={11} color={0xbbbbbbff}>
+      <Text fontSize={11} color={0xbbbbbbff} numberOfLines={1} iosRenderer="core-text">
         {crumbs}
       </Text>
     </View>

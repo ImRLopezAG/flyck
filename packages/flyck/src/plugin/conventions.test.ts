@@ -66,7 +66,7 @@ describe("convention paths", () => {
     renameSync(join(root, "src"), join(root, "source"));
     await createRouteGenerator(root, parseOptions({ srcDirectory: "source" })).run();
     expect(read("source/routeTree.gen.ts")).toContain("import type { getRouter } from './router'");
-    expect(resolveRouterEntry(root, { srcDirectory: "source" })).toBe(join(root, "source/router.tsx"));
+    expect(resolveRouterEntry(root, { srcDirectory: "source" })).toBe(join(root, "source/router.ts"));
   });
 
   test("routerEntry resolves from srcDirectory, not from the generated tree", async () => {
@@ -107,7 +107,7 @@ describe("convention paths", () => {
     const paths = resolveConventions(root, defaultOptions);
     expect(paths.routesDirectory).toBe(join(root, "src/routes"));
     expect(paths.generatedRouteTree).toBe(join(root, "src/routeTree.gen.ts"));
-    expect(paths.routerEntry).toBe(join(root, "src/router.tsx"));
+    expect(paths.routerEntry).toBe(join(root, "src/router.ts"));
     expect(paths.tasksDirectory).toBe(join(root, "src/tasks"));
   });
 });

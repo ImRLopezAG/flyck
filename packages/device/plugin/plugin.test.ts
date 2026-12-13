@@ -96,12 +96,22 @@ describe("plugin", () => {
 });
 
 describe("parseOptions", () => {
+  it("accepts location and names it in the list of modules", () => {
+    expect(parseOptions({ modules: ["review", "location"] }).modules).toEqual(["location", "review"]);
+    expect(() => parseOptions({ modules: ["gps"] })).toThrow(/image-picker, location, review/);
+  });
+
   it("defaults to auto and sorts a list", () => {
     expect(parseOptions(undefined)).toEqual({ modules: "auto", strict: false });
     expect(parseOptions({ modules: ["review", "audio"], strict: true })).toEqual({
       modules: ["audio", "review"],
       strict: true,
     });
+  });
+
+  it("accepts file-system and names it in the list of modules", () => {
+    expect(parseOptions({ modules: ["review", "file-system"] }).modules).toEqual(["file-system", "review"]);
+    expect(() => parseOptions({ modules: ["files"] })).toThrow(/use audio, clipboard, file-system, haptics/);
   });
 });
 
@@ -114,6 +124,14 @@ describe("scanSource", () => {
       const lazy = () => import("@flyck/device/review");
     `;
     expect([...scanSource(code)].sort()).toEqual(["audio", "clipboard", "haptics", "review"]);
+  });
+
+  it("finds the file-system subpath", () => {
+    expect([...scanSource('import { readText, paths } from "@flyck/device/file-system";')]).toEqual(["file-system"]);
+  });
+
+  it("finds the location subpath", () => {
+    expect([...scanSource('import { getCurrentPosition } from "@flyck/device/location";')]).toEqual(["location"]);
   });
 
   it("ignores type-only imports and comments", () => {

@@ -1,0 +1,33 @@
+---
+title: Label
+description: "A title with an icon before it, like SwiftUI's Label."
+platforms: [ios, android]
+source: packages/ui/src/Label.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="label" title="Label">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/label.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Label } from "@flyck/ui";
+```
+
+```tsx
+<Label title="Favourites" icon="star.fill" />
+```
+
+`icon` takes the same names as [Icon](/docs/ui/icon). `color` tints the icon.
+
+## API reference
+
+### Label
+
+<auto-type-table path="../../../../../packages/ui/src/Label.tsx" name="LabelProps" />
+
+See [`Label`](/docs/reference/ui#label) in the API reference for every export.

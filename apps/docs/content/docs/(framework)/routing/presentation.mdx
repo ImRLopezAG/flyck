@@ -1,0 +1,95 @@
+---
+title: Modals and sheets
+description: Present a route as a modal or a sheet over the root stack.
+---
+
+<Status kind="implemented" />
+
+A route's `presentation` is `"card"` (the default), `"modal"`, `"sheet"` or `"fullScreen"`:
+
+```tsx twoslash title="src/routes/_tabs/a/share.tsx"
+import { createFileRoute } from "flyck";
+import { Text } from "nitro-ui-renderer";
+// ---cut---
+export const Route = createFileRoute("/_tabs/a/share")({
+  presentation: "sheet",
+  component: () => <Text>Share sheet</Text>,
+});
+```
+
+```tsx twoslash title="src/routes/_tabs/a/compose.tsx"
+import { createFileRoute } from "flyck";
+// ---cut---
+export const Route = createFileRoute("/_tabs/a/compose")({
+  presentation: "modal",
+});
+```
+
+- Modal, sheet and full-screen routes go to the nearest root stack, even when opened from inside a tab.
+- `fullScreen` covers the whole display. It can't be swiped away on iOS, so give it a Close item with `headerLeftItems`.
+- A sheet swipe-down is a native pop: the router location moves to the screen beneath, and only the modal entries are removed.
+- Navigating to a tab route while a modal is up removes the modal entries first.
+
+## Redirect into a modal
+
+`redirect` takes `presentation: "modal"` to show the target over the current stack instead of replacing the screen:
+
+```tsx twoslash
+import { createFileRoute, redirect } from "flyck";
+
+export const Route = createFileRoute("/compose")({
+  beforeLoad: () => {
+    if (session.user === null) throw redirect({ to: "/login", presentation: "modal" });
+  },
+});
+```
+
+## Sheet detents
+
+<DeviceMedia name="sheet" video caption="A sheet route opening at medium, moving to large and back, then closing." />
+
+A `presentation: "sheet"` route takes a `sheet` option:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function Filters(): React.ReactNode;
+// ---cut---
+export const Route = createFileRoute("/notes/filters")({
+  presentation: "sheet",
+  validateSearch: (search) => ({ detent: search.detent as string | undefined }),
+  sheet: { detents: ["medium", "large"], initialDetent: "medium", grabber: true, dismissible: true },
+  component: Filters,
+});
+```
+
+<auto-type-table path="../../../../../../packages/flyck/src/native/sheet.ts" name="SheetOptions" />
+
+Inside the sheet, `useSheet()` returns `{ detent, setDetent }`. `detent` follows the user's drags, and `setDetent` moves the sheet to one of its detents, through the URL when a search param is bound. A drag to another height is written back to that param, replacing the history entry.
+
+## Header buttons and the back button
+
+A stack screen's options place native buttons in the navigation bar:
+
+```tsx twoslash
+import { createFileRoute } from "flyck";
+declare function send(): void;
+// ---cut---
+export const Route = createFileRoute("/compose")({
+  presentation: "fullScreen",
+  screen: {
+    title: "Compose",
+    headerLeftItems: [{ title: "Close", ios: { systemItem: "close" }, to: "/" }],
+    headerRightItems: [{ title: "Send", style: "prominent", onPress: () => send() }],
+    headerBackTitle: "Notes",
+    headerBackVisible: true,
+  },
+});
+```
+
+<auto-type-table path="../../../../../../packages/flyck/src/native/screenOptions.tsx" name="BarItemScreenOptions" />
+
+A bar item is `{ title, icon?, disabled?, style?, group?, onPress?, menu?, to?, params?, search?, ios?, android? }`. `style: "prominent"` marks the confirming action, such as Save: tinted Liquid Glass on iOS 26 and a text action in the primary colour on Android. On iOS 26 neighbouring items share one capsule until their `group` changes. `icon` is an SF Symbol name on iOS and a drawable name on Android. `menu` opens native menu entries instead of pressing, and `to` navigates. `ios` and `android` hold per-platform overrides, and `ios.systemItem` draws a system item such as `close`, `done`, `cancel`, `save`, `add` or `edit`.
+
+<Callout type="warn">
+  A cold start straight onto a modal route shows it as a plain page.
+</Callout>

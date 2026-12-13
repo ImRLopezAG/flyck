@@ -1,0 +1,31 @@
+---
+title: RadioGroup
+description: "One choice of a few, all in view: an inline picker on iOS and a column of MaterialRadioButtons on Android."
+platforms: [ios, android]
+source: packages/ui/src/RadioGroup.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="radio-group" title="RadioGroup">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/radio-group.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { RadioGroup } from "@flyck/ui";
+```
+
+```tsx
+<RadioGroup title="Plan" options={["Monthly", "Yearly"]} selectedIndex={plan} onChange={setPlan} />
+```
+
+It is controlled: it shows `selectedIndex`, and `-1` selects nothing. On iOS it is a section of rows with a checkmark on the chosen one, as in Settings, so put it in a `Form`. For a single radio button on Android, see [RadioButton](/docs/ui/radio-button).
+
+## API reference
+
+<auto-type-table path="../../../../../packages/ui/src/RadioGroup.tsx" name="RadioGroupProps" />
+
+See [`RadioGroup`](/docs/reference/ui#radiogroup) in the API reference for every export.

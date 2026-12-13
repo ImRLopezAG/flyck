@@ -1,10 +1,10 @@
 import "./app";
 import { describe, expect, it, waitFor } from "nitro-ui-harness";
 import { createVoicePlayer, createVoiceRecorder, type VoiceRecording } from "@flyck/device/audio";
-import { chatFor, sendVoiceNote } from "../src/chat/conversation";
-import type { MessageRow } from "../src/chat/engine";
-import { latency } from "../src/app/mockServer";
-import { storedMessages } from "../src/app/persist";
+import { chatFor, sendVoiceNote } from "../src/app/_tabs/chats/modules/helpers/conversation";
+import type { MessageRow } from "../src/app/_tabs/chats/modules/helpers/engine";
+import { latency } from "../src/app/_tabs/chats/modules/helpers/mock-server";
+import { storedMessages } from "../src/lib/persist";
 
 // Voice messages on the device: the native recorder writes an AAC file while JavaScript polls its
 // levels, the player opens it and seeks, and a sent one is shown, stored with its waveform and

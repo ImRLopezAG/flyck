@@ -6,6 +6,7 @@ import { Platform } from "nitro-ui-core";
 import photo01 from "../../public/photos/photo_01.png";
 import photo02 from "../../public/photos/photo_02.png";
 import photo03 from "../../public/photos/photo_03.png";
+import { BindTiming } from "../bench/bindTiming";
 import {
   BenchSession,
   GEOMETRY,
@@ -22,7 +23,16 @@ import {
 const PHOTOS = [photo01, photo02, photo03];
 const COLORS = { in: 0xffffffff, out: 0xd9fdd3ff, text: 0x111b21ff, meta: 0x667781ff, paper: 0xefeae2ff };
 
+const timing = new BindTiming();
+
 const Row = memo(function Row({ message, session }: { message: BenchMessage; session: BenchSession }) {
+  const start = performance.now();
+  const content = RowContent({ message, session });
+  timing.rendered(message.kind, performance.now() - start);
+  return content;
+});
+
+function RowContent({ message, session }: { message: BenchMessage; session: BenchSession }) {
   session.rendered(message.key);
   useLayoutEffect(() => {
     session.mounted(message.key);
@@ -91,7 +101,7 @@ const Row = memo(function Row({ message, session }: { message: BenchMessage; ses
       </View>
     </View>
   );
-});
+}
 
 export const Route = createFileRoute("/bench")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -129,6 +139,7 @@ export const Route = createFileRoute("/bench")({
     useEffect(() => {
       let live = true;
       void session.run(params).then(async (result) => {
+        Object.assign(result.metrics, timing.metrics());
         await postResult(result);
         if (live) setStatus(`done ${JSON.stringify(result.metrics)}`);
       });
@@ -147,6 +158,7 @@ export const Route = createFileRoute("/bench")({
           getFixedItemSize={(message) => message.height}
           renderItem={({ item }) => <Row message={item} session={session} />}
           onScroll={onScroll}
+          onBind={(info) => timing.bound(info)}
           initialScrollAtEnd
           maintainScrollAtEnd={params.scenario === "append"}
           layout={{ flex: 1 }}

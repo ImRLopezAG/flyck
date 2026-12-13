@@ -667,7 +667,8 @@ class HybridAndroidSplitButton private constructor(private val hosted: HostedCon
     split.addView(leading, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     // Measured unconstrained, the group gives the chevron button no width of its own.
     split.addView(trailing, ViewGroup.LayoutParams(m3.px(48.0).roundToInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
-    hosted.host(split)
+    // A button group: measured again after each layout it would never settle (see HostedContent.host).
+    hosted.host(split, remeasureAfterLayout = false)
     onSchemeChange(split) { needsUpdate = true; restyle() }
   }
 

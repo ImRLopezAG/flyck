@@ -8,7 +8,7 @@ import {
 } from "flyck/plugin";
 import { tasksPlugin } from "./tasks";
 
-export { scanTasks, tasksModule, tasksPlugin, TASKS, type ScannedTask } from "./tasks";
+export { scanTasks, taskTemplate, tasksModule, tasksPlugin, TASKS, type ScannedTask } from "./tasks";
 
 const PACKAGE = "@flyck/tasks";
 
@@ -20,7 +20,7 @@ const PACKAGE = "@flyck/tasks";
 export default function flyckTasks(context: BuildContext, options: InjectRegistrationOptions = {}): Plugin[] {
   const conventions = (readRouterPluginEntry(context.root) ?? {}) as ConventionOptions;
   return [
-    tasksPlugin(context.root, conventions),
+    ...tasksPlugin(context.root, conventions),
     injectRegistration(context, PACKAGE, { ...options, module: `${PACKAGE}/entry` }),
   ];
 }

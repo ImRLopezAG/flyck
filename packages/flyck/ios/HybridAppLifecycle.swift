@@ -56,6 +56,9 @@ public final class AppLifecycleStore {
 }
 
 final class HybridAppLifecycle: HybridAppLifecycleSpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   func connectingWindowId() throws -> String {
     AppLifecycleStore.shared.connectingWindowId()
   }
@@ -72,7 +75,9 @@ final class HybridAppLifecycle: HybridAppLifecycleSpec {
         UIErrorHandler.report(error)
       }
     }
-    return AppStateSubscription(remove: .native { AppLifecycleStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { AppLifecycleStore.shared.remove(id) }
+    return AppStateSubscription(remove: .native { dispose() })
   }
 
   func openWindow(href: String) throws -> Bool {

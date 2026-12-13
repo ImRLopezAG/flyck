@@ -1,0 +1,39 @@
+---
+title: Form
+description: "Grouped settings rows: Sections of ListItems on the platform's grouped background."
+platforms: [ios, android]
+source: packages/ui/src/Form.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="form" title="Form">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/form.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Form, Section, ListItem } from "@flyck/ui";
+```
+
+```tsx
+<Form>
+  <Section header="Account" footer="Signed in as maya@example.com">
+    <ListItem title="Profile" icon="person" disclosure onPress={openProfile} />
+  </Section>
+</Form>
+```
+
+A `Section` groups rows in a rounded card with a line between them, like an inset-grouped section on iOS, and a list in a Material card under a header in the primary colour on Android. `header` and `footer` take text, and `separatorInset` sets where the lines between rows start, 16 by default.
+
+Rows are [ListItems](/docs/ui/list-item). For form state and validation, see [Forms](/docs/features/forms).
+
+## API reference
+
+### Section
+
+<auto-type-table path="../../../../../packages/ui/src/Form.tsx" name="SectionProps" />
+
+See [`Form`](/docs/reference/ui#form) in the API reference for every export.

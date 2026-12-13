@@ -1,0 +1,112 @@
+---
+title: Files
+description: Read, write, list and delete files in the app's documents and cache directories, and download files with progress.
+platforms: [ios, android]
+package: "@flyck/device"
+---
+
+<Status kind="implemented" />
+
+`@flyck/device/file-system` works with files in the app's own storage: `FileManager` on iOS and `java.io` on Android, off the main thread. Downloads run natively, with progress and cancel.
+
+It is one of the [device modules](/docs/features/device), so it is linked only into apps that import it:
+
+```npm
+npx flyck add device
+npx flyck prepare
+```
+
+## Directories
+
+```ts
+import { paths } from "@flyck/device/file-system";
+
+paths.documents; // "file:///…/Documents/" on iOS, "file:///data/user/0/<app>/files/" on Android
+paths.cache; // "file:///…/Library/Caches/", "file:///data/user/0/<app>/cache/"
+```
+
+Both are `file://` URLs ending in `/`, so a file's URL is `paths.documents + "notes.txt"`.
+
+- **`documents`** keeps files until the app is deleted, and the system backs it up. Put the user's data here.
+- **`cache`** survives launches, but the system may empty it when the device runs low on space. Put anything you can fetch again here.
+
+Every function takes `file://` URLs. A plain path or a relative name rejects with a `TypeError`. A space in a name is encoded for you. A raw `#` or `?` rejects, because in a URL they start a fragment or a query, so `paths.documents + "a#b.txt"` would otherwise name the file `a`. Encode such names with `encodeURIComponent`.
+
+## Reading and writing
+
+```ts
+import { list, makeDirectory, paths, readText, remove, writeText } from "@flyck/device/file-system";
+
+const folder = paths.documents + "drafts/";
+await makeDirectory(folder, { intermediates: true });
+await writeText(folder + "today.md", "# Notes\n");
+await writeText(folder + "today.md", "- buy milk\n", { append: true });
+const text = await readText(folder + "today.md");
+
+for (const entry of await list(folder)) {
+  console.log(entry.name, entry.isDirectory, entry.size, new Date(entry.modifiedAt));
+}
+
+await remove(folder, { recursive: true });
+```
+
+| Function | What it does |
+| --- | --- |
+| `readText(uri)`, `writeText(uri, text, { append })` | UTF-8 text. A write replaces the file in one step, so a reader never sees half of it. |
+| `readBytes(uri)`, `writeBytes(uri, data, { append })` | Binary data as an `ArrayBuffer`. `writeBytes` also takes a typed array, such as a `Uint8Array`. |
+| `list(uri)` | A directory's entries, sorted by name: `name`, `uri`, `isDirectory`, `size` (bytes) and `modifiedAt` (milliseconds since the epoch). |
+| `info(uri)`, `exists(uri)` | Whether a path exists, whether it is a directory, its size and when it changed. A missing path is `{ exists: false }`, not an error. |
+| `makeDirectory(uri, { intermediates })` | Creates a directory. With `intermediates` it also creates the missing ones above it, and an existing directory is fine. |
+| `copy(from, to)`, `move(from, to)` | Files or whole directories. Fails when `to` already exists, when its folder does not, or when `to` is inside `from`. |
+| `remove(uri, { recursive })` | Deletes a file, or a directory and everything in it with `recursive`. |
+
+Writes need the parent directory to exist; create it with `makeDirectory` first.
+
+## Downloads
+
+```ts
+import { download, paths } from "@flyck/device/file-system";
+
+const task = download("https://example.com/video.mp4", paths.cache + "video.mp4", {
+  headers: { authorization: `Bearer ${token}` },
+  onProgress: ({ loaded, total }) => {
+    setProgress(total === null ? undefined : loaded / total);
+  },
+});
+
+const { uri, status, size } = await task.promise;
+// task.cancel() stops it; the promise then rejects with code "cancelled".
+```
+
+- The file is written next to its destination and moved into place only once it is complete, so `to` never holds half a download. A download over an existing file replaces it, and the old file stays if the download fails or is cancelled. A destination that is a directory rejects with `is-a-directory`.
+- `onProgress` is called at most every 100 ms, and once more at the end. `total` is `null` while the server has not said how big the file is.
+- Redirects are followed, including between http and https. An HTTP status of 400 or more fails with code `http` and the `status`.
+
+Downloads run in the native networking stack rather than through `fetch`, because Nitro UI's `fetch` reports no progress and would pass every chunk through JavaScript. They stop when the system suspends the app. Background downloads are not supported yet.
+
+## Errors
+
+Failures reject with a `FileSystemError` whose `code` says why:
+
+| `code` | When |
+| --- | --- |
+| `not-found` | The file or directory does not exist. |
+| `exists` | `copy`, `move` or `makeDirectory` would overwrite something. |
+| `not-a-directory`, `is-a-directory` | `list` on a file, or a read or write on a directory. |
+| `io` | Anything else the file system refused, such as `remove` on a non-empty directory without `recursive`. |
+| `network`, `http`, `cancelled` | A download failed to connect, got an error status (`error.status`), or was cancelled. |
+
+```ts
+import { FileSystemError, paths, readText } from "@flyck/device/file-system";
+
+try {
+  await readText(paths.documents + "settings.json");
+} catch (error) {
+  if (error instanceof FileSystemError && error.code === "not-found") useDefaults();
+  else throw error;
+}
+```
+
+## Testing
+
+`setFileSystemNative(fake)` swaps the native module for a fake in unit tests, and `setFileSystemNative()` restores it.

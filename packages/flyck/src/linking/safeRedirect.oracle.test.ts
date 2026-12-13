@@ -24,7 +24,7 @@ characters that the route tree matches, with an optional query and fragment, `sa
 returns it unchanged. Both rest on its JSDoc, "`value` when it is an app href that matches a
 route, otherwise `/`. A `redirect` search param comes from a URL anyone can open, so it must never
 point at another app or a page outside the route tree", and on the auth guide
-(apps/docs/content/docs/features/auth.mdx): "a `redirect` that is not a path matching a route in
+(apps/docs/content/docs/(framework)/features/auth.mdx): "a `redirect` that is not a path matching a route in
 the app falls back to `/`". When the first breaks, a crafted sign-in link sends a signed-in user to
 another host; when the second breaks, a user lands on `/` instead of the screen they opened.
 
@@ -152,7 +152,7 @@ oracleProperty({
     statement:
       "For every value and every route tree, safeRedirect returns `/` for a value that is not a string starting with one slash, and otherwise `/` or a string that starts with exactly one slash and no backslash after it, whose path the route tree matched, and that safeRedirect returns unchanged when given again.",
     authority:
-      'safeRedirect JSDoc (src/linking/safeRedirect.ts): "A `redirect` search param comes from a URL anyone can open, so it must never point at another app or a page outside the route tree"; apps/docs/content/docs/features/auth.mdx.',
+      'safeRedirect JSDoc (src/linking/safeRedirect.ts): "A `redirect` search param comes from a URL anyone can open, so it must never point at another app or a page outside the route tree"; apps/docs/content/docs/(framework)/features/auth.mdx.',
     limits: "The router is a stand-in that matches by first segment.",
   },
   histories: {

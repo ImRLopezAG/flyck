@@ -19,6 +19,7 @@ import { styledViews, watchStyles } from "./styles";
 import type { AppMessage, DevtoolsCommand } from "./protocol";
 import { parseCommand } from "./protocol";
 import { recordTimeline } from "./timeline";
+import { overlayVisible, subscribeOverlay } from "./overlayState";
 import { openBusSocket, type BusSocket } from "./socket";
 
 /** Defined by the bundler: true in development, false in release builds, which drop this client. */
@@ -80,6 +81,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       ...snapshotOf(windowId, tree, layout, actual),
       ...contribution.state,
       panels: contribution.panels,
+      overlay: overlayVisible(),
     };
     // auth — end
     // accessibility — begin
@@ -136,6 +138,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   connect();
   const stop = tree.subscribe(publish);
+  const stopOverlay = subscribeOverlay(publish);
   // telemetry-adapters — begin
   const stopTelemetry = observeTelemetry((event) => send({ type: "telemetry", windowId, event }));
   const stopInstrumentation = observeInstrumentation((event) => {
@@ -174,6 +177,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       disposed = true;
       clearTimeout(retry);
       stop();
+      stopOverlay();
       // telemetry-adapters — begin
       stopTelemetry();
       stopInstrumentation();

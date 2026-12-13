@@ -1,0 +1,66 @@
+---
+title: ListItem
+description: "One row of a Section: an icon, a title and subtitle, and a trailing view such as a Switch or a value."
+platforms: [ios, android]
+source: packages/ui/src/Form.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="list-item" title="ListItem">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/list-item.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Form, ListItem, Section, Switch } from "@flyck/ui";
+```
+
+```tsx
+<Form>
+  <Section header="Account">
+    <ListItem title="Profile" icon="person" disclosure onPress={openProfile} />
+    <ListItem title="Notifications" trailing={<Switch value={on} onChange={setOn} />} />
+  </Section>
+</Form>
+```
+
+A `ListItem` is one row of a [Section](/docs/ui/form) in a `Form`: an `icon`, a `title`, a `subtitle` and a `trailing` view, which is a Switch, a detail string or any view. `onPress` makes the row pressable, and `disclosure` shows iOS's chevron for a row that opens another screen. Its text follows the system text size, and at the largest sizes a trailing string moves under the title.
+
+## Examples
+
+### Leading view
+
+`icon` sits on the title's first line, as Settings places its glyphs, and a subtitle starts under the title. `leading` takes any view in place of `icon`, such as an avatar or a thumbnail. It sits beside the whole text column, centred on the row, and the title and subtitle start after it, so a 40–48pt avatar never spills over the row's edge or under the subtitle:
+
+```tsx
+<ListItem title="Maya Torres" subtitle="Outgoing · 08:57" leading={<Avatar size={40} />} />
+```
+
+### A field in place of the title
+
+`field` takes a view such as a [TextField](/docs/ui/text-field) in place of the title and subtitle. Inside a row the field is borderless on iOS, as fields in Settings are.
+
+```tsx
+<ListItem field={<TextField value={name} onChangeText={setName} placeholder="Name" />} />
+```
+
+### Completed items
+
+`dimmed` and `strikethrough` mark a completed item, and `accessibilityState` (`checked`, `unchecked`, `mixed` or `selected`) tells VoiceOver and TalkBack.
+
+```tsx
+<ListItem title="Buy milk" dimmed strikethrough accessibilityState="checked" />
+```
+
+Other props: `titleLines` and `subtitleLines` cap the lines before an ellipsis, `titleWeight` sets the title's weight, `iconColor` colours the icon, and `accessibilityLabel` sets what screen readers read.
+
+## API reference
+
+### ListItem
+
+<auto-type-table path="../../../../../packages/ui/src/Form.tsx" name="ListItemProps" />
+
+See [`ListItem`](/docs/reference/ui#listitem) in the API reference for every export.

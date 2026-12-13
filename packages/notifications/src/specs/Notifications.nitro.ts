@@ -24,6 +24,35 @@ export interface NativeNotificationAction {
   placeholder?: string;
 }
 
+/** Someone in a conversation. `avatar` is a file path or `file://`, `http(s)://` or `data:` URL, or a bundled image's name. */
+export interface NativeConversationPerson {
+  id: string;
+  name: string;
+  avatar?: string;
+}
+
+/** A message in a conversation; without `sender` the user wrote it. */
+export interface NativeConversationMessage {
+  text: string;
+  /** Epoch milliseconds. */
+  at: number;
+  sender?: NativeConversationPerson;
+}
+
+/**
+ * Shows a notification as a conversation: Android's MessagingStyle with a conversation shortcut,
+ * iOS's communication notification. `messages` are added to what the conversation shows.
+ */
+export interface NativeConversation {
+  id: string;
+  title?: string;
+  isGroup: boolean;
+  /** The group's picture. */
+  avatar?: string;
+  me?: NativeConversationPerson;
+  messages: NativeConversationMessage[];
+}
+
 /** A local notification. At most one of `at`, `seconds` and `dailyHour` is set; none shows it now. */
 export interface NativeNotificationRequest {
   id: string;
@@ -43,6 +72,13 @@ export interface NativeNotificationRequest {
   /** The app icon's badge count (iOS), or the notification's count (Android). */
   badge?: number;
   actions: NativeNotificationAction[];
+  conversation?: NativeConversation;
+  // react-notifications — begin
+  /** The `*.notification.tsx` id that built it, which names its iOS category when it has a view. */
+  kind?: string;
+  /** The custom view's layout JSON, drawn as RemoteViews on Android and by the content extension on iOS. */
+  view?: string;
+  // react-notifications — end
 }
 
 // notifications-routing — begin
@@ -56,6 +92,8 @@ export interface NativeForegroundNotification {
   url?: string;
   /** The payload's custom data as a JSON object. */
   data: string;
+  /** The conversation id of a conversation notification. */
+  conversationId?: string;
 }
 
 /** The user chose an action button on a notification, or sent a reply. */
@@ -67,6 +105,8 @@ export interface NativeNotificationResponse {
   url?: string;
   /** The payload's custom data as a JSON object. */
   data: string;
+  /** The conversation id of a conversation notification. */
+  conversationId?: string;
 }
 // notifications-routing — end
 
@@ -102,6 +142,14 @@ export declare class Notifications extends HybridObject {
   cancel(id: string): void;
   /** Sets the app icon's badge (iOS). Android launchers count notifications instead. */
   setBadge(count: number): Promise<void>;
+  /** Removes the conversation `id`'s notifications and history, and reports its shortcut used (Android). */
+  clearConversation(id: string): void;
+  /**
+   * The app finished handling a reply on notification `notificationId`. A conversation notification
+   * is posted again with `text` added as the user's message, or as it was without `text`, which
+   * ends Android's reply spinner. Other notifications are removed.
+   */
+  finishReply(notificationId: string, text?: string): void;
   // notifications-routing — begin
   /**
    * Receives notifications that arrive while the app is in the foreground, each to be answered

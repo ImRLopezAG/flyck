@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@import "fumadocs-ui/css/generated/spacious.css";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-twoslash/twoslash.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -170,14 +172,11 @@ html.dark .astro-code span {
   }
 }
 
-/*
- * fumadocs-ui 16.x animates the registered --fd-sidebar-col property on the docs grid.
- * Crossing from the desktop to the mobile breakpoint then leaves a 150ms frame where the
- * stale 268px sidebar column still exists and the page overflows horizontally. The sidebar
- * is an off-canvas drawer below md, so there is nothing to animate there.
- */
-@media (width < 48rem) {
-  #nd-notebook-layout {
-    transition: none;
-  }
+/* A sidebar item with a platform badge: the name on the left, the badge on the right. */
+.fd-page-tree-item-name:has(> [data-sidebar-platform]) {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }

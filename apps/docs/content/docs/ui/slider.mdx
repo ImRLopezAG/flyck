@@ -1,0 +1,34 @@
+---
+title: Slider
+description: "A value picked along a track: a UISlider on iOS and a Material Slider on Android."
+platforms: [ios, android]
+source: packages/ui/src/Slider.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="slider" title="Slider">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/slider.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Slider } from "@flyck/ui";
+```
+
+```tsx
+<Slider value={volume} onChange={setVolume} />
+<Slider value={3} min={0} max={10} step={1} onChange={setStep} ios={{ step: 2 }} />
+```
+
+`min` and `max` default to 0 and 1. `step` snaps the value, and `0` (the default) slides freely. Per-platform values go in `ios` and `android`.
+
+## API reference
+
+### Slider
+
+<auto-type-table path="../../../../../packages/ui/src/Slider.tsx" name="SliderOptions" />
+
+See [`Slider`](/docs/reference/ui#slider) in the API reference for every export.

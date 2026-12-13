@@ -116,7 +116,11 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
               info: androidx.core.view.accessibility.AccessibilityNodeInfoCompat,
             ) {
               super.onInitializeAccessibilityNodeInfo(host, info)
-              if (button) info.className = android.widget.Button::class.java.name
+              if (button) {
+                info.className = android.widget.Button::class.java.name
+                // Its taps come through gesture recognizers, but TalkBack and test tools look for a clickable node.
+                info.isClickable = true
+              }
               if (hint.isNotEmpty()) info.hintText = hint
             }
           },
@@ -132,9 +136,11 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
   override fun addListener(listener: Callback<(state: AccessibilityState) -> Unit>): AccessibilitySubscription {
     AccessibilityStore.start()
     val id = AccessibilityStore.add { state -> listener.callAndForget(state) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { AccessibilityStore.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        AccessibilityStore.remove(id)
+        dispose()
         Unit
       }
     return AccessibilitySubscription(remove)

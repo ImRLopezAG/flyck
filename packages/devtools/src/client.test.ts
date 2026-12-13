@@ -42,7 +42,7 @@ const { FakeSocket } = vi.hoisted(() => {
     drop() {
       for (const listener of this.closedListeners) listener();
     }
-    snapshots(): DevtoolsSnapshot[] {
+    snapshots(): DevtoolsAppSnapshot[] {
       return this.sent
         .map((data) => JSON.parse(data))
         .filter((message) => message.type === "snapshot")
@@ -60,7 +60,7 @@ import { createRootRoute, createRoute } from "flyck";
 import { firstLoadSettled } from "flyck/kit";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
 import { overlayVisible, setOverlayVisible } from "./overlayState";
-import type { DevtoolsSnapshot } from "./model";
+import type { DevtoolsAppSnapshot } from "./protocol";
 // auth — begin
 import { defineExtension, currentAuth, publishAuth } from "flyck/kit";
 import { publishInstrumentation } from "flyck/kit";
@@ -258,6 +258,21 @@ describe("connectDevtools", () => {
       expect(overlayVisible()).toBe(true);
       setOverlayVisible(false);
       devtools.dispose();
+    });
+
+    it("reports the overlay's state in its snapshot, so a panel reads it back after a relaunch", async () => {
+      const { devtools, socket, command } = await connectedApp();
+      const lastOverlay = () => socket.snapshots().at(-1)?.overlay;
+      // A fresh runtime, as after a relaunch: the overlay is hidden, and the panel learns so.
+      expect(lastOverlay()).toBe(false);
+      command({ type: "overlay", visible: true });
+      expect(lastOverlay()).toBe(true);
+      command({ type: "overlay", visible: false });
+      expect(lastOverlay()).toBe(false);
+      devtools.dispose();
+      setOverlayVisible(true);
+      expect(lastOverlay()).toBe(false);
+      setOverlayVisible(false);
     });
 
     it("drops a malformed command", async () => {

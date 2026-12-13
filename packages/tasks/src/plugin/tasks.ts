@@ -1,7 +1,14 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "rolldown";
-import { posixRelative, resolveConventions, type ConventionOptions } from "flyck/plugin";
+import {
+  checkUniqueIds,
+  posixRelative,
+  resolveConventions,
+  scanSuffixFiles,
+  suffixFilesPlugin,
+  type ConventionOptions,
+} from "flyck/plugin";
 
 export const TASKS = "virtual:flyck/tasks";
 const RESOLVED_TASKS = "\0flyck:tasks";
@@ -13,9 +20,23 @@ export interface ScannedTask {
   file: string;
 }
 
-/** The task files directly in the tasks folder, by id: each file's name without its extension. */
+/**
+ * The app's tasks, by id: each file directly in the tasks folder (its name without the extension),
+ * and each `*.task.ts` under the routes folder (its name without `.task.ts`). Ids are unique across both.
+ */
 export function scanTasks(root: string, options?: ConventionOptions): ScannedTask[] {
-  const directory = resolveConventions(root, options).tasksDirectory;
+  const paths = resolveConventions(root, options);
+  const ignorePrefix = (options as { routeFileIgnorePrefix?: string } | undefined)?.routeFileIgnorePrefix ?? "-";
+  const suffixed = existsSync(paths.routesDirectory)
+    ? scanSuffixFiles(paths.routesDirectory, "task", ignorePrefix, paths.isIgnored)
+    : [];
+  const tasks = [...folderTasks(root, paths.tasksDirectory), ...suffixed];
+  checkUniqueIds(tasks, "task", root);
+  return tasks.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** The task files directly in the tasks folder, the convention before `*.task.ts`. */
+function folderTasks(root: string, directory: string | undefined): ScannedTask[] {
   if (directory === undefined || !existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
@@ -28,8 +49,23 @@ export function scanTasks(root: string, options?: ConventionOptions): ScannedTas
         );
       }
       return { id, file: join(directory, entry.name) };
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
+    });
+}
+
+/** What an empty `*.task.ts` is filled with while the dev server runs. */
+export function taskTemplate(id: string): string {
+  return [
+    `import { defineTask } from "@flyck/tasks";`,
+    ``,
+    `/** The "${id}" background task. The OS decides when it runs, no more often than \`every\`. */`,
+    `export const Task = defineTask({`,
+    `  schedule: { every: "1h" },`,
+    `  async run({ signal }) {`,
+    `    if (signal.aborted) return;`,
+    `  },`,
+    `});`,
+    ``,
+  ].join("\n");
 }
 
 /** The module `flyck/entry` reads: every task file's exports, by id. */
@@ -39,9 +75,19 @@ export function tasksModule(tasks: readonly ScannedTask[]): string {
   return [...imports, `export const tasks = { ${entries.join(", ")} };`, ""].join("\n");
 }
 
-/** Serves the task registry, regenerated when a file is added to or removed from the tasks folder. */
-export function tasksPlugin(root: string, options?: ConventionOptions): Plugin {
-  const directory = resolveConventions(root, options).tasksDirectory;
+/**
+ * Serves the task registry, regenerated when a task file is added or removed, scaffolds new
+ * `*.task.ts` files and checks that each stands alone.
+ */
+export function tasksPlugin(root: string, options?: ConventionOptions): Plugin[] {
+  return [
+    registryPlugin(root, options),
+    suffixFilesPlugin(root, options ?? {}, { kind: "task", template: taskTemplate }),
+  ];
+}
+
+function registryPlugin(root: string, options?: ConventionOptions): Plugin {
+  const { tasksDirectory: directory, routesDirectory } = resolveConventions(root, options);
   return {
     name: "flyck:tasks",
     resolveId(source) {
@@ -50,6 +96,7 @@ export function tasksPlugin(root: string, options?: ConventionOptions): Plugin {
     load(id) {
       if (id !== RESOLVED_TASKS) return null;
       if (directory !== undefined && existsSync(directory)) this.addWatchFile(directory);
+      if (existsSync(routesDirectory)) this.addWatchFile(routesDirectory);
       return tasksModule(scanTasks(root, options));
     },
   };

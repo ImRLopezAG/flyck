@@ -1,0 +1,7 @@
+// The runtime project applies this file, so its dependencies reach the module's Kotlin sources.
+dependencies {
+  // ExoPlayer plays files, progressive downloads and HLS streams; PlayerView draws it with controls.
+  implementation "androidx.media3:media3-exoplayer:1.10.1"
+  implementation "androidx.media3:media3-exoplayer-hls:1.10.1"
+  implementation "androidx.media3:media3-ui:1.10.1"
+}

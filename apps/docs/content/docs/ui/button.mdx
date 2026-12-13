@@ -1,0 +1,80 @@
+---
+title: Button
+description: A native button that can navigate to a typed route. A UIButton on iOS and a MaterialButton on Android.
+platforms: [ios, android]
+source: packages/ui/src/Button.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="button" title="Button">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/button.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Button } from "@flyck/ui";
+```
+
+```tsx
+<Button title="Open" to="/notes/$id" params={{ id: "7" }} />
+```
+
+With `to`, pressing the button navigates, and press-in starts the target's loaders. `onPress` runs first, and returning `false` skips the navigation:
+
+```tsx
+<Button title="Stay" to="/notes/$id" params={{ id: "1" }} onPress={() => false} />
+```
+
+## Examples
+
+### Variants
+
+Per-platform options go in `ios` and `android` and win over the shared props. The build drops the other platform's object.
+
+- `ios.variant`: `plain`, `bordered`, `prominent` or `glass`. `glass` is iOS 26's Liquid Glass and falls back to `bordered`.
+- `android.variant`: `filled`, `tonal`, `outlined` or `text`.
+
+```tsx
+<Button title="Save" size="small" ios={{ variant: "glass", size: "large" }} android={{ variant: "outlined" }} />
+```
+
+### Icon
+
+`icon` is an SF Symbol name on iOS and a drawable resource name on Android. `IconButton` shows the icon alone: Android's `IconButton`, an icon-only `UIButton` on iOS.
+
+```tsx
+import { Button, IconButton } from "@flyck/ui";
+
+<Button title="Add" icon="plus" />
+<IconButton title="Share" icon="square.and.arrow.up" />
+```
+
+### Roles and states
+
+`role` is `normal`, `destructive` or `cancel`. `disabled` dims the button and `loading` shows a spinner in place of its icon.
+
+```tsx
+<Button title="Delete" role="destructive" />
+<Button title="Uploading" loading />
+```
+
+## API reference
+
+### Button
+
+<auto-type-table path="../../../../../packages/ui/src/Button.tsx" name="ButtonOptions" />
+
+`Button` also takes a typed route target (`to`, `params`, `search`) and `onPress`, which runs before navigating; returning `false` skips the navigation.
+
+### iOS options
+
+<auto-type-table path="../../../../../packages/ui/src/Button.tsx" name="IosButtonOptions" />
+
+### Android options
+
+<auto-type-table path="../../../../../packages/ui/src/Button.tsx" name="AndroidButtonOptions" />
+
+See [`Button`](/docs/reference/ui#button) in the API reference for every export.

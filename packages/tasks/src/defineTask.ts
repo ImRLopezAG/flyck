@@ -15,7 +15,7 @@ export interface TaskSchedule {
   charging?: boolean | undefined;
 }
 
-/** A background task: the default of `Task` exported from a file in `src/tasks/`. */
+/** A background task: `Task`, exported from a file in `src/tasks/` or a `*.task.ts` file under the routes folder. */
 export interface TaskDefinition {
   schedule: TaskSchedule;
   /** The task's work. `signal` aborts when the OS deadline arrives. */
@@ -39,7 +39,7 @@ export function intervalSeconds(every: TaskInterval): number {
 }
 
 /**
- * Declares a background task. Export it as `Task` from a file in `src/tasks/`; the file name is
+ * Declares a background task. Export it as `Task` from a file in `src/tasks/` or a `*.task.ts` file; the file name is
  * the task's id, and `flyck setup` registers it natively.
  */
 export function defineTask(definition: TaskDefinition): TaskDefinition {

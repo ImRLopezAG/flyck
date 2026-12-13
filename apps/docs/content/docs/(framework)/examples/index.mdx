@@ -1,0 +1,41 @@
+---
+title: Examples
+description: The example apps in the repository, what each shows and how to run them.
+---
+
+<Status kind="implemented" />
+
+`packages/examples` holds the example apps. Each has a README with the details.
+
+| Example | Shows | Needs a server |
+| --- | --- | --- |
+| [`chat-bench`](/docs/examples/chat-bench) | A messenger on most of Flyck's packages: tabs, stacks, a drawer, modals and sheets, sign-in and a biometric lock, a local database and an offline outbox, notifications, sharing, voice messages, purchases, flags, i18n, telemetry and over-the-air updates, with a 10,000-message list. It also hosts the framework's device test suite. | No |
+| `hello-world` | The `create-flyck` starter with no features added: one screen, `flyck`, `@flyck/ui` and `@flyck/style`. It is the size floor for a Flyck app; see [App size](/docs/guides/app-size). | No |
+| `list-bench-flyck` | One chat screen on Flyck's [`List`](/docs/ui/list) and nothing else, for the list benchmark. | No |
+| `list-bench-flashlist`, `list-bench-legendlist` | The same rows, data and workload on FlashList v2 and Legend List, in bare React Native 0.88 apps. They sit outside the Bun workspace and install with npm. | No |
+
+The three list benchmark apps share `list-bench-flyck/src/bench/benchData.ts` and the same native probe. Each opens a scenario from a deep link such as `listbenchflyck://bench?scenario=fling&run=1`, and `scripts/run-list-bench.ts` at the repository root drives them all. The results are in [`docs/research/list-benchmark.md`](https://github.com/ImRLopezAG/flyck/blob/main/docs/research/list-benchmark.md).
+
+chat-bench's `__tests__` checks the app; `__tests__/lab` checks the framework's features one by one (tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, env, flags, accessibility and more), mostly against route trees each test builds itself. Settings › Developer › Lab holds the few routes those tests need from the real app. See [Testing](/docs/guides/testing#the-lab-harness-suite).
+
+## Running an example
+
+Native bundles read `flyck` from `packages/flyck/dist`, so build it first. From the repository root:
+
+```bash
+bun install
+bun run build
+```
+
+Then, from the example's folder (`chat-bench`, `hello-world` or `list-bench-flyck`):
+
+```bash
+bun run ios -- --device <simulator UDID>
+bun run android -- --device <emulator serial>
+```
+
+chat-bench runs its harness tests with `bun run test:ios` or `bun run test:android`.
+
+<Callout type="info" title="A fresh checkout has no route tree">
+  An app's `src/routeTree.gen.ts` is gitignored. On a fresh checkout it does not exist until the first bundle or native build generates it, so an editor or `tsc` reports a missing `routeTree.gen` until then. `bun run typecheck` in chat-bench or list-bench-flyck generates it first. See [Project structure](/docs/getting-started/project-structure).
+</Callout>

@@ -1,5 +1,5 @@
 /**
- * Generates content/docs/guides/nitro-ui-compatibility.mdx from `capabilityTable`, the table
+ * Generates content/docs/(framework)/guides/nitro-ui-compatibility.mdx from `capabilityTable`, the table
  * `flyck doctor` and the dev warnings read, so the page can't drift from the code.
  *
  * Run with: bun run gen:compat (from apps/docs). With --check it writes nothing and exits 1 when
@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { capabilityTable } from "../../../packages/flyck/src/capabilities/table";
 
-const output = resolve(import.meta.dirname, "../content/docs/guides/nitro-ui-compatibility.mdx");
+const output = resolve(import.meta.dirname, "../content/docs/(framework)/guides/nitro-ui-compatibility.mdx");
 
 const cell = (text: string) => text.replace(/\|/g, "\\|").replace(/[{}<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -24,6 +24,7 @@ export function renderCompatibility(): string {
     return `| \`${row.id}\` | ${cell(row.summary)}${where} | \`${row.package}\` | ${minimum} | ${pr} |`;
   });
   return `---
+icon: Layers
 title: Nitro UI compatibility
 description: What Flyck needs from Nitro UI beyond the stock 0.6.0 release, the upstream pull request for each, and what degrades without it.
 ---

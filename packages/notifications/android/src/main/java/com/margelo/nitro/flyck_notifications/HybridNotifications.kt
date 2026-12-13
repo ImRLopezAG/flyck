@@ -74,9 +74,11 @@ class HybridNotifications : HybridNotificationsSpec() {
 
   override fun addTokenListener(listener: Callback<(token: PushToken) -> Unit>): PushTokenSubscription {
     val id = FlyckPush.add { token -> listener.callAndForget(PushToken(PushTokenType.FCM, token)) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { FlyckPush.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        FlyckPush.remove(id)
+        dispose()
         Unit
       }
     return PushTokenSubscription(remove)
@@ -89,14 +91,24 @@ class HybridNotifications : HybridNotificationsSpec() {
     LocalNotifications.cancel(AndroidHost.context, id)
   }
 
+  override fun clearConversation(id: String) {
+    ConversationNotifications.clear(AndroidHost.context, id)
+  }
+
+  override fun finishReply(notificationId: String, text: String?) {
+    ConversationNotifications.finishReply(AndroidHost.context, notificationId, text)
+  }
+
   // notifications-routing — begin
   override fun addForegroundListener(
     listener: Callback<(notification: NativeForegroundNotification) -> Unit>,
   ): PushTokenSubscription {
     val id = ForegroundNotifications.add { notification -> listener.callAndForget(notification) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { ForegroundNotifications.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        ForegroundNotifications.remove(id)
+        dispose()
         Unit
       }
     return PushTokenSubscription(remove)
@@ -108,9 +120,11 @@ class HybridNotifications : HybridNotificationsSpec() {
 
   override fun addResponseListener(listener: Callback<(response: NativeNotificationResponse) -> Unit>): PushTokenSubscription {
     val id = NotificationResponses.add { response -> listener.callAndForget(response) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { NotificationResponses.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        NotificationResponses.remove(id)
+        dispose()
         Unit
       }
     return PushTokenSubscription(remove)
@@ -122,12 +136,10 @@ class HybridNotifications : HybridNotificationsSpec() {
     onPush: Callback<(pushId: String, data: String) -> Unit>,
     onExpire: Callback<(pushId: String) -> Unit>,
   ) {
-    onMain {
-      SilentPushDispatcher.setHandler(
-        { pushId, data -> onPush.callAndForget(pushId, data) },
-        { pushId -> onExpire.callAndForget(pushId) },
-      )
-    }
+    val push: (String, String) -> Unit = { pushId, data -> onPush.callAndForget(pushId, data) }
+    onMain { SilentPushDispatcher.setHandler(push) { pushId -> onExpire.callAndForget(pushId) } }
+    // The next runtime sets its own; until then, a push finds no handler instead of a closed runtime.
+    RuntimeListeners.add { onMain { SilentPushDispatcher.clearHandler(push) } }
   }
 
   override fun completeSilent(pushId: String, success: Boolean) = onMain { SilentPushDispatcher.complete(pushId, success) }

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Location": {
+      "android": {
+        "implementation": {
+          "className": "HybridLocation"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridLocation"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

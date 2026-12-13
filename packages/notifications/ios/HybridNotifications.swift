@@ -74,6 +74,9 @@ final class PushTokenStore {
 }
 
 final class HybridNotifications: HybridNotificationsSpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   /// Whether `setup` wrote `ios.provisional: true` into Info.plist.
   private static var provisional: Bool {
     let options = Bundle.main.object(forInfoDictionaryKey: "FlyckNotifications") as? [String: Any]
@@ -104,7 +107,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { PushTokenStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { PushTokenStore.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
 
   func schedule(request: NativeNotificationRequest) throws -> any Promise<Void> {
@@ -114,23 +119,43 @@ final class HybridNotifications: HybridNotificationsSpec {
     if let badge = request.badge { content.badge = NSNumber(value: Int(badge)) }
     content.sound = .default
     if let url = request.url { content.userInfo = ["url": url] }
+    // react-notifications — begin
+    // A custom view: the Notification Content Extension `flyck setup` adds draws it from userInfo
+    // when the notification is long-pressed. Its category names the notification's file.
+    let viewCategory = request.view != nil ? request.kind.map { "flyck.view.\($0)" } : nil
+    if let view = request.view { content.userInfo["flyck.view"] = view }
+    // react-notifications — end
     let trigger = try Self.trigger(of: request)
     let actions = request.actions
     let id = request.id
+    let conversation = request.conversation
     return .async {
       let center = UNUserNotificationCenter.current()
-      if !actions.isEmpty {
+      // react-notifications — begin
+      if let viewCategory {
+        content.categoryIdentifier = await Self.register(actions, as: viewCategory)
+      } else if !actions.isEmpty {
         content.categoryIdentifier = try await Self.register(actions)
+      }
+      // react-notifications — end
+      if let conversation {
+        try await ConversationNotifications.add(conversation, id: id, base: content, trigger: trigger)
+        return
       }
       try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
   }
 
   func cancel(id: String) throws {
-    let center = UNUserNotificationCenter.current()
-    center.removePendingNotificationRequests(withIdentifiers: [id])
-    center.removeDeliveredNotifications(withIdentifiers: [id])
+    ConversationNotifications.cancel(id)
   }
+
+  func clearConversation(id: String) throws {
+    ConversationNotifications.clear(id)
+  }
+
+  /// iOS opened the app for the reply and lists no outgoing messages, so there is nothing to update.
+  func finishReply(notificationId: String, text: String?) throws {}
 
   func setBadge(count: Double) throws -> any Promise<Void> {
     .async { try await UNUserNotificationCenter.current().setBadgeCount(Int(count)) }
@@ -145,7 +170,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { ForegroundNotifications.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { ForegroundNotifications.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
 
   func presentForeground(requestId: String, presentation: String) throws {
@@ -160,7 +187,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { NotificationResponses.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { NotificationResponses.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
   // notifications-routing — end
 
@@ -201,6 +230,41 @@ final class HybridNotifications: HybridNotificationsSpec {
     }
     return nil
   }
+
+  // react-notifications — begin
+  /// Registers the category `identifier` of a notification with a custom view, holding `actions`.
+  /// The content extension's categories are fixed at build time, so the actions are replaced:
+  /// the latest notification of a file sets them.
+  private static func register(_ actions: [NativeNotificationAction], as identifier: String) async -> String {
+    let center = UNUserNotificationCenter.current()
+    var categories = await center.notificationCategories()
+    let buttons = Self.buttons(actions)
+    if let existing = categories.first(where: { $0.identifier == identifier }),
+      existing.actions.map(\.identifier) == buttons.map(\.identifier)
+    {
+      return identifier
+    }
+    categories = categories.filter { $0.identifier != identifier }
+    categories.insert(UNNotificationCategory(identifier: identifier, actions: buttons, intentIdentifiers: []))
+    center.setNotificationCategories(categories)
+    return identifier
+  }
+
+  private static func buttons(_ actions: [NativeNotificationAction]) -> [UNNotificationAction] {
+    actions.map { action in
+      if action.textInput {
+        return UNTextInputNotificationAction(
+          identifier: action.id,
+          title: action.title,
+          options: [.foreground],
+          textInputButtonTitle: action.buttonTitle ?? "Send",
+          textInputPlaceholder: action.placeholder ?? ""
+        )
+      }
+      return UNNotificationAction(identifier: action.id, title: action.title, options: [.foreground])
+    }
+  }
+  // react-notifications — end
 
   /// Registers a category holding `actions`, named after them, beside the app's other categories.
   private static func register(_ actions: [NativeNotificationAction]) async throws -> String {

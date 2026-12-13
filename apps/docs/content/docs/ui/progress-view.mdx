@@ -1,0 +1,46 @@
+---
+title: ProgressView
+description: "A bar for a known value and a spinner otherwise: UIProgressView or UIActivityIndicatorView on iOS, Material's progress indicators on Android."
+platforms: [ios, android]
+source: packages/ui/src/ProgressView.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="progress-view" title="ProgressView">
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/progress-view.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { ProgressView } from "@flyck/ui";
+```
+
+```tsx
+<ProgressView value={0.4} />
+<ProgressView />
+```
+
+`value` (0 to 1) shows a bar, and leaving it out spins. `color` sets the tint, the theme's `primary` by default.
+
+`ios.variant` is `linear` or `circular`, and `android.variant` is `linear`, `circular` or `loading`.
+
+`ProgressIndicator` is the same component under Material's name. `LoadingIndicator` is a spinner whose Android variant defaults to Material's expressive `loading` indicator.
+
+## API reference
+
+### ProgressView
+
+<auto-type-table path="../../../../../packages/ui/src/ProgressView.tsx" name="ProgressViewOptions" />
+
+### iOS options
+
+<auto-type-table path="../../../../../packages/ui/src/ProgressView.tsx" name="IosProgressViewOptions" />
+
+### Android options
+
+<auto-type-table path="../../../../../packages/ui/src/ProgressView.tsx" name="AndroidProgressViewOptions" />
+
+See [`ProgressView`](/docs/reference/ui#progressview) in the API reference for every export.

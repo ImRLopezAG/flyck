@@ -8,10 +8,14 @@
 #include <FlyckActivity/private/FlyckActivityOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <FlyckActivity/private/JHybridRouterActivitySpec.hpp>
+#include <FlyckActivity/private/JCallback_void.hpp>
+#include <FlyckActivity/private/JCallback_void_std__string_LiveSurface.hpp>
 
 namespace margelo::nitro::flyck_activity {
   void registerAllNatives() {
     margelo::nitro::flyck_activity::JHybridRouterActivitySpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_activity::JCallback_void::registerNatives();
+    margelo::nitro::flyck_activity::JCallback_void_std__string_LiveSurface::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_activity.RouterActivity", JHybridRouterActivitySpec::Class::get());
   }

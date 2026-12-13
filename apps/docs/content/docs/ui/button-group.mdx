@@ -1,0 +1,34 @@
+---
+title: ButtonGroup
+description: "Related buttons side by side: a SwiftUI ControlGroup on iOS and a Material button group on Android."
+platforms: [ios, android]
+source: packages/ui/src/ButtonGroup.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="control-group" title="ButtonGroup" platforms={["ios"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/button-group.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Button, ButtonGroup } from "@flyck/ui";
+```
+
+```tsx
+<ButtonGroup>
+  <Button title="Bold" icon="bold" android={{ icon: "format_bold" }} iconOnly />
+  <Button title="Italic" icon="italic" android={{ icon: "format_italic" }} iconOnly />
+</ButtonGroup>
+```
+
+Its children share one background. On iOS it is SwiftUI's `ControlGroup`, also exported under that name.
+
+## API reference
+
+<auto-type-table path="../../../../../packages/ui/src/ButtonGroup.tsx" name="ButtonGroupProps" />
+
+See [`ButtonGroup`](/docs/reference/ui#buttongroup) in the API reference for every export.

@@ -1,0 +1,31 @@
+---
+title: Checkbox
+description: "One of several choices that can each be on: a checkmark row or completion circle on iOS, and a MaterialCheckBox on Android."
+platforms: [ios, android]
+source: packages/ui/src/Checkbox.tsx
+package: "@flyck/ui"
+---
+
+<ComponentPreview name="checkbox" title="Checkbox" platforms={["android"]}>
+
+<include>../../../../../packages/examples/chat-bench/\_\_tests\_\_/ui-gallery/demos/checkbox.tsx</include>
+
+</ComponentPreview>
+
+## Usage
+
+```tsx
+import { Checkbox } from "@flyck/ui";
+```
+
+```tsx
+<Checkbox label="I accept the terms" checked={accepted} onChange={setAccepted} />
+```
+
+It is controlled: it shows `checked`. iOS has no checkbox, so with a `label` it is a row with a checkmark while checked, as multiple-choice lists in Settings are (put it in a `Section`), and without one it is a completion circle, as in Reminders.
+
+## API reference
+
+<auto-type-table path="../../../../../packages/ui/src/Checkbox.tsx" name="CheckboxProps" />
+
+See [`Checkbox`](/docs/reference/ui#checkbox) in the API reference for every export.

@@ -60,6 +60,7 @@ namespace margelo::nitro::flyck_list {
     void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
     bool getShowsHorizontalScrollIndicator();
     void setShowsHorizontalScrollIndicator(bool showsHorizontalScrollIndicator);
+    double getRefreshRate();
     // Methods
     void setOnScroll(const swift::Optional<Callback<void(const ::FlyckList::FlyckListScrollEvent&)>>& callback);
     void setHorizontal(bool horizontal);
@@ -72,6 +73,7 @@ namespace margelo::nitro::flyck_list {
     void applySnapshot(const swift::Array<::FlyckList::FlyckListItem>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
     void applySnapshotChanges(double start, double deleteCount, const swift::Array<::FlyckList::FlyckListItem>& inserted, const swift::Array<double>& updatedIndices, const swift::Array<::FlyckList::FlyckListItem>& updated, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
     void clearDataSource();
+    void setPrewarmRowsPerType(double count);
     void scrollToOffset(double offset, bool animated);
     void simulateTouch(bool touching);
     // Constructor

@@ -34,13 +34,41 @@ describe("styled views for the devtools", () => {
         component: "View",
         className: "p-4 bg-theme-card",
         layout: { padding: 16 },
-        style: { background: "#f2f2f7ff" },
+        style: { background: "#F2F2F7" },
       },
     ]);
     targets[0]!.remove("styled-1");
     expect(styledViews()).toEqual([]);
     stop();
     expect(targets).toHaveLength(0);
+  });
+
+  it("writes themed and translucent colours as hex, at any depth under a colour prop", () => {
+    const stop = watchStyles(() => {});
+    targets[0]!.report({
+      id: "styled-3",
+      component: "View",
+      className: "border border-theme-separator bg-black/50",
+      native: {
+        layout: { borderWidth: 1 },
+        style: {
+          borderColor: { light: 3520190207, dark: 0x38383aff },
+          background: 0x00000080,
+          shadow: { color: -16777216, opacity: 0.5 },
+          cornerRadius: 8,
+        },
+      },
+    });
+    expect(styledViews()[0]).toMatchObject({
+      layout: { borderWidth: 1 },
+      style: {
+        borderColor: { light: "#D1D1D6", dark: "#38383A" },
+        background: "#00000080",
+        shadow: { color: "#FF000000", opacity: 0.5 },
+        cornerRadius: 8,
+      },
+    });
+    stop();
   });
 
   it("an unchanged report does not publish again", () => {

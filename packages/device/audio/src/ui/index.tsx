@@ -2,13 +2,14 @@
 // an app can use these as they are, restyle them with `colors` and `labels`, or skip this entry
 // and draw its own from the same hooks and events.
 import { Icon, type PlatformIcon } from "@flyck/ui";
+import { AccessibleView } from "flyck/kit";
 import { Text, View, type ViewRef } from "nitro-ui-renderer";
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import type { HoldToRecordState } from "../hooks";
 import { audioNatives } from "../native";
 import type { PlayerSnapshot, VoicePlayer } from "../player";
 import type { RecorderSnapshot } from "../recorder";
-import { downsample, formatDuration, positionAt } from "../waveform";
+import { downsample, formatDuration, positionAt, voiceNoteProgress } from "../waveform";
 
 /** Colours as 0xRRGGBBAA. */
 export interface VoiceColors {
@@ -72,14 +73,19 @@ const GLYPHS = {
   chevron: { ios: "chevron.left", android: "flyck_symbol_arrow_back" },
 } satisfies Record<string, PlatformIcon>;
 
-/** A tap target that calls `onPress`, through the hold gesture so it works beside any list. */
+/**
+ * A tap target that calls `onPress`, through the hold gesture so it works beside any list. Screen
+ * readers and test tools find it as a button named `label`; the glyph inside carries no label.
+ */
 function Pressable({
   onPress,
+  label,
   children,
   layout,
   style,
 }: {
   onPress: () => void;
+  label: string;
   children: ReactNode;
   layout?: object;
   style?: object;
@@ -102,9 +108,9 @@ function Pressable({
     };
   }, []);
   return (
-    <View ref={ref} layout={layout} style={style}>
+    <AccessibleView ref={ref} accessibilityLabel={label} accessibilityRole="button" layout={layout} style={style}>
       {children}
-    </View>
+    </AccessibleView>
   );
 }
 
@@ -220,27 +226,25 @@ export function VoiceRecorderBar({
       <View layout={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Pressable
           onPress={onDelete}
+          label={labels.delete}
           layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
         >
-          <Icon icon={GLYPHS.trash} size={24} color={colors.text} accessibilityLabel={labels.delete} />
+          <Icon icon={GLYPHS.trash} size={24} color={colors.text} />
         </Pressable>
         <Pressable
           onPress={onTogglePause}
+          label={paused ? labels.resume : labels.pause}
           layout={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
         >
-          <Icon
-            icon={paused ? GLYPHS.mic : GLYPHS.pause}
-            size={26}
-            color={colors.record}
-            accessibilityLabel={paused ? labels.resume : labels.pause}
-          />
+          <Icon icon={paused ? GLYPHS.mic : GLYPHS.pause} size={26} color={colors.record} />
         </Pressable>
         <Pressable
           onPress={onSend}
+          label={labels.send}
           layout={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}
           style={{ background: colors.send, cornerRadius: 24 }}
         >
-          <Icon icon={GLYPHS.send} size={20} color={colors.onButton} accessibilityLabel={labels.send} />
+          <Icon icon={GLYPHS.send} size={20} color={colors.onButton} />
         </Pressable>
       </View>
     </View>
@@ -333,8 +337,8 @@ export function VoiceNote({
     };
   }, [waveformWidth]);
   const playing = player.state === "playing";
-  const shownMs = player.state === "idle" || player.state === "ended" ? player.durationMs : player.positionMs;
-  const dot = Math.min(waveformWidth - 12, Math.max(0, player.progress * waveformWidth - 6));
+  const shown = voiceNoteProgress(player);
+  const dot = Math.min(waveformWidth - 12, Math.max(0, shown.progress * waveformWidth - 6));
   return (
     <View layout={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
       {avatar === undefined ? null : (
@@ -358,20 +362,16 @@ export function VoiceNote({
       )}
       <Pressable
         onPress={() => void player.toggle().catch(() => {})}
+        label={playing ? labels.pause : labels.play}
         layout={{ width: 32, height: 36, alignItems: "center", justifyContent: "center" }}
       >
-        <Icon
-          icon={playing ? GLYPHS.pause : GLYPHS.play}
-          size={26}
-          color={colors.accent}
-          accessibilityLabel={playing ? labels.pause : labels.play}
-        />
+        <Icon icon={playing ? GLYPHS.pause : GLYPHS.play} size={26} color={colors.accent} />
       </Pressable>
       <View layout={{ width: waveformWidth }}>
         <View ref={scrub} layout={{ width: waveformWidth, height: 30, justifyContent: "center" }}>
           <Waveform
             levels={levels}
-            progress={player.progress}
+            progress={shown.progress}
             color={colors.bar}
             playedColor={colors.accent}
             barWidth={2.5}
@@ -384,7 +384,7 @@ export function VoiceNote({
         </View>
         <View layout={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <Text fontSize={11.5} color={colors.secondary}>
-            {formatDuration(shownMs)}
+            {shown.time}
           </Text>
           {meta}
         </View>
