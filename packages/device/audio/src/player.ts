@@ -196,7 +196,7 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       loading = undefined;
       if (playing === api) playing = undefined;
       set({ state: "idle", positionMs: 0 });
-      for (const stop of [...subscriptions]) stop();
+      for (const stop of subscriptions) stop();
     },
   };
   return api;

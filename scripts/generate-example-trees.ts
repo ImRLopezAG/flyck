@@ -6,7 +6,13 @@ import { repoRoot, workspacePackages } from "./pack-all";
 
 const packages = workspacePackages(repoRoot);
 const byName = new Map(packages.map((entry) => [entry.manifest.name, entry]));
-for (const { directory } of packages.filter(({ directory }) => directory.includes("/packages/examples/"))) {
+// A package typecheck can run while unrelated examples' plugins are still building.
+const examples = packages.filter(({ directory }) => directory.includes("/packages/examples/"));
+const selected = process.argv.includes("--current")
+  ? examples.filter(({ directory }) => directory === process.cwd())
+  : examples;
+if (selected.length === 0) throw new Error("No example found for route generation in " + process.cwd());
+for (const { directory } of selected) {
   const app = JSON.parse(readFileSync(join(directory, "app.json"), "utf8")) as {
     bundler: { plugins: (string | [string, unknown])[] };
   };

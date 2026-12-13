@@ -418,3 +418,135 @@ it("cancels a failed write by its offlineMutationId after Query removed its muta
   expect(data.has(key)).toBe(false);
   stop();
 });
+
+it("serializes a backlog once during restore and keeps every deduplication ID", () => {
+  const data = memoryStorage();
+  network(false);
+  const saved = Array.from({ length: 100 }, (_, i) => ({
+    mutationKey: ["write"],
+    scope: { id: "flyck/offline" },
+    meta: { offlineMutationId: String(i) },
+    state: { status: "pending", isPaused: true, submittedAt: i, variables: i },
+  }));
+  data.set(key, JSON.stringify(saved));
+  const client = new QueryClient();
+  const stringify = vi.spyOn(JSON, "stringify");
+  try {
+    const stop = connectOfflineMutations(client);
+    const serializations = stringify.mock.calls.filter(([item]) => item?.mutationKey && item?.state);
+    expect(serializations).toHaveLength(saved.length);
+    expect(client.getMutationCache().getAll()).toHaveLength(saved.length);
+    expect(JSON.parse(data.get(key)!)).toEqual(saved);
+    stop();
+  } finally {
+    stringify.mockRestore();
+  }
+});
+
+it("keeps separate clients' writes across disconnect, cancellation and restart without duplicate replay", async () => {
+  const data = memoryStorage();
+  network(false);
+  const first = new QueryClient();
+  const second = new QueryClient();
+  const enqueue = (client: QueryClient, value: string) => {
+    const mutation = client
+      .getMutationCache()
+      .build(client, { mutationKey: ["write"], mutationFn: async (text: string) => text });
+    void mutation.execute(value).catch(() => {});
+    return mutation;
+  };
+  const stopFirst = connectOfflineMutations(first);
+  enqueue(first, "A");
+  const stopSecond = connectOfflineMutations(second);
+  expect(second.getMutationCache().getAll()).toHaveLength(0);
+  const cancelled = enqueue(second, "cancel");
+  await tick();
+  expect(JSON.parse(data.get(key)!)).toHaveLength(2);
+  stopFirst();
+  cancelOfflineMutation(second, cancelled);
+  enqueue(second, "B");
+  await tick();
+  expect(JSON.parse(data.get(key)!)).toHaveLength(2);
+  stopSecond();
+  const sent: unknown[] = [];
+  const restarted = new QueryClient();
+  restarted.setMutationDefaults(["write"], { mutationFn: async (value) => void sent.push(value) });
+  const stop = connectOfflineMutations(restarted);
+  network(true);
+  await tick();
+  expect(sent).toEqual(["A", "B"]);
+  expect(data.has(key)).toBe(false);
+  stop();
+});
+
+it("encodes only new writes and cancels a group of IDs with a bounded number of cache reads", () => {
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const stop = connectOfflineMutations(client);
+  const cache = client.getMutationCache();
+  const encode = vi.spyOn(JSON, "stringify");
+  const reads = vi.spyOn(cache, "getAll");
+  try {
+    const ids: string[] = [];
+    for (let index = 0; index < 50; index++) {
+      const mutation = cache.build(client, { mutationKey: ["write"], mutationFn: async (n: number) => n });
+      void mutation.execute(index).catch(() => {});
+      ids.push(mutation.options.meta!.offlineMutationId as string);
+      expect(JSON.parse(data.get(key)!)).toHaveLength(index + 1);
+    }
+    expect(encode.mock.calls.filter(([item]) => item?.mutationKey && item?.state)).toHaveLength(50);
+    reads.mockClear();
+    cancelOfflineMutation(client, ids.slice(0, 40));
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(2);
+    expect(JSON.parse(data.get(key)!).map((row: { state: { variables: number } }) => row.state.variables)).toEqual(
+      Array.from({ length: 10 }, (_, i) => 40 + i),
+    );
+  } finally {
+    reads.mockRestore();
+    encode.mockRestore();
+    stop();
+  }
+});
+
+it("recovers valid writes from a partially damaged snapshot without replaying completed writes", async () => {
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const row = {
+    mutationKey: ["write"],
+    state: { status: "pending", submittedAt: 42, variables: "ok", isPaused: true },
+  };
+  data.set(key, JSON.stringify([null, {}, row, { ...row, state: { ...row.state, status: "success" } }]));
+  const sent: unknown[] = [];
+  client.setMutationDefaults(["write"], { mutationFn: async (value) => void sent.push(value) });
+  const stop = connectOfflineMutations(client);
+  expect(client.getMutationCache().getAll()).toHaveLength(1);
+  network(true);
+  await tick();
+  expect(sent).toEqual(["ok"]);
+  stop();
+});
+
+it("does not rebuild a still-live paused mutation when the same client reconnects", async () => {
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const send = vi.fn(async () => {});
+  client.setMutationDefaults(["write"], { mutationFn: send });
+  const stop = connectOfflineMutations(client);
+  void new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch(() => {});
+  await tick();
+  const original = client.getMutationCache().getAll()[0]!;
+  stop();
+  const disconnect = connectOfflineMutations(client);
+  try {
+    expect(client.getMutationCache().getAll()).toEqual([original]);
+    network(true);
+    await tick();
+    expect(send).toHaveBeenCalledOnce();
+    expect(data.has(key)).toBe(false);
+  } finally {
+    disconnect();
+  }
+});

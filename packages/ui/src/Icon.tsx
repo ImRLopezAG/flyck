@@ -1,4 +1,3 @@
-import { Platform } from "nitro-ui-core";
 import { iconName, type PlatformIcon } from "flyck/kit";
 import { processColor, type ColorValue, type SharedViewProps } from "nitro-ui-renderer";
 import type { ReactNode } from "react";

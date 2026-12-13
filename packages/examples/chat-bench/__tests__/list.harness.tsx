@@ -57,8 +57,9 @@ function setup(items: ListItem<Rows>[]) {
     );
   }
   const renderers: ListRenderers<Rows> = {
-    row: ({ item, getIndex }) => {
-      indices.set(item.data.n, getIndex);
+    row: (info) => {
+      const { item } = info;
+      indices.set(item.data.n, () => info.getIndex());
       return <Row n={item.data.n} />;
     },
   };

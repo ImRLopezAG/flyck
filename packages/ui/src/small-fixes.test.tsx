@@ -16,7 +16,7 @@ let renderer: ReactTestRenderer | undefined;
 afterEach(() => {
   act(() => renderer?.unmount());
   renderer = undefined;
-  for (const entry of [...toastQueue.visible()]) toastQueue.dismiss(entry.id);
+  for (const entry of toastQueue.visible()) toastQueue.dismiss(entry.id);
 });
 
 const lastProps = () => renderedNativeViews.at(-1)!.props;

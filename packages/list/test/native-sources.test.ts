@@ -20,6 +20,23 @@ describe("list native sources", () => {
     expect(broken).toEqual([]);
   });
 
+  it("only skips a successful iOS cell binding while its portal and constraints are current", () => {
+    const swift = read(join(root, "ios/FlyckList.swift"));
+    // The same binding is used for a warm root and a normal cell. Item equality includes version.
+    expect(
+      swift.match(
+        /FlyckListBinding\(item: item, width: width, height: height, horizontal: isHorizontal, epoch: bindEpoch\)/g,
+      ),
+    ).toHaveLength(2);
+    expect(swift).toContain("binding = spare.binding");
+    expect(swift).toContain("if !removed.isEmpty { self.bindEpoch += 1 }");
+    expect(swift).toMatch(/func disconnect\(\) \{[\s\S]*?bindEpoch \+= 1/);
+    const bind = swift.slice(swift.indexOf("private func bind(_ cell:"));
+    expect(bind).toMatch(
+      /cell\.constrain[\s\S]*?guard cell\.binding != binding[\s\S]*?cell\.binding = nil[\s\S]*?try renderer\.callSync[\s\S]*?cell\.binding = binding/,
+    );
+  });
+
   // A source check, not a device test: the fade is on the native cell's alpha, which no JS API can
   // read (a row's ViewRef is its content view inside the cell). The row behaviour around it (rows
   // rebinding in place, no re-render on index shifts) is covered on device in chat-bench's list harness.

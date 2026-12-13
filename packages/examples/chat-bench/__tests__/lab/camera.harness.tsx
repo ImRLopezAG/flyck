@@ -74,7 +74,7 @@ describe("@flyck/camera", () => {
       const { ref, errors } = await mount();
       await waitFor(() => expect(errors.map((error) => error.code)).toEqual(["unavailable"]), { timeout: 5000 });
       await expect(ref.current!.takePhoto()).rejects.toMatchObject({ code: "camera" });
-      cleanup();
+      await cleanup();
     });
   } else {
     if (Platform.OS === "android") {
@@ -90,7 +90,7 @@ describe("@flyck/camera", () => {
           await fetch(`${SERVER}/grant`, { method: "POST" });
           await waitFor(() => expect(ready.length).toBe(1), { timeout: 15_000 });
           expect(errors).toHaveLength(1);
-          cleanup();
+          await cleanup();
         },
         SLOW,
       );
@@ -112,7 +112,7 @@ describe("@flyck/camera", () => {
           const lit = await ref.current!.takePhoto();
           expect(lit.height).toBeGreaterThan(lit.width);
         }
-        cleanup();
+        await cleanup();
       },
       SLOW,
     );
@@ -139,7 +139,7 @@ describe("@flyck/camera", () => {
         // The emulated camera's scene has no barcode: nothing is made up.
         expect(scanned).toEqual([]);
         expect(errors).toEqual([]);
-        cleanup();
+        await cleanup();
       },
       SLOW,
     );

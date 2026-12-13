@@ -66,7 +66,7 @@ queryClient.setMutationDefaults(["addNote"], {
 - Failed mutations stay stored and are not retried automatically after a restart.
 - Give a mutation `scope: { id: OFFLINE_SCOPE }` to queue it even while online: a failed send is retried with backoff and kept across an app kill.
 - `cancelOfflineMutation(queryClient, mutation)` takes a write (or an array of writes, or an `offlineMutationId`) out of the queue and storage for good. `replaceOfflineMutation(queryClient, mutation, variables)` swaps the last unfinished write of its queue for one with new variables, such as an edit folded into a create the server never stored, and returns undefined when another write waits behind it.
-- The router connects its context's `queryClient` itself. `connectOfflineMutations(queryClient)` connects another client and returns a function that stops it.
+- The router connects its context's `queryClient` itself. `connectOfflineMutations(queryClient)` connects another client and returns a function that stops it. Clients using the same storage adapter share one durable queue. Each live client sends its own writes. After a restart, the first client to connect restores the entire queue, so register defaults for every queued mutation key on that client before connecting it. Use one client when writes must run in order across features.
 - Paused mutations are stored in Flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
 
 ### Sync status

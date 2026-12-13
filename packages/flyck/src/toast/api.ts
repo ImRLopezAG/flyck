@@ -99,7 +99,7 @@ export interface ToastApi {
     options?: CustomToastOptions<TRouter, TTo>,
   ): string;
   /** Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options. */
-  variant<TName extends keyof RegisteredVariants & string>(
+  variant<TName extends Extract<keyof RegisteredVariants, string>>(
     name: TName,
     ...args: VariantArgs<RegisteredVariants[TName]>
   ): string;

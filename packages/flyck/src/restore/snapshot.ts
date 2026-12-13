@@ -78,7 +78,8 @@ export function takeSnapshot(
   return { version: 1, focused: tree.focused, outlets };
 }
 
-const isHref = (value: unknown) => value === TABS_HOST || (typeof value === "string" && /^\/(?!\/)/.test(value));
+const isHref = (value: unknown) =>
+  value === TABS_HOST || (typeof value === "string" && /^\/(?![\\/])/.test(value) && !/[\t\r\n]/.test(value));
 
 /** The saved snapshot, unless it is unreadable or older than `maxAgeMs`. */
 export function readSnapshot(
@@ -94,7 +95,7 @@ export function readSnapshot(
   }
   const value = parsed as Partial<RestoreSnapshot> | null;
   if (value?.version !== 1 || typeof value.focused !== "string") return undefined;
-  if (typeof value.outlets !== "object" || value.outlets === null) return undefined;
+  if (typeof value.outlets !== "object" || value.outlets === null || Array.isArray(value.outlets)) return undefined;
   for (const hrefs of Object.values(value.outlets)) {
     if (!Array.isArray(hrefs) || !hrefs.every(isHref)) return undefined;
   }
@@ -114,8 +115,8 @@ export function recordSnapshots(options: {
   const record = () => {
     const next = JSON.stringify(options.take());
     if (next === last) return;
-    last = next;
     options.save(next);
+    last = next;
   };
   record();
   return options.subscribe(record);

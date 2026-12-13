@@ -11,7 +11,7 @@ const visible = () => toastQueue.visible().map((entry) => entry.toast);
 const MessageToast = (_props: { from: string; dismiss: () => void }) => null;
 
 function clear() {
-  for (const entry of [...toastQueue.visible()]) toastQueue.dismiss(entry.id);
+  for (const entry of toastQueue.visible()) toastQueue.dismiss(entry.id);
 }
 
 /** `__root` → `_tabs` → Notes (`/notes`, `/notes/$id`) and Chats (`/chats`, `/chats/$id`) tabs. */

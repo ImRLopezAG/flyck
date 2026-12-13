@@ -23,7 +23,6 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
 import { MatchScopeProvider, ScreenMatchRealm } from "../router/context";
 import { useRouter } from "../router/hooks";
 import { Matches } from "../router/Matches";

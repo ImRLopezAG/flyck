@@ -54,6 +54,48 @@ function storeOf(options: { cached?: FlagSnapshot; answer?: () => Promise<FlagSn
 }
 
 describe("flag store", () => {
+  it("allows a retry when the provider throws before returning a promise", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let attempts = 0;
+    const adapter: FlagsAdapter = {
+      name: "test",
+      fetch: () => {
+        if (++attempts === 1) throw new Error("unavailable");
+        return Promise.resolve({ "new-editor": true });
+      },
+    };
+    const store = createFlagStore({ adapter, storage: memory(), declaration: () => declaration, userId: () => "ada" });
+    try {
+      await store.refresh();
+      await store.refresh();
+      expect(store.get("new-editor")).toBe(true);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("still notifies other subscribers when one throws during a refresh or sign-out", async () => {
+    let user: string | undefined = "ada";
+    const { adapter } = controlled((): FlagSnapshot => (user ? { "new-editor": true } : {}));
+    const store = createFlagStore({ adapter, storage: memory(), declaration: () => declaration, userId: () => user });
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const listener = vi.fn();
+    try {
+      store.subscribe(() => {
+        throw new Error("listener failed");
+      });
+      store.subscribe(listener);
+      await store.refresh();
+      user = undefined;
+      await store.refresh();
+      expect(listener).toHaveBeenCalledTimes(2);
+      expect(report).toHaveBeenCalledTimes(2);
+      expect(store.get("new-editor")).toBe(false);
+    } finally {
+      report.mockRestore();
+    }
+  });
+
   it("reads the cached values before any fetch answers", () => {
     const { store } = storeOf({ cached: { "new-editor": true, checkout: "green" } });
     expect(store.get("new-editor")).toBe(true);

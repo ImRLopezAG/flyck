@@ -186,6 +186,45 @@ describe("List with FlashList / Legend List props", () => {
     expect(onStartReached).toHaveBeenCalledWith({ distanceFromStart: 100 });
   });
 
+  test("only subscribes to native scroll events while a consumer needs them", () => {
+    const data = messages(10);
+    const renderItem = () => null;
+    mount(<List data={data} renderItem={renderItem} initialScrollAtEnd />);
+    expect(last().onScroll).toBeUndefined();
+    const first = vi.fn();
+    const second = vi.fn();
+    act(() => renderer!.update(<List data={data} renderItem={renderItem} onScroll={first} />));
+    const listener = last().onScroll;
+    scroll({ y: 1, content: 1000 });
+    act(() => renderer!.update(<List data={data} renderItem={renderItem} onScroll={second} />));
+    expect(last().onScroll).toBe(listener);
+    scroll({ y: 2, content: 1000 });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    act(() => renderer!.update(<List data={data} renderItem={renderItem} />));
+    expect(last().onScroll).toBeUndefined();
+  });
+
+  test("reuses a visible range across frames and invalidates it when data changes", () => {
+    const data = messages(10);
+    const changed = vi.fn();
+    const render = (items: Message[]) => <List data={items} renderItem={() => null} onViewableItemsChanged={changed} />;
+    mount(render(data));
+    const row = rows()[0]!;
+    const key = vi.fn(() => "m0");
+    Object.defineProperty(row, "key", { get: key });
+    for (let y = 0; y < 60; y++) scroll({ y, content: 1000, lastVisibleIndex: 8 });
+    expect(key).toHaveBeenCalledTimes(1);
+    const next = [messages(1, 20)[0]!, ...data.slice(1)];
+    act(() => renderer!.update(render(next)));
+    scroll({ y: 60, content: 1000, lastVisibleIndex: 8 });
+    expect(changed).toHaveBeenCalledTimes(2);
+    expect(changed.mock.calls[1]![0].changed).toMatchObject([
+      { key: "m20", isViewable: true },
+      { key: "m0", isViewable: false },
+    ]);
+  });
+
   test("onLoad reports once, when rows first become visible", () => {
     const onLoad = vi.fn();
     mount(<List data={messages(3)} onLoad={onLoad} renderItem={() => null} />);
@@ -225,6 +264,27 @@ describe("List with FlashList / Legend List props", () => {
     ]);
   });
 
+  test("viewability without thresholds reads only the visible rows, including after an append", () => {
+    const data = messages(100);
+    const onViewableItemsChanged = vi.fn();
+    const render = (items: Message[]) => (
+      <List
+        data={items}
+        getFixedItemSize={() => 100}
+        onViewableItemsChanged={onViewableItemsChanged}
+        renderItem={() => null}
+      />
+    );
+    mount(render(data));
+    const read = vi.fn(() => 100);
+    Object.defineProperty(rows()[0]!, "height", { get: read });
+    scroll({ y: 9000, content: 10000, firstVisibleIndex: 90, lastVisibleIndex: 97 });
+    act(() => renderer!.update(render([...data, ...messages(1, 100)])));
+    scroll({ y: 9300, content: 10100, firstVisibleIndex: 93, lastVisibleIndex: 100 });
+    expect(onViewableItemsChanged).toHaveBeenCalledTimes(2);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   test("itemVisiblePercentThreshold uses exact sizes", () => {
     const onViewableItemsChanged = vi.fn();
     mount(
@@ -240,6 +300,9 @@ describe("List with FlashList / Legend List props", () => {
     scroll({ y: 60, content: 1000, viewport: 250, firstVisibleIndex: 0, lastVisibleIndex: 3 });
     const keys = onViewableItemsChanged.mock.calls[0]![0].viewableItems.map((token: { key: string }) => token.key);
     expect(keys).toEqual(["m1", "m2"]);
+    // The same native range can cross a threshold as its edge rows move.
+    scroll({ y: 40, content: 1000, viewport: 270, firstVisibleIndex: 0, lastVisibleIndex: 3 });
+    expect(onViewableItemsChanged.mock.calls[1]![0].changed).toMatchObject([{ key: "m0", isViewable: true }]);
   });
 
   test("rows added one at a time, at either end, are inserted into the rows already there", () => {

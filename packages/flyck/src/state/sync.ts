@@ -211,6 +211,30 @@ interface Saved {
   state: MutationState;
 }
 
+// Storage can contain a mixture of intact and damaged rows after an upgrade.
+// Never turn an unknown or completed status into a new write.
+function isSaved(value: unknown): value is Saved {
+  const row = value as Partial<Saved> | null;
+  return (
+    Array.isArray(row?.mutationKey) &&
+    (row.scope === undefined || row.scope?.id === OFFLINE_SCOPE) &&
+    (row.state?.status === "pending" || row.state?.status === "error") &&
+    Number.isFinite(row.state.submittedAt)
+  );
+}
+
+// A storage adapter has one durable snapshot. Each connected Query client owns only
+// its own writes, so it cannot replay or erase those of another live client.
+interface SharedQueue {
+  clients: Set<Map<string, Saved>>;
+  detached: Saved[];
+  written?: string;
+}
+const queues = new WeakMap<MutationStorage, SharedQueue>();
+// Each Query update replaces its saved entry. Unchanged entries can reuse their JSON even
+// when another client writes the shared snapshot. Removed entries need no explicit eviction.
+const encodedWrites = new WeakMap<Saved, string>();
+
 const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id === OFFLINE_SCOPE;
 
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
@@ -250,87 +274,115 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
 
   const refresh = () => {
     // Keyed mutations remain visible even after Query garbage-collects a terminal failure.
-    const states = [
-      ...Array.from(outstanding.values(), (entry) => entry.state),
-      ...cache
-        .getAll()
-        .filter((mutation) => isOfflineMutation(mutation) && mutation.options.mutationKey === undefined)
-        .map((mutation) => mutation.state),
-    ];
-    // A keyed change sent while online that the server refused never entered the offline queue,
-    // but it is still a change that did not sync.
-    const refused = cache
-      .getAll()
-      .filter(
-        (mutation) =>
-          !isOfflineMutation(mutation) &&
-          mutation.options.mutationKey !== undefined &&
-          mutation.state.status === "error",
-      ).length;
-    source.update({
-      pending: states.filter((state) => state.status === "pending").length,
-      failed: states.filter((state) => state.status === "error").length + refused,
-    });
-  };
-
-  let written: string | undefined;
-  // Keep failures even after Query garbage-collects its cache entry.
-  const outstanding = new Map<string, Saved>();
-  const persist = () => {
+    let pending = 0;
+    let failed = 0;
+    for (const { state } of outstanding.values()) {
+      if (state.status === "pending") pending++;
+      else if (state.status === "error") failed++;
+    }
     for (const mutation of cache.getAll()) {
-      if (!isOfflineMutation(mutation) || mutation.options.mutationKey === undefined) continue;
-      let id = mutation.options.meta?.offlineMutationId;
-      if (typeof id !== "string") {
-        id = newOfflineMutationId();
-        mutation.options.meta = { ...mutation.options.meta, offlineMutationId: id };
-      }
-      if (mutation.state.status === "success") {
-        outstanding.delete(id as string);
-      } else if (mutation.state.status === "pending" || mutation.state.status === "error") {
-        outstanding.set(id as string, {
-          mutationKey: mutation.options.mutationKey,
-          scope: mutation.options.scope,
-          meta: mutation.options.meta,
-          state: mutation.state,
-        });
+      const keyed = mutation.options.mutationKey !== undefined;
+      if (isOfflineMutation(mutation)) {
+        if (keyed) continue; // Already counted through outstanding.
+        if (mutation.state.status === "pending") pending++;
+        else if (mutation.state.status === "error") failed++;
+      } else if (keyed && mutation.state.status === "error") {
+        // A keyed online change refused by the server never entered the queue.
+        failed++;
       }
     }
-    const saved: Saved[] = Array.from(outstanding.values()).sort((a, b) => a.state.submittedAt - b.state.submittedAt);
+    source.update({ pending, failed });
+  };
+
+  let queue = queues.get(store);
+  if (!queue) {
+    queue = { clients: new Set(), detached: [] };
+    queues.set(store, queue);
+  }
+  // Keep failures even after Query garbage-collects its cache entry.
+  const outstanding = new Map<string, Saved>();
+  const track = (mutation: MutationLike) => {
+    const { mutationKey, scope, meta } = mutation.options;
+    if (!isOfflineMutation(mutation) || mutationKey === undefined) return;
+    const id = typeof meta?.offlineMutationId === "string" ? meta.offlineMutationId : newOfflineMutationId();
+    if (meta?.offlineMutationId !== id) mutation.options.meta = { ...meta, offlineMutationId: id };
+    const state = mutation.state;
+    if (state.status === "success") outstanding.delete(id);
+    else if (state.status === "pending" || state.status === "error") {
+      outstanding.set(id, { mutationKey, scope, meta: mutation.options.meta, state });
+    }
+  };
+  const persist = () => {
+    const saved = queue.detached.slice();
+    for (const writes of queue.clients) {
+      for (const entry of writes.values()) saved.push(entry);
+    }
+    saved.sort((a, b) => a.state.submittedAt - b.state.submittedAt);
     // Each write on its own, so one with variables that can't be saved doesn't lose the rest.
     const parts: string[] = [];
     for (const entry of saved) {
       try {
-        parts.push(JSON.stringify(entry));
+        let encoded = encodedWrites.get(entry);
+        if (encoded === undefined) {
+          encoded = JSON.stringify(entry);
+          encodedWrites.set(entry, encoded);
+        }
+        parts.push(encoded);
       } catch (error) {
         console.error("flyck: could not save a paused mutation.", error);
       }
     }
     try {
       const text = `[${parts.join(",")}]`;
-      if (text === written) return;
+      if (text === queue.written) return;
       if (parts.length === 0) store.removeItem(STORAGE_KEY);
       else store.setItem(STORAGE_KEY, text);
-      written = text;
+      queue.written = text;
     } catch (error) {
       console.error("flyck: could not save the paused mutations.", error);
     }
   };
 
   const restore = () => {
-    let saved: Saved[] = [];
-    try {
-      const text = store.getItem(STORAGE_KEY);
-      if (text) saved = JSON.parse(text) as Saved[];
-    } catch (error) {
-      console.error("flyck: could not read the paused mutations.", error);
+    const saved = queue.detached;
+    queue.detached = [];
+    if (queue.clients.size === 0) {
+      try {
+        const text = store.getItem(STORAGE_KEY);
+        if (text) {
+          queue.written = text;
+          const rows: unknown = JSON.parse(text);
+          return Array.isArray(rows) ? rows.filter(isSaved) : [];
+        }
+      } catch (error) {
+        console.error("flyck: could not read the paused mutations.", error);
+      }
     }
-    for (const entry of saved) {
-      const id = entry.meta?.offlineMutationId;
-      if (typeof id === "string") outstanding.set(id, entry);
-    }
+    return saved;
+  };
+
+  const saved = restore();
+  queue.clients.add(outstanding);
+  // Build before subscribing. Query emits an added event for every row, which
+  // would otherwise serialize the entire queue once per row on the startup path.
+  // A router can reconnect to the same Query client. Its existing mutations still
+  // own their retryers, and may even have finished while no router was attached.
+  const known = new Set<string>();
+  for (const mutation of cache.getAll()) {
+    if (!isOfflineMutation(mutation) || mutation.state.status === "idle") continue;
+    track(mutation);
+    const id = mutation.options.meta?.offlineMutationId;
+    if (typeof id === "string") known.add(id);
+  }
+  if (saved.length > 0 || outstanding.size > 0) {
     for (const entry of saved.sort((a, b) => a.state.submittedAt - b.state.submittedAt)) {
+      const id = entry.meta?.offlineMutationId;
+      if (typeof id === "string") {
+        if (known.has(id)) continue;
+        known.add(id);
+      }
       // Defaults for the key, such as its `mutationFn` from `setMutationDefaults`, merge in here.
-      cache.build(
+      const restored = cache.build(
         client,
         {
           mutationKey: entry.mutationKey,
@@ -344,26 +396,37 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
           status: entry.state.status === "error" ? "error" : "pending",
         },
       );
+      track(restored);
     }
-  };
+    persist();
+  }
 
+  // Query's retryer may still emit updates after a removal. Only a late success
+  // can affect the durable queue then. A late error must never resurrect a cancellation.
+  const removed = new WeakSet<MutationLike>();
   const stopCache = cache.subscribe((event) => {
-    // A stored write is forgotten only once delivered or cancelled. Leaving the cache, by
-    // `remove`, `clear` or garbage collection, does not count: it is sent after a relaunch.
-    const id = event.mutation?.options.meta?.offlineMutationId;
-    if (event.type === "removed" && typeof id === "string" && cancelled.has(event.mutation!)) {
-      outstanding.delete(id);
-    }
-    if (event.type === "updated" && event.action?.type === "success" && event.mutation !== undefined) {
-      if (typeof id === "string") outstanding.delete(id);
-      if (isOfflineMutation(event.mutation)) source.update({ lastSyncedAt: Date.now() });
-    }
-    if (holding) return;
-    // Observer bookkeeping and other events change nothing saved or counted.
     if (event.type !== "added" && event.type !== "removed" && event.type !== "updated") return;
     const mutation = event.mutation;
     if (mutation === undefined) return;
-    if (isOfflineMutation(mutation) && mutation.options.mutationKey !== undefined) persist();
+    // A stored write is forgotten only once delivered or cancelled. Leaving the cache, by
+    // `remove`, `clear` or garbage collection, does not count: it is sent after a relaunch.
+    const id = mutation.options.meta?.offlineMutationId;
+    const durable = isOfflineMutation(mutation) && mutation.options.mutationKey !== undefined;
+    if (event.type === "removed") {
+      removed.add(mutation);
+      if (typeof id === "string" && cancelled.has(mutation)) outstanding.delete(id);
+    } else if (event.type === "updated" && event.action?.type === "success") {
+      if (typeof id === "string") outstanding.delete(id);
+      if (isOfflineMutation(mutation)) source.update({ lastSyncedAt: Date.now() });
+    } else {
+      if (removed.has(mutation) || cancelled.has(mutation)) return;
+      if (durable) track(mutation);
+    }
+    if (holding) return;
+    // Query builds an idle mutation before execute starts. It needs its id immediately,
+    // but the snapshot and counts stay unchanged until the first pending event.
+    if (event.type === "added" && mutation.state.status === "idle") return;
+    if (durable) persist();
     refresh();
   });
 
@@ -412,7 +475,6 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   };
 
   const replay = () => void client.resumePausedMutations().catch(() => {});
-  restore();
   refresh();
   if (networkState().isConnected) replay();
   const stopNetwork = subscribeNetwork((state, previous) => {
@@ -424,11 +486,16 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   const cancelAll = (mutations: readonly (object | string)[]) => {
     holding = true;
     try {
+      let byId: Map<string, MutationLike> | undefined;
       for (const each of mutations) {
-        const mutation =
-          typeof each === "string"
-            ? cache.getAll().find((candidate) => candidate.options.meta?.offlineMutationId === each)
-            : each;
+        if (typeof each === "string" && !byId) {
+          byId = new Map();
+          for (const candidate of cache.getAll()) {
+            const id = candidate.options.meta?.offlineMutationId;
+            if (typeof id === "string") byId.set(id, candidate);
+          }
+        }
+        const mutation = typeof each === "string" ? byId?.get(each) : each;
         // Gone from the cache: only the stored entry is left to forget.
         if (typeof each === "string") outstanding.delete(each);
         if (mutation === undefined) continue;
@@ -449,6 +516,9 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     cancellations.delete(client);
     stopCache();
     stopNetwork();
+    queue.clients.delete(outstanding);
+    if (queue.clients.size === 0) queues.delete(store);
+    else for (const entry of outstanding.values()) queue.detached.push(entry);
     source.dispose();
     if (cache.build === build) cache.build = originalBuild;
   };

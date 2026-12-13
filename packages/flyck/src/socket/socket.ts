@@ -160,13 +160,17 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
       setState("paused");
     } else {
       setState("waiting");
-      if (!isClosed() && networkState().isConnected) timer = setTimeout(connect, reconnectDelay(attempt++));
+      if (state === "waiting" && networkState().isConnected) timer = setTimeout(connect, reconnectDelay(attempt++));
     }
   }
 
   /** Reconnects now, with the backoff reset, if the socket is waiting for its next try. */
   function reconnectNow() {
     if (state !== "waiting" && state !== "paused") return;
+    if (!networkState().isConnected) {
+      setState("waiting");
+      return;
+    }
     attempt = 0;
     connect();
   }
@@ -180,10 +184,19 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
     }
   });
   const stopNetwork = subscribeNetwork((next, previous) => {
-    if (next.isConnected && !previous.isConnected && state === "waiting") reconnectNow();
+    if (!next.isConnected) cancelTimer();
+    else if (!previous.isConnected && state === "waiting") reconnectNow();
   });
 
-  connect();
+  try {
+    connect();
+  } catch (error) {
+    stopAppState();
+    stopNetwork();
+    cancelTimer();
+    release();
+    throw error;
+  }
 
   return {
     url,
@@ -202,9 +215,12 @@ export function createSocket(url: string, options: SocketOptions = {}): Socket {
       stopNetwork();
       const socket = connection?.socket;
       release();
-      socket?.close();
-      setState("closed");
-      for (const set of Object.values(listeners)) set.clear();
+      try {
+        socket?.close();
+      } finally {
+        setState("closed");
+        for (const set of Object.values(listeners)) set.clear();
+      }
     },
     on(event, listener) {
       if (state === "closed") return () => {};

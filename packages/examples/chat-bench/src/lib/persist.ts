@@ -1,12 +1,6 @@
 import database from "./database";
 import { CHATS, type ChatSummary } from "./directory";
-import {
-  DEFAULT_PREFERENCES,
-  getPreferences,
-  onPreferencesChange,
-  replacePreferences,
-  setPreferencesLoad,
-} from "./preferences";
+import { DEFAULT_PREFERENCES, getPreferences, onPreferencesChange, replacePreferences } from "./preferences";
 import { getProfile, onProfileChange, replaceProfile } from "./profile";
 import { chatStore } from "./store";
 import { columnText, mergeChatState, parseStored, type ChatState } from "./persist-rules";
@@ -36,11 +30,6 @@ export const flushWrites = () => queue;
 const PREFERENCES_KEY = "preferences";
 const PROFILE_KEY = "profile";
 
-async function readKey(db: Database, key: string): Promise<unknown> {
-  const [row] = await db.query("SELECT value FROM kv WHERE key = ?", [key]);
-  return parseStored(row?.value);
-}
-
 const writeKey = (key: string, value: unknown) =>
   write((db) =>
     db.run(
@@ -60,13 +49,25 @@ const flagsOf = (chat: ChatSummary): ChatState => ({
   mentioned: chat.mentioned,
 });
 
-let savedFlags = new Map<string, string>();
+let savedFlags = new Map<string, ChatSummary>();
 
 /** Writes the chats whose flags changed since the last write. */
 function saveChats(chats: readonly ChatSummary[]) {
-  const changed = chats.map(flagsOf).filter((state) => savedFlags.get(state.chatId) !== JSON.stringify(state));
+  const changed: ChatState[] = [];
+  for (const chat of chats) {
+    const last = savedFlags.get(chat.id);
+    if (last === chat) continue;
+    savedFlags.set(chat.id, chat);
+    if (
+      last?.pinned !== chat.pinned ||
+      last.archived !== chat.archived ||
+      last.favorite !== chat.favorite ||
+      last.unread !== chat.unread ||
+      last.mentioned !== chat.mentioned
+    )
+      changed.push(flagsOf(chat));
+  }
   if (changed.length === 0) return;
-  for (const state of changed) savedFlags.set(state.chatId, JSON.stringify(state));
   void write(async (db) => {
     for (const state of changed) {
       await db.run(
@@ -85,15 +86,21 @@ function saveChats(chats: readonly ChatSummary[]) {
 }
 
 // ---------- loading ----------
-async function load() {
+async function loadSettings() {
   const db = await database;
-  const [preferences, profile, rows] = await Promise.all([
-    readKey(db, PREFERENCES_KEY),
-    readKey(db, PROFILE_KEY),
-    db.query("SELECT chat_id, pinned, archived, favorite, unread, mentioned FROM chat_state"),
-  ]);
+  // One round trip on the serialized connection. A slow chat query must not delay the lock.
+  const settings = await db.query("SELECT key, value FROM kv WHERE key IN (?, ?)", [PREFERENCES_KEY, PROFILE_KEY]);
+  const preferences = parseStored(settings.find((row) => row.key === PREFERENCES_KEY)?.value);
+  const profile = parseStored(settings.find((row) => row.key === PROFILE_KEY)?.value);
   replacePreferences({ ...DEFAULT_PREFERENCES, ...(preferences as object | undefined) });
   if (profile !== undefined) replaceProfile(profile as object);
+  onPreferencesChange(() => void writeKey(PREFERENCES_KEY, getPreferences()));
+  onProfileChange(() => void writeKey(PROFILE_KEY, getProfile()));
+}
+
+async function loadChats() {
+  const db = await database;
+  const rows = await db.query("SELECT chat_id, pinned, archived, favorite, unread, mentioned FROM chat_state");
   const states = rows.map((row): ChatState => ({
     chatId: columnText(row.chat_id),
     pinned: row.pinned === 1,
@@ -103,20 +110,22 @@ async function load() {
     mentioned: row.mentioned === 1,
   }));
   const merged = mergeChatState(CHATS, states);
-  savedFlags = new Map(merged.map((chat) => [chat.id, JSON.stringify(flagsOf(chat))]));
+  savedFlags = new Map(merged.map((chat) => [chat.id, chat]));
   chatStore.setState(() => merged);
-  // From here on, every change is written.
-  onPreferencesChange(() => void writeKey(PREFERENCES_KEY, getPreferences()));
-  onProfileChange(() => void writeKey(PROFILE_KEY, getProfile()));
-  chatStore.subscribe((all) => saveChats(all));
+  chatStore.subscribe(saveChats);
 }
 
-/** Settles once the stored state is in the stores. The session and the lock wait for it. */
-export const persistedStateLoaded = load().catch((error: unknown) => {
-  // A database that cannot open leaves the app on its defaults, still usable.
-  console.warn("flyck-chat: could not read the saved state", error);
+export const settingsLoaded = loadSettings().catch((error: unknown) => {
+  console.warn("flyck-chat: could not read settings", error);
 });
-setPreferencesLoad(persistedStateLoaded);
+
+/** Signed-in routes also need the saved chat flags before displaying or indexing any chats. */
+export const persistedStateLoaded = Promise.all([
+  settingsLoaded,
+  loadChats().catch((error: unknown) => {
+    console.warn("flyck-chat: could not read chat flags", error);
+  }),
+]).then(() => {});
 
 // ---------- messages ----------
 /**

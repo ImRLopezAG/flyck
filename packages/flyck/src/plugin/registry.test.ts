@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   contributeFooter,
@@ -130,7 +131,6 @@ describe("a symlinked app root", () => {
   it("shares one set of entries with its real path", async () => {
     const { mkdtempSync, rmSync, symlinkSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
     const real = mkdtempSync(join(tmpdir(), "flyck-real-"));
     const link = `${real}-link`;
     symlinkSync(real, link, "dir");

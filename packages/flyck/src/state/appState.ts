@@ -40,6 +40,10 @@ export function reportAppState(windowId: string, state: AppState) {
   // A copy, so a listener that unsubscribes does not skip the next one.
   const toCall = [...(listeners.get(windowId) ?? [])];
   if (windowId === primary) toCall.push(...primaryListeners);
+  notify(toCall, state, previous);
+}
+
+function notify(toCall: AppStateListener[], state: AppState, previous: AppState) {
   for (const listener of toCall) {
     try {
       listener(state, previous);
@@ -97,11 +101,18 @@ export function subscribePrimaryAppState(listener: AppStateListener) {
  * passes to the window that connected after it, oldest first.
  */
 export function forgetWindow(windowId: string) {
+  const previous = appStateOf(windowId);
   connected.delete(windowId);
   states.delete(windowId);
   activations.delete(windowId);
   if (connecting === windowId) connecting = undefined;
-  if (primary === windowId) primary = connected.values().next().value;
+  if (primary === windowId) {
+    primary = connected.values().next().value;
+    if (primary !== undefined) {
+      const next = appStateOf(primary);
+      if (next !== previous) notify([...primaryListeners], next, previous);
+    }
+  }
 }
 
 /** Forgets every window's state and listeners; for tests. */

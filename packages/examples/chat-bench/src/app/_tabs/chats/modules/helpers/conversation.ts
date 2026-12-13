@@ -2,7 +2,7 @@ import { countSend } from "./review";
 import { TextMetrics } from "app-textmetrics";
 import { MESSAGES_JSON } from "../../../../../generated/messages";
 import { ChatController } from "./controller";
-import { ChatEngine, type ChatEngineOptions, type Message } from "./engine";
+import { ChatEngine, type ChatEngineOptions, type Message, type RestoredMessage } from "./engine";
 import { wallNow } from "./format";
 import { chatLayout, FONT_SIZES } from "./metrics";
 import { getPreferences, onPreferencesChange } from "../../../../../lib/preferences";
@@ -66,8 +66,9 @@ function restoreSent(controller: ChatController, chatId: string) {
   sentRows.set(controller, rows);
   const done = storedMessages(chatId).then(
     (stored) => {
+      const backlog = new Map<string, RestoredMessage>();
       for (const message of stored) {
-        if (rows.has(message.id)) continue;
+        if (rows.has(message.id) || backlog.has(message.id)) continue;
         sentText.set(message.id, { chatId, text: message.text });
         const voice =
           message.kind === "voice" && message.mediaUri !== undefined
@@ -82,16 +83,17 @@ function restoreSent(controller: ChatController, chatId: string) {
                 height: message.height ?? 0,
                 video: message.kind === "video",
               };
-        rows.set(
-          message.id,
-          controller.add(true, message.text, {
+        backlog.set(message.id, {
+          text: message.text,
+          options: {
             status: message.status,
             at: message.createdAt,
             ...(media === undefined ? {} : { media }),
             ...(voice === undefined ? {} : { voice }),
-          }),
-        );
+          },
+        });
       }
+      for (const [id, row] of controller.restoreSent(backlog)) rows.set(id, row);
     },
     (error: unknown) => console.warn("flyck-chat: could not show the sent messages", error),
   );

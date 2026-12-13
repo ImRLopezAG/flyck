@@ -36,7 +36,6 @@ const MAX_RETRIES = 120;
 export function connectDefaultTextColor(): () => void {
   const text = defaultText();
   if (text === undefined) return () => {};
-  const { setDefaultTextColor } = text;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let attempts = 0;
   const apply = () => {
@@ -45,7 +44,7 @@ export function connectDefaultTextColor(): () => void {
     retry = undefined;
     try {
       const theme = hasTheme() ? getTheme() : undefined;
-      setDefaultTextColor(theme?.colors.text ?? platformTextColor(Appearance.getColorScheme() === "dark"));
+      text.setDefaultTextColor(theme?.colors.text ?? platformTextColor(Appearance.getColorScheme() === "dark"));
       attempts = 0;
     } catch (error) {
       // The scheme is unknown until the first window exists; try again once it may, for a while.
@@ -77,8 +76,7 @@ export function connectDefaultFontSize(): () => void {
   if (Platform.OS !== "ios") return () => {};
   const text = defaultText();
   if (text === undefined) return () => {};
-  const { setDefaultFontSize } = text;
-  const apply = () => setDefaultFontSize(BODY_SIZE * getAccessibility().fontScale);
+  const apply = () => text.setDefaultFontSize(BODY_SIZE * getAccessibility().fontScale);
   apply();
   return subscribeAccessibility(apply);
 }

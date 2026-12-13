@@ -37,6 +37,8 @@ describe("chat-bench bind cost", () => {
     const stats = bindStats();
     console.log(`BIND_STATS ${JSON.stringify(stats)}`);
     expect(stats.text?.count ?? 0).toBeGreaterThan(100);
+    // Even in Debug, the 95th percentile for a text row must fit one 60 Hz frame.
+    expect(stats.text!.p95).toBeLessThan(1000 / 60);
     // Forty-odd jumps a few frames apart: more than the default 5 s on the Android emulator.
   }, 20_000);
 });

@@ -106,10 +106,26 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     if (socket?.open === true) socket.send(JSON.stringify(message));
   }
 
-  /** Builds a snapshot only while the bus is connected; on (re)open, onOpen publishes the latest. */
+  // A single navigation can change the tree, native state and timeline together. Read the
+  // latest values once after the burst. A continuous stream must never postpone the flush.
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let stylesOnly = false;
+  function cancelPending() {
+    clearTimeout(pending);
+    pending = undefined;
+  }
+  function flush() {
+    cancelPending();
+    if (socket?.open === true) send({ type: "snapshot", snapshot: current() });
+  }
+  function schedule(styles: boolean) {
+    if (socket?.open !== true || (pending !== undefined && (styles || !stylesOnly))) return;
+    cancelPending();
+    stylesOnly = styles;
+    pending = setTimeout(flush, styles ? 100 : 16);
+  }
   function publish() {
-    if (socket?.open !== true) return;
-    send({ type: "snapshot", snapshot: current() });
+    schedule(false);
   }
 
   /** Runs a command the server forwarded from the panel; malformed ones are dropped. */
@@ -127,10 +143,13 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   function connect() {
     const next = openBusSocket(url, {
-      onOpen: publish,
+      onOpen: flush,
       onMessage: receive,
       onClose: () => {
-        if (!disposed && socket === next) retry = setTimeout(connect, 2000);
+        if (!disposed && socket === next) {
+          cancelPending();
+          retry = setTimeout(connect, 2000);
+        }
       },
     });
     socket = next;
@@ -152,13 +171,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   // accessibility — end
   // styling — begin
   // Styled views report on every render; one snapshot carries a burst of them.
-  let stylesTimer: ReturnType<typeof setTimeout> | undefined;
-  const stopStyles = watchStyles(() => {
-    stylesTimer ??= setTimeout(() => {
-      stylesTimer = undefined;
-      publish();
-    }, 100);
-  });
+  const stopStyles = watchStyles(() => schedule(true));
   // styling — end
   const stopTimeline =
     options.router === undefined
@@ -176,6 +189,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     dispose() {
       disposed = true;
       clearTimeout(retry);
+      cancelPending();
       stop();
       stopOverlay();
       // telemetry-adapters — begin
@@ -186,7 +200,6 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       stopAudit();
       // accessibility — end
       // styling — begin
-      clearTimeout(stylesTimer);
       stopStyles();
       // styling — end
       stopTimeline?.();

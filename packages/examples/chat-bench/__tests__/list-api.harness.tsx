@@ -48,6 +48,27 @@ function setup() {
 }
 
 describe("flyck List (FlashList / Legend List API)", () => {
+  it("reports the current viewport when a ref attaches to a stationary list", async () => {
+    const list = setup();
+    const data = messages(0, 100);
+    const ref = createRef<ListRef<Message>>();
+    const screen = (observe: boolean) => (
+      <List
+        ref={observe ? ref : null}
+        data={data}
+        getFixedItemSize={() => ROW}
+        renderItem={list.renderItem}
+        layout={{ flex: 1 }}
+      />
+    );
+    const view = await render(screen(false));
+    await waitFor(() => expect(list.rows.has(0)).toBe(true));
+    await frames();
+    await view.rerender(screen(true));
+    await waitFor(() => expect(ref.current!.getState().contentLength).toBeCloseTo(100 * ROW, 0));
+    expect(ref.current!.getState().scrollLength).toBeGreaterThan(0);
+  });
+
   it("reports content size, viewport and visible range, and scrolls the ref to an exact index", async () => {
     const list = setup();
     const ref = createRef<ListRef<Message>>();

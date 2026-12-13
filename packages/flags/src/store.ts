@@ -72,6 +72,16 @@ export function createFlagStore(options: FlagStoreOptions) {
   const pinned = new Map<string, string>();
   const exposed = new Set<string>();
   const listeners = new Set<(changed: readonly string[]) => void>();
+  function notify(changed: readonly string[]) {
+    if (changed.length === 0) return;
+    for (const listener of Array.from(listeners)) {
+      try {
+        listener(changed);
+      } catch (error) {
+        console.error("flyck: a flag subscriber threw.", error);
+      }
+    }
+  }
   let inflight: Promise<void> | undefined;
 
   /** Drops the previous user's values, pinned variants and exposures when the user has changed. */
@@ -87,8 +97,7 @@ export function createFlagStore(options: FlagStoreOptions) {
     // The saved snapshot is the previous user's; never offer it to anyone at the next start.
     storage.set(CACHE_KEY, "{}");
     storage.set(OWNER_KEY, identity);
-    const changed = Object.keys(before);
-    if (changed.length > 0) for (const listener of listeners) listener(changed);
+    notify(Object.keys(before));
   }
 
   return {
@@ -131,8 +140,7 @@ export function createFlagStore(options: FlagStoreOptions) {
       followIdentity(identity);
       if (inflight !== undefined) return inflight;
       const mine = generation;
-      let request: Promise<void> | undefined;
-      request = (async () => {
+      const request = (async () => {
         try {
           const before = current();
           const answer = await adapter.fetch({ userId: options.userId() });
@@ -144,15 +152,15 @@ export function createFlagStore(options: FlagStoreOptions) {
             (name) => before[name] !== next[name],
           );
           values = next;
-          if (changed.length > 0) for (const listener of listeners) listener(changed);
+          notify(changed);
         } catch (error) {
           if (mine === generation && process.env.NODE_ENV !== "production") {
             console.warn("flyck: fetching flags failed.", error);
           }
-        } finally {
-          if (inflight === request) inflight = undefined;
         }
-      })();
+      })().finally(() => {
+        if (inflight === request) inflight = undefined;
+      });
       inflight = request;
       return request;
     },

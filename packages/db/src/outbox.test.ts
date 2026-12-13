@@ -130,3 +130,28 @@ it("reports a mutation's final failure through onError", async () => {
   });
   outbox.dispose();
 });
+
+it("reports a terminal replay failure exactly once after restart", async () => {
+  const data = new Map<string, string>();
+  setMutationStorage({
+    getItem: (key) => data.get(key),
+    setItem: (key, value) => void data.set(key, value),
+    removeItem: (key) => void data.delete(key),
+  });
+  network(false);
+  const error = Object.assign(new Error("rejected"), { status: 422 });
+  const handlers = { insert: async (_value: { title: string }) => Promise.reject(error) };
+  const first = createOutbox({ queryClient: new QueryClient(), handlers });
+  await first.enqueue("insert", { title: "saved" });
+  first.dispose();
+  const onError = vi.fn();
+  const second = createOutbox({ queryClient: new QueryClient(), handlers, onError });
+  network(true);
+  await tick();
+  expect(onError).toHaveBeenCalledExactlyOnceWith(error, { name: "insert", value: { title: "saved" } });
+  second.dispose();
+  const third = createOutbox({ queryClient: new QueryClient(), handlers, onError });
+  await tick();
+  expect(onError).toHaveBeenCalledOnce();
+  third.dispose();
+});

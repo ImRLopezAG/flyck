@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { parsePlist, writePlist } from "../cli-kit/plist";
 import { isScannedRouteFile } from "../plugin/scan";
@@ -52,7 +53,6 @@ describe("single-platform apps", () => {
   it("plan linking, network and splash without the missing platform's project", async () => {
     const { cpSync, mkdtempSync, rmSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
     const { planLinking, doctorLinking } = await import("./linking");
     const { planNetwork } = await import("./network");
     const { planSplash } = await import("./splash");
@@ -85,7 +85,6 @@ describe("tsconfig paths", () => {
     expect(expandAlias(patterns, "@/components/$&x")).toEqual(["/app/ui/$&x"]);
     const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
     const { readTsconfigPaths } = await import("../plugin/tsconfigPaths");
     const root = mkdtempSync(join(tmpdir(), "flyck-paths-"));
     writeFileSync(
@@ -103,7 +102,6 @@ describe("iosAppFolder", () => {
   it("picks the app's folder over a widget extension that sorts first", async () => {
     const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
     const { tmpdir } = await import("node:os");
-    const { join } = await import("node:path");
     const { iosAppFolder } = await import("../cli-kit/paths");
     const root = mkdtempSync(join(tmpdir(), "flyck-ios-"));
     for (const [folder, plist] of [

@@ -53,7 +53,7 @@ describe("@flyck/video", () => {
       const readyEvent = statuses.find((event) => event.status === "ready")!;
       expect(Math.abs(readyEvent.duration - 4)).toBeLessThan(0.1);
       expect(Math.abs(ref.current!.duration - 4)).toBeLessThan(0.1);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -72,7 +72,7 @@ describe("@flyck/video", () => {
       const held = ref.current!.currentTime;
       await pause(500);
       expect(Math.abs(ref.current!.currentTime - held)).toBeLessThan(0.05);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -85,7 +85,7 @@ describe("@flyck/video", () => {
       await ref.current!.seek(2);
       expect(Math.abs(ref.current!.currentTime - 2)).toBeLessThan(0.25);
       await waitFor(() => expect(Math.abs(progress.at(-1)!.currentTime - 2)).toBeLessThan(0.25), { timeout: 2000 });
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -102,7 +102,7 @@ describe("@flyck/video", () => {
       await ready();
       await second;
       expect(Math.abs(ref.current!.currentTime - 3)).toBeLessThan(0.25);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -114,7 +114,7 @@ describe("@flyck/video", () => {
       await ready();
       await ref.current!.seek(60);
       expect(Math.abs(ref.current!.currentTime - 4)).toBeLessThan(0.25);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -124,10 +124,10 @@ describe("@flyck/video", () => {
     async () => {
       const allowed = await mount({ source: { uri: `${SERVER}/private.mp4`, headers: { "x-flyck-test": "yes" } } });
       await allowed.ready();
-      cleanup();
+      await cleanup();
       const denied = await mount({ source: `${SERVER}/private.mp4` });
       await waitFor(() => expect(denied.statuses.at(-1)!.status).toBe("error"), { timeout: 15_000 });
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -143,7 +143,7 @@ describe("@flyck/video", () => {
       await expect(ref.current!.seek(1)).rejects.toThrow();
       await rerender({ source: CLIP });
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("ready"), { timeout: 15_000 });
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -176,7 +176,7 @@ describe("@flyck/video", () => {
       await ref.current!.replay();
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("playing"), { timeout: 5000 });
       expect(ref.current!.currentTime).toBeLessThan(2);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -190,7 +190,7 @@ describe("@flyck/video", () => {
       // Looping starts again instead of stopping at the end.
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("playing"), { timeout: 5000 });
       expect(statuses.some((event) => event.status === "ended")).toBe(false);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -204,7 +204,7 @@ describe("@flyck/video", () => {
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("playing"), { timeout: 5000 });
       ref.current!.pause();
       await waitFor(() => expect(statuses.at(-1)!.status).toBe("paused"), { timeout: 5000 });
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );
@@ -227,7 +227,7 @@ describe("@flyck/video", () => {
           (event, index) => index > 0 && event.status === "loading" && statuses[index - 1]!.status === "error",
         ),
       ).toBe(true);
-      cleanup();
+      await cleanup();
     },
     SLOW,
   );

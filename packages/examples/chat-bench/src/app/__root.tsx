@@ -7,7 +7,7 @@ import { useCallback } from "react";
 import { useIncomingShares } from "./modules/store/incoming";
 import { Text, View } from "nitro-ui-renderer";
 import { auth } from "../lib/session";
-import { persistedStateLoaded } from "../lib/persist";
+import { persistedStateLoaded, settingsLoaded } from "../lib/persist";
 import { RootEffects } from "./modules/components/root-effects";
 import { memoryAdapter } from "../lib/telemetry";
 import { purchaseOptions } from "../lib/purchases";
@@ -27,8 +27,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notification: { foreground: () => "banner" },
   // Flyck Chat Premium, through StoreKit 2 and Play Billing.
   purchases: purchaseOptions,
-  // The chats' flags, settings and profile come back from the database before the first screen.
-  beforeLoad: () => persistedStateLoaded,
+  // The sign-in screen needs privacy settings but never reads the chat list.
+  beforeLoad: () => (auth.state().status === "signedOut" ? settingsLoaded : persistedStateLoaded),
   component: function Root() {
     const router = useRouter();
     // Content another app shared opens "Share to…".

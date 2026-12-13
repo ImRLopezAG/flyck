@@ -30,6 +30,7 @@ function isQueued(value: unknown): value is Queued {
 export class TelemetryQueue {
   private entries: Queued[];
   private running: Promise<void> | undefined;
+  private generation = 0;
   private saveScheduled = false;
 
   constructor(
@@ -87,6 +88,9 @@ export class TelemetryQueue {
 
   /** Forgets every pending event, in memory and on disk (consent revocation). */
   clear() {
+    // A subsequent grant cannot revive a batch already handed to an adapter.
+    this.generation++;
+    this.running = undefined;
     this.entries = [];
     this.save();
   }
@@ -94,17 +98,19 @@ export class TelemetryQueue {
   flush(): Promise<void> {
     if (this.running !== undefined) return this.running;
     if (!this.allowed()) return Promise.resolve();
-    this.running = this.deliver().finally(() => {
-      this.running = undefined;
+    const generation = this.generation;
+    const running = this.deliver(generation).finally(() => {
+      if (this.running === running) this.running = undefined;
     });
-    return this.running;
+    if (generation === this.generation) this.running = running;
+    return running;
   }
 
-  private async deliver() {
+  private async deliver(generation: number) {
     // Snapshot, so appends made while an adapter awaits are retained for the next batch.
     const batch = this.entries.slice();
     for (const adapter of this.adapters) {
-      if (!this.allowed()) break;
+      if (generation !== this.generation || !this.allowed()) break;
       const pending = batch.filter((entry) => entry.destinations.includes(adapter.name));
       if (pending.length === 0) continue;
       try {
@@ -113,7 +119,7 @@ export class TelemetryQueue {
         continue;
       }
       // Consent may have been revoked (and the queue cleared) while the adapter awaited.
-      if (!this.allowed()) break;
+      if (generation !== this.generation || !this.allowed()) break;
       for (const entry of pending) entry.destinations = entry.destinations.filter((name) => name !== adapter.name);
       this.entries = this.entries.filter((entry) => entry.destinations.length > 0);
       this.save();

@@ -95,9 +95,9 @@ function fetchFile(resolved: Resolved, persist: boolean): Promise<CachedImageFil
   const id = `${persist ? "disk" : "temp"}:${resolved.key}`;
   const running = inflight.get(id);
   if (running !== undefined) return running;
-  const started = call(() => native().fetch(resolved.uri, resolved.headers, resolved.key, persist)).finally(() =>
-    inflight.delete(id),
-  );
+  const started = call(() => native().fetch(resolved.uri, resolved.headers, resolved.key, persist)).finally(() => {
+    if (inflight.get(id) === started) inflight.delete(id);
+  });
   inflight.set(id, started);
   return started;
 }
@@ -138,11 +138,13 @@ function createEntry(resolved: Resolved, policy: CachePolicy): CacheEntry {
   // the view's size, off the main thread. A downloaded file may have gone since (clearDiskCache,
   // or the system emptying the caches directory), so a failed read downloads it once more.
   const read = async () => {
+    const requested = info();
+    const downloaded = await requested;
     try {
-      return await native().read((await info()).path);
+      return await native().read(downloaded.path);
     } catch (error) {
       if (current.local) throw error;
-      file = undefined;
+      if (file === requested) file = undefined;
       return native().read((await info()).path);
     }
   };
@@ -182,8 +184,7 @@ export async function prefetch(sources: ImageSource | readonly ImageSource[]): P
   const list = (Array.isArray(sources) ? sources : [sources]) as ImageSource[];
   const seen = new Set<string>();
   const pending: Promise<unknown>[] = [];
-  for (const source of list) {
-    const resolved = resolveSource(source);
+  for (const resolved of list.map(resolveSource)) {
     if (resolved.local || seen.has(resolved.key)) continue;
     seen.add(resolved.key);
     pending.push(fetchFile(resolved, true));

@@ -47,8 +47,9 @@ final class HybridImageCache: HybridImageCacheSpec {
     guard let remote = URL(string: url), remote.scheme == "http" || remote.scheme == "https" else {
       throw RuntimeError("\(url) is not an http(s) URL.")
     }
-    let destination = persist ? cachedURL(key) : temporaryFolder.appendingPathComponent(UUID().uuidString)
     return .async(.utility) {
+      // First use of temporaryFolder removes files from the previous launch.
+      let destination = persist ? cachedURL(key) : temporaryFolder.appendingPathComponent(UUID().uuidString)
       let manager = FileManager.default
       if persist, manager.fileExists(atPath: destination.path) { return describe(destination) }
       var request = URLRequest(url: remote)

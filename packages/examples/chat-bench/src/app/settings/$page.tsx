@@ -346,7 +346,7 @@ function Notifications() {
           title={t("Send a test photo")}
           className="self-stretch"
           onPress={() =>
-            void sendTestPhoto({ reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") })
+            sendTestPhoto({ reply: t("Reply"), placeholder: t("Message"), send: t("Send"), photo: t("Photo") })
           }
         />
       </Section>

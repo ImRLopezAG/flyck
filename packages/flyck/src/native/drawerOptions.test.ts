@@ -74,6 +74,12 @@ describe("the selected drawer item", () => {
     expect(selectedDrawerItem(items, { pathname: "/feed/", search: { page: "2" } }, resolve)).toBe("Page 2");
   });
 
+  it("does not match a missing search parameter to the literal string undefined", () => {
+    const items = flattenDrawer({ items: [{ title: "Explicit", to: "/feed", search: { filter: "undefined" } }] }).items;
+    expect(selectedDrawerItem(items, { pathname: "/feed", search: {} }, resolve)).toBe("");
+    expect(selectedDrawerItem(items, { pathname: "/feed", search: { filter: "undefined" } }, resolve)).toBe("Explicit");
+  });
+
   it("is none for a location no item links to", () => {
     expect(at("/settings")).toBe("");
   });

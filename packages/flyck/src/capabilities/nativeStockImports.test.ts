@@ -117,7 +117,12 @@ function offenders(): string[] {
       if (reflectionHelpers.has(where)) continue;
       const raw = readFileSync(file, "utf8");
       const code = stripCode(raw);
-      const own = new Set([...code.split("\n")].map((line) => declaration.exec(line)?.[4]).filter(Boolean));
+      const own = new Set(
+        code
+          .split("\n")
+          .map((line) => declaration.exec(line)?.[4])
+          .filter(Boolean),
+      );
       for (const scope of scopes) {
         const kotlinImport = [...scope.kotlin].some(
           (name) => code.includes(`import ${name}.`) || code.includes(`${name}.`),

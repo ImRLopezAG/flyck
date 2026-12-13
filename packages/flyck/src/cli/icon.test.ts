@@ -13,7 +13,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { parseIcon, type IconOptions } from "../plugin/icon";
-import { parseOptions } from "../plugin/options";
 import { applySplash } from "../cli-kit/apply";
 import { applyIcon, doctorIcon, planIcon, readPng, resolveInsideRoot, withAppIconSetting } from "./icon";
 

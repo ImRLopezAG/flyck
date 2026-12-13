@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import {
   androidSigning,
@@ -7,11 +10,24 @@ import {
   gradleArguments,
   iosSigning,
   parseReleaseArgs,
+  release,
   releaseVersion,
   slimCMake,
   versionInitScript,
   withReleaseVersion,
 } from "./release";
+
+it("rejects invalid app names before generating artifacts or EAS files", () => {
+  const root = mkdtempSync(join(tmpdir(), "flyck-release-name-"));
+  try {
+    for (const name of [{ title: "Demo" }, "   "]) {
+      writeFileSync(join(root, "app.json"), JSON.stringify({ name }));
+      expect(() => release(root, ["--eas", "--dry-run"])).toThrow(/"name" must be a non-empty string/);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 describe("bumpVersion", () => {
   it("raises one part and resets the lower ones", () => {

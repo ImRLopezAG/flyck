@@ -5,7 +5,7 @@ import type { AnyFlyck } from "flyck";
 import type { SubscribableStore } from "flyck/kit";
 import type { RouterInstrumentation } from "flyck/kit";
 import type { RouteTelemetryOptions, TelemetryEvent, TelemetryOptions } from "./events";
-import type { TelemetryClient } from "./core";
+import { consentState, type TelemetryClient } from "./core";
 import { navigationTrace, phase, type NavigationTrace } from "./traces";
 
 /** Connects actual router lifecycle and focus events; never copies location paths into records. */
@@ -30,8 +30,20 @@ export function connectTelemetry(
   const preloaded = new Set<string>();
   const MAX_PRELOADED = 100;
   const errors = new Set<unknown>();
+  const lifetime = consentState.get(client)!;
+  const reset = () => {
+    current = undefined;
+    loaded = false;
+    nativeAt = navigationKey = pressAt = pendingAt = undefined;
+    views.clear();
+    redirects.length = 0;
+    loopReported = false;
+    preloaded.clear();
+    errors.clear();
+  };
+  lifetime.resets.add(reset);
   const captureError = (error: unknown, routeId: string, source: string) => {
-    if (errors.has(error)) return;
+    if (!lifetime.enabled() || errors.has(error)) return;
     errors.add(error);
     client.captureError(error, { routeId, source, traceId: current?.traceId, spans: current?.spans.slice() });
   };
@@ -63,6 +75,7 @@ export function connectTelemetry(
       });
   };
   const stopStart = router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+    if (!lifetime.enabled()) return;
     finish("superseded");
     loaded = false;
     nativeAt = undefined;
@@ -85,6 +98,7 @@ export function connectTelemetry(
     if (current !== undefined) phase(current, "navigation.start", current.started);
   });
   const stopResolved = router.subscribe("onResolved", () => {
+    if (!lifetime.enabled() || navigationKey === undefined) return;
     for (const match of router.state.matches)
       if (match.status === "error") captureError(match.error, match.routeId, "loader");
     if (pendingAt !== undefined && current !== undefined) phase(current, "pending", pendingAt);
@@ -96,7 +110,8 @@ export function connectTelemetry(
     if (nativeAt !== undefined) finish();
   });
   const stopPending = (router.stores.matches as unknown as SubscribableStore<AnyRouteMatch[]>).subscribe((matches) => {
-    if (matches.some((match) => match.status === "pending" && match.isFetching === "loader")) pendingAt ??= Date.now();
+    if (current !== undefined && matches.some((match) => match.status === "pending" && match.isFetching === "loader"))
+      pendingAt ??= Date.now();
   });
   const stopBackground = router.subscribeAppState((state) => {
     if (state === "background") {
@@ -110,10 +125,13 @@ export function connectTelemetry(
       const original = opts[name];
       if (typeof original !== "function") continue;
       const wrapped = async (args: { preload?: boolean; cause?: string; location?: { pathname: string } }) => {
+        if (!lifetime.enabled()) return original(args);
+        const generation = lifetime.generation;
         const trace = current;
         const started = Date.now();
         try {
           const result: unknown = await original(args);
+          if (generation !== lifetime.generation) return result;
           if (args.preload && args.location) {
             const key = `${route.id}:${args.location.pathname}`;
             preloaded.delete(key);
@@ -124,6 +142,7 @@ export function connectTelemetry(
             phase(trace, `${name}:${route.id}`, started, Date.now(), false, { preload: false });
           return result;
         } catch (error) {
+          if (generation !== lifetime.generation) throw error;
           if (trace !== undefined && !args.preload)
             phase(trace, `${name}:${route.id}`, started, Date.now(), !isRedirect(error));
           if (isRedirect(error)) {
@@ -160,9 +179,10 @@ export function connectTelemetry(
   return {
     captureError,
     press() {
-      pressAt = Date.now();
+      if (lifetime.enabled()) pressAt = Date.now();
     },
     focus(entry: OutletEntry, match: AnyRouteMatch) {
+      if (!lifetime.enabled()) return;
       const route = routes[match.routeId];
       if (route === undefined || (route.children && Object.keys(route.children).length > 0)) return;
       const config = (route.options as { telemetry?: RouteTelemetryOptions }).telemetry;
@@ -193,10 +213,12 @@ export function connectTelemetry(
     },
     blur,
     nativeState() {
+      if (!lifetime.enabled()) return;
       nativeAt = Date.now();
       if (loaded) finish();
     },
     dispose() {
+      lifetime.resets.delete(reset);
       for (const key of views.keys()) blur(key);
       finish("disposed");
       stopMiddleware();

@@ -30,7 +30,7 @@ export interface ConventionPaths {
   /** `routeFileIgnorePattern`, compiled once. */
   ignorePattern: RegExp | undefined;
   /** True for a path under the routes folder that `routeFileIgnorePattern` keeps out of the tree. */
-  isIgnored(path: string): boolean;
+  isIgnored: (path: string) => boolean;
 }
 
 const SCRIPT_EXTENSIONS = [".ts", ".tsx"];

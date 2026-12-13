@@ -38,7 +38,7 @@ describe("@flyck/image", () => {
     // The cached file is the image itself, which Nitro UI decodes.
     const decoded = await ImageFactory.loadFromFileAsync(Image.getCachePath(url)!);
     expect([decoded.width, decoded.height]).toEqual([320, 240]);
-    cleanup();
+    await cleanup();
   });
 
   it("follows a redirect", async () => {
@@ -46,31 +46,31 @@ describe("@flyck/image", () => {
     const { loads, errors } = await show({ source: url });
     await waitFor(() => expect(loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
     expect(errors).toEqual([]);
-    cleanup();
+    await cleanup();
   });
 
   it("sends the source's headers", async () => {
     const denied = await show({ source: unique("private.png"), cachePolicy: "none" });
     await waitFor(() => expect(denied.errors.map((error) => error.status)).toEqual([401]), { timeout: 5000 });
-    cleanup();
+    await cleanup();
     const allowed = await show({
       source: { uri: unique("private.png"), headers: { authorization: "Bearer flyck" } },
       cachePolicy: "none",
     });
     await waitFor(() => expect(allowed.loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
-    cleanup();
+    await cleanup();
   });
 
   it("serves the image from disk after the memory cache is cleared", async () => {
     const url = unique("photo.png");
     const first = await show({ source: url });
     await waitFor(() => expect(first.loads).toHaveLength(1), { timeout: 5000 });
-    cleanup();
+    await cleanup();
     Image.clearMemoryCache();
     const second = await show({ source: url });
     await waitFor(() => expect(second.loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
     expect(await served(url)).toBe(1);
-    cleanup();
+    await cleanup();
   });
 
   it("shares one download between views showing the same image", async () => {
@@ -84,7 +84,7 @@ describe("@flyck/image", () => {
     );
     await waitFor(() => expect(loads).toHaveLength(2), { timeout: 5000 });
     expect(await served(url)).toBe(1);
-    cleanup();
+    await cleanup();
   });
 
   it("prefetches into the disk cache, so showing the image makes no request", async () => {
@@ -94,7 +94,7 @@ describe("@flyck/image", () => {
     const { loads } = await show({ source: url, contentFit: "scale-down" });
     await waitFor(() => expect(loads).toEqual([{ width: 16, height: 16 }]), { timeout: 5000 });
     expect(await served(url)).toBe(1);
-    cleanup();
+    await cleanup();
   });
 
   it("reports a 404 with its status and keeps a blurhash placeholder", async () => {
@@ -106,7 +106,7 @@ describe("@flyck/image", () => {
     await waitFor(() => expect(errors).toHaveLength(1), { timeout: 5000 });
     expect(errors[0]!.status).toBe(404);
     expect(loads).toEqual([]);
-    cleanup();
+    await cleanup();
   });
 
   it("loads an image over a thumbhash placeholder", async () => {
@@ -118,7 +118,7 @@ describe("@flyck/image", () => {
     });
     await waitFor(() => expect(loads).toHaveLength(1), { timeout: 5000 });
     expect(errors).toEqual([]);
-    cleanup();
+    await cleanup();
   });
 
   it("loads a local file:// image without downloading", async () => {
@@ -128,7 +128,7 @@ describe("@flyck/image", () => {
     const { loads } = await show({ source: `file://${path}`, contentFit: "contain" });
     await waitFor(() => expect(loads).toEqual([{ width: 320, height: 240 }]), { timeout: 5000 });
     expect(await served(url)).toBe(1);
-    cleanup();
+    await cleanup();
   });
 
   it("forgets everything on disk with clearDiskCache", async () => {

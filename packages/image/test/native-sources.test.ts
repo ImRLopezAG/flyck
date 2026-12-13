@@ -31,6 +31,13 @@ describe("image native sources", () => {
     expect(kotlin).toMatch(/MessageDigest\.getInstance\("SHA-256"\)/);
   });
 
+  it("initialize and clean the temporary directory on a background queue", () => {
+    const swift = read(join(root, "ios/HybridImageCache.swift"));
+    const kotlin = read(join(kotlinDir, "HybridImageCache.kt"));
+    expect(swift).toMatch(/return \.async\(\.utility\) \{[^}]*let destination = [^\n]*temporaryFolder/);
+    expect(kotlin).toMatch(/withContext\(Dispatchers\.IO\) \{[^}]*val destination = [^\n]*temporaryFolder/);
+  });
+
   it("keep temporary downloads inside the cache folder, so clearing it removes them", () => {
     expect(read(join(root, "ios/HybridImageCache.swift"))).toMatch(
       /folder\.appendingPathComponent\("tmp"[\s\S]*temporaryFolder\.appendingPathComponent\(UUID/,

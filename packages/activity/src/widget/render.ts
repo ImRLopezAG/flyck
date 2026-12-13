@@ -24,11 +24,11 @@ export function renderLayout(element: ReactNode, options: RenderOptions): Layout
 
 function renderNodes(node: ReactNode, options: RenderOptions): LayoutNode[] {
   const context: PrimitiveContext = {
-    children: (children) => renderNodes(children, options),
-    text: (children) => textOf(children),
-    url: options.url,
+    children: visit,
+    text: textOf,
+    url: (target) => options.url(target),
   };
-  const visit = (current: ReactNode): LayoutNode[] => {
+  function visit(current: ReactNode): LayoutNode[] {
     if (current === null || current === undefined || typeof current === "boolean") return [];
     if (typeof current === "string" || typeof current === "number") return [{ type: "text", text: String(current) }];
     if (Array.isArray(current)) return current.flatMap(visit);
@@ -56,7 +56,7 @@ function renderNodes(node: ReactNode, options: RenderOptions): LayoutNode[] {
     throw new Error(
       `flyck: <${String(element.type)}> can't draw in a widget or a notification view. Use the layout primitives: VStack, HStack, Text, Gauge, ProgressView, Spacer, Link (widgets) and Image (notifications).`,
     );
-  };
+  }
   return visit(node);
 }
 

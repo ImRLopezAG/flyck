@@ -122,7 +122,15 @@ class HybridFlyckListView private constructor(
   private var refreshOffset: Int? = null
 
   private var onScroll: Callback<(FlyckListScrollEvent) -> Unit>? = null
-  private var reported: List<Long>? = null
+  // Reuse primitive fields instead of allocating a list of boxed numbers on every scroll.
+  private var reported = false
+  private var reportedOffset = 0L
+  private var reportedContent = 0L
+  private var reportedWidth = 0
+  private var reportedHeight = 0
+  private var reportedFirst = -1
+  private var reportedLast = -1
+  private var reportedHorizontal = false
   private var trackedOffset = 0L
   /** [1] Pixel offset of each row's leading edge when every row declares its size, else null. */
   private var declaredStarts: LongArray? = null
@@ -218,7 +226,9 @@ class HybridFlyckListView private constructor(
 
   override fun setOnScroll(callback: Callback<(FlyckListScrollEvent) -> Unit>?) {
     onScroll = callback
-    reported = null
+    reported = false
+    // A ref or listener may be added after initial layout. Deliver its first metrics asynchronously.
+    if (callback != null && recycler.isLaidOut) schedule()
   }
 
   override fun setHorizontal(horizontal: Boolean) {
@@ -596,26 +606,36 @@ class HybridFlyckListView private constructor(
       val position = layout.getPosition(first)
       when {
         // [1] Every size is declared: the offset is exact wherever the list is.
-        starts != null && position < rows.size -> starts[position] + leadDistance(first)
+        starts != null && position in rows.indices -> starts[position] + leadDistance(first)
         position == 0 -> leadDistance(first)
         // Past the first row and without declared sizes, follow the scrolled distance.
         else -> trackedOffset
       }
     }
     trackedOffset = offset
+    // Programmatic scrolling needs trackedOffset even without an event consumer.
+    val callback = onScroll ?: return
     val lead = if (horizontal) recycler.paddingLeft + recycler.paddingRight else recycler.paddingTop + recycler.paddingBottom
     val content = if (starts != null) starts[rows.size] + lead
     else (if (horizontal) recycler.computeHorizontalScrollRange() else recycler.computeVerticalScrollRange()).toLong()
     val firstVisible = if (rows.isEmpty()) -1 else layout.findFirstVisibleItemPosition()
     val lastVisible = if (rows.isEmpty()) -1 else layout.findLastVisibleItemPosition()
-    val key = listOf(offset, content, recycler.width.toLong(), recycler.height.toLong(), firstVisible.toLong(), lastVisible.toLong())
-    if (key == reported) return
-    reported = key
+    if (reported && reportedOffset == offset && reportedContent == content &&
+      reportedWidth == recycler.width && reportedHeight == recycler.height &&
+      reportedFirst == firstVisible && reportedLast == lastVisible && reportedHorizontal == horizontal) return
+    reported = true
+    reportedOffset = offset
+    reportedContent = content
+    reportedWidth = recycler.width
+    reportedHeight = recycler.height
+    reportedFirst = firstVisible
+    reportedLast = lastVisible
+    reportedHorizontal = horizontal
     val scale = nativeState.density.toDouble()
     val point = if (horizontal) FlyckListPoint(offset / scale, 0.0) else FlyckListPoint(0.0, offset / scale)
     val viewport = FlyckListSize(recycler.width / scale, recycler.height / scale)
     val size = if (horizontal) FlyckListSize(content / scale, viewport.height) else FlyckListSize(viewport.width, content / scale)
-    onScroll?.callOnUI(FlyckListScrollEvent(point, size, viewport, firstVisible.toDouble(), lastVisible.toDouble()))
+    callback.callOnUI(FlyckListScrollEvent(point, size, viewport, firstVisible.toDouble(), lastVisible.toDouble()))
   }
 
   override fun scrollToOffset(offset: Double, animated: Boolean) {

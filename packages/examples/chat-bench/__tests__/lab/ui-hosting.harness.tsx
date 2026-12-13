@@ -108,12 +108,12 @@ describe("hosting cost", () => {
           layout={{ flex: 1 }}
           dataSource={source}
           renderers={{
-            row: ({ item, getIndex }) => (
+            row: (info) => (
               <View layout={{ flexDirection: "row", padding: 4 }}>
                 <HostingProbe
-                  ref={(getIndex() === 0 ? last : undefined) as never}
+                  ref={(info.getIndex() === 0 ? last : undefined) as never}
                   toolkit={toolkit}
-                  title={item.data}
+                  title={info.item.data}
                 />
               </View>
             ),

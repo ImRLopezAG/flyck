@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { act, create } from "react-test-renderer";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const created: string[] = [];
@@ -16,7 +18,7 @@ vi.mock("nitro-core", () => ({
   },
 }));
 
-import { clipboard } from "./clipboard";
+import { clipboard, useClipboard } from "./clipboard";
 import { haptics } from "./haptics";
 import { imagePicker } from "./imagePicker";
 
@@ -78,6 +80,31 @@ describe("clipboard", () => {
     clipboard.set("hello");
     expect(clipboard.hasText()).toBe(true);
     expect(await clipboard.get()).toBe("hello");
+  });
+
+  it("shares a single native change handler until the final clipboard reader unmounts", () => {
+    const name = "clipboard.Clipboard";
+    native(name, { hasText: () => false });
+    const target = natives[name]!;
+    function Reader() {
+      useClipboard();
+      return null;
+    }
+    let a!: ReturnType<typeof create>;
+    let b!: ReturnType<typeof create>;
+    act(() => {
+      a = create(createElement(Reader));
+    });
+    const handler = target.onChange;
+    expect(handler).toBeTypeOf("function");
+    act(() => {
+      b = create(createElement(Reader));
+    });
+    expect(target.onChange).toBe(handler);
+    act(() => a.unmount());
+    expect(target.onChange).toBe(handler);
+    act(() => b.unmount());
+    expect(target.onChange).toBeUndefined();
   });
 
   it("resolves undefined when the clipboard has no text", async () => {

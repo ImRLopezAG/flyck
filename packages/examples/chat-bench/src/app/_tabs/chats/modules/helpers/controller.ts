@@ -1,7 +1,7 @@
 import { ListDataSource, type ScrollEvent, type ViewRef } from "nitro-ui-renderer";
 import type { ShareAnchorView } from "@flyck/share";
 import type { SendStatus } from "../../../../../lib/persist";
-import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow } from "./engine";
+import type { AddOptions, ChatChange, ChatEngine, ChatRows, MessageRow, RestoredMessage } from "./engine";
 
 /** The list's bottom anchor. See ChatController.pinBottom for why the alignment alternates. */
 export type BottomAnchor = { type: keyof ChatRows; key: string; alignment: number };
@@ -160,6 +160,16 @@ export class ChatController {
     const change = edge === "older" ? this.engine.pageOlder() : this.engine.pageNewer();
     if (change.kind !== "none") this.pages++;
     this.apply(change);
+  }
+
+  /** Publish one snapshot and one anchor after the database read, regardless of backlog size. */
+  restoreSent(messages: ReadonlyMap<string, RestoredMessage>) {
+    const ids = this.engine.restoreSent(messages);
+    if (ids.size > 0) {
+      this.source.replaceData(this.engine.items());
+      this.pinBottom();
+    }
+    return ids;
   }
 
   /**

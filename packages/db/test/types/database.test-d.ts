@@ -5,6 +5,5 @@ test("exposes the Flyck contract without native statements", () => {
   expectTypeOf<Database>()
     .pick<"query" | "exec" | "run" | "transaction" | "push" | "pull" | "syncStatus">()
     .toBeObject();
-  // @ts-expect-error native statements are private
-  type Statement = Database["prepare"];
+  expectTypeOf<Database>().not.toHaveProperty("prepare");
 });

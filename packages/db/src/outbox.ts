@@ -73,7 +73,12 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
     ]),
   );
   for (const [name, handler] of Object.entries(measured))
-    queryClient.setMutationDefaults(key(name), { mutationFn: handler });
+    queryClient.setMutationDefaults(key(name), {
+      mutationFn: handler,
+      // Restored writes have no original enqueue promise. Query calls this once
+      // after the final attempt for both live and restored writes.
+      onError: (error, value) => report(error, name, value),
+    });
   const stop = connectOfflineMutations(queryClient);
   let disposed = false;
   return {
@@ -91,7 +96,7 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
         mutationFn: measured[name],
       });
       // execute dispatches pending synchronously; the existing cache subscriber persists it.
-      void mutation.execute(payload).catch((error: unknown) => report(error, name, payload));
+      void mutation.execute(payload).catch(() => {});
     },
     dispose() {
       if (!disposed) {

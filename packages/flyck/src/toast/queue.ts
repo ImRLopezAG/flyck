@@ -17,8 +17,8 @@ export interface ToastQueue {
   show(toast: ResolvedToast, maxVisible: number, router?: ToastRouter): string;
   dismiss(id: string): void;
   /** The toasts on screen, oldest first. */
-  visible(): readonly QueuedToast[];
-  subscribe(listener: () => void): () => void;
+  visible: () => readonly QueuedToast[];
+  subscribe: (listener: () => void) => () => void;
   /** The visible toasts as a store, for `useSelector` from `flyck/store`. */
   readonly store: Readable<readonly QueuedToast[]>;
 }

@@ -139,6 +139,19 @@ describe("cache", () => {
     expect(calls.fetch).toHaveLength(2);
   });
 
+  it("does not retry a failed download as if a file had gone missing", async () => {
+    const calls = fakeCache({ fail: () => "503" });
+    const loader = entryFor("https://example.com/a.jpg").loader as unknown as { load: () => Promise<ArrayBuffer> };
+    await expect(loader.load()).rejects.toThrow(/503/);
+    expect(calls.fetch).toHaveLength(1);
+  });
+
+  it("validates the entire batch before starting a prefetch", async () => {
+    const calls = fakeCache();
+    await expect(prefetch(["https://example.com/a.jpg", "bad"])).rejects.toThrow();
+    expect(calls.fetch).toHaveLength(0);
+  });
+
   it("prefetches each URL once, to disk", async () => {
     const calls = fakeCache();
     await prefetch(["https://example.com/a.jpg", "https://example.com/a.jpg", { uri: "https://example.com/b.jpg" }]);
@@ -149,6 +162,22 @@ describe("cache", () => {
     expect(getCachePath("https://example.com/a.jpg")).toBe("/cache/https://example.com/a.jpg");
     await clearDiskCache();
     expect(getCachePath("https://example.com/a.jpg")).toBeUndefined();
+  });
+
+  it("keeps the new cache's download shared when an older request finishes", async () => {
+    const url = "https://example.com/a.jpg";
+    const old = new Map<string, () => void>();
+    fakeCache({ hold: old });
+    const previous = prefetch(url);
+    const hold = new Map<string, () => void>();
+    const calls = fakeCache({ hold });
+    const current = prefetch(url);
+    old.get(url)!();
+    await previous;
+    const view = entryFor(url, "disk").info();
+    expect(calls.fetch).toHaveLength(1);
+    hold.get(url)!();
+    await Promise.all([current, view]);
   });
 
   it("shares a download in flight between prefetch and a view, but not between disk and temporary files", async () => {

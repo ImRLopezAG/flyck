@@ -133,7 +133,7 @@ export function bumpVersion(version: string, bump: Bump): string {
 }
 
 type AppJson = Record<string, unknown> & {
-  name?: unknown;
+  name?: string;
   version?: unknown;
   ios?: Record<string, unknown>;
   android?: Record<string, unknown>;
@@ -363,7 +363,11 @@ function nitroUI(root: string) {
 function readApp(root: string): AppJson {
   const path = join(root, "app.json");
   if (!existsSync(path)) throw new Error("flyck release: run it from the app root, next to app.json.");
-  return JSON.parse(readFileSync(path, "utf8")) as AppJson;
+  const app = JSON.parse(readFileSync(path, "utf8")) as AppJson;
+  if (app.name !== undefined && (typeof app.name !== "string" || !app.name.trim())) {
+    throw new Error('flyck release: app.json "name" must be a non-empty string.');
+  }
+  return app;
 }
 
 function sha256(path: string) {
@@ -460,7 +464,7 @@ function releaseAndroid({ root, args, env }: ReleaseContext, app: AppJson, relea
   const out = join(root, "dist", "release", "android");
   const artifact = join(
     out,
-    `${String(app.name ?? module)}-${release.version}-${release.buildNumber}${args.unsigned ? "-unsigned" : ""}.${extension}`,
+    `${app.name ?? module}-${release.version}-${release.buildNumber}${args.unsigned ? "-unsigned" : ""}.${extension}`,
   );
   console.log(`$ cp ${relative(root, built)} ${relative(root, artifact)}`);
   if (args.dryRun) return;
@@ -511,7 +515,7 @@ function releaseIOS({ root, args, env }: ReleaseContext, app: AppJson, release: 
   const project = resolve(root, config.project ?? "ios/NitroUI.xcodeproj");
   const scheme = config.scheme ?? "NitroUI";
   const out = join(root, "dist", "release", "ios");
-  const name = `${String(app.name ?? scheme)}-${release.version}-${release.buildNumber}`;
+  const name = `${app.name ?? scheme}-${release.version}-${release.buildNumber}`;
   const archive = join(out, `${name}.xcarchive`);
   run(nitroUI(root), ["prepare"], root, args.dryRun);
   if (!args.dryRun) {
@@ -723,7 +727,7 @@ module.exports = () => ({
 function scaffoldEas(root: string, dryRun: boolean) {
   const files: [string, string][] = [
     ["eas.json", `${JSON.stringify(easJson(), null, 2)}\n`],
-    ["app.config.cjs", easAppConfig(String(readApp(root).name ?? "app"))],
+    ["app.config.cjs", easAppConfig(readApp(root).name ?? "app")],
     ...(["production", "preview"] as const).flatMap((profile) =>
       (["ios", "android"] as const).map((platform): [string, string] => [
         `.eas/build/flyck-${profile}-${platform}.yml`,

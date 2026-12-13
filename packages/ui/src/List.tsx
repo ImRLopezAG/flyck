@@ -127,7 +127,7 @@ export interface ListRenderItemInfo<T> {
    */
   index: number;
   /** The item's current index in `data`. */
-  getIndex(): number;
+  getIndex: () => number;
   /** Always "Cell". FlashList's other targets (sticky header, measurement) do not exist here. */
   target: "Cell";
   extraData: unknown;
@@ -444,7 +444,9 @@ function DataList<T>(props: ListDataProps<T>) {
     let size = getFixedItemSize?.(value, index, kind);
     if (size !== undefined && sep) size += itemSeparatorSize ?? 0;
     const row: Row<T> = { value, sep, next };
-    return { type, key, data: row, ...sized(size) };
+    // Avoid a temporary size object and an object spread for every row in the initial snapshot.
+    if (size === undefined) return { type, key, data: row };
+    return horizontal ? { type, key, data: row, width: size } : { type, key, data: row, height: size };
   };
 
   // What the last render's rows were built from. The rows themselves live in the data source: a
@@ -600,16 +602,17 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     onScroll,
     onLoad,
     onEndReached,
-    onEndReachedThreshold,
+    // Read thresholds and viewability from latestProps, and keep them out of nitroProps.
+    onEndReachedThreshold: _onEndReachedThreshold,
     onStartReached,
-    onStartReachedThreshold,
+    onStartReachedThreshold: _onStartReachedThreshold,
     maintainScrollAtEnd,
     maintainScrollAtEndThreshold,
     maintainVisibleContentPosition,
     initialScrollAtEnd,
     alignItemsAtEnd,
     onViewableItemsChanged,
-    viewabilityConfig,
+    viewabilityConfig: _viewabilityConfig,
     refreshing,
     onRefresh,
     progressViewOffset,
@@ -660,10 +663,10 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
   alignPadRef.current = alignPad;
 
   /** Starts and sizes of every row when all declare one, else undefined. Cached per snapshot. */
-  const layoutCache = useRef<{ entries: unknown; starts?: number[] }>({ entries: undefined });
+  const layoutCache = useRef<{ entries: unknown; horizontal?: boolean; starts?: number[] }>({ entries: undefined });
   const declared = () => {
     const list = entries();
-    if (layoutCache.current.entries !== list) {
+    if (layoutCache.current.entries !== list || layoutCache.current.horizontal !== horizontal) {
       let starts: number[] | undefined = [];
       let at = 0;
       for (const entry of list) {
@@ -676,7 +679,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
         at += size;
       }
       starts?.push(at);
-      layoutCache.current = { entries: list, starts };
+      layoutCache.current = { entries: list, horizontal, starts };
     }
     return layoutCache.current.starts;
   };
@@ -698,12 +701,19 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataSource, keepAtEnd]);
 
+  // Without percentage thresholds the native range fully determines membership for a snapshot.
+  const lastRange = useRef<{ entries: readonly SourceEntry[]; first: number; last: number } | undefined>(undefined);
   const updateViewability = (m: Metrics) => {
     const callback = latestProps.current.onViewableItemsChanged;
     if (!callback || !toUser) return;
     const list = entries();
-    const starts = declared();
     const config = latestProps.current.viewabilityConfig;
+    const threshold =
+      config?.itemVisiblePercentThreshold !== undefined || config?.viewAreaCoveragePercentThreshold !== undefined;
+    const range = lastRange.current;
+    if (!threshold && range?.entries === list && range.first === m.first && range.last === m.last) return;
+    lastRange.current = threshold ? undefined : { entries: list, first: m.first, last: m.last };
+    const starts = threshold ? declared() : undefined;
     const visible = new Map<string, ViewToken<T>>();
     const top = lead();
     const consider = (index: number) => {
@@ -792,7 +802,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       updateViewability(m);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
-    [horizontal],
+    [horizontal, dataSource, endThreshold, basePadding?.left, basePadding?.top, toUser],
   );
 
   const handleBind = useCallback(
@@ -897,6 +907,21 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       : refreshControl;
   const pad = alignPad > 0 ? { ...basePadding, top: (basePadding?.top ?? 0) + alignPad } : basePadding;
 
+  // Keep the subscription stable when an app passes a new inline listener on each render.
+  const forwardScroll = useCallback(
+    (event: ScrollEvent) => latestProps.current.onScroll?.(event as ListScrollEvent),
+    [],
+  );
+  // A plain list scrolls entirely in native code. Only subscribe when something reads metrics.
+  const needsMetrics =
+    ref != null ||
+    onLoad != null ||
+    onStartReached != null ||
+    onEndReached != null ||
+    onViewableItemsChanged != null ||
+    keepAtEnd ||
+    alignItemsAtEnd ||
+    alignPad !== 0;
   return (
     <NitroList
       {...(nitroProps as object)}
@@ -905,7 +930,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       anchorItem={anchorItem ?? (initialEnd as never)}
       contentPadding={pad}
       refreshControl={refresh as never}
-      onScroll={handleScroll}
+      onScroll={needsMetrics ? handleScroll : onScroll ? forwardScroll : undefined}
       onBind={monitor !== undefined || onBind !== undefined ? handleBind : undefined}
       {...{ [FLYCK_NATIVE]: true, [FLYCK_HANDLE]: handle }}
     />

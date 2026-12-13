@@ -100,8 +100,11 @@ export function flattenDrawer(options: DrawerOptions): { sections: string[]; ite
 export const badgeText = (badge: DrawerItem["badge"]) =>
   badge === undefined || badge === 0 || badge === "" ? "" : String(badge);
 
+const isSearchScalar = (value: unknown) =>
+  typeof value === "string" || typeof value === "number" || typeof value === "boolean" || typeof value === "bigint";
+
 const sameValue = (a: unknown, b: unknown) =>
-  a === b || (typeof a !== "object" && typeof b !== "object" && String(a) === String(b));
+  a === b || (isSearchScalar(a) && isSearchScalar(b) && String(a) === String(b));
 
 /**
  * The item a location shows selected: among the items whose `to` resolves to the location's

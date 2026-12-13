@@ -21,7 +21,7 @@ export function usesDatabase(root: string): boolean {
  * PRODUCT_NAME). Turso ships no x86_64 simulator slice, so a generic simulator build cannot link.
  */
 export function withSimulatorArchs(pbxproj: string): string {
-  return pbxproj.replace(/buildSettings = \{\n([\s\S]*?)\n(\t*)\};/g, (block, body: string, indent: string) => {
+  return pbxproj.replace(/buildSettings = \{\n([\s\S]*?)\n\t*\};/g, (block, body: string) => {
     if (!body.includes("PRODUCT_NAME") || body.includes("EXCLUDED_ARCHS[sdk=iphonesimulator*]")) return block;
     return block.replace(/\n(\t*)PRODUCT_NAME = /, (line, tabs: string) => `\n${tabs}${SETTING}${line}`);
   });

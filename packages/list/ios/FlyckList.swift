@@ -66,11 +66,21 @@ final class HybridFlyckListCellView: HybridFlyckListCellViewSpec {
   }
 }
 
+/// A portal can follow the same row to another index. React resolves its index by id [6].
+/// Removing rows may release portals, even if a later snapshot reuses an id and version.
+struct FlyckListBinding: Equatable {
+  let item: FlyckListItem
+  let width: CGFloat?
+  let height: CGFloat?
+  let horizontal: Bool
+  let epoch: Int
+}
+
 final class FlyckListCell: UICollectionViewCell {
   private(set) var content = FlyckListCellContentView()
   private(set) var container: HybridFlyckListCellView
   var cellId: Double?
-  var itemId: String?
+  var binding: FlyckListBinding?
   weak var list: FlyckCollectionView?
 
   override init(frame: CGRect) {
@@ -90,6 +100,7 @@ final class FlyckListCell: UICollectionViewCell {
     content = spare.content
     container = spare.container
     cellId = spare.cellId
+    binding = spare.binding
     content.cell = self
     contentView.addSubview(content)
   }
@@ -127,6 +138,7 @@ final class FlyckListCell: UICollectionViewCell {
 
 /// [16] A cell root rendered ahead for a row type that has no cell yet, waiting for its first cell.
 struct FlyckPrewarmedRoot {
+  var binding: FlyckListBinding?
   let cellId: Double
   let content: FlyckListCellContentView
   let container: HybridFlyckListCellView
@@ -263,6 +275,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   private var prewarmRetries = 0
   private var onApplied: (any Callback<(), Void>)?
   private var generation = 0
+  private var bindEpoch = 0
   private var registered: Set<String> = []
   private var nextCellId = 0.0
   private weak var bindingCell: FlyckListCell?
@@ -275,7 +288,13 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   /// For device tests, which cannot put a finger on the screen.
   var simulatedTouch: Bool?
   private(set) var crossAxisSize: CGFloat = 0
-  var onScroll: (any Callback<FlyckListScrollEvent, Void>)?
+  var onScroll: (any Callback<FlyckListScrollEvent, Void>)? {
+    didSet {
+      reported = nil
+      // A ref or listener can attach after the initial layout, while the list is stationary.
+      if onScroll != nil && !bounds.isEmpty { setNeedsLayout() }
+    }
+  }
 
   init() {
     let layout = UICollectionViewFlowLayout()
@@ -464,7 +483,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
   }
 
   /// The last event sent, so layout passes that change nothing send nothing.
-  private var reported: [Double] = []
+  private struct ScrollMetrics: Equatable {
+    let offset: CGPoint
+    let content: CGSize
+    let viewport: CGSize
+    let first: Int
+    let last: Int
+  }
+  private var reported: ScrollMetrics?
 
   func reportScroll() {
     guard let onScroll else { return }
@@ -477,15 +503,14 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
       if first < 0 || index < first { first = index }
       if index > last { last = index }
     }
-    let values = [contentOffset.x, contentOffset.y, contentSize.width, contentSize.height,
-                  bounds.width, bounds.height, CGFloat(first), CGFloat(last)].map { Double($0) }
+    let values = ScrollMetrics(offset: contentOffset, content: contentSize, viewport: bounds.size, first: first, last: last)
     guard values != reported else { return }
     reported = values
     do {
       try onScroll.callSync(FlyckListScrollEvent(
-        contentOffset: FlyckListPoint(x: values[0], y: values[1]),
-        contentSize: FlyckListSize(width: values[2], height: values[3]),
-        layoutMeasurement: FlyckListSize(width: values[4], height: values[5]),
+        contentOffset: FlyckListPoint(x: Double(values.offset.x), y: Double(values.offset.y)),
+        contentSize: FlyckListSize(width: Double(values.content.width), height: Double(values.content.height)),
+        layoutMeasurement: FlyckListSize(width: Double(values.viewport.width), height: Double(values.viewport.height)),
         firstVisibleIndex: Double(first), lastVisibleIndex: Double(last)))
     } catch {
       UIErrorHandler.report(error)
@@ -797,6 +822,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let layoutChanged = declared != declaredSizes
     declaredSizes = declared
     let commit = {
+      if !removed.isEmpty { self.bindEpoch += 1 }
       self.items = target
       self.lookup = nil
       self.shiftRecent(prefix: prefix, removed: removed.count, inserted: added.count)
@@ -890,6 +916,7 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
 
   func disconnect() {
     // JavaScript releases every cell's content when the list disconnects.
+    bindEpoch += 1
     spares.removeAll()
     stopMomentum()
     stickyShown = nil
@@ -977,15 +1004,17 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let width = item.width.map { CGFloat($0) } ?? (isHorizontal ? nil : crossAxisSize)
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     FlyckListCell.constrain(container: container, content: content, width: width, height: height)
-    let spare = FlyckPrewarmedRoot(cellId: nextCellId, content: content, container: container)
+    var spare = FlyckPrewarmedRoot(cellId: nextCellId, content: content, container: container)
+    let binding = FlyckListBinding(item: item, width: width, height: height, horizontal: isHorizontal, epoch: bindEpoch)
     nextCellId += 1
     createdByType[type, default: 0] += 1
-    spares[type, default: []].append(spare)
     do {
       try renderer.callSync((spare.cellId, container, item.id, Double(index)))
+      spare.binding = binding
     } catch {
       UIErrorHandler.report(error)
     }
+    spares[type, default: []].append(spare)
     return nearest.count > 1 || (createdByType[type] ?? 0) < prewarmPerType
   }
 
@@ -1018,7 +1047,6 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
         createdByType[item.type, default: 0] += 1
       }
     }
-    cell.itemId = item.id
     cell.list = self
     bind(cell, index: indexPath.item)
     return cell
@@ -1032,8 +1060,13 @@ final class FlyckCollectionView: UICollectionView, UICollectionViewDelegateFlowL
     let height = item.height.map { CGFloat($0) } ?? (isHorizontal ? crossAxisSize : nil)
     cell.constrain(width: width, height: height)
     guard let renderer, let cellId = cell.cellId else { return }
+    // Constrain the root even on a cache hit. UIKit may have resized the cell since its last bind.
+    let binding = FlyckListBinding(item: item, width: width, height: height, horizontal: isHorizontal, epoch: bindEpoch)
+    guard cell.binding != binding else { return }
+    cell.binding = nil
     do {
       try renderer.callSync((cellId, cell.container, item.id, Double(index)))
+      cell.binding = binding
     } catch {
       UIErrorHandler.report(error)
     }
