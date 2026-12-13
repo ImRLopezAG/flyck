@@ -6,6 +6,7 @@ import android.content.Context
 import android.view.ViewTreeObserver
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.RuntimeResources
 import com.margelo.nitro.core.callOnUI
 import com.margelo.nitro.renderer.AndroidHost
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +16,15 @@ import kotlinx.coroutines.withContext
  * `ClipboardManager`. Android 13 and later show their own preview when text is copied, and the
  * system only lets the focused app read the clipboard, so a read from the background gives no text.
  */
-class HybridClipboard : HybridClipboardSpec() {
+class HybridClipboard : HybridClipboardSpec(), AutoCloseable {
+  init {
+    // Outside a runtime, as in a unit test, nothing closes it.
+    runCatching { RuntimeResources.register(this) }
+  }
+
+  /** The runtime that made this object closed: the system clipboard stops holding its listener. */
+  override fun close() = release()
+
   private val manager: ClipboardManager
     get() = AndroidHost.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 

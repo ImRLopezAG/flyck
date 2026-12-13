@@ -74,6 +74,9 @@ final class PushTokenStore {
 }
 
 final class HybridNotifications: HybridNotificationsSpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   /// Whether `setup` wrote `ios.provisional: true` into Info.plist.
   private static var provisional: Bool {
     let options = Bundle.main.object(forInfoDictionaryKey: "FlyckNotifications") as? [String: Any]
@@ -104,7 +107,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { PushTokenStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { PushTokenStore.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
 
   func schedule(request: NativeNotificationRequest) throws -> any Promise<Void> {
@@ -165,7 +170,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { ForegroundNotifications.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { ForegroundNotifications.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
 
   func presentForeground(requestId: String, presentation: String) throws {
@@ -180,7 +187,9 @@ final class HybridNotifications: HybridNotificationsSpec {
         UIErrorHandler.report(error)
       }
     }
-    return PushTokenSubscription(remove: .native { NotificationResponses.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { NotificationResponses.shared.remove(id) }
+    return PushTokenSubscription(remove: .native { dispose() })
   }
   // notifications-routing — end
 

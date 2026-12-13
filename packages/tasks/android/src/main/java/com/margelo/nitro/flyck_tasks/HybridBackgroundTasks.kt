@@ -29,6 +29,7 @@ import com.margelo.nitro.flyck.BACKGROUND_TAG
 import com.margelo.nitro.flyck.HeadlessJs
 import com.margelo.nitro.flyck.notificationSmallIcon
 import com.margelo.nitro.flyck.PatchedNitroUi
+import com.margelo.nitro.flyck.RuntimeListeners
 import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,13 @@ internal object TaskDispatcher {
   fun setHandler(onRun: (String, String) -> Unit, onExpire: (String) -> Unit) {
     this.onRun = onRun
     this.onExpire = onExpire
+  }
+
+  /** Forgets [onRun]'s handler, set by a runtime that closed, unless a newer one replaced it. */
+  fun clearHandler(onRun: (String, String) -> Unit) {
+    if (this.onRun !== onRun) return
+    this.onRun = null
+    this.onExpire = null
   }
 
   /** Starts [run] in JavaScript, which set its handler while its bundle evaluated. */
@@ -81,9 +89,10 @@ class HybridBackgroundTasks : HybridBackgroundTasksSpec() {
     onRun: Callback<(taskId: String, runId: String) -> Unit>,
     onExpire: Callback<(runId: String) -> Unit>,
   ) {
-    onMain {
-      TaskDispatcher.setHandler({ taskId, runId -> onRun.callAndForget(taskId, runId) }, { runId -> onExpire.callAndForget(runId) })
-    }
+    val run: (String, String) -> Unit = { taskId, runId -> onRun.callAndForget(taskId, runId) }
+    onMain { TaskDispatcher.setHandler(run) { runId -> onExpire.callAndForget(runId) } }
+    // The next runtime sets its own; until then, a run finds no handler instead of a closed runtime.
+    RuntimeListeners.add { onMain { TaskDispatcher.clearHandler(run) } }
   }
 
   override fun complete(runId: String, success: Boolean) = onMain { TaskDispatcher.complete(runId, success) }

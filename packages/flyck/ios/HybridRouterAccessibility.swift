@@ -79,6 +79,9 @@ final class AccessibilityStore {
 }
 
 final class HybridRouterAccessibility: HybridRouterAccessibilitySpec {
+  /// Removes this runtime's listeners from the shared stores when the runtime releases this object.
+  private let runtimeListeners = RuntimeListeners()
+
   func setElement(view: any HybridViewSpec, label: String, hint: String, button: Bool) throws {
     guard let nitroView = view as? any View else { return }
     let element: UIView = nitroView.view
@@ -96,7 +99,9 @@ final class HybridRouterAccessibility: HybridRouterAccessibilitySpec {
 
   func addListener(listener: any Callback<(AccessibilityState), Void>) throws -> AccessibilitySubscription {
     let id = AccessibilityStore.shared.add { state in listener.callAndForget(state) }
-    return AccessibilitySubscription(remove: .native { AccessibilityStore.shared.remove(id) })
+    // Also removed when the runtime that made this object closes, so a reload leaves no listener behind.
+    let dispose = runtimeListeners.add { AccessibilityStore.shared.remove(id) }
+    return AccessibilitySubscription(remove: .native { dispose() })
   }
 
   /// Row accessibility actions need no bookkeeping on iOS.

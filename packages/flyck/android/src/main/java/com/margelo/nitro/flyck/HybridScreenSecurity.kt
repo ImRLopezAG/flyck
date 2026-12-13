@@ -143,9 +143,11 @@ class HybridScreenSecurity : HybridScreenSecuritySpec() {
 
   override fun addCaptureListener(listener: Callback<(event: CaptureEvent) -> Unit>): CaptureSubscription {
     val id = CaptureStore.add { event -> listener.callAndForget(event) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { CaptureStore.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        CaptureStore.remove(id)
+        dispose()
         Unit
       }
     return CaptureSubscription(remove)

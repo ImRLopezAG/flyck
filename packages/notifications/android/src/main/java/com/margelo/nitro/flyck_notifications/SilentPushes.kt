@@ -38,6 +38,13 @@ internal object SilentPushDispatcher {
     this.onExpire = onExpire
   }
 
+  /** Forgets [onPush]'s handler, set by a runtime that closed, unless a newer one replaced it. */
+  fun clearHandler(onPush: (String, String) -> Unit) {
+    if (this.onPush !== onPush) return
+    this.onPush = null
+    this.onExpire = null
+  }
+
   /** Starts [push] in JavaScript, which set its handler while its bundle evaluated. */
   fun dispatch(push: SilentPush) {
     val handler = onPush

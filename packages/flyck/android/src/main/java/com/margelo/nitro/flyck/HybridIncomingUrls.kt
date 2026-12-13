@@ -121,9 +121,11 @@ class HybridIncomingUrls : HybridIncomingUrlsSpec() {
   override fun addListener(listener: Callback<(url: IncomingUrl) -> Unit>): UrlSubscription {
     val store = IncomingUrlStore.of(windowId)
     val id = store.add { url -> listener.callAndForget(url) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { store.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        store.remove(id)
+        dispose()
         Unit
       }
     return UrlSubscription(remove)

@@ -132,9 +132,11 @@ class HybridRouterAccessibility : HybridRouterAccessibilitySpec() {
   override fun addListener(listener: Callback<(state: AccessibilityState) -> Unit>): AccessibilitySubscription {
     AccessibilityStore.start()
     val id = AccessibilityStore.add { state -> listener.callAndForget(state) }
+    // Also removed when this runtime closes, so a reload leaves no listener behind.
+    val dispose = RuntimeListeners.add { AccessibilityStore.remove(id) }
     val remove: Callback<() -> Unit> =
       Callback.native {
-        AccessibilityStore.remove(id)
+        dispose()
         Unit
       }
     return AccessibilitySubscription(remove)
