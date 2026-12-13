@@ -96,6 +96,14 @@ abstract class HybridFlyckListViewSpec: com.margelo.nitro.renderer.HybridViewSpe
 
   @DoNotStrip
   @Keep
+  abstract fun setRenderAheadScale(scale: Double): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun setOnMemoryPressure(callback: Callback<(level: Double) -> Unit>?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun scrollToOffset(offset: Double, animated: Boolean): Unit
 
   @DoNotStrip

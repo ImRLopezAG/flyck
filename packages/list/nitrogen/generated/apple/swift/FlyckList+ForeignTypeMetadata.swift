@@ -18,3 +18,10 @@ public func __nitro_FlyckList_metadata_Callback_void___FlyckList__FlyckListScrol
   // Imported C++ records' metadata is always complete (MetadataState::Complete).
   return (unsafeBitCast(margelo.nitro.flyck_list.swift_bridge.Callback_void___FlyckList__FlyckListScrollEvent.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
+
+/// Exported copy of `$sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CDouble) -> Void)>`.
+@_silgen_name("nitro_FlyckList_metadata_Callback_void_double")
+public func __nitro_FlyckList_metadata_Callback_void_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.flyck_list.swift_bridge.Callback_void_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}

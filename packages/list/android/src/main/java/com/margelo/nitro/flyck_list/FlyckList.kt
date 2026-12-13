@@ -1,6 +1,8 @@
 package com.margelo.nitro.flyck_list
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.view.Display
@@ -44,6 +46,8 @@ import kotlin.math.roundToInt
 //     list and pushed out by the next, on the UI thread with no JavaScript per frame.
 // [14] Cells dropped by the recycling pool release their React content (see Pool).
 // [15] A bind that would show the item the cell already shows, at the same size, skips JavaScript.
+// [17] Under memory pressure (onTrimMemory) the list releases rows bound ahead and its spare cells,
+//     their React content included, and tells JavaScript; the frame scheduler scales render-ahead.
 //
 // Remove it once NitroUI ships these (see docs/upstream/nitro-ui-list.md).
 
@@ -153,11 +157,22 @@ class HybridFlyckListView private constructor(
     },
   )
 
+  /** [17] Called with 1 (moderate) or 2 (critical) when the system asks the app to trim memory. */
+  private var onMemoryPressure: Callback<(Double) -> Unit>? = null
+  private val pool = Pool()
+  private val memoryCallbacks = object : ComponentCallbacks2 {
+    override fun onTrimMemory(level: Int) = trimMemory(level)
+    override fun onConfigurationChanged(newConfig: Configuration) {}
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() = trimMemory(80)
+  }
+
   init {
     nativeState.bind(this)
     RuntimeResources.register(this)
+    shell.context.applicationContext.registerComponentCallbacks(memoryCallbacks)
     recycler.layoutManager = layout
-    recycler.setRecycledViewPool(Pool())
+    recycler.setRecycledViewPool(pool)
     recycler.setViewCacheExtension(renderAhead)
     recycler.clipToPadding = false
     recycler.itemAnimator = null
@@ -890,10 +905,32 @@ class HybridFlyckListView private constructor(
   // list bench's photo row in a Release build), so prewarming there had nothing to save.
   override fun setPrewarmRowsPerType(count: Double) {}
 
+  override fun setRenderAheadScale(scale: Double) {
+    renderAhead.scale = scale
+  }
+
+  override fun setOnMemoryPressure(callback: Callback<(Double) -> Unit>?) {
+    onMemoryPressure = callback
+  }
+
+  /**
+   * [17] Trim levels as numbers (the constants are deprecated from API 34): 5 running moderate,
+   * 10 running low, 15 running critical, 20 UI hidden, 40 background, 60 moderate, 80 complete.
+   */
+  private fun trimMemory(level: Int) {
+    if (closed || level < 5) return
+    val pressure = if (level == 15 || level >= 60) 2 else 1
+    renderAhead.drop()
+    if (pressure == 2) pool.trim()
+    onMemoryPressure?.callSync(pressure.toDouble())
+  }
+
   override fun close() {
     if (closed) return
     closed = true
     onScroll = null
+    onMemoryPressure = null
+    shell.context.applicationContext.unregisterComponentCallbacks(memoryCallbacks)
     shell.onLayoutRequested = null
     clearRefreshControl()
     clearDataSource()
@@ -970,6 +1007,20 @@ class HybridFlyckListView private constructor(
         return
       }
       super.putRecycledView(scrap)
+    }
+
+    /** [17] Takes every spare cell out of the pool and releases its React content. */
+    fun trim() {
+      for (type in sized) {
+        while (true) {
+          val holder = getRecycledView(type) ?: break
+          if (holder is Holder) dropped.add(holder)
+        }
+      }
+      if (dropped.isNotEmpty()) {
+        handler.removeCallbacks(releaseDropped)
+        handler.post(releaseDropped)
+      }
     }
   }
 

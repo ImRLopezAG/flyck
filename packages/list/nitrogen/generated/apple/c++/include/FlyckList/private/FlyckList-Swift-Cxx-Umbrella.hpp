@@ -13,6 +13,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
 #pragma redefine_extname $sSo7margeloO5nitroO0089Callback__cxxLRef__cxxConstFlyckListFlyckListScrollEventVoid_lBCGyaIGbaHigGxsbzEelakIoadgVMa _nitro_FlyckList_metadata_Callback_void___FlyckList__FlyckListScrollEvent
+#pragma redefine_extname $sSo7margeloO5nitroO0039CallbackCDoubleVoid_kiFBgaBoaFagChHsicgVMa _nitro_FlyckList_metadata_Callback_void_double
 #pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
 // Include Swift defined types. They define swift::Optional and swift::Array,

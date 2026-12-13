@@ -267,6 +267,24 @@ public final class HybridFlyckListViewSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func setRenderAheadScale(scale: Double) -> bridge.Result_void {
+    do {
+      try __implementation.setRenderAheadScale(scale: scale)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func setOnMemoryPressure(callback: (margelo.nitro.flyck_list.swift_bridge.Callback_void_double)?) -> bridge.Result_void {
+    do {
+      try __implementation.setOnMemoryPressure(callback: callback.map { $0 })
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func scrollToOffset(offset: Double, animated: Bool) -> bridge.Result_void {
     do {
       try __implementation.scrollToOffset(offset: offset, animated: animated)

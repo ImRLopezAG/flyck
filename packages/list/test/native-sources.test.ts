@@ -37,6 +37,56 @@ describe("list native sources", () => {
     );
   });
 
+  // Source checks, not device tests: memory warnings and frame timing cannot be raised in unit tests.
+  // The JS side (pressure in, scale out) is covered in @flyck/ui's List.scheduling tests.
+  it("implements the pressure methods the spec declares, on both platforms, in the generated ABI", () => {
+    const spec = read(join(root, "src/specs/FlyckList.nitro.ts"));
+    const swift = read(join(root, "ios/FlyckList.swift"));
+    const kotlin = read(join(kotlinDir, "FlyckList.kt"));
+    const generatedSwift = read(join(root, "nitrogen/generated/apple/swift/HybridFlyckListViewSpec.swift"));
+    const generatedKotlin = read(join(specDir, "HybridFlyckListViewSpec.kt"));
+    for (const method of ["setRenderAheadScale", "setOnMemoryPressure"]) {
+      expect(spec).toContain(`${method}(`);
+      expect(generatedSwift).toContain(`func ${method}(`);
+      expect(generatedKotlin).toContain(`abstract fun ${method}(`);
+      expect(swift).toContain(`func ${method}(`);
+      expect(kotlin).toContain(`override fun ${method}(`);
+    }
+  });
+
+  it("release prewarmed roots and pooled cells under memory pressure through JavaScript's release signal", () => {
+    const swift = read(join(root, "ios/FlyckList.swift"));
+    expect(swift).toContain("UIApplication.didReceiveMemoryWarningNotification");
+    const release = swift.slice(swift.indexOf("private func releaseSpares("));
+    // index -1 releases the cell's React content; without it a dropped root leaks its portal.
+    expect(release).toMatch(
+      /createdByType\[type\][\s\S]*?renderer\.callSync\(\(spare\.cellId, spare\.container, "", -1\)\)/,
+    );
+    expect(swift).toMatch(
+      /func memoryWarning\(\) \{[\s\S]*?releaseSpares\(keeping: 0\)[\s\S]*?onMemoryPressure\?\.callSync\(2\)/,
+    );
+    // Prewarming reads the capped target, so a scale below 1 or a recent warning holds it back.
+    expect(swift).toContain("guard !prewarmQueued, prewarmTarget > 0, renderer != nil");
+
+    const kotlin = read(join(kotlinDir, "FlyckList.kt"));
+    expect(kotlin).toContain("registerComponentCallbacks(memoryCallbacks)");
+    expect(kotlin).toContain("unregisterComponentCallbacks(memoryCallbacks)");
+    expect(kotlin).toMatch(
+      /private fun trimMemory\(level: Int\) \{[\s\S]*?renderAhead\.drop\(\)[\s\S]*?pool\.trim\(\)/,
+    );
+    // Trimmed cells go through the dropped list, whose release calls JavaScript with index -1.
+    expect(kotlin).toMatch(/fun trim\(\) \{[\s\S]*?dropped\.add\(holder\)[\s\S]*?handler\.post\(releaseDropped\)/);
+  });
+
+  it("render ahead on Android within the current refresh rate's budget, scaled by pressure", () => {
+    const kotlin = read(join(kotlinDir, "RenderAhead.kt"));
+    // Read per frame, not once at construction: a display switching 120 -> 60 Hz doubles the budget.
+    expect(kotlin).toMatch(/private fun work\(frameTime: Long\) \{[\s\S]*?val frameNanos = frameNanos\(\)/);
+    expect(kotlin).not.toMatch(/private val frameNanos/);
+    expect(kotlin).toContain("* scale * backoff");
+    expect(kotlin).toMatch(/var scale = 1\.0\s+set\(value\) \{[\s\S]*?if \(field == 0\.0\) drop\(\)/);
+  });
+
   // A source check, not a device test: the fade is on the native cell's alpha, which no JS API can
   // read (a row's ViewRef is its content view inside the cell). The row behaviour around it (rows
   // rebinding in place, no re-render on index shifts) is covered on device in chat-bench's list harness.

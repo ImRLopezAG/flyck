@@ -26,6 +26,7 @@ import {
   type ListRenderers,
   type ScrollEvent,
 } from "nitro-ui-renderer";
+import { getFrameScheduler, type PressureLevel } from "./frameScheduler";
 import { createBindMonitor } from "./listBindMonitor";
 
 // TEMPORARY native view: flyck's List is NitroUI's List (same component, data source and cell
@@ -51,6 +52,9 @@ type NativeList = {
   /** The display's refresh rate in Hz now. */
   readonly refreshRate?: number;
   setPrewarmRowsPerType?(count: number): void;
+  /** Native builds from before the frame scheduler lack these two. */
+  setRenderAheadScale?(scale: number): void;
+  setOnMemoryPressure?(callback: ((level: number) => void) | undefined): void;
 };
 type NativeListClass = new (queueMicrotask: (apply: () => void) => void) => NativeList;
 type Handle = { current: NativeList | undefined };
@@ -210,6 +214,13 @@ interface ListCommonProps<T> extends Omit<
    * at most 4. Android ignores it: a type's first bind costs no more there than any other.
    */
   prewarmRowsPerType?: number;
+  /**
+   * flyck extra: the list feeds the shared frame scheduler (row binds over the frame budget at the
+   * display's refresh rate, memory warnings) and gives way under its pressure: native render-ahead
+   * shrinks, prewarming stops at critical pressure and viewability callbacks wait for a frame
+   * slice. Binds are timed for it (two clock reads each). Default true.
+   */
+  adaptToPressure?: boolean;
   /** Called once with how long the first rows took to appear after mount. */
   onLoad?: (info: { elapsedTimeInMs: number }) => void;
   onEndReached?: (info: { distanceFromEnd: number }) => void;
@@ -378,6 +389,14 @@ function oneAdded(previous: readonly unknown[], next: readonly unknown[]): numbe
   return 0;
 }
 
+/** Whether defaultKey finds the item's own id or key rather than falling back to its index. */
+function ownKey(item: unknown): boolean {
+  if (item === null || typeof item !== "object") return false;
+  const record = item as { id?: unknown; key?: unknown };
+  const usable = (value: unknown) => typeof value === "string" || typeof value === "number";
+  return usable(record.id) || usable(record.key);
+}
+
 function defaultKey(item: unknown, index: number): string {
   if (item !== null && typeof item === "object") {
     const record = item as { id?: unknown; key?: unknown };
@@ -432,6 +451,8 @@ function DataList<T>(props: ListDataProps<T>) {
     size === undefined ? {} : horizontal ? { width: size } : { height: size };
 
   type SourceRow = { type: string; key: string; data: unknown; width?: number; height?: number };
+  /** Set when a row's key was made unique with its index: such keys move with their rows' indices. */
+  let duplicate = false;
   const makeRow = (value: T, index: number, sep: boolean, next: T | undefined, seen: Set<string>): SourceRow => {
     const kind = getItemType?.(value, index, extraData);
     const type = `t:${kind ?? ""}`;
@@ -439,6 +460,7 @@ function DataList<T>(props: ListDataProps<T>) {
     if (seen.has(key)) {
       if (DEV) console.warn(`[List] Duplicate key "${key}" at index ${index}; keys must be unique.`);
       key = `${key}#${index}`;
+      duplicate = true;
     }
     seen.add(key);
     let size = getFixedItemSize?.(value, index, kind);
@@ -451,7 +473,8 @@ function DataList<T>(props: ListDataProps<T>) {
 
   // What the last render's rows were built from. The rows themselves live in the data source: a
   // copy kept here was copied again for every appended message (10,000 rows in a chat).
-  const built = useRef<{ items: readonly T[]; seen: Set<string>; config: readonly unknown[] }>(undefined);
+  type Built = { items: readonly T[]; seen: Set<string>; config: readonly unknown[]; duplicate: boolean };
+  const built = useRef<Built>(undefined);
   const config = [
     extraData,
     ListHeaderComponent,
@@ -463,6 +486,8 @@ function DataList<T>(props: ListDataProps<T>) {
     itemSeparatorSize,
     horizontal,
   ] as const;
+  // Each callback receives the index. Only default row metadata can survive a shift unchanged.
+  const canShift = keyExtractor === undefined && getItemType === undefined && getFixedItemSize === undefined;
   const previous = built.current;
   /** Every row, when this render rebuilt them all (always the first render). */
   let rows: SourceRow[] | undefined;
@@ -471,19 +496,21 @@ function DataList<T>(props: ListDataProps<T>) {
     // build that row alone and insert it, instead of rebuilding and re-diffing every row. Rows
     // already built keep their key, type and size; pass `extraData` to rebuild them all.
     const added = previous === undefined ? -1 : oneAdded(previous.items, items);
-    if (
+    // A prepend shifts every row after it: only rows keyed by their own id or key can stay.
+    const row =
       previous !== undefined &&
       added >= 0 &&
       ItemSeparatorComponent == null &&
       previous.items.length > 0 &&
+      !previous.duplicate &&
+      (added > 0 || (canShift && previous.items.every(ownKey))) &&
       sameArray(previous.config, config)
-    ) {
-      const seen = previous.seen;
-      const row = makeRow(items[added] as T, added, false, undefined, seen);
-      const listIndex = added + leading;
-      built.current = { items, seen, config };
-      source.insertItem(listIndex, row as never, false);
-    } else {
+        ? makeRow(items[added] as T, added, false, undefined, previous.seen)
+        : undefined;
+    if (row !== undefined && !duplicate) {
+      built.current = { items, seen: previous!.seen, config, duplicate: false };
+      source.insertItem(added + leading, row as never, false);
+    } else if (previous === undefined || !sameArray(previous.config, config) || !patchRows(previous)) {
       // Rebuilt; replaceData keeps a retained row's version when it compares equal, so only new or
       // changed rows bind again. The source publishes synchronously to the native list.
       const list: SourceRow[] = [];
@@ -500,9 +527,57 @@ function DataList<T>(props: ListDataProps<T>) {
       if (ListFooterComponent)
         list.push({ type: FOOTER, key: "f", data: { node: ListFooterComponent }, ...sized(footerSize) });
       rows = list;
-      built.current = { items, seen, config };
+      built.current = { items, seen, config, duplicate };
       source.replaceData(rows as never);
     }
+  }
+
+  /**
+   * Builds only the rows between the unchanged start and end of `data` (compared by identity) and
+   * reuses the rows already in the source for the rest: a row changed, removed, inserted or moved
+   * in a 10,000-row list calls keyExtractor, getItemType and getFixedItemSize for the rows between
+   * those ends, not for every row. False when the change needs every row rebuilt.
+   */
+  function patchRows(previous: Built): boolean {
+    const before = previous.items;
+    // The empty component comes and goes, and index-made keys move: rebuild those.
+    if (before.length === 0 || items.length === 0 || previous.duplicate) return false;
+    const entries = source.getSnapshot().entries as unknown as readonly { item: SourceRow }[];
+    const trailing = ListFooterComponent ? 1 : 0;
+    if (entries.length !== leading + before.length + trailing) return false;
+    const limit = Math.min(before.length, items.length);
+    let start = 0;
+    while (start < limit && Object.is(before[start], items[start])) start++;
+    let tail = 0;
+    while (tail < limit - start && Object.is(before[before.length - 1 - tail], items[items.length - 1 - tail])) tail++;
+    if (start === before.length && start === items.length) {
+      // Same items in a new array: nothing to send.
+      built.current = { ...previous, items };
+      return true;
+    }
+    // The row before the change separates it from the next item, which may have changed.
+    if (ItemSeparatorComponent != null && start > 0) start--;
+    const shift = items.length - before.length;
+    // Rows after the change keep their keys. A key that falls back to the index would move.
+    if (shift !== 0 && !canShift) tail = 0;
+    if (shift !== 0 && tail > 0) {
+      for (let index = items.length - tail; index < items.length; index++) if (!ownKey(items[index])) return false;
+    }
+    const seen = previous.seen;
+    const removedEnd = before.length - tail;
+    for (let index = start; index < removedEnd; index++) seen.delete(entries[leading + index]!.item.key);
+    const next: SourceRow[] = [];
+    for (let index = 0; index < leading + start; index++) next.push(entries[index]!.item);
+    for (let index = start; index < items.length - tail; index++) {
+      const sep = ItemSeparatorComponent != null && index < items.length - 1;
+      next.push(makeRow(items[index] as T, index, sep, sep ? items[index + 1] : undefined, seen));
+    }
+    // A duplicate key in the new rows was made unique with its index: rebuild with a fresh key set.
+    if (duplicate) return false;
+    for (let index = leading + removedEnd; index < entries.length; index++) next.push(entries[index]!.item);
+    built.current = { items, seen, config, duplicate: false };
+    source.replaceData(next as never);
+    return true;
   }
 
   const renderers = useMemo(() => {
@@ -591,6 +666,11 @@ function rowTypeName(type: string) {
   return type;
 }
 
+/** Native render-ahead reach by pressure level: all of it, half, none. */
+const RENDER_AHEAD_SCALE = [1, 0.5, 0] as const;
+/** No display refreshes faster, so a bind under this budget is never slow and skips the rate read. */
+const FASTEST_BUDGET_MS = 1000 / 240;
+
 let warnedInverted = false;
 const nextFrame = (run: () => void) =>
   typeof requestAnimationFrame === "function" ? requestAnimationFrame(run) : setTimeout(run, 16);
@@ -628,6 +708,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     indexOfItem,
     onBind,
     prewarmRowsPerType,
+    adaptToPressure = true,
     ...nitroProps
   } = props;
   if (DEV && inverted && !warnedInverted) {
@@ -642,6 +723,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     DEV ? createBindMonitor({ refreshRate: () => handle.current?.refreshRate, displayType: rowTypeName }) : undefined,
   );
   const [mount] = useState(() => performance.now());
+  const [scheduler] = useState(getFrameScheduler);
   const metrics = useRef<Metrics>({ offset: 0, content: 0, viewport: 0, first: -1, last: -1 });
   const latestProps = useRef(props);
   latestProps.current = props;
@@ -748,6 +830,28 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     if (changed.length > 0) callback({ viewableItems: [...visible.values()], changed });
   };
 
+  // Under pressure, viewability waits for a frame slice and runs once for the latest metrics.
+  const deferredViewability = useRef<{ metrics: Metrics; cancel: () => void } | undefined>(undefined);
+  const scheduleViewability = (m: Metrics) => {
+    if (!latestProps.current.onViewableItemsChanged) return;
+    const pending = deferredViewability.current;
+    if (pending !== undefined) {
+      pending.metrics = m;
+      return;
+    }
+    if (latestProps.current.adaptToPressure === false || scheduler.pressure() === 0) return updateViewability(m);
+    const entry = { metrics: m, cancel: () => {} };
+    deferredViewability.current = entry;
+    entry.cancel = scheduler.schedule(
+      () => {
+        deferredViewability.current = undefined;
+        updateViewability(entry.metrics);
+      },
+      { label: "list.viewability" },
+    );
+  };
+  useEffect(() => () => deferredViewability.current?.cancel(), []);
+
   const handleScroll = useCallback(
     (raw: ScrollEvent) => {
       const event = raw as ListScrollEvent;
@@ -799,7 +903,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
         const next = Math.max(0, Math.floor(viewport - rows));
         if (Math.abs(next - alignPadRef.current) >= 1) setAlignPad(next);
       } else if (alignPadRef.current !== 0) setAlignPad(0);
-      updateViewability(m);
+      scheduleViewability(m);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [horizontal, dataSource, endThreshold, basePadding?.left, basePadding?.top, toUser],
@@ -808,9 +912,15 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
   const handleBind = useCallback(
     (info: ListBindInfo) => {
       monitor?.record(info);
+      // Binds that created native views are mount costs, as in the monitor: only updates count.
+      if (latestProps.current.adaptToPressure !== false && !info.created) {
+        // A bind that may be slow reads the rate now: the display can switch between 60 and 120 Hz.
+        if (info.durationMs > FASTEST_BUDGET_MS) scheduler.setRefreshRate(handle.current?.refreshRate);
+        scheduler.reportWork(info.durationMs);
+      }
       latestProps.current.onBind?.(info);
     },
-    [monitor],
+    [monitor, scheduler, handle],
   );
 
   const scrollToIndex = (params: ScrollToIndexParams) => {
@@ -876,13 +986,41 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
     }
   }
   const prewarm = prewarmRowsPerType ?? 1;
-  const sentPrewarm = useRef(1);
+  const prewarmRef = useRef(prewarm);
+  prewarmRef.current = prewarm;
+  const adaptRef = useRef(adaptToPressure);
+  adaptRef.current = adaptToPressure;
+  // The native defaults are 1 and 1: only a change needs a call.
+  const sent = useRef({ prewarm: 1, scale: 1 });
+  /** Sends the prewarm count and render-ahead scale for the current pressure. */
+  const syncRenderAhead = useCallback(() => {
+    const native = handle.current;
+    if (native === undefined) return;
+    const level: PressureLevel = adaptRef.current ? scheduler.pressure() : 0;
+    const scale = RENDER_AHEAD_SCALE[level];
+    const count = level === 2 ? 0 : level === 1 ? Math.min(prewarmRef.current, 1) : prewarmRef.current;
+    if (sent.current.prewarm !== count) {
+      sent.current.prewarm = count;
+      native.setPrewarmRowsPerType?.(count);
+    }
+    if (sent.current.scale !== scale) {
+      sent.current.scale = scale;
+      native.setRenderAheadScale?.(scale);
+    }
+  }, [handle, scheduler]);
+  useLayoutEffect(syncRenderAhead, [syncRenderAhead, prewarm, adaptToPressure]);
   useLayoutEffect(() => {
-    // The native default is 1: only a change needs the call.
-    if (sentPrewarm.current === prewarm) return;
-    sentPrewarm.current = prewarm;
-    handle.current?.setPrewarmRowsPerType?.(prewarm);
-  }, [handle, prewarm]);
+    if (!adaptToPressure) return;
+    scheduler.setRefreshRate(handle.current?.refreshRate);
+    const unsubscribe = scheduler.subscribe(syncRenderAhead);
+    const native = handle.current;
+    // The native list has released its spare cells by now; the scheduler spreads the word.
+    native?.setOnMemoryPressure?.((level) => scheduler.reportPressure("memory", level >= 2 ? 2 : 1));
+    return () => {
+      unsubscribe();
+      native?.setOnMemoryPressure?.(undefined);
+    };
+  }, [adaptToPressure, handle, scheduler, syncRenderAhead]);
 
   const stickyKey = stickyIds.join("\u0000");
   const sentSticky = useRef("");
@@ -931,7 +1069,7 @@ function SourceList<Types, T>(props: CoreProps<Types, T>) {
       contentPadding={pad}
       refreshControl={refresh as never}
       onScroll={needsMetrics ? handleScroll : onScroll ? forwardScroll : undefined}
-      onBind={monitor !== undefined || onBind !== undefined ? handleBind : undefined}
+      onBind={monitor !== undefined || onBind !== undefined || adaptToPressure ? handleBind : undefined}
       {...{ [FLYCK_NATIVE]: true, [FLYCK_HANDLE]: handle }}
     />
   );
