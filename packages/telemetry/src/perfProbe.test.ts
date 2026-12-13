@@ -237,6 +237,10 @@ describe("native bridge consistency", () => {
     expect(read("../android/src/main/java/com/margelo/nitro/flyck_telemetry/TelemetryActivityListener.kt")).toContain(
       "attachGpu(activity.window)",
     );
+    expect(read("../android/src/main/java/com/margelo/nitro/flyck_telemetry/TelemetryActivityListener.kt")).toContain(
+      "detachGpu(activity.window)",
+    );
+    expect(swift).not.toContain("Self.read() ?? 0");
     // iOS: process GPU time from the kernel, unsupported on the simulator.
     expect(swift).toContain("TASK_POWER_INFO_V2");
     expect(swift).toContain("task_gpu_utilisation");

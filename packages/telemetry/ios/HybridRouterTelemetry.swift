@@ -192,11 +192,12 @@ private final class TelemetryProcessGpu {
   init(window: TimeInterval, report: @escaping (GpuWindow) -> Void) {
     timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "flyck.telemetry.gpu", qos: .utility))
     timer.schedule(deadline: .now() + window, repeating: window, leeway: .milliseconds(50))
-    last = (DispatchTime.now().uptimeNanoseconds, Self.read() ?? 0)
+    last = Self.read().map { (DispatchTime.now().uptimeNanoseconds, $0) }
     timer.setEventHandler { [weak self] in
-      guard let self, let previous = self.last, let gpu = Self.read() else { return }
+      guard let self, let gpu = Self.read() else { return }
       let now = DispatchTime.now().uptimeNanoseconds
-      self.last = (now, gpu)
+      defer { self.last = (now, gpu) }
+      guard let previous = self.last else { return }
       // The counter only grows; a smaller value means it was reset, so this window has no figure.
       guard gpu >= previous.gpu, now > previous.uptime else { return }
       report(GpuWindow(

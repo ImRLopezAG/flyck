@@ -15,4 +15,10 @@ class TelemetryActivityListener : FlyckActivityListener {
     HybridRouterTelemetry.attachGpu(activity.window)
     // perf — end
   }
+
+  // perf — begin
+  override fun onDestroy(activity: FlyckActivity) {
+    HybridRouterTelemetry.detachGpu(activity.window)
+  }
+  // perf — end
 }

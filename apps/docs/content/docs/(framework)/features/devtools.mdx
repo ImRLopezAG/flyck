@@ -92,9 +92,9 @@ The Performance panel shows a development-only stream of numbers. It never inclu
 - **GPU time**, when `@flyck/telemetry` is installed:
   - Android 12 and later: `frameGpuDuration`, the GPU time of each frame the app's window rendered, from `FrameMetrics.GPU_DURATION`.
   - iOS devices: `processGpuTime`, the GPU time the kernel charged to the app process in each window. This covers the app's own GPU work, such as Metal or Core Image. Core Animation composites in the system render server, so a plain UIKit app can show little or no GPU time here.
-- **Presentation time**, the moment a frame reached the display: neither platform has a public API for this, so it is always listed as unavailable.
+- **Presentation time**, the moment a frame reached the display: Flyck’s window-level probes cannot observe individual drawable presentations, so they report this as unavailable. GPU durations and display callbacks do not establish presentation timestamps.
 
-When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling runs only while the panel is observing, and stops when it disconnects.
+When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling starts with the first performance observer and stops when the last one disconnects.
 
 ### On-device overlay
 

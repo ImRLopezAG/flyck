@@ -172,6 +172,10 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
     internal fun attachGpu(window: Window?) {
       frameGpu?.attach(window)
     }
+
+    internal fun detachGpu(window: Window) {
+      frameGpu?.detachIfCurrent(window)
+    }
     // perf — end
     private var drawn = false
 
@@ -268,6 +272,10 @@ private class FrameGpu(
     detach()
     if (next == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     runCatching { next.addOnFrameMetricsAvailableListener(listener, handler) }.onSuccess { window = next }
+  }
+
+  fun detachIfCurrent(previous: Window) {
+    if (window === previous) detach()
   }
 
   private fun detach() {

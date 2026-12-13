@@ -701,7 +701,7 @@ function sampleMetrics(
     const reason = gpu === undefined || gpu.status === "supported" ? nativeGap() : gpu.status;
     recordPerf({ kind: "unavailable", source: "native", metric: "gpuTime", reason });
   }
-  // Neither iOS nor Android has a public API for when an app's frame reached the display.
+  // These window-level probes do not own the compositor surface or individual drawables.
   recordPerf({
     kind: "unavailable",
     source: "native",
