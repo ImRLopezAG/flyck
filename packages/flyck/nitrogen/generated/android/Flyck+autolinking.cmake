@@ -16,6 +16,7 @@ target_sources(Flyck PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAccessibilityState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAccessibilitySubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAppStateSubscription.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_bool.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_AccessibilityState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_CaptureEvent.cpp"
@@ -34,6 +35,7 @@ target_sources(Flyck PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridDrawerHostSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridDurableStoreSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridIncomingUrlsSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNativeViewLifetimeSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStateSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNetworkMonitorSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterAccessibilitySpec.cpp"
@@ -46,6 +48,7 @@ target_sources(Flyck PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNetworkType.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSavedNavigationState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JUrlSubscription.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JViewProbe.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JWindowState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/FlyckCxxModule.cpp"
 )

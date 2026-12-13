@@ -17,6 +17,8 @@
 #include <Flyck/private/JHybridDurableStoreSpec.hpp>
 #include <Flyck/private/JHybridIncomingUrlsSpec.hpp>
 #include <Flyck/private/JCallback_void_IncomingUrl.hpp>
+#include <Flyck/private/JHybridNativeViewLifetimeSpec.hpp>
+#include <Flyck/private/JCallback_bool.hpp>
 #include <Flyck/private/JHybridNavigationStateSpec.hpp>
 #include <Flyck/private/JHybridNetworkMonitorSpec.hpp>
 #include <Flyck/private/JCallback_void_NetworkInfo.hpp>
@@ -39,6 +41,8 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridDurableStoreSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridIncomingUrlsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_IncomingUrl::registerNatives();
+    margelo::nitro::flyck::JHybridNativeViewLifetimeSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JCallback_bool::registerNatives();
     margelo::nitro::flyck::JHybridNavigationStateSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridNetworkMonitorSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_NetworkInfo::registerNatives();
@@ -53,6 +57,7 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.DrawerHost", JHybridDrawerHostSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", JHybridDurableStoreSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", JHybridIncomingUrlsSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.NativeViewLifetime", JHybridNativeViewLifetimeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", JHybridNavigationStateSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", JHybridNetworkMonitorSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", JHybridRouterAccessibilitySpec::Class::get());

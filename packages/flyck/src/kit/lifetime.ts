@@ -1,3 +1,8 @@
+import { endScope } from "./lifetimes";
+
+/** Defined by the bundler: true in development, false in release builds. */
+declare const __DEV__: boolean;
+
 /** Counts only. No resource names, URLs, or credentials are retained for diagnostics. */
 export class Lifetime {
   #resources = new Map<() => void, "timer" | "listener" | "work">();
@@ -54,6 +59,7 @@ export class Lifetime {
         errors.push(error);
       }
     }
+    if (typeof __DEV__ !== "undefined" && __DEV__) endScope(this, outstanding, errors.length);
     if (errors.length) throw new AggregateError(errors, "Lifetime cleanup failed");
     return outstanding;
   }

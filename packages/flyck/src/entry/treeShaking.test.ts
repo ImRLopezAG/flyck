@@ -75,4 +75,17 @@ describe("flyck/entry tree shaking", () => {
     expect(development.code).toContain("recordStartupMark");
   });
   // perf — end
+
+  // lifetimes — begin
+  it("drops the lifetime checks from a release build and keeps them in development", async () => {
+    const release = await bundleEntry({ hasDrawer: false, hasQuery: true, dev: false });
+    const development = await bundleEntry({ hasDrawer: false, hasQuery: true, dev: true });
+    const lifetimes = (rendered: readonly string[]) => rendered.some((id) => id.endsWith("kit/lifetimes.ts"));
+    expect(lifetimes(release.rendered)).toBe(false);
+    for (const marker of ["connectNativeLifetimes", "watchRelease", "endScope"])
+      expect(release.code).not.toContain(marker);
+    expect(lifetimes(development.rendered)).toBe(true);
+    expect(development.code).toContain("connectNativeLifetimes");
+  });
+  // lifetimes — end
 });

@@ -57,6 +57,20 @@
         "language": "swift"
       }
     },
+    "NativeViewLifetime": {
+      "android": {
+        "implementation": {
+          "className": "HybridNativeViewLifetime"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridNativeViewLifetime"
+        },
+        "language": "swift"
+      }
+    },
     "NavigationState": {
       "android": {
         "implementation": {

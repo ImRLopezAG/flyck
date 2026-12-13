@@ -12,6 +12,7 @@
 #include <Flyck/private/HybridDrawerHostSpecSwift.hpp>
 #include <Flyck/private/HybridDurableStoreSpecSwift.hpp>
 #include <Flyck/private/HybridIncomingUrlsSpecSwift.hpp>
+#include <Flyck/private/HybridNativeViewLifetimeSpecSwift.hpp>
 #include <Flyck/private/HybridNavigationStateSpecSwift.hpp>
 #include <Flyck/private/HybridNetworkMonitorSpecSwift.hpp>
 #include <Flyck/private/HybridRouterAccessibilitySpecSwift.hpp>
@@ -28,6 +29,7 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.DrawerHost", HybridDrawerHostSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.DurableStore", HybridDurableStoreSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.IncomingUrls", HybridIncomingUrlsSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.NativeViewLifetime", HybridNativeViewLifetimeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NavigationState", HybridNavigationStateSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.NetworkMonitor", HybridNetworkMonitorSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.RouterAccessibility", HybridRouterAccessibilitySpecSwift::Class::get());

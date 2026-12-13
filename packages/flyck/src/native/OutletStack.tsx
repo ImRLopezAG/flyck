@@ -38,6 +38,9 @@ import {
   type NativeState,
   type Reconciler,
 } from "./reconciler";
+// lifetimes — begin
+import { connectNativeLifetimes, watchMount, watchRelease } from "../kit/lifetimes";
+// lifetimes — end
 import { dispatchFromRouter, ScreenContext, useScreenPrevention, type NativePreventRemove } from "./screenEvents";
 import { useOptionalTheme } from "../extensions/presentation";
 // i18n — begin
@@ -63,6 +66,13 @@ const nativePreventRemove = isCapabilitySupported("usePreventRemove")
   ? (navigationModule as { usePreventRemove?: NativePreventRemove }).usePreventRemove
   : undefined;
 // capabilities — end
+
+// lifetimes — begin
+/** Defined by the bundler: true in development, false in release builds. */
+declare const __DEV__: boolean;
+/** Inlined, so a release bundler folds it and drops the lifetime checks with their module. */
+const development = typeof __DEV__ !== "undefined" && __DEV__;
+// lifetimes — end
 
 const Stack = createStackNavigator();
 const Split = createSplitNavigator();
@@ -132,6 +142,17 @@ function EntryScreen({ depth, outlet }: { depth: number; outlet: string }) {
   // The screen's bar item handlers and unwritten search text go with it.
   const leafId = matches?.at(-1)?.id;
   useEffect(() => holdScreenKey(leafId), [leafId]);
+  // lifetimes — begin
+  // In development, observers hear whether an unmounted screen's object, which its hooks and
+  // handlers capture, is let go.
+  const leafRoute = useRef<string | undefined>(undefined);
+  leafRoute.current = matches?.at(-1)?.routeId;
+  useEffect(() => {
+    if (!development) return undefined;
+    watchMount(screen);
+    return () => watchRelease("screen", screen, leafRoute.current);
+  }, [screen]);
+  // lifetimes — end
   const start = matches === undefined ? depth : entry?.modal === true ? modalDepth(router, matches, depth) : depth;
   // Memoized, so a navigator re-render after `useScreenOptions` does not render the route again.
   const content = useMemo(
@@ -238,12 +259,21 @@ export function SyncedContainer({
   // remount disposes them, and the effect makes new ones that start from the container's state.
   // Keyed by the layout's content, since a slot passes a new layout object on each render.
   const layoutKey = JSON.stringify(layout);
-  const live = useRef<{ key: string; reconciler: Reconciler; inspector: NativeInspector } | undefined>(undefined);
+  const live = useRef<
+    | {
+        key: string;
+        reconciler: Reconciler;
+        inspector: NativeInspector;
+        lifetimes: ReturnType<typeof connectNativeLifetimes> | undefined;
+      }
+    | undefined
+  >(undefined);
   const connect = () => {
     const key = `${layoutKey} ${slot ?? ""}`;
     if (live.current?.key === key) return { ...live.current, fresh: false };
     live.current?.reconciler.dispose();
     live.current?.inspector.dispose();
+    live.current?.lifetimes?.dispose();
     live.current = {
       key,
       reconciler: createReconciler({
@@ -260,6 +290,8 @@ export function SyncedContainer({
         layout,
         ...(slot === undefined ? { router } : {}),
       }),
+      // In development, checks that native lets go of the screens the router removes.
+      lifetimes: development ? connectNativeLifetimes(router.outlets) : undefined,
     };
     return { ...live.current, fresh: true };
   };
@@ -271,6 +303,7 @@ export function SyncedContainer({
     return () => {
       live.current?.reconciler.dispose();
       live.current?.inspector.dispose();
+      live.current?.lifetimes?.dispose();
       live.current = undefined;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -282,7 +315,9 @@ export function SyncedContainer({
       probe.state = state;
       probe.container = ref.current;
     }
-    connect().inspector.reportNative(state);
+    const { inspector, lifetimes } = connect();
+    inspector.reportNative(state);
+    lifetimes?.report(state);
     if (state !== undefined) instrumentationOf(router)?.nativeState();
     onNativeState?.(state);
   };
