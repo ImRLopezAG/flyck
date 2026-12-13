@@ -40,15 +40,24 @@ Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 
 ### In the workspace's CI
 
-Pull requests run the unit tests, lint, typecheck, the docs build and the packed-package checks (the `gate` job). Run the full device suite locally when changing native code or navigation. CI covers a subset of the harness tests.
+Pull requests check changed files only. Pushes to `main` run the workspace gate, packed starter builds and Chat harnesses. The iOS harness checks navigation, list behavior, persistence and row binding. Its Debug benchmark measures the row render through its layout effect against a 16.7 ms budget at the 95th percentile.
 
-On code pull requests and pushes to `main`, the `minimal-app` job builds the packed starter for Android and iOS. The `native-runtime` job runs Chat on an iOS simulator and checks navigation, list behavior, persistence and row binding. It also runs weekly. The Debug benchmark checks that the 95th percentile of text row binding stays below one 60 Hz frame (16.7 ms). This measures the row render through its layout effect, not a full display frame.
+### Native visual checks
 
-To build a branch manually, use the Actions tab or run the following command.
+The `native-runtime` matrix renders Chat’s `native-visual.harness.tsx` with Flyck styles on an iPhone 17 Pro (1206 × 2622) and a Pixel 6 (1080 × 2400, API 35). The host requires a fresh screenshot while the view is mounted. A skipped harness, missing image, wrong size or mismatched pixel fails the job.
+
+To reproduce on a matching portrait device after installing dependencies and building Chat’s workspace dependencies, run from the repository root with the simulator UDID or emulator serial.
 
 ```bash
-gh workflow run ci.yml --ref <branch> -f platform=ios   # or android, or both
+bun scripts/native-visual.ts ios "$UDID"
+adb -s "$SERIAL" reverse tcp:9878 tcp:9878
+bun scripts/native-visual.ts android "$SERIAL"
+adb -s "$SERIAL" reverse --remove tcp:9878
 ```
+
+The baseline in `scripts/native-visual.ts` specifies red and blue outer quarters and a white-over-black center. It checks exact decoded RGBA values away from system chrome, rounded edges, column rounding and the center’s safe-area offset. It does not cover text, animations or pixels in those margins.
+
+On failure, inspect the platform’s `native-visual` artifact within seven days. Compare `actual.png` and the first mismatch in `failure.txt` with the intended layout. For an intentional change, review both device captures and update the affected coordinates or colors and comparator tests together. Never promote the failing screenshot automatically. Capture failures before a PNG exists may leave only logs.
 
 ## `renderRouter`
 
