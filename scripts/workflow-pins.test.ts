@@ -46,3 +46,13 @@ test("only pushes to main run the workspace gate, native builds and simulator", 
     expect(section.split("\n")[1]).toBe("    if: github.event_name == 'push' && github.ref == 'refs/heads/main'");
   }
 });
+
+test("both main-only runtime legs check native screenshots and retain failures", () => {
+  const runtime = readFileSync(join(workflows, "ci.yml"), "utf8").split("\n  native-runtime:")[1]!;
+  expect(runtime).toContain("platform: [ios, android]");
+  for (const platform of ["ios", "android"]) {
+    expect(runtime).toContain(`bun scripts/native-visual.ts ${platform} `);
+  }
+  expect(runtime).toContain("adb reverse tcp:9878 tcp:9878");
+  expect(runtime).toMatch(/uses: actions\/upload-artifact@.*\n +if: failure\(\)/);
+});
