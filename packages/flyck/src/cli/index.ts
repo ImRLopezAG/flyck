@@ -8,7 +8,8 @@ import { applyRoutesDirectory } from "./conventions";
 import { readPluginEntry } from "./splash";
 import { discoverModules, type DiscoveredModule } from "./discover";
 import { inTreeModules } from "./in-tree";
-import { doctor } from "./doctor-run";
+import { developer, developerHelp } from "./developer";
+import { doctor, doctorUsage, parseDoctorArgs } from "./doctor-run";
 import { release } from "./release";
 import { size } from "./size";
 import { parsePrepareArgs, runPrepare } from "./prepare";
@@ -46,6 +47,15 @@ async function setup(root: string) {
 async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
   const root = process.cwd();
+  if (command && Object.hasOwn(developerHelp, command))
+    return developer(root, command as keyof typeof developerHelp, argv.slice(1));
+  if (command === "doctor") {
+    if (argv.includes("--help") || argv.includes("-h")) {
+      console.log(doctorUsage);
+      return 0;
+    }
+    parseDoctorArgs(argv.slice(1));
+  }
   if (command === "add" && argv.length === 3) {
     const result = await runGenerator(root, argv[1]!, argv[2]!, await modulesFor(root));
     report(command, root, result.written);
@@ -80,7 +90,7 @@ async function main(argv: readonly string[]): Promise<number> {
     .flatMap(({ module }) => module.generators ?? [])
     .map((entry) => `  add ${entry.name} ${entry.argument}    ${entry.description}\n`)
     .join("");
-  const names = new Set(["add", "setup", "prepare", "doctor", "release", "size"]);
+  const names = new Set(["add", "setup", "prepare", "doctor", "release", "size", ...Object.keys(developerHelp)]);
   for (const contribution of commands) {
     if (names.has(contribution.name)) throw new Error(`Duplicate CLI command: ${contribution.name}`);
     names.add(contribution.name);
@@ -88,13 +98,19 @@ async function main(argv: readonly string[]): Promise<number> {
   const contribution = commands.find((entry) => entry.name === command);
   if (contribution !== undefined) return contribution.run(root, argv.slice(1));
   console.log(
-    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
+    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${Object.entries(
+      developerHelp,
+    )
+      .map(([name, help]) => `  ${name} ${help} [--json]\n`)
+      .join("")}${commands.map((entry) => `  ${entry.name}    ${entry.description}`).join("\n")}`,
   );
   return command === undefined || command === "--help" ? 0 : 1;
 }
 try {
   process.exitCode = await main(process.argv.slice(2));
 } catch (error) {
-  console.error(`flyck: ${error instanceof Error ? error.message : String(error)}`);
+  const message = error instanceof Error ? error.message : String(error);
+  if (process.argv.includes("--json")) console.log(JSON.stringify({ command: process.argv[2], error: message }));
+  else console.error(`flyck: ${message}`);
   process.exitCode = 1;
 }
