@@ -230,6 +230,21 @@ describe("incremental updates", () => {
 });
 
 describe("pressure", () => {
+  test("fast recycled binds reach the timing callback without reading the native refresh rate", () => {
+    const onBind = vi.fn();
+    mount(<List data={messages(3)} renderItem={() => null} onBind={onBind} />);
+    const readRate = vi.fn(() => 60);
+    (renderedLists.at(-1)!.flyckListHandle as { current: unknown }).current = {
+      ...native,
+      get refreshRate() {
+        return readRate();
+      },
+    };
+    for (let index = 0; index < 3; index++) bind({ index, durationMs: 1 });
+    expect(onBind).toHaveBeenCalledTimes(3);
+    expect(readRate).not.toHaveBeenCalled();
+  });
+
   test("binds over budget raise pressure at 120 Hz, but the same binds fit 60 Hz", () => {
     mount(<List data={messages(3)} renderItem={() => null} />);
     native.refreshRate = 60;

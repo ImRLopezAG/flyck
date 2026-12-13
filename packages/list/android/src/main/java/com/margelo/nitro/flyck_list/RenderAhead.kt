@@ -56,7 +56,6 @@ internal class RenderAhead(
   /** [17] Backs off after late frames: halves on each, recovers a tenth per frame on time. */
   var backoff = 1.0
     private set
-  private var lastFrameTime = 0L
 
   /** The current frame budget: the display's mode can change while the list is on screen. */
   private fun frameNanos(): Long {
@@ -102,19 +101,26 @@ internal class RenderAhead(
     recycler.post { work(frameTime) }
   }
 
+  // A move while work is pending is folded into that work, so consecutive work calls can be
+  // two vsyncs apart even at full FPS. Sample the very next vsync after each work frame instead.
+  private var lastFrameTime = 0L
+  private var sampleBudgetNanos = 0L
+  private val sampleNextFrame = Choreographer.FrameCallback { frameTime ->
+    val gap = frameTime - lastFrameTime
+    if (lastFrameTime != 0L && gap > 0 && gap < sampleBudgetNanos * 4) {
+      val late = gap > sampleBudgetNanos * 3 / 2
+      backoff = if (late) (backoff * 0.5).coerceAtLeast(0.25) else (backoff + 0.1).coerceAtMost(1.0)
+    }
+  }
+
   private fun work(frameTime: Long) {
     scheduled = false
     if (direction == 0 || scale == 0.0 || count() == 0 || recycler.adapter == null || !recycler.isAttachedToWindow) return
     owed = owed.coerceAtLeast(0)
     val frameNanos = frameNanos()
-    // Consecutive frames only: a gap of several frames is the list resting between moves, not a
-    // late frame.
-    val gap = frameTime - lastFrameTime
-    if (lastFrameTime != 0L && gap > 0 && gap < frameNanos * 4) {
-      val late = gap > frameNanos * 3 / 2
-      backoff = if (late) (backoff * 0.5).coerceAtLeast(0.25) else (backoff + 0.1).coerceAtMost(1.0)
-    }
     lastFrameTime = frameTime
+    sampleBudgetNanos = frameNanos
+    Choreographer.getInstance().postFrameCallback(sampleNextFrame)
     val deadline = frameTime + frameNanos - 2_000_000L
     val viewport = recycler.height.coerceAtLeast(1)
     val reach = ((viewport / 2 + (velocity * averageBindNanos / 1e6 * 2)) * scale * backoff).toInt()

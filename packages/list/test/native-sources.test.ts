@@ -83,6 +83,9 @@ describe("list native sources", () => {
     // Read per frame, not once at construction: a display switching 120 -> 60 Hz doubles the budget.
     expect(kotlin).toMatch(/private fun work\(frameTime: Long\) \{[\s\S]*?val frameNanos = frameNanos\(\)/);
     expect(kotlin).not.toMatch(/private val frameNanos/);
+    // Moves can be coalesced while work is pending. Only the next vsync measures a single frame.
+    expect(kotlin).toMatch(/lastFrameTime = frameTime[\s\S]*?postFrameCallback\(sampleNextFrame\)/);
+    expect(kotlin).toMatch(/val sampleNextFrame = Choreographer.FrameCallback [^{]*\{[^}]*frameTime - lastFrameTime/);
     expect(kotlin).toContain("* scale * backoff");
     expect(kotlin).toMatch(/var scale = 1\.0\s+set\(value\) \{[\s\S]*?if \(field == 0\.0\) drop\(\)/);
   });
