@@ -95,6 +95,8 @@ jobs:
         if: env.CODE == 'true'
       - run: bunx turbo run typecheck $AFFECTED
         if: env.CODE == 'true'
+      - run: bun scripts/perf.ts scripts/perf-baseline.jsonl scripts/perf-candidate.jsonl
+        if: env.CODE == 'true'
       - run: bun run test:scripts && bunx turbo run test --concurrency=4 $AFFECTED
         if: env.CODE == 'true'
       - name: Cross-package augmentation checks
