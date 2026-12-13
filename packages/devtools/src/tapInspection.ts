@@ -1,47 +1,11 @@
 import type { InspectedHit, InspectedNativeView, TapCaptureSubscription, TapPoint } from "flyck/kit";
+import type { NativeViewReport, TapInspectionResult, TapInspectionState } from "./protocol";
 import type { StyledViewSnapshot } from "./styles";
 
 /** The parts of flyck's native `ViewInspector` the tap inspection uses. */
 export interface TapInspectorHost {
   captureTap(onTap: (point: TapPoint) => void): TapCaptureSubscription;
   hitTest(x: number, y: number, candidates: unknown[]): Promise<InspectedHit>;
-}
-
-/** A native view as the panel shows it, its numbers rounded and its text cut short again here. */
-export interface NativeViewReport {
-  attached: boolean;
-  frame: { x: number; y: number; width: number; height: number };
-  nativeClass: string;
-  hidden: boolean;
-  alpha: number;
-  accessibility: { element: boolean; label?: string; hint?: string; role: string; secure: boolean };
-}
-
-/** What one picking tap found. */
-export interface TapInspectionResult {
-  /** Milliseconds since the epoch, when the tap's hit test finished. */
-  at: number;
-  /** Where the tap landed in window coordinates: points on iOS, dp on Android. */
-  point: { x: number; y: number };
-  /** The innermost styled view holding the tapped spot, with its own native geometry and accessibility. */
-  target?: StyledViewSnapshot & { native: NativeViewReport };
-  /** The frontmost native view under the tap, styled or not. */
-  hit?: NativeViewReport;
-  /**
-   * Why there is no target: `unstyled` when no styled view holds the spot, `stale` when the one that
-   * did unmounted before the answer came back, `failed` when the native hit test failed.
-   */
-  missing?: "unstyled" | "stale" | "failed";
-}
-
-/** The tap inspection as a window reports it to the panel. */
-export interface TapInspectionState {
-  /** Whether the device is waiting for a picking tap now. */
-  active: boolean;
-  /** Why picking cannot start on this build, such as a missing native module. */
-  unavailable?: string;
-  /** The last pick, kept until the next one starts. */
-  result?: TapInspectionResult;
 }
 
 /** A mounted styled view and a reader for its native view; see {@link styledViewHandles}. */
