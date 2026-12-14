@@ -4,12 +4,16 @@ import { join } from "node:path";
 
 const dist = join(import.meta.dirname, "../dist");
 const read = (path: string) => readFileSync(join(dist, decodeURI(path)), "utf8");
+assert(read("/docs/index.html").includes('href="/docs/llms"'), "Missing LLMs link in the Framework sidebar");
+const guide = read("/docs/llms/index.html");
+assert(guide.includes('href="/llms.txt"'), "Missing llms.txt link in the LLMs guide");
 const index = read("/llms.txt");
 const full = read("/llms-full.txt");
 assert.match(index, /^# Flyck\n/);
 const links = new Set(Array.from(index.matchAll(/\]\((https?:\/\/[^)]+)\)/g), ([, url]) => new URL(url!).pathname));
 for (const section of ["", "/docs", "/docs/cli", "/docs/ui", "/docs/reference"]) {
   const path = section + "/llms-full.txt";
+  assert(guide.includes(`href="${path}"`), `Missing LLMs guide link to ${path}`);
   assert(links.has(path), `Missing index link to ${path}`);
   assert.match(read(path), /^# .+\n\nURL: https?:\/\//);
 }

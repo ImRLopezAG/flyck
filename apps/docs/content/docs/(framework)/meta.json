@@ -16,6 +16,7 @@
     "---Configure and ship---",
     "...guides",
     "---More---",
-    "upstream-patches"
+    "upstream-patches",
+    "llms"
   ]
 }
