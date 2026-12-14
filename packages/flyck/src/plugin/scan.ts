@@ -42,6 +42,16 @@ export interface ScannedRoute {
 
 /** The generator's flat-route separator: a dot that is not escaped as `[.]`. */
 const FLAT_SEPARATOR = /(?<!\[)\.(?!\])/;
+const routeParts = (key: string) => key.split("/").flatMap((segment) => segment.split(FLAT_SEPARATOR));
+
+/**
+ * Whether a route key names a `.lazy` file: the screen code of a route, which the generated tree
+ * loads on first use (`notes/$id.lazy` belongs to `notes/$id`). `[lazy]` escapes the suffix.
+ */
+export function isLazyKey(key: string): boolean {
+  const parts = routeParts(key);
+  return parts.length > 1 && parts.at(-1) === "lazy";
+}
 
 /**
  * The route id of a route key, as the TanStack generator derives it: unescaped dots are path
@@ -49,7 +59,9 @@ const FLAT_SEPARATOR = /(?<!\[)\.(?!\])/;
  * `index` part the folder's index route, and `[x]` escapes resolve to `x`.
  */
 export function routeIdOf(key: string): string {
-  const parts = key.split("/").flatMap((segment) => segment.split(FLAT_SEPARATOR));
+  const parts = routeParts(key);
+  // A `.lazy` file holds the deferred half of the route its other part names.
+  if (parts.length > 1 && parts.at(-1) === "lazy") parts.pop();
   const last = parts.at(-1);
   if (last === "route") parts.pop();
   else if (last === "index") parts[parts.length - 1] = "";

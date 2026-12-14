@@ -22,7 +22,7 @@ function notesApp(options: { staleTime?: number } = {}) {
     ...(options.staleTime === undefined ? {} : { staleTime: options.staleTime }),
   } as never);
   const router = createRouter({ routeTree: root.addChildren([notes, note]), initialHref: "/notes" });
-  return { router, loader };
+  return { router, loader, note };
 }
 
 describe("preload", () => {
@@ -51,8 +51,10 @@ describe("preload", () => {
     expect(loader).toHaveBeenCalledTimes(1);
   });
 
-  it("press-in on a Link without intent preload loads nothing", async () => {
-    const { router, loader } = notesApp();
+  it("press-in without intent preload warms the screen but skips its loader", async () => {
+    const { router, loader, note } = notesApp();
+    const lazy = vi.fn(async () => ({ options: { id: "/notes/$id", component: () => null } }));
+    note.lazy(lazy as never);
     await settle();
     renderedPresses.length = 0;
     renderToString(
@@ -63,7 +65,7 @@ describe("preload", () => {
       ),
     );
     renderedPresses.at(-1)!.gestureRecognizerShouldBegin!();
-    await settle();
+    await vi.waitFor(() => expect(lazy).toHaveBeenCalledTimes(1));
     expect(loader).not.toHaveBeenCalled();
   });
 
