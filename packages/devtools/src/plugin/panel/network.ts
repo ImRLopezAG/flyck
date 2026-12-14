@@ -1,3 +1,4 @@
+import { element as node } from "./element";
 // The Network panel. It builds its form once and redraws only the lists, so typing in the mock
 // form survives the frequent snapshots a busy app sends.
 import {
@@ -16,6 +17,7 @@ import {
 const MONO = "font:12px ui-monospace,monospace";
 
 const REASONS: Record<string, string> = {
+  mockConflict: "another window already mocks that method and URL",
   busy: "another replay is still running",
   unknownCapture: "that capture is no longer kept",
   unsafeMethod: "only GET requests are replayed",
@@ -86,13 +88,6 @@ export function mockCommand(form: {
     body: form.method === "HEAD" ? "" : form.body,
   });
   return command === undefined ? { error: "The mock rule is not valid." } : { command };
-}
-
-function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, style?: string) {
-  const el = document.createElement(tag);
-  if (text !== undefined) el.textContent = text;
-  if (style !== undefined) el.style.cssText = style;
-  return el;
 }
 
 function action(label: string, name: string, onClick: () => void) {
@@ -228,6 +223,8 @@ export function renderNetwork(
       : (state.unavailable ??
         (state.rejected === undefined ? "" : `The app refused the last command: ${reasonText(state.rejected)}.`));
 
+  const add = el.querySelector<HTMLButtonElement>('[data-action="network-mock"]')!;
+  add.disabled = state === undefined || state.unavailable !== undefined;
   const mocks = output(el, "network-mocks");
   const rules = state?.mocks ?? [];
   if (rules.length === 0) mocks.replaceChildren(node("div", "No mock rules.", "color:var(--dim,#97a6bf)"));

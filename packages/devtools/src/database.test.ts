@@ -187,7 +187,18 @@ describe("database inspector", () => {
 
 describe("redaction", () => {
   it("withholds columns whose name says secret, by whole word", () => {
-    for (const name of ["password", "passwordHash", "refresh_token", "apiKey", "API_KEY", "sessionId", "otp", "pin"])
+    for (const name of [
+      "pass",
+      "OAuthToken",
+      "password",
+      "passwordHash",
+      "refresh_token",
+      "apiKey",
+      "API_KEY",
+      "sessionId",
+      "otp",
+      "pin",
+    ])
       expect(sensitiveColumn(name), name).toBe(true);
     for (const name of ["author", "shipping", "title", "tokenizer_id", "keyboard", "email"])
       expect(sensitiveColumn(name), name).toBe(false);

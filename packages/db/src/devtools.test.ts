@@ -64,6 +64,17 @@ it("lists tables and views, reads bounded pages in rowid order, and keeps unusua
   expect(await handle.rows("titles", ["title"], 1, 0)).toEqual([["note 1"]]);
 });
 
+it("bounds values in SQLite before they cross the native bridge", async () => {
+  const { db, handle } = await seeded();
+  await db.exec(
+    "CREATE TABLE files AS SELECT zeroblob(1000000) AS payload, printf('%010000d', 42) AS title, 'private' AS pass",
+  );
+  expect(await handle.rows("files", ["payload", "title", null], 1, 0)).toEqual([
+    [{ blob: 1000000 }, "0".repeat(161), null],
+  ]);
+  db.close();
+});
+
 it("refuses SQL in names, unknown columns, internal tables and unbounded reads", async () => {
   const { db, handle } = await seeded();
   await expect(handle.columns("notes; DROP TABLE notes")).rejects.toThrow("No table");

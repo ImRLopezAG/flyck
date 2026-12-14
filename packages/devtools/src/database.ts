@@ -20,7 +20,7 @@ interface Handle {
   readonly closed: boolean;
   tables(): Promise<{ name: string; kind: "table" | "view" }[]>;
   columns(table: string): Promise<string[]>;
-  rows(table: string, columns: readonly string[], limit: number, offset: number): Promise<unknown[][]>;
+  rows(table: string, columns: readonly (string | null)[], limit: number, offset: number): Promise<unknown[][]>;
 }
 interface Registry {
   version: number;
@@ -119,9 +119,10 @@ export function createDatabaseInspector(publish: () => void): DatabaseInspector 
     const columns = await guarded(token, () => handle.columns(table));
     if (columns.length === 0) throw new Error(`${table} has no columns to show.`);
     const shown = columns.slice(0, DATABASE_LIMITS.columns);
-    const rows = await guarded(token, () => handle.rows(table, shown, DATABASE_LIMITS.rows + 1, offset));
+    const selection = shown.map((column) => (sensitiveColumn(column) ? null : column));
+    const rows = await guarded(token, () => handle.rows(table, selection, DATABASE_LIMITS.rows + 1, offset));
     if (live(id) === undefined) throw new InspectionError(STALE);
-    const redactedColumns = shown.map(sensitiveColumn);
+
     return {
       database: id,
       table,
@@ -129,7 +130,7 @@ export function createDatabaseInspector(publish: () => void): DatabaseInspector 
       omittedColumns: columns.length - shown.length,
       rows: rows
         .slice(0, DATABASE_LIMITS.rows)
-        .map((row) => shown.map((_, index) => (redactedColumns[index] ? { redacted: "column" } : cell(row[index])))),
+        .map((row) => shown.map((_, index) => (selection[index] === null ? { redacted: "column" } : cell(row[index])))),
       offset,
       more: rows.length > DATABASE_LIMITS.rows,
       at: Date.now(),
@@ -254,12 +255,13 @@ const SENSITIVE_PAIRS = [
 /** Whether a column's name says its values are secrets, so the preview withholds all of them. */
 export function sensitiveColumn(name: string): boolean {
   const words = name
+    .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1 $2")
     .replaceAll(/([a-z0-9])([A-Z])/g, "$1 $2")
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
-  if (words.some((word) => SENSITIVE_WORDS.has(word))) return true;
+    .filter(Boolean);
+  if (words.some((word) => SENSITIVE_WORDS.has(word) || (word.endsWith("s") && SENSITIVE_WORDS.has(word.slice(0, -1)))))
+    return true;
   return SENSITIVE_PAIRS.some(([first, second]) =>
     words.some((word, index) => word === first && words[index + 1] === second),
   );
@@ -286,6 +288,7 @@ export function cell(value: unknown): DatabaseCell {
     if (SECRET_VALUE.some((pattern) => pattern.test(value.trim()))) return { redacted: "value" };
     return value.length > DATABASE_LIMITS.text ? `${value.slice(0, DATABASE_LIMITS.text - 1)}…` : value;
   }
+  if (typeof value === "object" && "blob" in value && typeof value.blob === "number") return { blob: value.blob };
   if (value instanceof ArrayBuffer) return { blob: value.byteLength };
   if (ArrayBuffer.isView(value)) return { blob: value.byteLength };
   return { redacted: "value" };

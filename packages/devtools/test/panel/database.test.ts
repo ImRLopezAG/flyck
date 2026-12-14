@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { whenChanged } from "../../src/plugin/panel/element";
 import { cellText, databaseNotice, renderDatabase } from "../../src/plugin/panel/database";
 import { DATABASE_LIMITS, parseDatabase, type DatabaseState } from "../../src/databaseProtocol";
 import { parseCommand } from "../../src/protocol";
@@ -169,8 +170,14 @@ describe("database panel", () => {
       more: true,
       at: 0,
     };
-    renderDatabase(el as unknown as HTMLElement, state({ preview, error: "The database stayed busy" }), send);
+    const draw = whenChanged(
+      () => state({ preview, error: "The database stayed busy" }),
+      (root, value) => renderDatabase(root, value, send),
+    );
+    draw(el as unknown as HTMLElement);
     const grid = find(el, "table", "database");
+    draw(el as unknown as HTMLElement);
+    expect(find(el, "table", "database")).toBe(grid);
     expect(grid.children.map((row) => row.children.map((cell) => cell.textContent))).toEqual([
       ["id", "token", "body"],
       ["26", "•••• (sensitive column)", "NULL"],

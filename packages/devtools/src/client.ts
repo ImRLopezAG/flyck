@@ -86,6 +86,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
+  let session: number | undefined;
   let network: ReturnType<typeof createNetwork> | undefined;
   let database: ReturnType<typeof createDatabaseInspector> | undefined;
   function stopInspectors() {
@@ -134,6 +135,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       socket.send(
         JSON.stringify({
           ...message,
+          session,
           snapshot: {
             ...message.snapshot,
             network: network.state(),
@@ -205,6 +207,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       }
       if (message?.type === "panels" && feed && typeof message.connected === "boolean") {
         if (message.connected) {
+          session = message.session;
           network ??= createNetwork(publish);
           database ??= createDatabaseInspector(publish);
         } else {

@@ -1,13 +1,7 @@
+import { element } from "./element";
 // The Database panel: pick an open database and a table, then read one bounded, redacted page.
 // Nothing reads by itself; every read follows a click, and the shown page says when it was read.
 import { DATABASE_LIMITS, type DatabaseCell, type DatabaseCommand, type DatabaseState } from "../../databaseProtocol";
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, style?: string) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (style !== undefined) node.style.cssText = style;
-  return node;
-}
 
 function button(label: string, name: string, onClick: () => void) {
   const node = element("button", label, "margin:4px 6px 4px 0");
@@ -52,7 +46,7 @@ const mounted = new WeakMap<HTMLElement, Controls>();
 
 /** Replaces a select's options only when they changed, keeping the user's choice while it still exists. */
 function setOptions(select: HTMLSelectElement, options: { value: string; label: string }[], empty: string) {
-  const signature = JSON.stringify(options);
+  const signature = options.length ? JSON.stringify(options) : empty;
   if (select.dataset.options !== signature) {
     const chosen = select.value;
     select.dataset.options = signature;

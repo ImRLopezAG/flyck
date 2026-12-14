@@ -1,3 +1,4 @@
+import { element, whenChanged } from "./element";
 import { markUrl } from "../../mark";
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
@@ -131,13 +132,6 @@ let status = "Connecting to the bus…";
 let socket: WebSocket | undefined;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
 const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, style?: string) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (style !== undefined) node.style.cssText = style;
-  return node;
-}
 
 function rowOf(cells: string[], header = false) {
   const row = element("tr");
@@ -515,11 +509,24 @@ const draws: Record<string, (el: HTMLElement) => void> = {
   // perf — begin
   Performance: renderPerformance,
   // perf — end
-  Network: (el) => renderNetwork(el, targetSnapshot()?.network, send),
-  Database: (el) => renderDatabase(el, targetSnapshot()?.database, send),
+  Network: whenChanged(
+    () => targetSnapshot()?.network,
+    (el, state) => renderNetwork(el, state, send),
+  ),
+  Database: whenChanged(
+    () => targetSnapshot()?.database,
+    (el, state) => renderDatabase(el, state, send),
+  ),
   Linking: renderLinking,
   // accessibility — begin
-  Accessibility: (el) => renderAccessibility(el, windows, targetWindow(), send),
+  Accessibility: whenChanged(
+    () => [
+      targetWindow(),
+      targetSnapshot()?.tapInspection,
+      ...Array.from(windows.values(), ({ windowId, a11y }) => [windowId, a11y]),
+    ],
+    (el) => renderAccessibility(el, windows, targetWindow(), send),
+  ),
   // accessibility — end
   // auth — begin
   Session: renderSession,

@@ -224,7 +224,7 @@ function wrap(original: Fetch, owners: Set<Owner>, now: () => number): Fetch {
 }
 
 /** Joins the shared wrapper of `target.fetch`; the last owner to leave restores the original. */
-function join(target: FetchTarget, owner: Owner, now: () => number): { original: Fetch; leave(): void } {
+function join(target: FetchTarget, owner: Owner, now: () => number) {
   let install = installs.get(target);
   if (install === undefined || (target.fetch !== install.wrapped && install.owners.size === 0)) {
     const original = target.fetch!;
@@ -238,6 +238,11 @@ function join(target: FetchTarget, owner: Owner, now: () => number): { original:
   let left = false;
   return {
     original: joined.original,
+    conflicts(key: string) {
+      for (const other of joined.owners)
+        if (other !== owner && other.mocks.some((mock) => mock.key === key)) return true;
+      return false;
+    },
     leave() {
       if (left) return;
       left = true;
@@ -394,6 +399,7 @@ export function createNetwork(publish: () => void, options: NetworkOptions = {})
           const risk = urlRisk(command.url);
           if (risk !== undefined) return reject(risk === "sensitive" ? "sensitiveUrl" : risk);
           const key = matchKey(command.method, command.url)!;
+          if (membership.conflicts(key)) return reject("mockConflict");
           const existing = owner.mocks.findIndex((mock) => mock.key === key);
           if (existing === -1 && owner.mocks.length >= MAX_MOCKS) return reject("tooManyMocks");
           const mock: Mock = {

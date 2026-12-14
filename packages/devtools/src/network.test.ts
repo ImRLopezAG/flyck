@@ -71,8 +71,13 @@ describe("network inspector lifecycle", () => {
     expect(second.state().captures).toHaveLength(1);
     expect(first.state().captures[0]!.id).toBe(second.state().captures[0]!.id);
 
+    first.run(mock());
+    second.run(mock());
+    expect(second.state()).toMatchObject({ rejected: "mockConflict", mocks: [] });
     first.dispose();
     first.dispose();
+    second.run(mock());
+    expect(second.state().mocks).toHaveLength(1);
     expect(target.fetch).toBe(wrapped);
     expect(first.state().captures).toEqual([]);
     second.dispose();

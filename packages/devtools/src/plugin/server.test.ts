@@ -33,13 +33,25 @@ function connect(role: string, headers?: Record<string, string>, session: string
   const messages: { type?: string }[] = [];
   const catalogs: unknown[] = [];
   const presence: boolean[] = [];
+  let sessionId: number | undefined;
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data)) as { type?: string; catalog?: unknown };
     if (message.type === "catalog") catalogs.push(message.catalog);
-    else if (message.type === "panels") presence.push((message as { connected: boolean }).connected);
-    else messages.push(message);
+    else if (message.type === "panels") {
+      presence.push((message as { connected: boolean }).connected);
+      sessionId = (message as { session: number }).session;
+    } else messages.push(message);
   });
-  return { socket, messages, catalogs, presence, opened: once(socket as never, "open") };
+  return {
+    socket,
+    messages,
+    catalogs,
+    presence,
+    get sessionId() {
+      return sessionId;
+    },
+    opened: once(socket as never, "open"),
+  };
 }
 
 async function until(condition: () => boolean) {
@@ -237,6 +249,14 @@ describe("devtools server", () => {
     const app = connect("app");
     await app.opened;
     await until(() => app.presence.length === 1);
+    const previous = {
+      ...snapshot("cached"),
+      session: app.sessionId,
+      snapshot: { ...snapshot("cached").snapshot, database: { preview: "private" }, network: { mocks: [] } },
+    };
+    app.socket.send(JSON.stringify(previous));
+    await until(() => first.messages.length === 1);
+    expect(first.messages[0]).toEqual(JSON.parse(JSON.stringify(previous)));
     const second = connect("panel");
     await second.opened;
     first.socket.close();
@@ -248,6 +268,12 @@ describe("devtools server", () => {
     await reopened.opened;
     await until(() => app.presence.length === 3);
     expect(app.presence.at(-1)).toBe(true);
+    app.socket.send(JSON.stringify(previous));
+    await until(() => reopened.messages.length === 2);
+    for (const message of reopened.messages) {
+      expect(message).toMatchObject({ snapshot: { windowId: "cached" } });
+      expect(JSON.stringify(message)).not.toMatch(/database|network|private/);
+    }
     reopened.socket.close();
     app.socket.close();
   });

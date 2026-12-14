@@ -28,7 +28,7 @@ export interface DevtoolsDatabaseHandle {
   tables(): Promise<DevtoolsDatabaseTable[]>;
   columns(table: string): Promise<string[]>;
   /** Up to `limit` rows of `columns`, in rowid order for tables, as arrays in column order. */
-  rows(table: string, columns: readonly string[], limit: number, offset: number): Promise<unknown[][]>;
+  rows(table: string, columns: readonly (string | null)[], limit: number, offset: number): Promise<unknown[][]>;
 }
 
 export interface DevtoolsDatabaseRegistry {
@@ -128,16 +128,27 @@ export function registerDevtoolsDatabase(lock: object, client: ReadClient, path:
       const kind = await kindOf(table);
       const known = new Set(await columns(table));
       for (const column of wanted)
-        if (!known.has(column)) throw new Error(`No column named ${JSON.stringify(column)} in ${table}.`);
+        if (column !== null && !known.has(column))
+          throw new Error(`No column named ${JSON.stringify(column)} in ${table}.`);
       // Every name was just read from the schema; quoting keeps unusual ones intact.
-      const list = wanted.map((column, index) => `${quote(column)} AS c${index}`).join(", ");
+      // Bound the native result itself. A page may contain large attachments or
+      // documents. A null selection stands for a withheld column.
+      const list = wanted
+        .map((column, index) => {
+          if (column === null) return `NULL AS c${index}`;
+          const value = quote(column);
+          return `CASE typeof(${value}) WHEN 'blob' THEN length(${value}) WHEN 'text' THEN substr(${value},1,161) ELSE ${value} END AS c${index}, typeof(${value}) = 'blob' AS b${index}`;
+        })
+        .join(", ");
       const order = kind === "table" && (await hasRowid(table)) ? " ORDER BY rowid" : "";
       const rows = (await read(
         `SELECT ${list} FROM ${quote(table)}${order} LIMIT ? OFFSET ?`,
         limit,
         offset,
       )) as Record<string, unknown>[];
-      return rows.map((row) => wanted.map((_, index) => row[`c${index}`]));
+      return rows.map((row) =>
+        wanted.map((_, index) => (row[`b${index}`] ? { blob: Number(row[`c${index}`]) } : row[`c${index}`])),
+      );
     },
   };
   async function hasRowid(table: string) {
