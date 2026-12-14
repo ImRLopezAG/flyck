@@ -1,3 +1,4 @@
+import { AccessibleView } from "flyck/kit";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { View, Text, TapGestureRecognizer } from "nitro-ui-renderer";
 
@@ -46,7 +47,15 @@ export function Rule() {
 export function Dot({ color }: { color: number }) {
   return <View layout={{ width: 8, height: 8 }} style={{ cornerRadius: 4, background: color }} />;
 }
-export function Press({ onTap, children }: { onTap: () => void; children: ReactNode }) {
+export function Press({
+  onTap,
+  children,
+  accessibleName,
+}: {
+  onTap: () => void;
+  children: ReactNode;
+  accessibleName?: string;
+}) {
   const action = useRef(onTap);
   action.current = onTap;
   const gestures = useMemo(() => {
@@ -54,6 +63,13 @@ export function Press({ onTap, children }: { onTap: () => void; children: ReactN
     tap.onTap = () => action.current();
     return [tap];
   }, []);
+  if (accessibleName) {
+    return (
+      <AccessibleView accessibilityRole="button" accessibilityLabel={accessibleName} gestureRecognizers={gestures}>
+        {children}
+      </AccessibleView>
+    );
+  }
   return <View gestureRecognizers={gestures}>{children}</View>;
 }
 export function Section({ title, hint }: { title: string; hint?: string }) {
@@ -177,9 +193,10 @@ export function Control({
   hint?: string;
   icon?: string;
 }) {
+  const accessibleName = [label, hint, active && "Selected"].filter(Boolean).join(", ");
   if (kind === "row")
     return (
-      <Press onTap={onTap}>
+      <Press onTap={onTap} accessibleName={accessibleName}>
         <View
           layout={{ paddingHorizontal: 14, height: 44, flexDirection: "row", gap: 10, alignItems: "center" }}
           style={{ background: active ? c.selected : c.bg }}
@@ -206,7 +223,7 @@ export function Control({
     );
   const segment = kind === "segment";
   return (
-    <Press onTap={onTap}>
+    <Press onTap={onTap} accessibleName={accessibleName}>
       <View
         layout={{
           height: segment ? 35 : 42,
