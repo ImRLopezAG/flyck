@@ -57,3 +57,31 @@ void test("every item installs exactly its local imports, pinned to one source t
     names.sort(),
   );
 });
+
+void test("the native lab imports every registry family for both styling engines", () => {
+  for (const engine of ["tailwind", "stylex"]) {
+    const paths = new Map();
+    for (const item of items.filter((item) => item.name.endsWith("-" + engine))) {
+      for (const file of item.files) {
+        const key = file.target
+          .split("/")
+          .at(-1)
+          .replace(/\.tsx?$/, "");
+        assert.equal(paths.get(key) ?? file.path, file.path);
+        paths.set(key, file.path);
+      }
+    }
+    const seen = new Set();
+    function visit(path) {
+      if (seen.has(path)) return;
+      seen.add(path);
+      for (const [, name] of read(path).matchAll(/from ["']\.\/([^"']+)["']/g)) {
+        const target = name === "fixture" ? "registry/tests/fixture.tsx" : paths.get(name);
+        assert.ok(target, "Missing preview source: " + name);
+        visit(target);
+      }
+    }
+    visit("registry/tests/lab.tsx");
+    for (const path of paths.values()) assert.ok(seen.has(path), "Missing lab import: " + path);
+  }
+});

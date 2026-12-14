@@ -1,4 +1,5 @@
 // Copy beside the installed files to capture one scene at a time from a full-screen route.
+import { useState } from "react";
 import { View } from "nitro-ui-renderer";
 import { Button } from "./button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
@@ -101,25 +102,35 @@ export const scenes = [
 type Scene = (typeof scenes)[number];
 
 function Content({ scene }: { scene: Scene }) {
+  const [status, setStatus] = useState("paid");
+  const [date, setDate] = useState("2026-12-14");
+  const [price, setPrice] = useState("49");
+  const [code, setCode] = useState("123");
+  const [notes, setNotes] = useState("Delivered");
+  const [shipping, setShipping] = useState(true);
+  const [amount, setAmount] = useState(30);
+  const [bold, setBold] = useState(true);
+  const [filters, setFilters] = useState(["paid"]);
+  const [page, setPage] = useState(2);
   switch (scene) {
     case "entry":
       return (
         <Stack>
-          <NativeSelect label="Status" options={options} value="paid" onValueChange={noop} />
-          <DatePicker label="Start" value="2026-12-14" onValueChange={noop} />
-          <InputGroup label="Price" prefix="$" value="49" onChangeText={noop} />
-          <InputOTP label="Security code" value="123" onChangeText={noop} />
-          <Textarea label="Notes" value="Delivered" onChangeText={noop} />
+          <NativeSelect label="Status" options={options} value={status} onValueChange={setStatus} />
+          <DatePicker label="Start" value={date} onValueChange={setDate} />
+          <InputGroup label="Price" prefix="$" value={price} onChangeText={setPrice} />
+          <InputOTP label="Security code" value={code} onChangeText={setCode} />
+          <Textarea label="Notes" value={notes} onChangeText={setNotes} />
         </Stack>
       );
     case "selection":
       return (
         <Stack>
-          <Checkbox label="Include shipping" checked onCheckedChange={noop} />
-          <RadioGroup label="Status" options={options} value="paid" onValueChange={noop} />
-          <Slider label="Amount" value={30} onValueChange={noop} />
-          <Toggle label="Bold" pressed onPressedChange={noop} />
-          <ToggleGroup label="Filters" options={options} type="multiple" value={["paid"]} onValueChange={noop} />
+          <Checkbox label="Include shipping" checked={shipping} onCheckedChange={setShipping} />
+          <RadioGroup label="Status" options={options} value={status} onValueChange={setStatus} />
+          <Slider label="Amount" value={amount} onValueChange={setAmount} />
+          <Toggle label="Bold" pressed={bold} onPressedChange={setBold} />
+          <ToggleGroup label="Filters" options={options} type="multiple" value={filters} onValueChange={setFilters} />
           <Progress label="Uploaded" value={72} />
           <Spinner />
           <Skeleton />
@@ -241,7 +252,7 @@ function Content({ scene }: { scene: Scene }) {
             <CardTitle>Notifications</CardTitle>
             <CardDescription>Manage email delivery.</CardDescription>
             <CardAction>
-              <Switch checked accessibilityLabel="Email delivery" />
+              <Switch defaultChecked accessibilityLabel="Email delivery" />
             </CardAction>
           </CardHeader>
           <CardContent>

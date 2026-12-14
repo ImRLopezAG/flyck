@@ -17,5 +17,14 @@
       "flyck/kit": ["../packages/flyck/src/kit/index.ts"]
     }
   },
-  "include": ["tests/data.test.ts", "tests/compile.ts", "tests/fixture.tsx", "native", "tailwind", "stylex", "ai"]
+  "include": [
+    "tests/data.test.ts",
+    "tests/compile.ts",
+    "tests/fixture.tsx",
+    "tests/lab.tsx",
+    "native",
+    "tailwind",
+    "stylex",
+    "ai"
+  ]
 }

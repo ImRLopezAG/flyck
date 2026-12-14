@@ -93,3 +93,18 @@ For imperative transitions call `animate(view, target, transition)`. Both helper
 ## Streaming and AI Elements
 
 Key status content by message identity and phase. Keep the message body mounted while text streams. Animate the transition into writing, stopped or failed states once, and keep stop and retry actions immediately available. Stagger a bounded group of newly picked attachments. Keep recycled history, individual tokens, code blocks and caret updates static. Announce meaningful status changes through the accessibility owner independently of visual completion.
+
+## Play a Lottie animation
+
+Install `@flyck/lottie` with `bunx flyck add lottie` and rebuild the native host. The optional package links Airbnb Lottie only in apps that install it. Try the bundled pulse before supplying your own local animation.
+
+```tsx
+import { Lottie } from "@flyck/lottie";
+import pulse from "@flyck/lottie/pulse.json";
+
+export function ActivityPulse() {
+  return <Lottie source={pulse} autoplay loop layout={{ width: 64, height: 64 }} />;
+}
+```
+
+Use [Motion](/docs/features/motion) for transitions between views. Use Lottie for authored vector animations. Keep a readable status label alongside animations so the state is clear with reduced motion enabled.

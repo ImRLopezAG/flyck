@@ -1,0 +1,89 @@
+---
+title: Native component registry
+description: Install editable Tailwind or StyleX controls and build a streaming conversation with the shadcn CLI.
+platforms: [ios, android]
+---
+
+Use the [shadcn CLI](https://ui.shadcn.com/docs/registry/github) to copy native TypeScript components into your Flyck app. Each component has a Tailwind and a StyleX version. The registry contains 59 general UI families, eight chat controls and 21 AI Elements. Apps run offline without contacting the registry.
+
+## Install a component
+
+Start with a Flyck app that has `@flyck/ui`, `@flyck/style` and a version of Flyck with [Motion](/docs/features/motion). Configure [one style plugin](/docs/features/styling). The example pins a revision with both catalogs, so you can use it before the changes reach the default branch.
+
+```sh
+ref=b5d35c639187161b5db80e842950c8b130c628c6
+engine=tailwind # or stylex
+npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-$engine#$ref" "ImRLopezAG/flyck/card-$engine#$ref"
+```
+
+Each item includes its local imports. Keep the same suffix throughout an app because both variants write to the same layout file in `src/components/ui`. Commit your edits before upgrading. Preview a new revision with `--dry-run` and review changes to shared files before accepting replacements.
+
+Wrap controls in `ThemeProvider` from the installed `theme` file. Choose `neutral`, `zinc`, `gray`, `slate` or `stone`. Omit `mode` to follow system appearance. Touch devices use press interactions for hover surfaces. The app owns keyboard shortcuts and focus restoration.
+
+## Stream a conversation
+
+Chat requires the [native List](/docs/ui/list). Rebuild the host after adding a native dependency. Use the same engine and revision as above.
+
+```sh
+bunx flyck add list
+npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/ai-chat-$engine#$ref"
+```
+
+This example runs locally. Mount it in a route with a bounded height. A suggestion fills the draft. Tap Send to start, or Stop to cancel. If the route already shifts for the keyboard, pass `keyboard="route"` to Chat.
+
+```tsx
+import { Chat, type ChatProvider } from "@/components/ui/ai-chat";
+import { ThemeProvider } from "@/components/ui/theme";
+
+const reply: ChatProvider = async ({ text, signal }) => {
+  for (const chunk of ["Hello! ", "This reply ", "runs on your device."]) {
+    await new Promise(resolve => setTimeout(resolve, 180));
+    if (signal.aborted) return;
+    text(chunk);
+  }
+};
+
+export function Assistant() {
+  return (
+    <ThemeProvider palette="zinc">
+      <Chat provider={reply} suggestions={["Say hello"]} />
+    </ThemeProvider>
+  );
+}
+```
+
+For a model service, keep credentials on the server, forward the abort signal and batch deltas before calling `text`. Validate attachment IDs and enforce tool approvals on the server. A confirmation in the UI alone cannot authorize a tool. See the [AI catalog and provider contract](https://github.com/ImRLopezAG/flyck/blob/b5d35c639187161b5db80e842950c8b130c628c6/registry/ai/README.md).
+
+## Render Markdown
+
+Chat displays plain text by default. Add `@flyck/markdown` at the same version as Flyck and rebuild. Pass the named export as `<Chat provider={reply} markdown={Markdown} />`. For a standalone message, supply the full text so far and set `streaming` to false when the stream ends or is cancelled.
+
+```tsx
+import { Markdown } from "@flyck/markdown";
+
+export function Reply({ text, busy }: { text: string; busy: boolean }) {
+  return <Markdown streaming={busy}>{text}</Markdown>;
+}
+```
+
+The renderer uses native selectable text for headings, lists, links, code and simple pipe tables. It supports a chat-oriented Markdown subset. HTML is inert and embedded remote images are never fetched.
+
+## Component names
+
+Append `-tailwind` or `-stylex` to each name. Avatar also needs `@flyck/image`. Install `@flyck/list` for virtualized data and chat views. The chat message shell handles layout, while AI Message renders typed message parts.
+
+### UI controls
+
+`accordion`, `alert`, `alert-dialog`, `aspect-ratio`, `avatar`, `badge`, `breadcrumb`, `button`, `button-group`, `calendar`, `card`, `carousel`, `chart`, `checkbox`, `collapsible`, `combobox`, `command`, `context-menu`, `data-table`, `date-picker`, `dialog`, `direction`, `drawer`, `dropdown-menu`, `empty`, `field`, `hover-card`, `input`, `input-group`, `input-otp`, `item`, `kbd`, `label`, `menubar`, `native-select`, `navigation-menu`, `pagination`, `popover`, `progress`, `radio-group`, `resizable`, `scroll-area`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `slider`, `sonner`, `spinner`, `switch`, `table`, `tabs`, `textarea`, `toast`, `toggle`, `toggle-group`, `tooltip`, `typography`.
+
+### Chat controls
+
+`ai-attachment`, `ai-bubble`, `ai-code-block`, `ai-marker`, `ai-message-shell`, `ai-message-scroller`, `ai-questionnaire`, `ai-trace`.
+
+### AI Elements
+
+`ai-chat`, `ai-confirmation`, `ai-inline-citation`, `ai-message`, `ai-prompt-input`, `ai-sources`, `ai-suggestion`, `ai-tool`, `ai-chain-of-thought`, `ai-checkpoint`, `ai-context`, `ai-file-tree`, `ai-model-selector`, `ai-plan`, `ai-queue`, `ai-reasoning`, `ai-stack-trace`, `ai-subagent`, `ai-task`, `ai-terminal`, `ai-test-results`.
+
+## Try the registry in Chat Bench
+
+From a repository checkout, run `bun registry/tests/stage-lab.mjs tailwind` or substitute `stylex` before starting Chat Bench. Open `chatbench:///registry-lab` on the device. This opt-in demo copies the current registry into generated app files and adds a local route. Attach uses sample metadata. No model or file upload runs. Gallery switches away from the chat and resets that conversation. Tap Next to cycle through 16 UI scenes and eight AI scenes, or Dark to compare appearance.

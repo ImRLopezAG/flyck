@@ -12,6 +12,8 @@ The `flyck` package is the core. Each feature is its own `@flyck/*` package, ver
 | Package | Install | `app.json` entry in `bundler.plugins` | Guide |
 | --- | --- | --- | --- |
 | `@flyck/ui` | `flyck add ui` | None. `flyck/plugin` loads it. | [Native UI](/docs/ui) |
+| `@flyck/markdown` | `flyck add markdown` | None. Rebuild for native text. | [Streaming Markdown](/docs/features/registry#render-markdown) |
+| `@flyck/lottie` | `flyck add lottie` | None. Rebuild for animation playback. | [Lottie](/docs/features/motion#play-a-lottie-animation) |
 | `@flyck/list` | `flyck add list` | None. Install it in apps that render a `List`: it holds the list's native view. | [List](/docs/ui/list) |
 | `@flyck/image` | `flyck add image` | None. Install it in apps that show remote images: it holds the image cache's native module. | [Images](/docs/features/image) |
 | `@flyck/video` | `flyck add video` | None. Install it in apps that play video: it holds the player's native view. | [Video](/docs/features/video) |
