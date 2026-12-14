@@ -94,9 +94,10 @@ export async function simulateForegroundNotification(
   app: RenderedRouter,
   notification: SimulatedForegroundNotification = {},
 ): Promise<SimulatedForegroundDelivery> {
-  const deliver = extensionRegistry.service<(router: unknown, notification: ForegroundNotification) => ForegroundDelivery>(
-    "notificationForeground",
-  );
+  const deliver =
+    extensionRegistry.service<(router: unknown, notification: ForegroundNotification) => ForegroundDelivery>(
+      "notificationForeground",
+    );
   if (deliver === undefined) {
     throw new Error("flyck: simulateForegroundNotification needs @flyck/notifications/register imported first.");
   }

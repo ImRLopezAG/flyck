@@ -89,7 +89,9 @@ describe("finishInBackground", () => {
     const finish = createFinishInBackground(fake.native);
     const work = finish(
       (signal) =>
-        new Promise<string>((resolve) => signal.addEventListener("abort", () => resolve((signal.reason as Error).message))),
+        new Promise<string>((resolve) =>
+          signal.addEventListener("abort", () => resolve((signal.reason as Error).message)),
+        ),
     );
     fake.expire();
     await expect(work).resolves.toBe("The background time ran out.");

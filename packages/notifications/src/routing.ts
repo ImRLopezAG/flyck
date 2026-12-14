@@ -254,7 +254,10 @@ export interface ForegroundDelivery {
   open?: () => Promise<boolean>;
 }
 
-function showToast(router: RoutingRouter, notification: ForegroundNotification): Omit<ForegroundDelivery, "presentation"> {
+function showToast(
+  router: RoutingRouter,
+  notification: ForegroundNotification,
+): Omit<ForegroundDelivery, "presentation"> {
   const { url } = notification;
   const open = url === undefined ? undefined : () => router.openUrl(url, { source: "notification" });
   const toastId = toast({
