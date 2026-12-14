@@ -1,6 +1,6 @@
 import { Children, isValidElement } from "react";
 import { ListItem, ProgressView } from "@flyck/ui";
-import { useScaledFontSize } from "flyck/kit";
+import { useScaledFontSize, useAccessibility } from "flyck/kit";
 import { Text, type ViewProps } from "nitro-ui-renderer";
 import { ButtonFace } from "./layout";
 import { useColors } from "./theme";
@@ -43,6 +43,7 @@ export function Button({
 }: ButtonProps) {
   const c = useColors();
   const scaled = useScaledFontSize();
+  const { reduceMotion } = useAccessibility();
   const icon = size.startsWith("icon");
   const key = size === "icon" ? "default" : (size.replace("icon-", "") as keyof typeof buttonSizes);
   const { height, padding, withIcon, gap } = buttonSizes[key];
@@ -68,7 +69,13 @@ export function Button({
       accessibilityLabel={[title, loading ? "Loading" : disabled ? "Disabled" : ""].filter(Boolean).join(", ")}
       accessibilityState={selected ? "selected" : undefined}
       onPress={inactive ? undefined : onPress}
-      pressedStyle={inactive ? undefined : { opacity: 0.82 }}
+      pressedStyle={
+        inactive
+          ? undefined
+          : reduceMotion
+            ? { opacity: 0.82, duration: 0 }
+            : { opacity: 0.82, scale: 0.97, duration: 0.09 }
+      }
       layout={{
         flex,
         flexGrow,

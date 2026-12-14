@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["flyck_markdown"],
+  "apple": {
+    "moduleName": "FlyckMarkdown"
+  },
+  "android": {
+    "namespace": ["flyck_markdown"],
+    "cxxLibName": "FlyckMarkdown"
+  },
+  "ignorePaths": ["**/node_modules", "**/dist", "**/.build", "**/.swiftpm", "**/__fixtures__"]
+}

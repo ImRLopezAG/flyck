@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "
 const { items } = JSON.parse(read("registry.json"));
 const starter = JSON.parse(read("packages/create-flyck/template/package.json")).dependencies;
 const components =
-  "avatar badge button calendar card data-table dialog field input label select separator sheet sidebar switch toast".split(
+  "accordion alert alert-dialog aspect-ratio avatar badge breadcrumb button button-group calendar card carousel chart checkbox collapsible combobox command context-menu data-table date-picker dialog direction drawer dropdown-menu empty field hover-card input input-group input-otp item kbd label menubar native-select navigation-menu pagination popover progress radio-group resizable scroll-area select separator sheet sidebar skeleton slider sonner spinner switch table tabs textarea toast toggle toggle-group tooltip typography".split(
     " ",
   );
 
@@ -49,5 +49,11 @@ void test("every item installs exactly its local imports, pinned to one source t
       assert.equal(item.files.length, visited.size, id);
     }
   }
-  assert.deepEqual(items.map((item) => item.name).sort(), names.sort());
+  assert.deepEqual(
+    items
+      .filter((item) => !item.name.startsWith("ai-"))
+      .map((item) => item.name)
+      .sort(),
+    names.sort(),
+  );
 });

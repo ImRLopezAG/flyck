@@ -1,3 +1,4 @@
+import { Motion } from "flyck/motion";
 import { Icon } from "@flyck/ui";
 import { useScaledFontSize } from "flyck/kit";
 import { Text, View } from "nitro-ui-renderer";
@@ -111,12 +112,14 @@ export function SelectTrigger({
       onPress={() => setOpen(true)}
     >
       {children}
-      <Icon
-        icon={{ ios: "chevron.down", android: "expand_more" }}
-        size={16}
-        color={colors.mutedForeground}
-        style={{ opacity: 0.5 }}
-      />
+      <Motion.View animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.16 }}>
+        <Icon
+          icon={{ ios: "chevron.down", android: "expand_more" }}
+          size={16}
+          color={colors.mutedForeground}
+          style={{ opacity: 0.5 }}
+        />
+      </Motion.View>
     </Button>
   );
 }

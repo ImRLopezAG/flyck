@@ -1,7 +1,6 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
-import { useAccessibility } from "flyck/kit";
+import type { ReactNode } from "react";
+import { Motion, motionPresets } from "flyck/motion";
 import { haptics } from "flyck/device";
-import { AnimationCurve, View, type ViewRef } from "nitro-ui-renderer";
 
 export function feedback(event: "select" | "success" | "error") {
   try {
@@ -12,30 +11,10 @@ export function feedback(event: "select" | "success" | "error") {
   }
 }
 
-const motion = {
-  reveal: { duration: 0.2, distance: 8 },
-  fade: { duration: 0.14, distance: 0 },
-};
-
-export function Entrance({ preset, children }: { preset: keyof typeof motion; children: ReactNode }) {
-  const ref = useRef<ViewRef>(null);
-  const { reduceMotion } = useAccessibility();
-  useLayoutEffect(() => {
-    const view = ref.current;
-    if (!view || reduceMotion) return;
-    const { duration, distance } = motion[preset];
-    view.opacity = 0;
-    view.setTranslation(0, distance, 0);
-    view
-      .animate(duration, AnimationCurve.EaseOut, () => {
-        view.opacity = 1;
-        view.setTranslation(0, 0, 0);
-      })
-      .startAnimation();
-  }, [preset, reduceMotion]);
+export function Entrance({ preset, children }: { preset: "reveal" | "fade"; children: ReactNode }) {
   return (
-    <View ref={ref} layout={{ flex: 1 }}>
+    <Motion.View {...motionPresets[preset]} layout={{ flex: 1 }}>
       {children}
-    </View>
+    </Motion.View>
   );
 }

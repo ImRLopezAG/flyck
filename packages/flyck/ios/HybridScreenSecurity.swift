@@ -111,7 +111,7 @@ final class ScreenSecurityStore {
   }
 
   private var secured: [ObjectIdentifier: SecuredWindow] = [:]
-  private var blocking = false
+  private(set) var blocking = false
   private var windowObserver: NSObjectProtocol?
 
   /// Main thread. Returns whether every visible window's capture is blocked.

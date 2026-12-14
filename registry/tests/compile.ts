@@ -16,7 +16,7 @@ export async function compile(engine: "stylex" | "tailwind", platform: "ios" | "
     const bundle = await rolldown({
       input,
       plugins: (engine === "stylex" ? stylex : tailwind)({ root, platform }),
-      external: [/^flyck/, /^nitro-ui-renderer/, /^react/, /^@flyck/, /packages\/style\/(dist|src)\//],
+      external: [/^flyck/, /^nitro-ui-(renderer|core)/, /^react/, /^@flyck/, /packages\/style\/(dist|src)\//],
     });
     try {
       const { output } = await bundle.generate({ format: "cjs" });

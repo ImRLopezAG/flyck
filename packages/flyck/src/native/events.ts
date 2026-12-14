@@ -2,8 +2,6 @@ import type { AnyRoute, AnyRouteMatch, AnyRouter } from "@tanstack/router-core";
 import { instrumentationOf } from "../router/instrumentation";
 import type { OutletEntry, OutletTree, OutletTreeSnapshot } from "../history/outletHistory";
 
-type FocusHook = (() => void) | undefined;
-
 /**
  * The entries whose screens are on top and visible: each visible outlet's top committed entry,
  * or the screen a pending replace keeps showing. `includes` selects the visible outlets.
@@ -62,7 +60,7 @@ export function connectFocus(router: AnyRouter, tree: OutletTree, includes: (out
   // A hook that throws is reported and does not stop the other screens' hooks.
   const run = (routeId: string, name: "onFocus" | "onBlur") => {
     try {
-      (routes[routeId]?.options as Record<string, FocusHook> | undefined)?.[name]?.();
+      routes[routeId]?.options?.[name]?.();
     } catch (error) {
       console.error(`flyck: ${name} of ${routeId} threw.`, error);
     }

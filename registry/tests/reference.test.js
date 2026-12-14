@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
+import { motionHosts } from "./motion";
 import { compile } from "./compile";
 import { colorsFor, palettes } from "../native/palette";
 
@@ -43,7 +44,7 @@ test("all five scales resolve complete, distinct light and dark roles", () => {
 
 // Run the two actual plugin outputs with native hosts replaced by a prop recorder.
 // No layout engine, font rasterizer or device is involved.
-function recorder(code, width) {
+function recorder(code, width, platform) {
   const nodes = [];
   function host(type) {
     return ({ children, field, ...props }) => {
@@ -53,7 +54,13 @@ function recorder(code, width) {
   }
   const modules = {
     flyck: { usePreventRemove() {} },
-    "flyck/kit": { useScaledFontSize: () => (n) => n, useAccessibility: () => ({}) },
+    "flyck/motion": motionHosts(createElement, host("view")),
+    "flyck/kit": {
+      AccessibleView: host("accessible"),
+      useScaledFontSize: () => (n) => n,
+      useAccessibility: () => ({}),
+    },
+    "nitro-ui-core": { Platform: { OS: platform } },
     "nitro-ui-renderer": {
       Text: host("text"),
       View: host("view"),
@@ -62,9 +69,23 @@ function recorder(code, width) {
       useKeyboardInset: () => 0,
       useColorScheme: () => "light",
       TapGestureRecognizer: class {},
+      LongPressGestureRecognizer: class {},
     },
     "@flyck/ui": {
       Icon: host("icon"),
+      ...Object.fromEntries(
+        [
+          "Picker",
+          "DatePicker",
+          "Checkbox",
+          "Slider",
+          "RadioGroup",
+          "SegmentedControl",
+          "Menu",
+          "ContextMenu",
+          "Pager",
+        ].map((name) => [name, host(name)]),
+      ),
       ListItem: host("row"),
       ProgressView: host("progress"),
       TextField: host("input"),
@@ -87,11 +108,11 @@ function recorder(code, width) {
   };
   const entry = {};
   runInNewContext(code, { require: (name) => modules[name] ?? fromUI(name), exports: entry });
-  return (mode) =>
+  return (mode, palette) =>
     Object.fromEntries(
       entry.scenes.map((scene) => {
         nodes.length = 0;
-        renderToStaticMarkup(createElement(entry.Fixture, { mode, scene }));
+        renderToStaticMarkup(createElement(entry.Fixture, { mode, scene, palette }));
         return [scene, JSON.parse(JSON.stringify(nodes))];
       }),
     );
@@ -101,12 +122,24 @@ for (const platform of ["ios", "android"]) {
   test(`${platform} compiled native props match New York reference metrics and each other`, async () => {
     const tw = await compile("tailwind", platform);
     const sx = await compile("stylex", platform);
+    for (const palette of Object.keys(palettes)) {
+      for (const mode of ["light", "dark"]) {
+        const scenes = recorder(tw, 390, platform)(mode, palette);
+        expect(scenes).toEqual(recorder(sx, 390, platform)(mode, palette));
+        const colors = colorsFor(palette, mode);
+        expect(scenes.selection.find((n) => n.type === "progress" && n.value === 0.72)?.color).toBe(colors.primary);
+        expect(scenes.messages.find((n) => n.text === "Payment failed")?.color).toBe(colors.destructive);
+        expect(scenes.report.find((n) => n.text === "Mon: 4")?.color).toBe(colors.foreground);
+      }
+    }
     for (const width of [390, 1024]) {
       for (const mode of ["light", "dark"]) {
         const colors = neutral[mode];
-        const scenes = recorder(tw, width)(mode);
-        expect(scenes).toEqual(recorder(sx, width)(mode));
+        const scenes = recorder(tw, width, platform)(mode);
+        expect(scenes).toEqual(recorder(sx, width, platform)(mode));
         for (const tree of Object.values(scenes)) expect(tree[0].style.background).toBe(colors.background);
+        expect(scenes.entry.filter((n) => n.text === "Status")).toHaveLength(platform === "android" ? 0 : 1);
+        expect(scenes.entry.find((n) => n.type === "Picker")?.title).toBe("Status");
         const { controls, buttons, dialog, sheet, select, calendar, toast, sidebar } = scenes;
         expect(controls[1]).toMatchObject({
           layout: { gap: 24, paddingVertical: 24, borderWidth: 1 },
@@ -121,9 +154,10 @@ for (const platform of ["ios", "android"]) {
           }),
         );
         expect(controls.find((n) => n.layout?.height === 18.4)).toMatchObject({
-          layout: { width: 32, justifyContent: "flex-end" },
-          style: { background: colors.primary },
+          layout: { width: 32, justifyContent: "flex-start" },
+          animate: { backgroundColor: colors.primary },
         });
+        expect(controls.some((n) => n.animate?.x === 14)).toBe(true);
         expect(controls.find((n) => n.layout?.top === 4)).toMatchObject({
           layout: { bottom: 4, borderWidth: 1 },
           style: { cornerRadius: 8, borderColor: colors.destructive },

@@ -602,6 +602,52 @@
         "nitro-ui-renderer": "0.6.0",
       },
     },
+    "packages/lottie": {
+      "name": "@flyck/lottie",
+      "version": "0.0.1-alpha.0",
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-test-renderer": "19.1.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "react": "19.3.0",
+      },
+    },
+    "packages/markdown": {
+      "name": "@flyck/markdown",
+      "version": "0.0.1-alpha.0",
+      "devDependencies": {
+        "@flyck/ts-config": "workspace:*",
+        "@types/node": "24.19.2",
+        "@types/react": "19.3.0",
+        "@types/react-test-renderer": "19.1.0",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "react": "19.3.0",
+        "react-test-renderer": "19.3.0",
+        "typescript": "7.0.2",
+        "vite-plus": "1.7.0",
+      },
+      "peerDependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-renderer": "0.6.0",
+        "react": "19.3.0",
+      },
+    },
     "packages/notifications": {
       "name": "@flyck/notifications",
       "version": "0.0.1-alpha.0",
@@ -939,6 +985,7 @@
         "@flyck/forms": "workspace:*",
         "@flyck/i18n": "workspace:*",
         "@flyck/image": "workspace:*",
+        "@flyck/lottie": "workspace:*",
         "@flyck/notifications": "workspace:*",
         "@flyck/permissions": "workspace:*",
         "@flyck/purchases": "workspace:*",
@@ -1340,6 +1387,10 @@
     "@flyck/list": ["@flyck/list@workspace:packages/list"],
 
     "@flyck/list-bench-flyck": ["@flyck/list-bench-flyck@workspace:packages/examples/list-bench-flyck"],
+
+    "@flyck/lottie": ["@flyck/lottie@workspace:packages/lottie"],
+
+    "@flyck/markdown": ["@flyck/markdown@workspace:packages/markdown"],
 
     "@flyck/notifications": ["@flyck/notifications@workspace:packages/notifications"],
 

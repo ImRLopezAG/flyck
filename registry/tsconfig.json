@@ -6,15 +6,16 @@
     "allowImportingTsExtensions": true,
     "exactOptionalPropertyTypes": false,
     "types": ["node"],
-    "rootDirs": ["tests", "native", "tailwind", "stylex"],
+    "rootDirs": ["ai", "tests", "native", "tailwind", "stylex"],
     "paths": {
       "react": ["../packages/ui/node_modules/@types/react/index.d.ts"],
       "react/*": ["../packages/ui/node_modules/@types/react/*"],
       "nitro-*": ["../packages/ui/node_modules/nitro-*/src/index.ts"],
       "@flyck/*": ["../packages/*/src/index.ts"],
       "flyck": ["../packages/flyck/src/index.ts"],
+      "flyck/motion": ["../packages/flyck/src/motion/index.ts"],
       "flyck/kit": ["../packages/flyck/src/kit/index.ts"]
     }
   },
-  "include": ["tests/data.test.ts", "tests/compile.ts", "tests/fixture.tsx", "native", "tailwind", "stylex"]
+  "include": ["tests/data.test.ts", "tests/compile.ts", "tests/fixture.tsx", "native", "tailwind", "stylex", "ai"]
 }

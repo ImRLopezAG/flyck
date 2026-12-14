@@ -1,6 +1,7 @@
 // The conversation screen both variants share: behaviour, native controls and accessibility here,
 // looks in a `ChatSkin` written once with Tailwind classes and once with StyleX.
 
+import { Motion, motionPresets, stagger } from "flyck/motion";
 import { AccessibleView, useTheme } from "flyck";
 import { clipboard, imagePicker } from "flyck/device";
 import { feedback } from "../native/Feedback";
@@ -299,8 +300,8 @@ function Attachments({
   if (files.length === 0) return null;
   return (
     <View layout={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {files.map((file) => (
-        <View key={file.uri} layout={{ position: "relative" }}>
+      {files.map((file, index) => {
+        const preview = (
           <AccessibleView accessibilityLabel={attachmentLabel(file)}>
             <skin.Thumb>
               {file.kind === "image" ? (
@@ -312,7 +313,17 @@ function Attachments({
               )}
             </skin.Thumb>
           </AccessibleView>
-          {onRemove === undefined ? null : (
+        );
+        // Keep recycled history static. Only newly picked drafts enter.
+        if (!onRemove) return <View key={file.uri}>{preview}</View>;
+        return (
+          <Motion.View
+            key={file.uri}
+            {...motionPresets.reveal}
+            transition={{ duration: 0.18, delay: stagger(index) }}
+            layout={{ position: "relative" }}
+          >
+            {preview}
             <View layout={{ position: "absolute", top: -14, right: -14 }}>
               <GlyphButton
                 glyph={GLYPHS.remove}
@@ -320,9 +331,9 @@ function Attachments({
                 onPress={() => onRemove(file.uri)}
               />
             </View>
-          )}
-        </View>
-      ))}
+          </Motion.View>
+        );
+      })}
     </View>
   );
 }
@@ -405,12 +416,16 @@ const MessageRow = memo(function MessageRow({
           </skin.Bubble>
         </ContextMenu>
         {status === undefined ? null : (
-          <View layout={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+          <Motion.View
+            key={message.state}
+            {...motionPresets.fade}
+            layout={{ flexDirection: "row", alignItems: "center", gap: 2 }}
+          >
             <skin.Status tone={message.state === "failed" ? "error" : "muted"}>{status}</skin.Status>
             {canRetry ? (
               <GlyphButton glyph={GLYPHS.retry} label={labels.retry} onPress={() => void session.retry()} />
             ) : null}
-          </View>
+          </Motion.View>
         )}
       </View>
     </SwipeActions>

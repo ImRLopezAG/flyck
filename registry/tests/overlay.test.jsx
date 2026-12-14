@@ -1,5 +1,6 @@
 /** @jsxRuntime classic */
 /** @jsx react.createElement */
+import { motionHosts } from "./motion";
 import { expect, mock, test } from "bun:test";
 import { createRequire } from "node:module";
 
@@ -21,6 +22,7 @@ mock.module("flyck", () => ({
     back = close;
   },
 }));
+mock.module("flyck/motion", () => motionHosts(react.createElement, "view"));
 mock.module("flyck/kit", () => ({
   useAccessibility: () => ({ screenReader }),
   useScaledFontSize: () => (size) => size,

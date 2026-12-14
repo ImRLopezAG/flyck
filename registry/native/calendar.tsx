@@ -1,3 +1,4 @@
+import { Motion, motionPresets } from "flyck/motion";
 import { useState } from "react";
 import { Text, View } from "nitro-ui-renderer";
 import { useScaledFontSize } from "flyck/kit";
@@ -78,9 +79,15 @@ export function Calendar(props: CalendarProps) {
         >
           <Chevron previous />
         </Button>
-        <Text layout={{ flexShrink: 1 }} color={colors.foreground} fontWeight="medium" fontSize={scaled(14)}>
-          {`${months[month.getMonth()]} ${month.getFullYear()}`}
-        </Text>
+        <Motion.View
+          key={month.getFullYear() * 12 + month.getMonth()}
+          {...motionPresets.fade}
+          layout={{ flexShrink: 1 }}
+        >
+          <Text layout={{ flexShrink: 1 }} color={colors.foreground} fontWeight="medium" fontSize={scaled(14)}>
+            {`${months[month.getMonth()]} ${month.getFullYear()}`}
+          </Text>
+        </Motion.View>
         <Button
           size="icon-sm"
           variant="ghost"
