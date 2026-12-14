@@ -18,6 +18,8 @@ public protocol HybridFlyckCameraSpec_protocol: HybridFlyckCameraSpec_base, Hybr
   // Methods
   func isAvailable(facing: CameraFacing) throws -> Bool
   func scanImage(path: String, types: [BarcodeType]) throws -> any Promise<[ScannedBarcode]>
+  func scanDocument() throws -> any Promise<[String]>
+  func recognizeText(path: String) throws -> any Promise<String>
 
   // Static Properties
 

@@ -20,7 +20,7 @@ export const BARCODE_TYPES: readonly BarcodeType[] = [
 ];
 
 /** Why the camera failed. */
-export type CameraErrorCode = "permission" | "unavailable" | "camera";
+export type CameraErrorCode = "permission" | "unavailable" | "busy" | "camera";
 
 /** A camera failure, with a `code` to branch on. */
 export class CameraError extends Error {
@@ -37,7 +37,7 @@ export class CameraError extends Error {
 export function toCameraError(error: unknown): CameraError {
   if (error instanceof CameraError) return error;
   const message = error instanceof Error ? error.message : String(error);
-  const code = /\b(permission|unavailable|camera): /.exec(message)?.[1] as CameraErrorCode | undefined;
+  const code = /\b(permission|unavailable|busy|camera): /.exec(message)?.[1] as CameraErrorCode | undefined;
   const text = code === undefined ? message : message.slice(message.indexOf(`${code}: `) + code.length + 2);
   return new CameraError(code ?? "camera", text, { cause: error });
 }
@@ -85,12 +85,47 @@ export async function scanImage(
   options: { types?: readonly BarcodeType[] } = {},
 ): Promise<ScannedBarcode[]> {
   const types = checkBarcodeTypes(options.types ?? ["qr"]);
-  if (typeof uri !== "string" || uri === "") throw new TypeError("flyck: scanImage needs a file path or file:// URL.");
+  const path = imagePath(uri, "scanImage");
+  return cameraOperation(() => native().scanImage(path, types));
+}
+
+function imagePath(uri: string, operation: string): string {
+  if (typeof uri !== "string" || !uri || /^file:\/\/$/i.test(uri))
+    throw new TypeError(`flyck: ${operation} needs a file path or file:// URL.`);
   if (/^[a-z][a-z0-9+.-]*:/i.test(uri) && !/^file:\/\//i.test(uri))
-    throw new TypeError(`flyck: scanImage reads local files only, not ${JSON.stringify(uri)}.`);
-  const path = /^file:\/\//i.test(uri) ? decodeURIComponent(uri.replace(/^file:\/\//i, "")) : uri;
+    throw new TypeError(`flyck: ${operation} reads local files only, not ${JSON.stringify(uri)}.`);
+  return /^file:\/\//i.test(uri) ? decodeURIComponent(uri.replace(/^file:\/\//i, "")) : uri;
+}
+
+let scanning = false;
+
+/**
+ * Opens the system document scanner after camera access is granted. Returns ordered local JPEG
+ * paths in temporary storage, or an empty array on cancellation. A second scan rejects with
+ * `busy`. Unsupported devices reject with `unavailable` and missing access with `permission`.
+ */
+export async function scanDocument(): Promise<string[]> {
+  if (scanning) throw new CameraError("busy", "A document scan is already running.");
+  scanning = true;
   try {
-    return await native().scanImage(path, types);
+    return await cameraOperation(() => native().scanDocument());
+  } finally {
+    scanning = false;
+  }
+}
+
+/**
+ * Reads text on device from a local image path or file URL without camera permission.
+ * Returns an empty string when no text was recognized. Android uses the Latin script model.
+ */
+export async function recognizeText(uri: string): Promise<string> {
+  const path = imagePath(uri, "recognizeText");
+  return cameraOperation(() => native().recognizeText(path));
+}
+
+async function cameraOperation<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
   } catch (error) {
     if (error instanceof Error && error.message === MISSING) throw error;
     throw toCameraError(error);

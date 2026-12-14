@@ -13,9 +13,9 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <FlyckCamera/private/JCameraFacing.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <FlyckCamera/private/JCameraFacing.hpp>
 #include <FlyckCamera/private/JBarcodeType.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -34,6 +34,8 @@ namespace margelo::nitro::flyck_camera {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("isAvailable", &JHybridFlyckCameraSpec::isAvailable);
       clazz.registerHybridMethod("scanImage", &JHybridFlyckCameraSpec::scanImage);
+      clazz.registerHybridMethod("scanDocument", &JHybridFlyckCameraSpec::scanDocument);
+      clazz.registerHybridMethod("recognizeText", &JHybridFlyckCameraSpec::recognizeText);
       clazz.registerHybridConstructor(&JHybridFlyckCameraSpec::constructor);
     });
     return hybridClass;
@@ -84,6 +86,16 @@ namespace margelo::nitro::flyck_camera {
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JScannedBarcode>>>> JHybridFlyckCameraSpec::scanImage(const jni::local_ref<jni::JString>& path, const jni::local_ref<jni::JArrayClass<JBarcodeType>>& types) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JScannedBarcode>>>>(jni::alias_ref<jni::JString> /* path */, jni::alias_ref<jni::JArrayClass<JBarcodeType>> /* types */)>("scanImage");
     auto __result = __method(_javaPart, CxxPart::getClass(), path, types);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> JHybridFlyckCameraSpec::scanDocument() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>>()>("scanDocument");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> JHybridFlyckCameraSpec::recognizeText(const jni::local_ref<jni::JString>& path) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>>(jni::alias_ref<jni::JString> /* path */)>("recognizeText");
+    auto __result = __method(_javaPart, CxxPart::getClass(), path);
     return __result;
   }
 

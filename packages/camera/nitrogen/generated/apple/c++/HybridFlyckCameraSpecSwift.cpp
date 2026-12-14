@@ -38,6 +38,26 @@ namespace margelo::nitro::flyck_camera {
     return std::move(__result.value());
   }
 
+  Promise<swift::Array<swift::String>> HybridFlyckCameraSpecSwift::scanDocument() {
+    auto __result = withCxxResult<Promise<swift::Array<swift::String>>>([&](void* __outResult) {
+      return _swiftPart.scanDocument(__outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  Promise<swift::String> HybridFlyckCameraSpecSwift::recognizeText(const swift::String& path) {
+    auto __result = withCxxResult<Promise<swift::String>>([&](void* __outResult) {
+      return _swiftPart.recognizeText(path, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   // Constructor
 
   ::FlyckCamera::HybridFlyckCameraSpec_cxx HybridFlyckCameraSpecSwift::constructor() {
@@ -52,6 +72,8 @@ namespace margelo::nitro::flyck_camera {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridMethod("isAvailable", &HybridFlyckCameraSpecSwift::isAvailable);
       clazz.registerHybridMethod("scanImage", &HybridFlyckCameraSpecSwift::scanImage);
+      clazz.registerHybridMethod("scanDocument", &HybridFlyckCameraSpecSwift::scanDocument);
+      clazz.registerHybridMethod("recognizeText", &HybridFlyckCameraSpecSwift::recognizeText);
       clazz.registerHybridConstructor(&HybridFlyckCameraSpecSwift::constructor);
     });
     return hybridClass;

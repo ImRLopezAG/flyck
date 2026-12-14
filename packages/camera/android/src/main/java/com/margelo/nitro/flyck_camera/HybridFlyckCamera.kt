@@ -29,6 +29,10 @@ internal fun hasCamera(facing: CameraFacing): Boolean {
 class HybridFlyckCamera : HybridFlyckCameraSpec() {
   override fun isAvailable(facing: CameraFacing): Boolean = hasCamera(facing)
 
+  override fun scanDocument(): Promise<Array<String>> = Promise.async { captureDocument() }
+
+  override fun recognizeText(path: String): Promise<String> = Promise.async { readText(path) }
+
   override fun scanImage(path: String, types: Array<BarcodeType>): Promise<Array<ScannedBarcode>> =
     Promise.async {
       withContext(Dispatchers.Default) {

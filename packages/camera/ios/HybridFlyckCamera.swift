@@ -15,6 +15,29 @@ final class HybridFlyckCamera: HybridFlyckCameraSpec {
     cameraDevice(facing) != nil
   }
 
+  func scanDocument() throws -> any Promise<[String]> {
+    .async {
+      guard let scan = try await DocumentScanner.present() else { return [] }
+      return try saveDocument(scan)
+    }
+  }
+
+  func recognizeText(path: String) throws -> any Promise<String> {
+    .async(.userInitiated) {
+      let url = URL(fileURLWithPath: path)
+      guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+      else { throw RuntimeError("camera: unreadable image.") }
+      let raw = (properties[kCGImagePropertyOrientation] as? NSNumber)?.uint32Value ?? 1
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = .accurate
+      request.automaticallyDetectsLanguage = true
+      try VNImageRequestHandler(url: url, orientation: CGImagePropertyOrientation(rawValue: raw) ?? .up, options: [:])
+        .perform([request])
+      return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+    }
+  }
+
   func scanImage(path: String, types: [BarcodeType]) throws -> any Promise<[ScannedBarcode]> {
     let url = URL(fileURLWithPath: path)
     return .async(.userInitiated) {

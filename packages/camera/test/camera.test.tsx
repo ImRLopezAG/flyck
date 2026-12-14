@@ -10,6 +10,8 @@ import {
   createScanFilter,
   isCameraAvailable,
   scanImage,
+  recognizeText,
+  scanDocument,
   type CameraRef,
   type ScannedBarcode,
 } from "../src/index";
@@ -254,5 +256,55 @@ describe("module", () => {
   it("names flyck add camera when the native module is missing", async () => {
     expect(() => isCameraAvailable()).toThrow(/bunx flyck add camera/);
     await expect(scanImage("/data/code.png")).rejects.toThrow(/bunx flyck add camera/);
+  });
+});
+
+describe("document capture and OCR", () => {
+  it("keeps page order, rejects overlapping scans and releases the scanner on cancellation", async () => {
+    let cancel!: (pages: string[]) => void;
+    const first = new Promise<string[]>((resolve) => {
+      cancel = resolve;
+    });
+    let calls = 0;
+    setCameraNative({
+      scanDocument: async () => (++calls === 1 ? first : ["/2.jpg", "/1.jpg"]),
+    } as unknown as FlyckCamera);
+    const pending = scanDocument();
+    await expect(scanDocument()).rejects.toMatchObject({ code: "busy" });
+    expect(calls).toBe(1);
+    cancel([]);
+    expect(await pending).toEqual([]);
+    expect(await scanDocument()).toEqual(["/2.jpg", "/1.jpg"]);
+  });
+
+  it.each(["permission", "unavailable", "busy", "camera"])("preserves %s and allows retry", async (code) => {
+    let fail = true;
+    setCameraNative({
+      async scanDocument() {
+        if (fail) throw new Error(`HybridFlyckCamera.scanDocument(): ${code}: failed`);
+        return [];
+      },
+    } as unknown as FlyckCamera);
+    await expect(scanDocument()).rejects.toMatchObject({ code, message: "failed" });
+    fail = false;
+    expect(await scanDocument()).toEqual([]);
+  });
+
+  it("accepts concurrent local OCR, preserves empty results and wraps decode failures", async () => {
+    setCameraNative({
+      async recognizeText(path: string) {
+        if (path === "/my page.jpg") return "one\ntwo";
+        if (path === "/blank.jpg") return "";
+        throw new Error("bad image");
+      },
+    } as unknown as FlyckCamera);
+    expect(await Promise.all([recognizeText("file:///my%20page.jpg"), recognizeText("/blank.jpg")])).toEqual([
+      "one\ntwo",
+      "",
+    ]);
+    await expect(recognizeText("/bad")).rejects.toMatchObject({ code: "camera" });
+    for (const uri of ["", "file://", "https://example.org/a.jpg", "content://image"]) {
+      await expect(recognizeText(uri)).rejects.toThrow(TypeError);
+    }
   });
 });
