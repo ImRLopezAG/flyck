@@ -55,7 +55,11 @@ function recorder(code, width) {
   const modules = {
     flyck: { usePreventRemove() {} },
     "flyck/motion": motionHosts(createElement, host("view")),
-    "flyck/kit": { useScaledFontSize: () => (n) => n, useAccessibility: () => ({}) },
+    "flyck/kit": {
+      AccessibleView: host("accessible"),
+      useScaledFontSize: () => (n) => n,
+      useAccessibility: () => ({}),
+    },
     "nitro-ui-renderer": {
       Text: host("text"),
       View: host("view"),
@@ -64,9 +68,23 @@ function recorder(code, width) {
       useKeyboardInset: () => 0,
       useColorScheme: () => "light",
       TapGestureRecognizer: class {},
+      LongPressGestureRecognizer: class {},
     },
     "@flyck/ui": {
       Icon: host("icon"),
+      ...Object.fromEntries(
+        [
+          "Picker",
+          "DatePicker",
+          "Checkbox",
+          "Slider",
+          "RadioGroup",
+          "SegmentedControl",
+          "Menu",
+          "ContextMenu",
+          "Pager",
+        ].map((name) => [name, host(name)]),
+      ),
       ListItem: host("row"),
       ProgressView: host("progress"),
       TextField: host("input"),
@@ -89,11 +107,11 @@ function recorder(code, width) {
   };
   const entry = {};
   runInNewContext(code, { require: (name) => modules[name] ?? fromUI(name), exports: entry });
-  return (mode) =>
+  return (mode, palette) =>
     Object.fromEntries(
       entry.scenes.map((scene) => {
         nodes.length = 0;
-        renderToStaticMarkup(createElement(entry.Fixture, { mode, scene }));
+        renderToStaticMarkup(createElement(entry.Fixture, { mode, scene, palette }));
         return [scene, JSON.parse(JSON.stringify(nodes))];
       }),
     );
@@ -103,6 +121,16 @@ for (const platform of ["ios", "android"]) {
   test(`${platform} compiled native props match New York reference metrics and each other`, async () => {
     const tw = await compile("tailwind", platform);
     const sx = await compile("stylex", platform);
+    for (const palette of Object.keys(palettes)) {
+      for (const mode of ["light", "dark"]) {
+        const scenes = recorder(tw, 390)(mode, palette);
+        expect(scenes).toEqual(recorder(sx, 390)(mode, palette));
+        const colors = colorsFor(palette, mode);
+        expect(scenes.selection.find((n) => n.type === "progress" && n.value === 0.72)?.color).toBe(colors.primary);
+        expect(scenes.messages.find((n) => n.text === "Payment failed")?.color).toBe(colors.destructive);
+        expect(scenes.report.find((n) => n.text === "Mon: 4")?.color).toBe(colors.foreground);
+      }
+    }
     for (const width of [390, 1024]) {
       for (const mode of ["light", "dark"]) {
         const colors = neutral[mode];
