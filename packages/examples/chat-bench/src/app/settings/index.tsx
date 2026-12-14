@@ -43,6 +43,14 @@ export const Route = createFileRoute("/settings/")({
                   ))}
                   {index === 1 && q === "" ? (
                     <ListItem
+                      title="Native Studio"
+                      icon={{ ios: "square.grid.2x2" }}
+                      disclosure
+                      onPress={() => void router.navigate({ to: "/settings/studio/form" })}
+                    />
+                  ) : null}
+                  {index === 1 && q === "" ? (
+                    <ListItem
                       title="Lab"
                       icon={{ ios: "flask" }}
                       disclosure

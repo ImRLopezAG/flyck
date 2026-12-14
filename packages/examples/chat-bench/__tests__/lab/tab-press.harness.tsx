@@ -12,7 +12,7 @@ import { createRootRoute, createRoute } from "flyck";
 import { renderRouter, withTheme } from "@flyck/testing";
 import { beforeEach, describe, expect, it, waitFor } from "nitro-ui-harness";
 import { tabBarsState, tapTab } from "nitro-ui-navigation";
-import { tabIcon } from "../../src/app/_tabs/modules/helpers/tab-icon";
+import { tabIcon } from "../../src/app/modules/helpers/tab-icon";
 import { Screen } from "./fixtures/components/Screen";
 import { Text } from "./fixtures/components/Text";
 import theme from "./fixtures/labTheme";
