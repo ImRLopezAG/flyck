@@ -130,6 +130,15 @@ public final class HybridImageCacheSpec_cxx {
 
   // Methods
 
+  public final func cacheBudgetMiB() -> bridge.Result_double {
+    do {
+      let value = try __implementation.cacheBudgetMiB()
+      return bridge.Result_double.withValue(value)
+    } catch {
+      return bridge.Result_double.withError(error.toCpp())
+    }
+  }
+
   public final func fetch(url: String, headers: Record_swift__String_swift__String, key: String, persist: Bool, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.fetch(url: url, headers: headers.dictionary, key: key, persist: persist)

@@ -190,6 +190,24 @@ describe("memory limits", () => {
 });
 
 describe("scheduled work", () => {
+  it("holds visible work under pressure and refills slots on recovery", async () => {
+    const { setLevel } = installScheduler();
+    const hold = new Map<string, () => void>();
+    const fetched = fakeCache({}, hold);
+    const urls = Array.from({ length: 5 }, (_, i) => `https://example.com/visible-${i}`);
+    setLevel(1);
+    const done = Promise.all(urls.map((url) => entryFor(url).info()));
+    expect(fetched).toHaveLength(2);
+    setLevel(2);
+    hold.get(urls[0]!)!();
+    await flush();
+    expect(fetched).toHaveLength(2);
+    setLevel(0);
+    expect(fetched).toHaveLength(5);
+    for (const resolve of hold.values()) resolve();
+    await done;
+  });
+
   it("starts four prefetches at once and the rest in background slices as each finishes", async () => {
     const { tasks, runSlice } = installScheduler();
     const hold = new Map<string, () => void>();

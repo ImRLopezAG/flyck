@@ -12,6 +12,8 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <FlyckImage/private/JHybridImageCacheSpecJavaPart.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckImage/private/JCachedImageFile.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
@@ -24,8 +26,6 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Map.hpp>
 #include <NitroModules/JSIConverter+JMap.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckImage/private/JHybridImageCacheSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -80,6 +80,7 @@ namespace margelo::nitro::flyck_image {
 
   public:
     // Methods
+    jdouble cacheBudgetMiB();
     jni::local_ref<JTypedPromise<jni::local_ref<JCachedImageFile>>> fetch(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& headers, const jni::local_ref<jni::JString>& key, jboolean persist);
     jni::local_ref<JTypedPromise<jni::local_ref<JCachedImageFile>>> probe(const jni::local_ref<jni::JString>& path);
     jni::local_ref<JTypedPromise<jni::local_ref<JArrayBuffer::JavaPart>>> read(const jni::local_ref<jni::JString>& path);

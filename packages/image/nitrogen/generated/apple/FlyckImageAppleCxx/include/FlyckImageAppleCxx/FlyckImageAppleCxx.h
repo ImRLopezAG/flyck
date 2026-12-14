@@ -43,6 +43,7 @@ namespace margelo::nitro::flyck_image::swift_bridge {
   using Promise_void = Promise<void>;
   // Distinct specializations prevent duplicate Swift metadata across module headers.
   struct ResultTag {};
+  using Result_double = Result<double, margelo::nitro::flyck_image::swift_bridge::ResultTag>;
   using Result_void = Result<void, margelo::nitro::flyck_image::swift_bridge::ResultTag>;
   using Result_void_ = Result<void*, margelo::nitro::flyck_image::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_image::swift_bridge

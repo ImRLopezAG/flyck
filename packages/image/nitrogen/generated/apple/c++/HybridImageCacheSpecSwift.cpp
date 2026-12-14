@@ -20,6 +20,14 @@ namespace margelo::nitro::flyck_image {
 
   // Methods
 
+  double HybridImageCacheSpecSwift::cacheBudgetMiB() {
+    auto __result = _swiftPart.cacheBudgetMiB();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   Promise<::FlyckImage::CachedImageFile> HybridImageCacheSpecSwift::fetch(const swift::String& url, const ::FlyckImage::Record_swift__String_swift__String& headers, const swift::String& key, bool persist) {
     auto __result = withCxxResult<Promise<::FlyckImage::CachedImageFile>>([&](void* __outResult) {
       return _swiftPart.fetch(url, headers, key, persist, __outResult);
@@ -82,6 +90,7 @@ namespace margelo::nitro::flyck_image {
 
   const std::shared_ptr<const HybridClass>& HybridImageCacheSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("cacheBudgetMiB", &HybridImageCacheSpecSwift::cacheBudgetMiB);
       clazz.registerHybridMethod("fetch", &HybridImageCacheSpecSwift::fetch);
       clazz.registerHybridMethod("probe", &HybridImageCacheSpecSwift::probe);
       clazz.registerHybridMethod("read", &HybridImageCacheSpecSwift::read);

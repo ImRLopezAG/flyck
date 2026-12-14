@@ -74,6 +74,7 @@ export function CachedImage(props: ImageProps) {
     cachePolicy = "memory-disk",
     onLoad,
     onError,
+    decodeSize = "view",
     layout,
     style,
     ...rest
@@ -87,11 +88,15 @@ export function CachedImage(props: ImageProps) {
         ? source
         : JSON.stringify([source.uri, source.headers ?? {}, source.cacheKey]);
   const target = fixedSize(layout);
+  const original = decodeSize === "original" || contentFit === "none";
   // Looked up only when the source or the view's fixed size changes, not on every render.
   const entry = useMemo(
-    () => (source === null || source === undefined ? undefined : entryFor(source, cachePolicy, target)),
+    () =>
+      source === null || source === undefined
+        ? undefined
+        : entryFor(source, cachePolicy, original || target === undefined ? "original" : target),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sourceKey, cachePolicy, target?.width, target?.height],
+    [sourceKey, cachePolicy, original, target?.width, target?.height],
   );
   // While this view shows the entry, the memory cache keeps it: evicting it would free nothing.
   useEffect(() => (entry === undefined ? undefined : retain(entry)), [entry]);
@@ -99,10 +104,14 @@ export function CachedImage(props: ImageProps) {
     ? JSON.stringify(placeholder)
     : sourceId(placeholder as ImageSource | undefined);
   const placeholderEntry = useMemo(
-    () => (placeholder === undefined || isHash(placeholder) ? undefined : entryFor(placeholder, cachePolicy)),
+    () =>
+      placeholder === undefined || isHash(placeholder)
+        ? undefined
+        : entryFor(placeholder, cachePolicy, target ?? "original"),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [placeholderId, cachePolicy],
+    [placeholderId, cachePolicy, target?.width, target?.height],
   );
+  useEffect(() => (placeholderEntry === undefined ? undefined : retain(placeholderEntry)), [placeholderEntry]);
   const [hashImage, setHashImage] = useState<NativeImage | undefined>(undefined);
   const [imageSize, setImageSize] = useState<Size | undefined>(undefined);
   const [viewSize, setViewSize] = useState<Size | undefined>(undefined);
@@ -158,6 +167,7 @@ export function CachedImage(props: ImageProps) {
   const main = (
     <NitroImage
       {...rest}
+      decodeSize={decodeSize}
       ref={view}
       layout={placeholder === undefined ? layout : FILL}
       style={placeholder === undefined ? style : undefined}
@@ -170,7 +180,7 @@ export function CachedImage(props: ImageProps) {
   const below = hashImage ?? placeholderEntry?.loader;
   return (
     <View layout={layout} style={style as ComponentProps<typeof View>["style"]}>
-      {below === undefined ? null : <NitroImage layout={FILL} image={below} resizeMode="cover" />}
+      {below === undefined ? null : <NitroImage decodeSize="view" layout={FILL} image={below} resizeMode="cover" />}
       {main}
     </View>
   );
