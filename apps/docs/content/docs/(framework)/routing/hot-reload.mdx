@@ -1,0 +1,41 @@
+---
+title: Hot reload
+description: Keep your screens and their state when you edit a route file in the dev server.
+---
+
+<Status kind="partial">
+  Route updates are in the code and covered by unit tests against a real router. They have not been checked on a device yet.
+</Status>
+
+During `nitro-ui start`, Flyck can apply an edit to a route file without rebuilding the router. This keeps the current location and history. Use a named screen component so React Refresh can preserve its state. An anonymous inline component or a changed hook signature can remount the screen.
+
+## What updates in place
+
+| You change | What happens |
+| --- | --- |
+| A screen's component, or a component it imports | React Refresh re-renders the screen. State retention depends on the component’s Refresh identity and hook signature. |
+| `pendingComponent`, `errorComponent`, `notFoundComponent`, `offlineComponent`, `permissionComponent`, `pendingMs`, `pendingMinMs` | The new value is used from the next render or load. |
+| `loader`, `beforeLoad`, `loaderDeps`, `context`, `staleTime`, `gcTime`, `preloadStaleTime`, `preloadGcTime`, `shouldReload` | The route's mounted matches load again in place. The location and history stay the same. |
+| Code that doesn't change any option, such as a helper inside the file | The file runs again. No screen changes. |
+
+## What reloads the app
+
+Flyck compares the options you wrote, before any package prepares them. Arrays and plain objects are compared value by value. A new function counts as a change even when its text is identical, because it may capture different values. An inline loader can therefore run again on a screen edit. Move stable structural callbacks such as `validateSearch` to an imported module to avoid a full reload on every edit. If it can't show that an edit is safe, the dev client reloads the whole app and logs why:
+
+```txt
+flyck: src/routes/notes.$id.tsx needs a full reload because its "navigator" option changed.
+```
+
+These edits reload the app:
+
+- Any other option, such as `navigator`, `options`, `validateSearch`, `params`, `middleware`, `restore` or `staticData`.
+- An option whose value is an object Flyck can't compare, such as a schema instance created in the file.
+- The `createFileRoute` path, or a switch between a root route and a file route.
+- Adding, removing or renaming a route file. This regenerates the route tree.
+- A route file that re-exports or aliases `Route`, or exports anything besides `Route`, such as a helper or a default export. Other modules that import those values would keep the old ones. Type-only exports are fine.
+
+A full reload starts at the first screen. If the app sets [`restoreState`](/docs/routing/state-restoration), saved state still applies only after the operating system closes the app, not after a dev reload.
+
+## Release builds
+
+Only the dev server adds the hot-update footer to route files. In route constructors and `createRouter`, the bookkeeping runs behind `__DEV__`. Release bundles define `__DEV__` as `false`, so they include none of it.

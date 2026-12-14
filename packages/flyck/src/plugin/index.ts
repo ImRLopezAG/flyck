@@ -14,6 +14,7 @@ import { appEntryPlugin, navigatorsPlugin, queryPlugin, routerEntryPlugin } from
 import type { BuildContext } from "./registry";
 import { selfContainedBundlePlugin, workspaceSourcePlugin } from "./workspaceSource";
 import { reactCompilerPlugin } from "./reactCompiler";
+import { routeHotPlugin } from "./routeHot";
 import { resolveConventions } from "./conventions";
 
 export type { RouterPluginOptions } from "./options";
@@ -137,9 +138,11 @@ export default function flyck(
   // Linked workspace packages never go through the React Compiler, in dev or release. In dev they
   // also compile from source, which must resolve before anything else does, and the dev server
   // never serves a bundle with a leftover import.
-  if (context.mode === "development")
+  if (context.mode === "development") {
     plugins.unshift(workspaceSourcePlugin(root, "development"), selfContainedBundlePlugin());
-  else plugins.push(workspaceSourcePlugin(root, "production"));
+    // Route file edits update the running app in place; release bundles never carry the hot runtime.
+    plugins.push(routeHotPlugin(root, generator.routesDirectory));
+  } else plugins.push(workspaceSourcePlugin(root, "production"));
   return plugins;
 }
 
