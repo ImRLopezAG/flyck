@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>Flyck DevTools · Interactive example</title>
+    <style is:global>
+      * {box-sizing:border-box}
+      [hidden]{display:none!important}
+      body{margin:0;height:100dvh;background:#eee8df;font:13px system-ui;color:#202533}
+      button{border:0;cursor:pointer;background:transparent;font:600 13px system-ui;color:inherit;min-height:40px;padding:0 12px}
+      button:hover,summary:hover{background:#8897b224}
+      nav,header,#tabs,#segments,h2,.row{display:flex;align-items:center}
+      nav{background:#faf9f6;padding:6px;justify-content:center;gap:4px}
+      nav button[aria-pressed=true]{background:#dbece5;color:#136348;border-radius:10px}
+      #message{max-width:85%;margin:14px auto;background:white;border-radius:12px;padding:12px 16px;width:fit-content;font-size:15px}
+      #sample{text-align:center;padding:20px;color:#525664}
+      #demo{position:fixed;inset:32% 0 0;background:#1a1d25;color:#e8eaf1;display:flex;flex-direction:column}
+      #demo.large{top:0}
+      header,#tabs,#segments{background:#101218;color:#a6afc2}
+      header{padding:3px 4px 0 13px}
+      header strong{color:#f0f1f6;font-size:15px;margin:0 auto 0 8px}
+      header button{font-size:21px;min-width:42px}
+      #tools{font-size:13px}
+      #tools[aria-pressed=true],.hint{color:#ff993e}
+      #tabs button,#segments button{flex:1;padding:0 2px}
+      #tabs button{border-bottom:2px solid transparent}
+      #tabs button[aria-pressed=true]{border-color:#ffa142;color:white}
+      h2{background:#232733;font-size:13px;margin:0;padding:9px 14px;font-weight:600}
+      small{color:#a8b2c7;margin-left:auto;font-size:12px;font-weight:450}
+      #segments{margin:8px 12px;border-radius:8px;padding:3px}
+      #segments button{min-height:32px;border-radius:5px}
+      #segments button[aria-pressed=true],.row[aria-pressed=true]{background:#303646;color:white}
+      #content{overflow:auto;overscroll-behavior:contain;flex:1;padding-bottom:14px}
+      .row,details{width:100%;border-bottom:1px solid #333948;padding:0 14px;text-align:left}
+      .row{gap:8px;min-height:39px;color:#c3cce0;font-weight:500}
+      .match:before{content:"";width:8px;height:8px;border-radius:50%;background:#59e7a3}
+      .success{background:#154433;color:#61e8ac;margin:10px 14px 4px;padding:6px;border-radius:5px;text-align:center;font-weight:600;font-size:12px}
+      p{margin:6px 14px;color:#acb7cd;display:flex;gap:8px;justify-content:space-between;overflow-wrap:anywhere}
+      code{color:#c1afff}
+      summary{cursor:pointer;padding:11px 0;font-weight:550;overflow-wrap:anywhere}
+      summary small{display:block;margin:4px 0 0 14px}
+      details details{border:0;border-left:1px solid #353b4b;padding-right:0}
+      .bars{display:flex;align-items:end;height:54px;gap:4px}
+      .bars button{background:#6c8be2;min-height:6px;flex:1;max-width:36px;padding:0;border-radius:3px}
+      .bars button[aria-pressed=true]{background:#ff993e}
+      #toggle[aria-expanded=false]{position:fixed;touch-action:none;user-select:none;cursor:grab;padding:0;z-index:2;height:48px;width:48px;background:transparent url(/favicon.svg) center/contain no-repeat;color:white;font:bold 22px system-ui;border-radius:12px}
+      #toggle[data-tab]{background:#ea580c;min-height:0}
+      #toggle[data-tab=vertical]{width:22px}
+      #toggle[data-tab=horizontal]{height:22px;line-height:18px}
+      @media(max-width:360px){header strong{font-size:13px}header button{min-width:34px;padding:0 6px}#tabs button,#segments button{font-size:11px}}
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Example navigation">
+      <button data-path="/chats">Chats</button>
+      <button data-path="/chats/maya">Maya</button>
+      <button data-path="/settings">Settings</button>
+    </nav>
+    <div id="message"></div>
+    <div id="sample" hidden>Drag the Flyck icon to an edge to hide it. Tap the icon or chevron to inspect.</div>
+    <main id="demo">
+      <header>
+        <img width="23" height="23" src="/favicon.svg" alt=""/>
+        <strong>Flyck DevTools</strong>
+        <button id="tools">Tools</button>
+        <button id="resize" aria-label="Expand">↗</button>
+        <button id="toggle" aria-label="Close inspector" aria-expanded="true">×</button>
+      </header>
+      <div id="tabs"></div>
+      <div id="routing">
+        <h2>Pathname <small id="path"></small></h2>
+        <div id="segments"></div>
+      </div>
+      <div id="content"></div>
+    </main>
+    <script>
+      import {center,diameter,initialPosition,place,type Point,type Position} from "../../../../packages/devtools/src/launcherPosition";
+      import {toolRows,tools,type Tool} from "../../../../packages/devtools/src/toolRows";
+      import type {DeviceData} from "../../../../packages/devtools/src/deviceFeed";
+      const host=document.querySelector<HTMLElement>("#demo")!;
+
+      const toggle=document.querySelector<HTMLButtonElement>("#toggle")!;
+      const sample=document.querySelector<HTMLElement>("#sample")!;
+      const bounds=()=>({left:0,top:0,right:innerWidth,bottom:innerHeight});
+      const arrow={left:"›",right:"‹",top:"⌄",bottom:"⌃"};
+      let saved=initialPosition;
+      let drag:{id:number;origin:Point;start:Point}|undefined;
+      let moved=false;
+      function draw(position:Position){
+        if(sample.hidden)return;
+        const {edge,hidden}=position;
+        const {x,y}=center(position,bounds());
+        toggle.style.left=(x-diameter/2+(hidden&&edge==="right"?26:0))+"px";
+        toggle.style.top=(y-diameter/2+(hidden&&edge==="bottom"?26:0))+"px";
+        if(edge)toggle.dataset.edge=edge;
+        else delete toggle.dataset.edge;
+        if(hidden)toggle.dataset.tab=edge==="left"||edge==="right"?"vertical":"horizontal";
+        else delete toggle.dataset.tab;
+        toggle.textContent=hidden&&edge?arrow[edge]:"";
+      }
+      toggle.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        moved=false;
+        if(sample.hidden)return;
+        toggle.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,origin:center(saved,bounds()),start:{x:e.clientX,y:e.clientY}};
+      };
+      toggle.onpointermove=e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const dx=e.clientX-drag.start.x,dy=e.clientY-drag.start.y;
+        if(Math.hypot(dx,dy)>4)moved=true;
+        if(moved)draw(place({x:drag.origin.x+dx,y:drag.origin.y+dy},bounds()));
+      };
+      toggle.onpointerup=e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        if(moved)saved=place({x:drag.origin.x+e.clientX-drag.start.x,y:drag.origin.y+e.clientY-drag.start.y},bounds());
+        drag=undefined;
+        draw(saved);
+      };
+      function reset(){drag=undefined;draw(saved)}
+      toggle.onlostpointercapture=reset;
+      window.addEventListener("resize",reset);
+      toggle.onclick=e=>{
+        if(moved&&e.detail!==0)return;
+        const open=!sample.hidden;
+        host.hidden=!open;
+        sample.hidden=open;
+        (open ? document.querySelector("header")! : document.body).append(toggle);
+        toggle.textContent=open?"×":"";
+        if(open){delete toggle.dataset.tab; delete toggle.dataset.edge; toggle.style.removeProperty("left"); toggle.style.removeProperty("top")}
+        renderPanel();
+        toggle.setAttribute("aria-expanded",String(open));
+        toggle.setAttribute("aria-label",open?"Close inspector":"Open inspector");
+        draw(saved);
+      };
+      const routes=["__root__","/","/chats","/chats/$chatId","/contacts","/settings","/settings/account","/settings/privacy"].map(id=>({
+        id,files:{shared:"src/routes/"+(id==="/"?"index":id.replace(/^\//,""))+".tsx"},
+        navigator:id==="__root__"?"tabs":"stack"
+      }));
+      const get=(id:string)=>document.getElementById(id)!;
+      const content=get("content");
+      let menu=false;
+      let selected=0;
+      let ids:string[]=[];
+      let panel:Tool="Router";
+      let previous="/";
+      const data:DeviceData={
+        catalog:{routes,env:[{name:"PUBLIC_API_URL",value:"https://api.example.com",source:".env.development"}]},
+        history:[],telemetry:[],samples:[],
+        snapshot:{windowId:"main",focused:"chats",layout:{kind:"stack",outlet:"main"},actual:undefined,outlets:{},expected:{},
+          auth:{status:"signedIn",userId:"sample-user"},
+          a11y:[{id:"composer",kind:"Send button",issue:"small-target",width:32,height:32},{id:"camera",kind:"Camera button",issue:"missing-label"}],
+          styles:[{id:"header",component:"Text",className:"text-lg font-semibold",text:{fontSize:18,fontWeight:"semibold"}},
+            {id:"bubble",component:"View",className:"rounded-xl px-4",layout:{paddingHorizontal:16},style:{cornerRadius:12,background:"#203B43"}}]}
+      };
+      function element(tag:string,text=""){
+        const node=document.createElement(tag);
+        node.textContent=text;
+        return node;
+      }
+      function button(label:string,action:()=>void,active?:boolean){
+        const node=document.createElement("button");
+        node.textContent=label;
+        node.onclick=action;
+        if(active!==undefined) node.setAttribute("aria-pressed",String(active));
+        return node;
+      }
+      function choose(name:Tool){
+        menu=false;
+        panel=name;
+        renderPanel();
+      }
+      get("tools").onclick=()=>{menu=!menu;renderPanel()};
+      get("resize").onclick=()=>{
+        const large=host.classList.toggle("large");
+        get("resize").textContent=large?"↙":"↗";
+        get("resize").setAttribute("aria-label",large?"Restore":"Expand");
+      };
+      function field(key:string,value:unknown){
+        const line=element("p",key);
+        const code=element("code",String(value));
+        if(typeof value==="string"&&/^#[a-f0-9]{6}$/i.test(value)){
+          code.style.borderLeft="16px solid "+value;
+          code.style.paddingLeft="6px";
+        }
+        line.append(code);
+        return line;
+      }
+      function group(title:string,fields:object,open=false){
+        const node=document.createElement("details");
+        node.open=open;
+        node.append(element("summary",title));
+        for(const [key,value] of Object.entries(fields)){
+          if(value===undefined)continue;
+          node.append(value&&typeof value==="object"?group(key,value):field(key,value));
+        }
+        return node;
+      }
+      function renderPanel(){
+        const routing=tools.slice(0,4);
+        const active=routing.includes(panel)?"Router":panel;
+        const tabs:Tool[]=["Router","Telemetry","Styles","Actions"];
+        if(!tabs.includes(active))tabs[1]=active;
+        get("tools").setAttribute("aria-pressed",String(menu));
+        get("tabs").replaceChildren(...tabs.map(name=>button(name,()=>choose(name),!menu&&active===name)));
+        get("routing").hidden=menu||active!=="Router";
+        get("path").textContent=previous;
+        get("segments").replaceChildren(...routing.map(name=>button(name==="Router"?"Matches":name,()=>choose(name),panel===name)));
+        content.replaceChildren();
+        content.scrollTop=0;
+        if(menu){
+          for(const name of tools){
+            const row=button(name,()=>choose(name),panel===name);
+            row.className="row";
+            row.append(element("small",panel===name?"Selected":"›"));
+            content.append(row);
+          }
+          return;
+        }
+        if(panel==="Router"){
+          ids.forEach((id,i)=>{
+            const row=button(id,()=>{selected=i;renderPanel()},selected===i);
+            row.className="row match";
+            row.style.paddingLeft=(14+14*i)+"px";
+            if(selected===i){
+              const hint=element("small","Selected");
+              hint.className="hint";
+              row.append(hint);
+            }
+            content.append(row);
+          });
+          const heading=element("h2","Match details");
+          heading.append(element("small",selected===ids.length-1?"Current route":"Parent route"));
+          const routeId=selected?"/"+ids.slice(1,selected+1).join("/"):"__root__";
+          const pathname=selected<2?"/":selected===2?"/"+ids[2]:previous;
+          const status=element("div","SUCCESS");
+          status.className="success";
+          content.append(heading,status,field("Route ID",routeId),field("Pathname",pathname),field("Loader data","None"),element("h2","Explorer"),
+            group("params",selected===3?{chatId:"maya"}:{},true),group("match",{routeId,pathname,status:"success"}));
+          return;
+        }
+        content.append(element("h2",panel));
+        if(panel==="Outlets"){
+          for(const name of ["chats","contacts","settings"]){
+            const stack=name==="chats"&&previous==="/chats/maya"?["chats-0","chats-1"]:[name+"-0"];
+            content.append(group(name,{status:"in-sync",router:stack,native:stack},previous.startsWith("/"+name)));
+          }
+          return;
+        }
+        if(panel==="Actions"||panel==="Linking"){
+          const note=element("p","These controls affect only the sample app.");
+          content.append(note);
+          const labels=panel==="Actions"?["Invalidate routes","Reset","Kill and restore","Active","Inactive","Background"]:["Open /chats/maya","Open /settings"];
+          for(const label of labels){
+            const action=button(label,()=>{
+              if(panel==="Linking")navigate(label.slice(5));
+              else if(label==="Reset")navigate("/chats");
+              else if(label==="Invalidate routes"||label==="Kill and restore")navigate(previous);
+              content.querySelector("p")!.textContent=label+" · Sample app · "+previous;
+            });
+            action.className="row";
+            content.append(action);
+          }
+          return;
+        }
+        for(const [i,row] of toolRows(panel,data).entries()){
+          const fields=panel==="Styles"?data.snapshot?.styles?.[i]:row.fields;
+          if(!fields&&!row.timing){content.append(field(row.title,row.detail));continue}
+          const section=group(row.title,fields??{},i===0);
+          if(panel!=="Styles")section.firstElementChild!.append(element("small",row.detail));
+          if(row.timing){
+            const {recent,max}=row.timing;
+            const bars=element("div");
+            bars.className="bars";
+            const readout=element("p");
+            recent.forEach((ms,index)=>{
+              const bar=button("",()=>{
+                for(const item of bars.children)item.setAttribute("aria-pressed",String(item===bar));
+                readout.textContent="Sample "+(index+1)+" · "+ms+" ms";
+              });
+              bar.setAttribute("aria-label","Sample "+(index+1)+" · "+ms+" ms");
+              bar.style.height=100*ms/(max||1)+"%";
+              bars.append(bar);
+            });
+            section.append(bars,readout);
+            bars.querySelector("button:last-child")?.setAttribute("aria-pressed","true"); readout.textContent="Sample "+recent.length+" · "+recent.at(-1)+" ms";
+          }
+          content.append(section);
+        }
+      }
+      const links=document.querySelectorAll<HTMLButtonElement>("[data-path]");
+      function navigate(path:string){
+        const chat=path==="/chats/maya";
+        ids=chat?["__root__","_tabs","chats","$chatId"]:["__root__","_tabs",path.slice(1)];
+        selected=ids.length-1;
+        data.history.unshift({at:Date.now(),from:previous,to:path,kind:"navigate",source:"sample",middleware:[],durationMs:chat?18:6});
+        data.history.length=Math.min(data.history.length,200);
+        get("message").textContent=chat?"Maya · The neighbours finally planted tomatoes on the balcony 🌱":path==="/settings"?"Settings · Notifications and privacy":"Chats · Maya Torres";
+        for(const link of links)link.setAttribute("aria-pressed",String(link.dataset.path===path));
+
+        const at=Date.now();
+        data.telemetry.unshift({type:"telemetry",windowId:"main",event:{id:String(at),type:"screen_view",timestamp:at,name:"Screen view",routeId:path}});
+        data.telemetry.length=Math.min(data.telemetry.length,200);
+        data.samples.push({kind:"navigation",durationMs:chat?18:6},{kind:"render",actualMs:chat?5.8:2.3});
+        data.samples=data.samples.slice(-500);
+        previous=path;
+        renderPanel();
+      }
+      for(const link of links)link.onclick=()=>navigate(link.dataset.path!);
+      navigate("/chats");
+      navigate("/chats/maya");
+    </script>
+  </body>
+</html>

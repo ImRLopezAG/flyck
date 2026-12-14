@@ -48,3 +48,14 @@ sizes.forEach((s, i) => {
 });
 writeFileSync(join(pub, "favicon.ico"), Buffer.concat([header, ...images]));
 console.log("brand assets written");
+
+// DevTools ships independently of the docs site and may run without a network connection.
+writeFileSync(
+  join(root, "packages/devtools/src/mark.ts"),
+  [
+    "// Generated from assets/brand/mark.svg by apps/docs/scripts/gen-brand.ts.",
+    'export const markPng =\n  "' + Buffer.from(png(mark, 144)).toString("hex") + '";',
+    'export const markUrl =\n  "data:image/svg+xml;base64,' + Buffer.from(mark).toString("base64") + '";',
+    "",
+  ].join("\n"),
+);

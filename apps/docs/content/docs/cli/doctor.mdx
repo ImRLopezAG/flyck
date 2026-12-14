@@ -8,13 +8,14 @@ package: flyck
 <Status kind="implemented" />
 
 ```npm
-npx flyck doctor [--json] [--platform ios|android] [--skip-toolchain]
+npx flyck doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]
 ```
 
 Prints one line per check, marked `pass`, `warn`, `fail` or `skip`, with the command that fixes each warning or failure under it. Any `fail` exits 1; warnings don't change the exit code. Use it in CI.
 
 | Option | What it does |
 | --- | --- |
+| `--deep` | Checks for missing or conflicting native module names on the selected platforms. See [diagnostics](/docs/cli/performance). |
 | `--json` | Prints `{ ok, summary, checks }` instead of text. Each check has an `id` (such as `native.stale`), `group`, `status`, `message` and, when something is wrong, `fix`. `ok` is false exactly when doctor exits 1. |
 | `--platform ios\|android` | Checks the tools of one platform only. Repeat it for both, which is the default. |
 | `--skip-toolchain` | Skips the tool checks, for a CI job that only checks the project. |

@@ -15,7 +15,7 @@ import { /* ... */ } from "flyck/device";
 
 ### useClipboard
 
-<ApiMeta kind="hook" path="packages/flyck/src/device/clipboard.ts" line={62} />
+<ApiMeta kind="hook" path="packages/flyck/src/device/clipboard.ts" line={65} />
 
 The clipboard in a component. It tracks whether text is present, and reads it only when `paste`
 is called, so rendering never triggers iOS's paste prompt.
@@ -28,7 +28,7 @@ function useClipboard(): ClipboardState
 
 ### clipboard
 
-<ApiMeta kind="const" path="packages/flyck/src/device/clipboard.ts" line={34} />
+<ApiMeta kind="const" path="packages/flyck/src/device/clipboard.ts" line={37} />
 
 The system clipboard for text. Needs `@flyck/device/clipboard`.
 
@@ -88,7 +88,7 @@ const review: { request(): Promise<void>; }
 
 ### ClipboardState
 
-<ApiMeta kind="interface" path="packages/flyck/src/device/clipboard.ts" line={49} />
+<ApiMeta kind="interface" path="packages/flyck/src/device/clipboard.ts" line={52} />
 
 ```ts
 interface ClipboardState { … }

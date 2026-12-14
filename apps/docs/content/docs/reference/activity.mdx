@@ -32,7 +32,7 @@ function useUserActivity<
 
 ### useWidget
 
-<ApiMeta kind="hook" path="packages/activity/src/widget/store.ts" line={252} />
+<ApiMeta kind="hook" path="packages/activity/src/widget/store.ts" line={259} />
 
 A widget by id, from any screen: its last data, which re-renders the component when it changes,
 and `setData`, `reload` and `isInstalled`. Never import the widget's file; its id is enough.
@@ -59,7 +59,7 @@ function clearShortcuts(): void
 
 ### getWidget
 
-<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={244} />
+<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={251} />
 
 A widget by id, outside React: in tasks, push handlers and stores. Typed by the generated
 registry, so a wrong id or data shape is a type error.
@@ -72,7 +72,7 @@ function getWidget<const TId extends WidgetId>(id: TId): WidgetHandle<WidgetInpu
 
 ### registerWidgets
 
-<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={236} />
+<ApiMeta kind="function" path="packages/activity/src/widget/store.ts" line={243} />
 
 Registers the app's widgets; the generated widget registry calls it.
 
@@ -303,7 +303,7 @@ A widget's handle, from `useWidget` or `getWidget`.
 interface WidgetHandle<TInput, TData> { … }
 ```
 
-<ApiTable id="widgethandle-properties" title="Properties" rows={[{"name":"data","type":"TData | undefined","description":"The last data written, kept across launches; undefined until the first `setData`.","required":true},{"name":"setData","type":"function","fullType":"(data: TInput | ((previous: TData | undefined) => TInput)) => void","description":"Validates the data, renders the widget's component to its layout for each family, stores it and\nasks the system to redraw. Calls in one tick render and reload once; an unchanged layout is not\nreloaded, and a widget nobody has installed is only stored.","required":true},{"name":"reload","type":"() => void","description":"Asks the system to redraw the widget from what is stored.","required":true},{"name":"isInstalled","type":"() => Promise<boolean>","description":"Whether the widget is on a home screen now.","required":true}]} />
+<ApiTable id="widgethandle-properties" title="Properties" rows={[{"name":"data","type":"TData | undefined","description":"The last data written, kept across launches; undefined until the first `setData`.","required":true},{"name":"setData","type":"function","fullType":"(this: void, data: TInput | ((previous: TData | undefined) => TInput)) => void","description":"Validates the data, renders the widget's component to its layout for each family, stores it and\nasks the system to redraw. Calls in one tick render and reload once; an unchanged layout is not\nreloaded, and a widget nobody has installed is only stored.","required":true},{"name":"reload","type":"(this: void) => void","description":"Asks the system to redraw the widget from what is stored.","required":true},{"name":"isInstalled","type":"(this: void) => Promise<boolean>","description":"Whether the widget is on a home screen now.","required":true}]} />
 
 ### WidgetId
 
@@ -312,7 +312,7 @@ interface WidgetHandle<TInput, TData> { … }
 A widget id: a key of the registry, or any string before the app has widgets.
 
 ```ts
-type WidgetId = keyof RegisteredWidgets & string
+type WidgetId = Extract<keyof RegisteredWidgets, string>
 ```
 
 ### WidgetInput

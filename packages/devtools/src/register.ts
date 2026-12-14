@@ -21,7 +21,7 @@ defineExtension({
     {
       layer: 10,
       enabled: () => process.env.NODE_ENV !== "production",
-      component: ({ router }) => createElement(DevtoolsOverlay, { router }),
+      component: ({ router, reduceMotion }) => createElement(DevtoolsOverlay, { router, reduceMotion }),
     },
   ],
 });

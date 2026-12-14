@@ -187,3 +187,9 @@ This is a stopgap. The fixes are drafted for NitroUI in `docs/upstream/nitro-ui-
 <auto-type-table path="../../../../../packages/ui/src/List.tsx" name="ListDataProps" />
 
 See [`List`](/docs/reference/ui#list) and [`SectionList`](/docs/reference/ui#sectionlist) in the API reference for the Nitro UI form and every export.
+
+## Frame budgets
+
+`adaptToPressure` defaults to `true`. The list tracks row binding time against the display interval and responds to memory warnings. It reduces render-ahead, suspends prewarming under critical pressure and defers viewability callbacks to a frame with time remaining. Set the prop to `false` to compare behavior on the same device.
+
+Keep item keys stable when inserting or reordering rows. Index-dependent keys and size callbacks are recomputed when positions shift. On Android the scheduler samples adjacent display callbacks so that combining several scroll events does not look like a missed frame. See the [release measurements](/docs/alpha-rollout#release-scrolling-measurements).

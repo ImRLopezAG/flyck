@@ -67,7 +67,7 @@ Each event has a `type`: `event`, `identify`, `screen_view`, `trace`, `error` or
 - **Cold start.** From native process start to first draw, with splash and bundle-load marks.
 - **Errors.** `errorComponent` catches, loader and `beforeLoad` failures, redirect loops, global JS errors and unhandled rejections, each with the route and the last 20 navigations as breadcrumbs.
 
-Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns.
+Events are queued in nitro-mmkv and sent in batches when the app goes to the background or the network returns. Calling `telemetry.setConsent(false)` stops delivery and clears queued events, identity, route context and breadcrumbs. Requests already handed to an adapter may finish. Granting consent again starts a new collection period.
 
 ### Per route
 

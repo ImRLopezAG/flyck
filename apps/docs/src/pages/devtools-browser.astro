@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>Flyck DevTools · Interactive example</title>
+    <style is:global>
+      body {margin:0;background:#10151f;color:#e2e8f3;font:13px system-ui;height:100dvh;display:flex;flex-direction:column}
+      nav {display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid #303949;background:#0b1019;flex-wrap:wrap}
+      strong {margin-right:auto;font-size:12px;color:#a7b7ce;font-weight:550}
+      nav button {background:transparent;border-radius:6px;padding:8px 12px;color:#acbad2;border:0;font:500 13px system-ui;cursor:pointer}
+      nav button:hover,nav button[aria-pressed=true] {background:#213149;color:#abccff}
+      #demo {flex:1;min-height:0}
+      #toggle {border:1px solid #33445d;color:#67dfbf}
+      #toggle[aria-expanded=false]{position:fixed;touch-action:none;user-select:none;cursor:grab;padding:0;z-index:2;height:48px;width:48px;background:transparent url(/favicon.svg) center/contain no-repeat;border:none;color:white;font:bold 22px system-ui;border-radius:12px}
+      #toggle[aria-expanded=false][data-edge]{border-radius:9px}
+      #toggle[aria-expanded=false][data-tab]{background:#ea580c}
+      #panels {display:flex;gap:4px;overflow:auto;flex:none;scrollbar-width:thin;background:#161d29;border-bottom:1px solid #303949;padding:6px 10px}
+      #panels button,#other button{font:550 13px system-ui;color:#bfcde2;background:transparent;cursor:pointer;border:none;padding:9px 11px;border-radius:6px}
+      #panels button:hover,#other button:hover{background:#26344b}
+      #panels button[aria-pressed=true]{background:#203b43;color:#67dfbf}
+      #other {padding:12px 18px;overflow:auto}
+      #other h2{font-size:16px;display:flex;gap:10px;align-items:center}
+      #other article{padding:13px 0;border-bottom:1px solid #293244;color:#67dfbf}
+      #other p{font:13px/1.65 ui-monospace,monospace;overflow-wrap:anywhere;color:#c7d5ea;margin:5px 0}
+      #other button{border:1px solid #354157;margin:4px}
+      #panels[hidden]{display:none}
+      #toggle[aria-expanded=false][data-tab=vertical]{width:22px}
+      #toggle[aria-expanded=false][data-tab=horizontal]{height:22px;line-height:18px}
+      #sample {margin:auto;text-align:center;color:#a7b7ce}
+      h1 {color:#e2e8f3;font-size:26px}
+      @media(max-width:520px){strong{width:100%}nav{gap:3px;padding:8px}nav button{padding:7px 8px}#toggle{margin-left:auto}}
+    </style>
+  </head>
+  <body>
+    <nav aria-label="Example navigation">
+      <strong>Sample app</strong>
+      <button data-path="/chats">Chats</button>
+      <button data-path="/chats/maya">Maya</button>
+      <button data-path="/settings">Settings</button>
+      <button id="toggle" aria-controls="demo" aria-expanded="true">Close</button>
+    </nav>
+    <div id="sample" hidden><h1>Sample app</h1><p></p>Drag the Flyck icon to an edge to hide it. Tap the icon or the chevron to inspect.</div>
+    <div id="panels" role="group" aria-label="DevTools panels"></div>
+    <main id="demo"></main>
+    <section id="other" hidden></section>
+    <script>
+      import type {InspectorData} from "../../../../packages/devtools/src/plugin/panel/rows";
+      import {mountRouter} from "../../../../packages/devtools/src/plugin/panel/inspector";
+      import {center,diameter,initialPosition,place,type Point,type Position} from "../../../../packages/devtools/src/launcherPosition";
+      import {toolRows,tools,type Tool} from "../../../../packages/devtools/src/toolRows";
+      import type {DeviceData} from "../../../../packages/devtools/src/deviceFeed";
+      const host=document.querySelector<HTMLElement>("#demo")!;
+      const update=mountRouter(host);
+      const toggle=document.querySelector<HTMLButtonElement>("#toggle")!;
+      const sample=document.querySelector<HTMLElement>("#sample")!;
+      const bounds=()=>({left:0,top:0,right:innerWidth,bottom:innerHeight});
+      const arrow={left:"›",right:"‹",top:"⌄",bottom:"⌃"};
+      let saved=initialPosition;
+      let drag:{id:number;origin:Point;start:Point}|undefined;
+      let moved=false;
+      function draw(position:Position){
+        if(sample.hidden)return;
+        const {edge,hidden}=position;
+        const {x,y}=center(position,bounds());
+        toggle.style.left=(x-diameter/2+(hidden&&edge==="right"?26:0))+"px";
+        toggle.style.top=(y-diameter/2+(hidden&&edge==="bottom"?26:0))+"px";
+        if(edge)toggle.dataset.edge=edge;
+        else delete toggle.dataset.edge;
+        if(hidden)toggle.dataset.tab=edge==="left"||edge==="right"?"vertical":"horizontal";
+        else delete toggle.dataset.tab;
+        toggle.textContent=hidden&&edge?arrow[edge]:"";
+      }
+      toggle.onpointerdown=e=>{
+        if(!e.isPrimary||e.button!==0)return;
+        moved=false;
+        if(sample.hidden)return;
+        toggle.setPointerCapture(e.pointerId);
+        drag={id:e.pointerId,origin:center(saved,bounds()),start:{x:e.clientX,y:e.clientY}};
+      };
+      toggle.onpointermove=e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const dx=e.clientX-drag.start.x,dy=e.clientY-drag.start.y;
+        if(Math.hypot(dx,dy)>4)moved=true;
+        if(moved)draw(place({x:drag.origin.x+dx,y:drag.origin.y+dy},bounds()));
+      };
+      toggle.onpointerup=e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        if(moved)saved=place({x:drag.origin.x+e.clientX-drag.start.x,y:drag.origin.y+e.clientY-drag.start.y},bounds());
+        drag=undefined;
+        draw(saved);
+      };
+      function reset(){drag=undefined;draw(saved)}
+      toggle.onlostpointercapture=reset;
+      window.addEventListener("resize",reset);
+      toggle.onclick=e=>{
+        if(moved&&e.detail!==0)return;
+        const open=!sample.hidden;
+        host.hidden=!open;
+        sample.hidden=open;
+        toggle.textContent=open?"Close":"";
+        renderPanel();
+        toggle.setAttribute("aria-expanded",String(open));
+        toggle.setAttribute("aria-label",open?"Close inspector":"Open inspector");
+        draw(saved);
+      };
+      const routes=["__root__","/","/chats","/chats/$chatId","/contacts","/settings","/settings/account","/settings/privacy"].map(id=>({
+        id,files:{shared:"src/routes/"+(id==="/"?"index":id.replace(/^\//,""))+".tsx"},
+        navigator:id==="__root__"?"tabs":"stack"
+      }));
+      const events:InspectorData["events"][number][]=[];
+      const strip=document.querySelector<HTMLElement>("#panels")!;
+      const other=document.querySelector<HTMLElement>("#other")!;
+      let panel:Tool="Router";
+      let previous="/";
+      const data:DeviceData={
+        catalog:{routes,env:[{name:"PUBLIC_API_URL",value:"https://api.example.com",source:".env.development"}]},
+        history:[],telemetry:[],samples:[],
+        snapshot:{windowId:"main",focused:"chats",layout:{kind:"stack",outlet:"main"},actual:undefined,outlets:{},expected:{},
+          auth:{status:"signedIn",userId:"sample-user"},
+          a11y:[{id:"composer",kind:"Send button",issue:"small-target",width:32,height:32},{id:"camera",kind:"Camera button",issue:"missing-label"}],
+          styles:[{id:"header",component:"Text",className:"text-lg font-semibold",text:{fontSize:18,fontWeight:"semibold"}},
+            {id:"bubble",component:"View",className:"rounded-xl px-4",layout:{paddingHorizontal:16},style:{cornerRadius:12,background:"#203B43"}}]}
+      };
+      for(const name of tools){
+        if(["Routes","History","Outlets"].includes(name))continue;
+        const button=document.createElement("button");
+        button.textContent=name;
+        button.onclick=()=>{panel=name;renderPanel()};
+        strip.append(button);
+      }
+      function renderPanel(){
+        strip.hidden=!sample.hidden;
+        host.hidden=!sample.hidden||panel!=="Router";
+        other.hidden=!sample.hidden||panel==="Router";
+        for(const button of strip.querySelectorAll("button"))button.setAttribute("aria-pressed",String(button.textContent===panel));
+        if(other.hidden)return;
+        const heading=document.createElement("h2");
+        const mark=new Image(24,24);mark.src="/favicon.svg";mark.alt="";
+        heading.append(mark,panel+" · Sample data");
+        other.replaceChildren(heading);
+        if(panel==="Actions"||panel==="Linking"){
+          const note=document.createElement("p");
+          note.textContent="These controls affect only the sample app.";
+          other.append(note);
+          const labels=panel==="Actions"?["Invalidate routes","Reset","Kill and restore","Active","Inactive","Background"]:["Open /chats/maya","Open /settings"];
+          for(const label of labels){
+            const action=document.createElement("button");action.textContent=label;
+            action.onclick=()=>{
+              if(panel==="Linking")navigate(label.slice(5));
+              else if(label==="Reset")navigate("/chats");
+              else if(label==="Invalidate routes"||label==="Kill and restore")navigate(previous);
+              other.querySelector("p")!.textContent=label+" · Sample app · "+previous;
+            };
+            other.append(action);
+          }
+        }
+        for(const row of toolRows(panel,data)){
+          const article=document.createElement("article"),detail=document.createElement("p");
+          detail.textContent=row.detail;
+          article.append(row.title,detail);
+          other.append(article);
+        }
+      }
+      const links=document.querySelectorAll<HTMLButtonElement>("[data-path]");
+      function navigate(path:string){
+        const chat=path==="/chats/maya";
+        const ids=chat?["__root__","/chats","/chats/$chatId"]:["__root__",path];
+        const matches=ids.map((routeId,i)=>({
+          routeId,pathname:i===0?"/":i===ids.length-1?path:"/chats",status:"success",
+          params:routeId==="/chats/$chatId"?{chatId:"maya"}:{} as Record<string,string>,loaded:i>0
+        }));
+        const focused=path.split("/")[1]!;
+        const outlets=["chats","contacts","settings"].map(id=>{
+          const paths=id==="chats"&&chat?["/chats",path]:["/"+id];
+          const keys=paths.map((_,i)=>id+"-"+i);
+          return {id,status:"in-sync",router:keys,native:keys,entries:paths.map((href,i)=>({href,nativeKey:keys[i]!,status:"committed"}))};
+        });
+        events.push({sequence:(events.at(-1)?.sequence??0)+1,windowId:"main",at:Date.now(),from:previous,to:path,kind:"navigate",durationMs:chat?18:6});
+        if(events.length>200)events.shift();
+        update({windows:[{windowId:"main",location:path,focused,matches,outlets,focus:{router:focused,native:focused,inSync:true},inSync:true}],routes,events,message:"No rows"});
+        for(const link of links)link.setAttribute("aria-pressed",String(link.dataset.path===path));
+        sample.querySelector("p")!.textContent=path;
+        const at=Date.now();
+        data.telemetry.unshift({type:"telemetry",windowId:"main",event:{id:String(at),type:"screen_view",timestamp:at,name:"Screen view",routeId:path}});
+        data.telemetry.length=Math.min(data.telemetry.length,200);
+        data.samples.push({kind:"navigation",durationMs:chat?18:6},{kind:"render",actualMs:chat?5.8:2.3});
+        data.samples=data.samples.slice(-500);
+        previous=path;
+        renderPanel();
+      }
+      for(const link of links)link.onclick=()=>navigate(link.dataset.path!);
+      navigate("/chats");
+      navigate("/chats/maya");
+    </script>
+  </body>
+</html>

@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/devtools";
 
 ### connectDevtools
 
-<ApiMeta kind="function" path="packages/devtools/src/client.ts" line={64} />
+<ApiMeta kind="function" path="packages/devtools/src/client.ts" line={73} />
 
 Streams a window's outlet tree and native state to the devtools panel during development.
 
@@ -37,6 +37,18 @@ function diffOutlets(snapshot: DevtoolsSnapshot): SnapshotDiff
 
 <ApiTable id="diffoutlets-snapshot" title="`snapshot`" rows={[{"name":"windowId","type":"string","required":true},{"name":"panels","type":"string[]","fullType":"string[] | undefined","description":"Feature panels contributed by registered packages.","required":false},{"name":"layout","type":"NativeLayout","required":true},{"name":"focused","type":"string","description":"The router's focused outlet.","required":true},{"name":"outlets","type":"Record<string, DevtoolsEntry[]>","required":true},{"name":"expected","type":"Record<string, string[]>","description":"Native keys the reconciler drives each outlet's stack towards.","required":true},{"name":"actual","type":"NativeState | undefined","description":"The container's last reported state, undefined until it reports.","required":true},{"name":"location","type":"string","fullType":"string | undefined","description":"The router's current location and matches, when the client has the router.","required":false},{"name":"matches","type":"DevtoolsMatch[]","fullType":"DevtoolsMatch[] | undefined","required":false},{"name":"auth","type":"AuthSummary","fullType":"AuthSummary | undefined","description":"The app's session from createAuth: status, user id and expiry, never a token.","required":false},{"name":"a11y","type":"AccessibilityIssue[]","fullType":"AccessibilityIssue[] | undefined","description":"Missing labels and tap targets under the platform minimum (44 pt iOS, 48 dp Android) among the controls mounted now.","required":false},{"name":"styles","type":"array","fullType":"{ id: string; component: string; className: string; layout?: Record<string, unknown>; style?: Record<string, unknown>; text?: Record<string, unknown>; }[] | undefined","description":"Mounted views styled with Tailwind or StyleX, with the layout and style they resolve to.","required":false}]} />
 
+### observeCorrelations
+
+<ApiMeta kind="function" path="packages/devtools/src/correlation.ts" line={63} />
+
+Observe this router and the process-wide kit stream without opening a DevTools socket.
+
+```ts
+function observeCorrelations(router: AnyFlyck, capacity = 256): CorrelatedTimeline
+```
+
+<ApiTable id="observecorrelations-parameters" title="Parameters" rows={[{"name":"router","type":"AnyFlyck","required":true},{"name":"capacity","type":"number","default":"256","required":false}]} />
+
 ## Constants
 
 ### DEFAULT_DEVTOOLS_PORT
@@ -51,9 +63,29 @@ const DEFAULT_DEVTOOLS_PORT: 8790
 
 ## Types
 
+### CorrelatedTimeline
+
+<ApiMeta kind="interface" path="packages/devtools/src/correlation.ts" line={13} />
+
+```ts
+interface CorrelatedTimeline { … }
+```
+
+<ApiTable id="correlatedtimeline-properties" title="Properties" rows={[{"name":"snapshot","type":"() => readonly CorrelationSpan[]","required":true},{"name":"inferredOverlaps","type":"(id: number) => readonly CorrelationSpan[]","description":"Inclusive time overlap only. No causal relationship is established.","required":true},{"name":"stop","type":"() => void","required":true}]} />
+
+### CorrelationSpan
+
+<ApiMeta kind="interface" path="packages/devtools/src/correlation.ts" line={6} />
+
+```ts
+interface CorrelationSpan { … }
+```
+
+<ApiTable id="correlationspan-properties" title="Properties" rows={[{"name":"id","type":"number","required":true},{"name":"kind","type":"union","fullType":"\"frames\" | \"navigate\" | \"navigation\" | \"network\" | \"notFound\" | \"query\" | \"redirect\" | \"render\"","required":true},{"name":"startMs","type":"number","required":true},{"name":"endMs","type":"number","required":true}]} />
+
 ### DevtoolsClient
 
-<ApiMeta kind="interface" path="packages/devtools/src/client.ts" line={55} />
+<ApiMeta kind="interface" path="packages/devtools/src/client.ts" line={64} />
 
 ```ts
 interface DevtoolsClient { … }
@@ -63,7 +95,7 @@ interface DevtoolsClient { … }
 
 ### DevtoolsClientOptions
 
-<ApiMeta kind="interface" path="packages/devtools/src/client.ts" line={39} />
+<ApiMeta kind="interface" path="packages/devtools/src/client.ts" line={48} />
 
 ```ts
 interface DevtoolsClientOptions { … }
@@ -125,8 +157,10 @@ interface SnapshotDiff { … }
 
 ## Undocumented
 
-These 5 exports have no doc comment yet. Their sections show the signature and types only.
+These 7 exports have no doc comment yet. Their sections show the signature and types only.
 
+- [`CorrelatedTimeline`](#correlatedtimeline)
+- [`CorrelationSpan`](#correlationspan)
 - [`DevtoolsClient`](#devtoolsclient)
 - [`DevtoolsClientOptions`](#devtoolsclientoptions)
 - [`OutletDiff`](#outletdiff)

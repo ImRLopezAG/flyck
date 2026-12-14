@@ -21,6 +21,8 @@ Four small helpers for things most apps do: play a haptic, copy text, ask for a 
 import { clipboard, haptics, imagePicker, review, useClipboard } from "flyck/device";
 ```
 
+See [Bluetooth, NFC and maps](/docs/features/hardware) for the additional modules, required setup and device limitations.
+
 ## Install only what you use
 
 Add `@flyck/device` to the app and list the modules it uses in the `@flyck/device/plugin` options. That list is the source of truth; `flyck prepare` copies it into app.json `modules`, the folder list nitro-ui links native code from:

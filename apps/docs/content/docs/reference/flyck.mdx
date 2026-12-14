@@ -501,6 +501,18 @@ const auth = createMiddleware().handler(async ({ next }) => next({ context: { us
 function createMiddleware(): MiddlewareBuilder<{}>
 ```
 
+### createReadPool
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/reads.ts" line={22} />
+
+One transport per pool. Return immutable decoded data, never a consumable response stream.
+
+```ts
+function createReadPool<T>(load: (request: SafeRead, signal: AbortSignal) => Promise<T>): { read: (input: SafeRead, signal?: AbortSignal) => Promise<T>; readonly pending: number; dispose(): void; }
+```
+
+<ApiTable id="createreadpool-parameters" title="Parameters" rows={[{"name":"load","type":"function","fullType":"(request: SafeRead, signal: AbortSignal) => Promise<T>","required":true}]} />
+
 ### createRootRoute
 
 <ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={253} />
@@ -605,7 +617,7 @@ function createRoute<
 
 ### createRouter
 
-<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={497} />
+<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={520} />
 
 ```ts
 function createRouter<
@@ -745,6 +757,18 @@ const toggleDrawer: () => void | undefined
 
 ## Classes
 
+### Lifetime
+
+<ApiMeta kind="class" path="packages/flyck/src/kit/lifetime.ts" line={7} />
+
+Counts only. No resource names, URLs, or credentials are retained for diagnostics.
+
+```ts
+class Lifetime { … }
+```
+
+<ApiTable id="lifetime-members" title="Members" rows={[{"name":"disposed","type":"boolean","required":true},{"name":"snapshot","type":"function","fullType":"() => { timer: number; listener: number; work: number; }","required":true},{"name":"listen","type":"(subscribe: () => () => void) => () => void","required":true},{"name":"timeout","type":"(callback: () => void, ms: number) => () => void","required":true},{"name":"own","type":"(cancel: () => void) => () => void","description":"Release manually when work finishes, or let disposal cancel it.","required":true},{"name":"dispose","type":"function","fullType":"() => { timer: number; listener: number; work: number; }","description":"Returns outstanding counts at teardown, even when cleanup releases other resources.","required":true}]} />
+
 ### RootRoute
 
 <ApiMeta kind="class" path="packages/flyck/src/router/route.ts" line={196} />
@@ -835,7 +859,7 @@ Also has 18 members from [TanStack Router](https://tanstack.com/router) (`@tanst
 
 ### Router
 
-<ApiMeta kind="class" path="packages/flyck/src/router/createRouter.ts" line={160} />
+<ApiMeta kind="class" path="packages/flyck/src/router/createRouter.ts" line={162} />
 
 ```ts
 class Router<
@@ -846,7 +870,7 @@ class Router<
 > extends RouterCore<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated> { … }
 ```
 
-<ApiTable id="router-members" title="Members" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
+<ApiTable id="router-members" title="Members" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
 
 Also has 50 members from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
@@ -890,13 +914,13 @@ interface AccessibilityState { … }
 
 ### AnyFlyck
 
-<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={509} />
+<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={532} />
 
 ```ts
 type AnyFlyck = Router<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>
 ```
 
-<ApiTable id="anyflyck-properties" title="Properties" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
+<ApiTable id="anyflyck-properties" title="Properties" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
 
 Also has 50 props from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
@@ -1043,7 +1067,7 @@ interface ExtensionOverlay { … }
 
 ### FlyckOptions
 
-<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={83} />
+<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={85} />
 
 ```ts
 type FlyckOptions<
@@ -1401,6 +1425,16 @@ interface RuntimeExtension extends OptionDeclaration { … }
 
 <ApiTable id="runtimeextension-properties" title="Properties" rows={[{"name":"gates","type":"readonly ExtensionGate[]","fullType":"readonly ExtensionGate[] | undefined","required":false},{"name":"transformOptions","type":"(options: any) => any","fullType":"((options: any) => any) | undefined","required":false},{"name":"prepareOrder","type":"number","fullType":"number | undefined","description":"Lower values wrap first; later wrappers run outside them (database startup before auth).","required":false},{"name":"prepareRoute","type":"(options: any, root: boolean) => any","fullType":"((options: any, root: boolean) => any) | undefined","required":false},{"name":"ownOptions","type":"function","fullType":"((options: Record<string, unknown>) => Record<string, unknown>) | undefined","required":false},{"name":"connect","type":"function","fullType":"((router: AnyFlyck, context: { slot?: string; main?: boolean; }) => void | (() => void)) | undefined","required":false},{"name":"bootstrap","type":"(entry: Record<string, any>) => void","fullType":"((entry: Record<string, any>) => void) | undefined","required":false},{"name":"overlays","type":"readonly ExtensionOverlay[]","fullType":"readonly ExtensionOverlay[] | undefined","required":false},{"name":"acceptsCallback","type":"(url: string, claim: boolean) => boolean","fullType":"((url: string, claim: boolean) => boolean) | undefined","required":false},{"name":"services","type":"Record<string, unknown>","fullType":"Record<string, unknown> | undefined","required":false},{"name":"devtools","type":"object","fullType":"{ panels?: readonly string[]; snapshot?: () => Record<string, unknown>; } | undefined","description":"Inspector panels and JSON-safe state supplied by an installed feature.","required":false},{"name":"name","type":"string","required":true},{"name":"routeOptions","type":"readonly string[]","fullType":"readonly string[] | undefined","required":false},{"name":"rootOptions","type":"readonly string[]","fullType":"readonly string[] | undefined","required":false},{"name":"registerKeys","type":"readonly string[]","fullType":"readonly string[] | undefined","required":false}]} />
 
+### SafeRead
+
+<ApiMeta kind="interface" path="packages/flyck/src/kit/reads.ts" line={1} />
+
+```ts
+interface SafeRead { … }
+```
+
+<ApiTable id="saferead-properties" title="Properties" rows={[{"name":"method","type":"\"GET\" | \"HEAD\"","required":true},{"name":"url","type":"string","required":true},{"name":"headers","type":"Readonly<Record<string, string>>","fullType":"Readonly<Record<string, string>> | undefined","required":false},{"name":"authScope","type":"object","description":"Use a fresh identity for each session or change of ambient credentials, including cookies.","required":true}]} />
+
 ### ScreenCaptureEvent
 
 <ApiMeta kind="type" path="packages/flyck/src/screen/useScreenCapture.ts" line={5} />
@@ -1719,7 +1753,7 @@ These exports are [TanStack Router](https://tanstack.com/router)'s own, re-expor
 
 ## Undocumented
 
-These 37 exports have no doc comment yet. Their sections show the signature and types only.
+These 38 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`AnyFlyck`](#anyflyck)
 - [`AnyMiddleware`](#anymiddleware)
@@ -1747,6 +1781,7 @@ These 37 exports have no doc comment yet. Their sections show the signature and 
 - [`RouteComponent`](#routecomponent)
 - [`Router`](#router)
 - [`RuntimeExtension`](#runtimeextension)
+- [`SafeRead`](#saferead)
 - [`ScreenCaptureEvent`](#screencaptureevent)
 - [`setColorScheme`](#setcolorscheme)
 - [`useLoaderData`](#useloaderdata)

@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/updates";
 
 ### checkForUpdate
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={104} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={111} />
 
 Fetches the manifest and checks its signature and runtime version, without downloading.
 
@@ -27,7 +27,7 @@ async function checkForUpdate(options?: UpdateRequestOptions): Promise<CheckResu
 
 ### clearUpdates
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={147} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={155} />
 
 Removes every downloaded update; the next launch runs the embedded bundle.
 
@@ -37,7 +37,7 @@ function clearUpdates(): void
 
 ### configureUpdates
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={53} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={60} />
 
 Sets the manifest URL and headers later calls use when they pass none.
 
@@ -49,7 +49,7 @@ function configureUpdates(options: UpdateRequestOptions): void
 
 ### currentUpdate
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={135} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={142} />
 
 The bundle this runtime runs, or the embedded one when the native module is missing.
 
@@ -59,7 +59,7 @@ function currentUpdate(): CurrentUpdate
 
 ### fetchUpdate
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={113} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={120} />
 
 Downloads a newer compatible update, checks the bundle's SHA-256 against the signed manifest
 and stages it: the next launch, or `reload()`, runs it.
@@ -72,7 +72,7 @@ async function fetchUpdate(options?: UpdateRequestOptions): Promise<FetchResult>
 
 ### markHealthy
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={130} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={137} />
 
 Keeps the running update on later launches. Call it once the app has rendered and works: until
 then, a crash or a kill rolls the update back and it is never picked again.
@@ -83,7 +83,7 @@ function markHealthy(): void
 
 ### reload
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={122} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={129} />
 
 Restarts JavaScript on the newest verified bundle. Debug builds reload from the dev server.
 
@@ -93,7 +93,7 @@ function reload(): void
 
 ### runtimeVersion
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={142} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={150} />
 
 The binary's runtime version: an update must name the same one.
 
@@ -103,7 +103,7 @@ function runtimeVersion(): string | undefined
 
 ### toManifest
 
-<ApiMeta kind="function" path="packages/updates/src/index.ts" line={77} />
+<ApiMeta kind="function" path="packages/updates/src/index.ts" line={84} />
 
 Turns the native manifest into the public one, parsing `metadata` and `extra`.
 
@@ -117,7 +117,7 @@ function toManifest(native: NativeManifest): UpdateManifest
 
 ### __testing
 
-<ApiMeta kind="const" path="packages/updates/src/index.ts" line={152} />
+<ApiMeta kind="const" path="packages/updates/src/index.ts" line={160} />
 
 Test hooks: what a cold launch would pick, applying the same rollback a real launch does.
 
@@ -131,7 +131,7 @@ const __testing: { simulateLaunch: () => NativeLaunchChoice; }
 
 ### CheckResult
 
-<ApiMeta kind="type" path="packages/updates/src/index.ts" line={20} />
+<ApiMeta kind="type" path="packages/updates/src/index.ts" line={26} />
 
 ```ts
 type CheckResult =
@@ -141,7 +141,7 @@ type CheckResult =
 
 ### CurrentUpdate
 
-<ApiMeta kind="interface" path="packages/updates/src/index.ts" line={29} />
+<ApiMeta kind="interface" path="packages/updates/src/index.ts" line={35} />
 
 The bundle this runtime runs.
 
@@ -149,11 +149,11 @@ The bundle this runtime runs.
 interface CurrentUpdate { … }
 ```
 
-<ApiTable id="currentupdate-1-properties" title="Properties" rows={[{"name":"updateId","type":"string","fullType":"string | undefined","description":"The update's id, or undefined for the bundle embedded in the app.","required":false},{"name":"isEmbedded","type":"boolean","required":true},{"name":"createdAt","type":"string","fullType":"string | undefined","required":false},{"name":"runtimeVersion","type":"string","required":true},{"name":"isPendingHealthCheck","type":"boolean","description":"The update must call `markHealthy()` or the next launch rolls it back.","required":true},{"name":"rolledBackFrom","type":"string","fullType":"string | undefined","description":"The update this launch rolled back from.","required":false},{"name":"pendingUpdateId","type":"string","fullType":"string | undefined","description":"A downloaded update the next launch or `reload()` runs.","required":false}]} />
+<ApiTable id="currentupdate-1-properties" title="Properties" rows={[{"name":"updateId","type":"string","fullType":"string | undefined","description":"The update's id, or undefined for the bundle embedded in the app.","required":false},{"name":"isEmbedded","type":"boolean","required":true},{"name":"createdAt","type":"string","fullType":"string | undefined","required":false},{"name":"runtimeVersion","type":"string","required":true},{"name":"isPendingHealthCheck","type":"boolean","description":"The update must call `markHealthy()` or the next launch rolls it back.","required":true},{"name":"isSafeMode","type":"boolean","required":true},{"name":"rolledBackFrom","type":"string","fullType":"string | undefined","description":"The update this launch rolled back from.","required":false},{"name":"pendingUpdateId","type":"string","fullType":"string | undefined","description":"A downloaded update the next launch or `reload()` runs.","required":false}]} />
 
 ### FetchResult
 
-<ApiMeta kind="type" path="packages/updates/src/index.ts" line={24} />
+<ApiMeta kind="type" path="packages/updates/src/index.ts" line={30} />
 
 ```ts
 type FetchResult =
@@ -168,7 +168,13 @@ type FetchResult =
 Why a check found nothing to download.
 
 ```ts
-type NoUpdateReason = "noUpdate" | "sameUpdate" | "failedBefore" | "runtimeMismatch"
+type NoUpdateReason =
+| "noUpdate"
+| "sameUpdate"
+| "failedBefore"
+| "runtimeMismatch"
+| "schemaMismatch"
+| "safeMode"
 ```
 
 ### UpdateManifest
@@ -185,7 +191,7 @@ interface UpdateManifest { … }
 
 ### UpdateRequestOptions
 
-<ApiMeta kind="interface" path="packages/updates/src/index.ts" line={43} />
+<ApiMeta kind="interface" path="packages/updates/src/index.ts" line={50} />
 
 ```ts
 interface UpdateRequestOptions { … }

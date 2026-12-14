@@ -1,0 +1,62 @@
+---
+title: Alpha upgrade guide
+description: Upgrade an existing app, check the native rebuild and compare Android and iOS scrolling measurements.
+icon: Gauge
+---
+
+<Status kind="partial">This preview combines the nine rollout PRs on top of the alpha base. Individual branches contain only part of this API. Check your checkout before following the examples.</Status>
+
+## Upgrade an existing app
+
+1. **Protect local data.** Keep the names, hashes and order of applied [migrations](/docs/features/database#startup-migrations). Pin the [update schema](/docs/features/updates#schema-compatibility) and change the native runtime version when the journal changes. Keep a compatible embedded recovery screen.
+2. **Choose native capabilities.** Add only the [device modules](/docs/features/hardware) you need. Review permission text, entitlements and map credentials. Enable [picture in picture](/docs/features/video#picture-in-picture) separately in the playback target.
+3. **Rebuild both apps.** List, telemetry, video, updates and task bindings have changed. Run the commands below from the app root, inspect generated files, then build and install a new binary. An over-the-air bundle alone cannot update native bindings.
+4. **Verify recovery.** Restart interrupted iOS downloads from older builds. Test losing connectivity during a pending write. Call `markHealthy()` after migrations and the first usable screen on every launch, including recovery.
+
+```sh
+bunx flyck prepare
+bunx flyck setup
+bunx flyck doctor --deep
+bunx flyck inspect --json
+```
+
+## What changed
+
+| If your app uses… | Check this behavior |
+| --- | --- |
+| [Lists](/docs/ui/list#frame-budgets) and [images](/docs/features/image#memory-pressure) | Expensive frames and low memory reduce speculative work. Keep row keys stable and supply image dimensions. |
+| [Navigation and reads](/docs/features/networking#sharing-in-flight-reads) | Link preloads are bounded. Use a fresh authentication scope when credentials change and dispose resources on teardown. |
+| [Offline writes](/docs/features/database#offline-conflicts) | Pending edits block an unsafe pull. Choose how to reconcile server conflicts before enabling automatic discard. |
+| [Background tasks](/docs/features/background-tasks#isolated-workers) | Use an isolated worker for CPU work. Downloads can resume when the server supports validated ranges. |
+| [Adaptive windows](/docs/features/windows#adaptive-panes-and-gestures) | Check focus, large text, interrupted drags and reduced motion when a window changes size. |
+| [Devtools](/docs/features/devtools#performance) and [CLI tools](/docs/cli/performance) | Measure app behavior in development and use a release build for comparisons. |
+
+## Release scrolling measurements
+
+Each column shows the median of three fast scrolls on a 60 Hz virtual device. Android used the Apple M3 Ultra through Metal, and iOS used the Metal simulator. The base was `a981d1ae`. The combined build was `e1023a7b` before the Android fix and `0778eb81` afterward.
+
+| Metric | Android base | Android before fix | Android fixed | iOS base | iOS updated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Average UI FPS | 60 | 60 | 60 | 60 | 60 |
+| Memory (MB) | 84.6 | 89.0 | 84.9 | 51 | 50 |
+| Text row bind p95 (ms) | 0.95 | 1.05 | 0.91 | 2.03 | 2.05 |
+| Photo row bind p95 (ms) | 0.68 | 0.83 | 0.69 | 1.51 | 1.54 |
+| Text cells created | 75 | 133 | 78 | 41 | 42 |
+
+Android was treating two healthy frames between queued tasks as a late frame. Measuring adjacent display callbacks restored preloading and reduced cell creation. All 15 runs had zero native blank frames. Android dropped no frames. The updated iOS build dropped one frame in its third run.
+
+Compare memory within a platform. Android reports proportional set size and iOS reports process footprint. These numbers cover one list workload. Physical devices and 120 Hz displays still need testing.
+
+## CI and consent changes
+
+The [workspace CI](/docs/guides/testing#in-the-workspaces-ci) checks changed files on pull requests. Builds and simulations run on pushes to `main`. Review [telemetry consent](/docs/features/telemetry#what-is-recorded) and register all mutation defaults before reconnecting clients that share [offline storage](/docs/features/offline#offline-mutations).
+
+## Repeat the check
+
+In the framework repository, save separate JSONL reports from `scripts/run-list-bench.ts` for each revision. Match the device, renderer, refresh rate, list, workload and build mode. Keep the host idle and collect at least three runs per report. Confirm the renderer in the report before comparing results. A headless Android emulator can select SwiftShader even when its profile requests the host GPU.
+
+```sh
+bun scripts/perf.ts baseline.jsonl candidate.jsonl
+```
+
+A timing regression must exceed both 5% of the reference and twice its median absolute deviation. The comparator separately checks for blank frames and row bind p95 below the frame budget with more than 100 samples per row type. A 60 Hz frame lasts about 16.67 ms. A 120 Hz frame lasts about 8.33 ms.

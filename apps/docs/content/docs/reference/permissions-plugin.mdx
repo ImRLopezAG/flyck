@@ -25,7 +25,7 @@ function plugin(context: BuildContext, options?: unknown): Plugin<any>[]
 
 ### parsePermissions
 
-<ApiMeta kind="function" path="packages/permissions/src/plugin/permissions.ts" line={35} />
+<ApiMeta kind="function" path="packages/permissions/src/plugin/permissions.ts" line={47} />
 
 Validates the permissions plugin's JSON options from app.json.
 
@@ -47,7 +47,7 @@ The options of the `@flyck/permissions/plugin` entry in app.json. Each string is
 interface PermissionsPluginOptions { … }
 ```
 
-<ApiTable id="permissionspluginoptions-properties" title="Properties" rows={[{"name":"camera","type":"string","fullType":"string | undefined","description":"Why the app uses the camera.","required":false},{"name":"microphone","type":"string","fullType":"string | undefined","description":"Why the app records audio.","required":false},{"name":"photos","type":"string","fullType":"string | undefined","description":"Why the app reads the photo library.","required":false},{"name":"contacts","type":"string","fullType":"string | undefined","description":"Why the app reads contacts.","required":false},{"name":"location","type":"{ whenInUse: string; always?: string; }","fullType":"{ whenInUse: string; always?: string; } | undefined","description":"`whenInUse` is the foreground prompt; `always` also declares background location.","required":false},{"name":"notifications","type":"boolean","fullType":"boolean | undefined","description":"The app asks for notification permission. The notifications plugin declares it when both are used.","required":false}]} />
+<ApiTable id="permissionspluginoptions-properties" title="Properties" rows={[{"name":"camera","type":"string","fullType":"string | undefined","description":"Why the app uses the camera.","required":false},{"name":"microphone","type":"string","fullType":"string | undefined","description":"Why the app records audio.","required":false},{"name":"photos","type":"string","fullType":"string | undefined","description":"Why the app reads the photo library.","required":false},{"name":"contacts","type":"string","fullType":"string | undefined","description":"Why the app reads contacts.","required":false},{"name":"location","type":"{ whenInUse: string; always?: string; }","fullType":"{ whenInUse: string; always?: string; } | undefined","description":"`whenInUse` is the foreground prompt; `always` also declares background location.","required":false},{"name":"notifications","type":"boolean","fullType":"boolean | undefined","description":"The app asks for notification permission. The notifications plugin declares it when both are used.","required":false},{"name":"bluetooth","type":"string","fullType":"string | undefined","description":"Why the app uses Bluetooth LE. Declares the iOS usage string and, on Android, the nearby-devices\npermissions (scan marked `neverForLocation`) with the location permission scans need before\nAndroid 12. Leave it out and nothing about Bluetooth is declared.","required":false},{"name":"nfc","type":"string","fullType":"string | undefined","description":"Why the app reads or writes NFC tags. Declares the iOS usage string and tag-reading entitlement,\nand Android's NFC permission with the NFC feature marked optional. Leave it out and nothing about\nNFC is declared.","required":false}]} />
 
 ## Undocumented
 

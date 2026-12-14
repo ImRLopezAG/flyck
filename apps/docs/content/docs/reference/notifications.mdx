@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/notifications";
 
 ### cancel
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={233} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={234} />
 
 Removes the notification with `id`, whether pending or already shown.
 
@@ -27,7 +27,7 @@ function cancel(id: string): void
 
 ### clearConversation
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={228} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={229} />
 
 Removes the conversation's notifications and the history they kept, as when its chat opens in
 the app. On Android it also reports the conversation's shortcut as used, which ranks it higher
@@ -53,7 +53,7 @@ function getNotification<const TId extends NotificationId>(id: TId): Notificatio
 
 ### getPushToken
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={104} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={105} />
 
 The device's push token: APNs on iOS, FCM on Android when the plugin's `android.provider` is
 `fcm`. Rejects when push is unavailable.
@@ -61,6 +61,25 @@ The device's push token: APNs on iOS, FCM on Android when the plugin's `android.
 ```ts
 async function getPushToken(): Promise<PushToken>
 ```
+
+### notificationImage
+
+<ApiMeta kind="function" path="packages/notifications/src/conversation.ts" line={97} />
+
+A picture as a URL a `*.notification.tsx` view's `<Image src>` can draw: a bundled image becomes
+a small `data:` URL, as conversation avatars do, and a string is returned as it is. Undefined
+when the picture can't be read, so the view leaves it out.
+
+```ts
+const avatar = await notificationImage(chat.avatar);
+await notify({ from: "photo-message", data: { chatId, avatar, photo } });
+```
+
+```ts
+function notificationImage(image: NotificationImage | undefined): Promise<string | undefined>
+```
+
+<ApiTable id="notificationimage-parameters" title="Parameters" rows={[{"name":"image","type":"NotificationImage | undefined","required":true}]} />
 
 ### notify
 
@@ -101,7 +120,7 @@ function onSilentPush(handler: SilentPushHandler): () => void
 
 ### onTokenChange
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={112} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={113} />
 
 Calls `listener` with the current push token, then with each new one the service issues.
 Returns a function that stops it.
@@ -126,7 +145,7 @@ function registerNotifications(next: Readonly<Record<string, AnyNotification>>):
 
 ### requestPermission
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={96} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={97} />
 
 Asks for permission to show notifications: the system prompt the first time, the stored answer
 after. Resolves to `provisional` on iOS when the plugin's `ios.provisional` is on and the user
@@ -138,7 +157,7 @@ async function requestPermission(): Promise<NotificationPermission>
 
 ### schedule
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={161} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={162} />
 
 Schedules a local notification and resolves to its id. `to` and `params` are typed like a
 `Link`; the href they build is stored in the notification as its `url`.
@@ -154,7 +173,7 @@ async function schedule<
 
 ### scheduleRequest
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={218} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={219} />
 
 Schedules a native request; the notification files' `notify` uses it.
 
@@ -166,7 +185,7 @@ async function scheduleRequest(request: NativeNotificationRequest): Promise<stri
 
 ### setBadge
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={238} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={239} />
 
 Sets the app icon's badge count on iOS; 0 clears it. Android launchers count notifications.
 
@@ -178,7 +197,7 @@ async function setBadge(count: number): Promise<void>
 
 ### toRequest
 
-<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={172} />
+<ApiMeta kind="function" path="packages/notifications/src/index.ts" line={173} />
 
 The native request of a notification's options.
 
@@ -230,7 +249,7 @@ type ForegroundPresentation = "none" | "banner" | "toast"
 
 ### NotificationAction
 
-<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={34} />
+<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={35} />
 
 A button on a notification. With `textInput` it opens a reply field.
 
@@ -279,7 +298,7 @@ NotificationOf<TId> extends Notification<string, any, infer TData> ? TData : nev
 
 ### NotificationFields
 
-<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={61} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={62} />
 
 What a notification shows, besides the route a tap opens: what a `*.notification.tsx` file's
 `content` returns.
@@ -375,7 +394,7 @@ interface NotificationRouteOptions<TParams = Record<string, string>> { … }
 
 ### NotificationTiming
 
-<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={70} />
+<ApiMeta kind="interface" path="packages/notifications/src/index.ts" line={71} />
 
 When and as what a notification shows.
 
@@ -387,7 +406,7 @@ interface NotificationTiming { … }
 
 ### NotificationTrigger
 
-<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={28} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={29} />
 
 When a local notification shows: at a time, after a delay, or every day at an hour.
 
@@ -437,7 +456,7 @@ type RegisteredNotifications = Register extends { notifications: infer TNotifica
 
 ### ScheduleOptions
 
-<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={80} />
+<ApiMeta kind="type" path="packages/notifications/src/index.ts" line={81} />
 
 ```ts
 type ScheduleOptions<

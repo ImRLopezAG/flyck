@@ -1,6 +1,9 @@
+import { markUrl } from "../../mark";
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
-import { diffOutlets, type DevtoolsSnapshot, type OutletDiff } from "../../model";
+import { diffOutlets } from "../../model";
+import { mountRouter } from "./inspector";
+import { theme } from "./theme";
 import type {
   DevtoolsAppSnapshot,
   DevtoolsCatalog,
@@ -19,7 +22,8 @@ import { summarizePerf, SLOW_JS_RENDER_MS, type PerfStat } from "../../perf";
 
 const windows = new Map<string, DevtoolsAppSnapshot>();
 let catalog: DevtoolsCatalog = {};
-const timeline: (TimelineEvent & { windowId: string })[] = [];
+let sequence = 0;
+const timeline: (TimelineEvent & { windowId: string; sequence: number })[] = [];
 const MAX_TIMELINE = 200;
 // telemetry-adapters — begin
 const telemetryEvents: (import("flyck/kit").TelemetryEvent & { windowId: string })[] = [];
@@ -40,7 +44,15 @@ function renderTelemetry(el: HTMLElement) {
       ]),
     );
   }
-  el.replaceChildren(element("div", "Live consented process telemetry (last 200 records)."), table);
+  el.replaceChildren(
+    element(
+      "div",
+      telemetryEvents.length
+        ? "Live consented process telemetry (last 200 records)."
+        : "Waiting for consented telemetry. Connect a telemetry adapter to see events.",
+    ),
+    table,
+  );
   const features = element("table", undefined, "font:12px ui-monospace,monospace;border-collapse:collapse");
   features.append(rowOf(["Time", "Window", "Feature", "Details"], true));
   for (const message of featureEvents)
@@ -117,42 +129,11 @@ let socket: WebSocket | undefined;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
 const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
 
-const colors = { "in-sync": "#3fb950", "out-of-sync": "#f85149", unmounted: "#8b949e" } as const;
-
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, style?: string) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (style !== undefined) node.style.cssText = style;
   return node;
-}
-
-function renderOutlet(snapshot: DevtoolsSnapshot, outlet: OutletDiff) {
-  const section = element(
-    "div",
-    undefined,
-    `border-left:3px solid ${colors[outlet.status]};padding:4px 8px;margin:6px 0`,
-  );
-  section.dataset.outlet = outlet.id;
-  section.dataset.status = outlet.status;
-  const focused = snapshot.focused === outlet.id ? " (focused)" : "";
-  section.append(
-    element("div", `${outlet.id}${focused} — ${outlet.status}`, `font-weight:600;color:${colors[outlet.status]}`),
-  );
-  const table = element("table", undefined, "border-collapse:collapse;font:12px ui-monospace,monospace");
-  const rows = Math.max(outlet.router.length, outlet.native?.length ?? 0);
-  table.append(rowOf(["#", "href", "router", "native"], true));
-  for (let index = 0; index < rows; index++) {
-    const entry = snapshot.outlets[outlet.id]?.find((candidate) => candidate.nativeKey === outlet.router[index]);
-    const routerKey = outlet.router[index] ?? "—";
-    const nativeKey = outlet.native?.[index] ?? "—";
-    const row = rowOf([String(index), entry?.href ?? "", routerKey, nativeKey]);
-    if (outlet.native !== undefined && routerKey !== nativeKey) row.style.background = "#5a1e1e";
-    table.append(row);
-  }
-  const pending = (snapshot.outlets[outlet.id] ?? []).filter((entry) => entry.status === "pending");
-  for (const entry of pending) table.append(rowOf(["…", entry.href, `${entry.nativeKey} (pending)`, ""]));
-  section.append(table);
-  return section;
 }
 
 function rowOf(cells: string[], header = false) {
@@ -161,26 +142,40 @@ function rowOf(cells: string[], header = false) {
   return row;
 }
 
-function renderNavigators(el: HTMLElement) {
-  const children: Node[] = [element("div", status, "opacity:.7;margin-bottom:8px")];
-  if (windows.size === 0) children.push(element("div", "No app connected. Start the app in development."));
-  for (const snapshot of windows.values()) {
-    const diff = diffOutlets(snapshot);
-    const header = `Window ${snapshot.windowId} — ${diff.inSync ? "in sync" : "OUT OF SYNC"}`;
-    const block = element("section", undefined, "margin-bottom:16px");
-    block.dataset.window = snapshot.windowId;
-    block.dataset.inSync = String(diff.inSync);
-    block.append(
-      element("h3", header, `margin:0 0 4px;color:${diff.inSync ? colors["in-sync"] : colors["out-of-sync"]}`),
-    );
-    const focus = `focus: router ${diff.focus.router}, native ${diff.focus.native ?? "not reported"}`;
-    block.append(
-      element("div", focus, `font-size:12px;color:${diff.focus.inSync ? "inherit" : colors["out-of-sync"]}`),
-    );
-    for (const outlet of diff.outlets) block.append(renderOutlet(snapshot, outlet));
-    children.push(block);
+const inspectors = new WeakMap<HTMLElement, ReturnType<typeof mountRouter>>();
+function renderRouter(el: HTMLElement) {
+  let update = inspectors.get(el);
+  if (!update) {
+    update = mountRouter(el, (id) => {
+      inspectedWindow = id;
+      const actions = panels.get("Actions");
+      if (actions) renderActions(actions.el);
+      const styles = panels.get("Styles");
+      if (styles) renderStyles(styles.el);
+    });
+    inspectors.set(el, update);
   }
-  el.replaceChildren(...children);
+  update({
+    windows: [...windows.values()].map((snapshot) => {
+      const diff = diffOutlets(snapshot);
+      return {
+        windowId: snapshot.windowId,
+        focused: snapshot.focused,
+        location: snapshot.location,
+        matches: snapshot.matches ?? [],
+        inSync: diff.inSync,
+        focus: diff.focus,
+        outlets: diff.outlets.map((outlet) => ({ ...outlet, entries: snapshot.outlets[outlet.id] ?? [] })),
+      };
+    }),
+    routes: catalog.routes ?? [],
+    events: timeline,
+    message: windows.size
+      ? "No matching entries."
+      : status === "Connected to the bus."
+        ? "Waiting for a development app…"
+        : status,
+  });
 }
 
 const TABLE = "border-collapse:collapse;font:12px ui-monospace,monospace";
@@ -191,62 +186,6 @@ function table(header: string[], rows: string[][], name: string) {
   node.append(rowOf(header, true));
   for (const cells of rows) node.append(rowOf(cells));
   return node;
-}
-
-function renderRoutes(el: HTMLElement) {
-  const routes = catalog.routes ?? [];
-  const rows = routes.map((route) => [
-    route.slot === undefined ? route.id : `@${route.slot} ${route.id}`,
-    route.navigator ?? "",
-    [
-      route.files.shared,
-      route.files.ios && `ios: ${route.files.ios}`,
-      route.files.android && `android: ${route.files.android}`,
-    ]
-      .filter(Boolean)
-      .join(", "),
-  ]);
-  el.replaceChildren(
-    routes.length === 0
-      ? element("div", "The route generator has not run yet.")
-      : table(["route", "navigator", "files"], rows, "routes"),
-  );
-}
-
-function renderMatches(el: HTMLElement) {
-  const children: Node[] = [];
-  for (const snapshot of windows.values()) {
-    children.push(element("h3", `Window ${snapshot.windowId} — ${snapshot.location ?? ""}`, "margin:0 0 4px"));
-    const rows = (snapshot.matches ?? []).map((match) => [
-      match.routeId,
-      match.pathname,
-      match.status,
-      JSON.stringify(match.params),
-      match.loaded ? "yes" : "",
-    ]);
-    children.push(table(["route", "pathname", "status", "params", "loader data"], rows, "matches"));
-  }
-  if (children.length === 0) children.push(element("div", "No app connected."));
-  el.replaceChildren(...children);
-}
-
-function renderTimeline(el: HTMLElement) {
-  const rows = timeline
-    .slice()
-    .reverse()
-    .map((event) => [
-      new Date(event.at).toLocaleTimeString(),
-      event.kind,
-      `${event.from ?? "(launch)"} → ${event.to}`,
-      event.source ?? "",
-      `${event.durationMs} ms`,
-      event.middleware.map((run) => `${run.outcome} ${run.durationMs} ms`).join(", "),
-    ]);
-  el.replaceChildren(
-    rows.length === 0
-      ? element("div", "No navigations yet.")
-      : table(["time", "kind", "navigation", "source", "duration", "middleware"], rows, "timeline"),
-  );
 }
 
 function renderEnv(el: HTMLElement) {
@@ -262,8 +201,13 @@ function renderEnv(el: HTMLElement) {
   );
 }
 
-/** The window a command goes to: the first app window; slot containers only report state. */
-const targetWindow = () => [...windows.keys()].find((windowId) => !windowId.includes(" @"));
+// Slot containers only report state. Send commands to their owning window.
+let inspectedWindow: string | undefined;
+function targetWindow() {
+  const owner = inspectedWindow?.split(" @")[0];
+  if (owner !== undefined && windows.has(owner)) return owner;
+  return [...windows.keys()].find((id) => !id.includes(" @"));
+}
 
 function send(command: DevtoolsCommand) {
   const windowId = targetWindow();
@@ -411,7 +355,7 @@ function colourChip(colour: string) {
 
 // tap-inspection — begin
 /** The pick of the target window last moved into the selection, so later redraws keep the user's own choice. */
-let pickedAt: number | undefined;
+let lastPick: { windowId: string; at: number } | undefined;
 
 /** The pick button and the last pick's findings; selects the picked view once per pick. */
 function tapInspectionControls(): Node[] {
@@ -420,8 +364,8 @@ function tapInspectionControls(): Node[] {
   const snapshot = windows.get(windowId);
   const toggle = tapPickToggle(snapshot);
   const result = snapshot?.tapInspection?.result;
-  if (result?.target !== undefined && result.at !== pickedAt) {
-    pickedAt = result.at;
+  if (result?.target !== undefined && (windowId !== lastPick?.windowId || result.at !== lastPick.at)) {
+    lastPick = { windowId, at: result.at };
     selectedStyle = `${windowId}/${result.target.id}`;
   }
   const findings = element("div", undefined, "font:12px ui-monospace,monospace;margin:4px 0 8px");
@@ -509,22 +453,13 @@ function renderActions(el: HTMLElement) {
     button("Active", () => send({ type: "setAppState", state: "active" }), "state-active"),
     button("Inactive", () => send({ type: "setAppState", state: "inactive" }), "state-inactive"),
     button("Background", () => send({ type: "setAppState", state: "background" }), "state-background"),
-    element("div", "On-device overlay", "margin-top:8px;opacity:.7"),
+    element("div", "Device inspector", "margin-top:8px;opacity:.7"),
     button(overlayAction().label, () => send(overlayAction().command), "overlay"),
   );
 }
 
-let panelSignature = "";
-function render() {
-  const plugins = installedPanels();
-  const signature = plugins.map((plugin) => plugin.name).join(",");
-  if (signature !== panelSignature) {
-    panelSignature = signature;
-    const active = new Set(plugins.map((plugin) => plugin.name));
-    for (const name of panels.keys()) if (!active.has(name)) panels.delete(name);
-    devtools.setConfig({ plugins });
-  }
-  for (const { el, draw } of panels.values()) draw(el);
+function render(routerChanged = true) {
+  for (const { el, draw } of panels.values()) if (routerChanged || draw !== renderRouter) draw(el);
 }
 
 // The dev server writes the panel link with this run's session token; the bus refuses connections without it.
@@ -570,12 +505,13 @@ function connect() {
     }
     // perf — end
     else if (message.type === "event") {
-      timeline.push({ ...message.event, windowId: message.windowId });
+      timeline.push({ ...message.event, sequence: ++sequence, windowId: message.windowId });
       if (timeline.length > MAX_TIMELINE) timeline.shift();
     }
-    render();
+    render(["snapshot", "closed", "event", "catalog"].includes(message.type));
   };
   next.onclose = () => {
+    windows.clear();
     status =
       sessionToken === ""
         ? "This page has no session token. Open the link the dev server wrote to .flyck/devtools-url."
@@ -586,10 +522,7 @@ function connect() {
 }
 
 const draws: Record<string, (el: HTMLElement) => void> = {
-  Navigators: renderNavigators,
-  Routes: renderRoutes,
-  Matches: renderMatches,
-  Timeline: renderTimeline,
+  Router: renderRouter,
   // telemetry-adapters — begin
   Telemetry: renderTelemetry,
   // telemetry-adapters — end
@@ -613,28 +546,78 @@ const draws: Record<string, (el: HTMLElement) => void> = {
 const panel = (name: string) => ({
   id: panelId(name),
   name,
-  defaultOpen: name === "Navigators",
+  defaultOpen: name === "Router",
   render(container: HTMLElement) {
     // TanStack places the container below the pane's tab strip with inline left, top, width and
     // height, and sets them again only when they change, so the panel draws into its own child.
-    const el = element("div", undefined, "padding:12px;overflow:auto;height:100%;box-sizing:border-box");
+    const el = element("div");
+    el.className = "flyck-pane";
     el.dataset.panel = name;
-    container.replaceChildren(el);
+    container.replaceChildren(...(name === "Router" ? [] : [element("style", theme)]), el);
     const draw = draws[name]!;
     panels.set(name, { el, draw });
     draw(el);
   },
 });
 
+// The profiling extension supplies its own richer renderer when linked.
+function renderNavigationPerformance(el: HTMLElement) {
+  const rows = [...windows.keys()].flatMap((id) => {
+    const values = timeline
+      .filter((e) => e.windowId === id)
+      .map((e) => e.durationMs)
+      .sort((a, b) => a - b);
+    if (!values.length) return [];
+    return [
+      [
+        id,
+        String(values.length),
+        String(values[Math.ceil(values.length * 0.5) - 1]),
+        String(values[Math.ceil(values.length * 0.95) - 1]),
+        String(values.at(-1)),
+      ],
+    ];
+  });
+  el.replaceChildren(
+    element(
+      "div",
+      rows.length ? "Navigation timings · last 200 events" : "Navigate in the app to collect timing samples.",
+    ),
+    table(["Window", "Count", "Median (ms)", "p95 (ms)", "Max (ms)"], rows, "performance"),
+  );
+}
+draws.Performance ??= renderNavigationPerformance;
 function installedPanels() {
-  const installed = new Set([...windows.values()].flatMap((snapshot) => snapshot.panels ?? []));
-  return panelNames(installed, catalog.env !== undefined).map(panel);
+  const names = panelNames();
+  if (!names.includes("Performance")) names.splice(1, 0, "Performance");
+  return names.map(panel);
 }
 
 const devtools = new TanStackDevtoolsCore({
-  config: { defaultOpen: true, hideUntilHover: false, hideInAutomation: false, requireUrlFlag: false },
+  config: {
+    customTrigger(el) {
+      const logo = element("img");
+      logo.src = markUrl;
+      logo.alt = "Flyck DevTools";
+      logo.width = 48;
+      logo.height = 48;
+      el.replaceChildren(logo);
+    },
+    theme: "dark",
+    defaultOpen: true,
+    hideUntilHover: false,
+    hideInAutomation: false,
+    requireUrlFlag: false,
+  },
   eventBusConfig: { connectToServerBus: false },
   plugins: installedPanels(),
 });
+// This page is dedicated to inspection. Keep the dock at viewport height even after resize.
+document.head.append(
+  element(
+    "style",
+    "body{overflow:hidden} #tanstack_devtools{height:100dvh!important;max-height:100dvh!important;--tsd-main-panel-height:100dvh!important}",
+  ),
+);
 devtools.mount(document.body);
 connect();

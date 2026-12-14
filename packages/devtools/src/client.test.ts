@@ -59,6 +59,7 @@ import { createRouter, type AnyFlyck } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { firstLoadSettled } from "flyck/kit";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
+import { deviceFeed } from "./deviceFeed";
 import { overlayVisible, setOverlayVisible } from "./overlayState";
 import type { DevtoolsAppSnapshot } from "./protocol";
 import { NitroModules } from "nitro-core";
@@ -87,6 +88,26 @@ describe("connectDevtools", () => {
     FakeSocket.last = undefined;
   });
 
+  it("shares the live development catalog and snapshot with the on-device tools", () => {
+    const router = createRouter({ routeTree: createRootRoute() }) as unknown as AnyFlyck;
+    const client = connectDevtools({
+      windowId: "main",
+      router,
+      tree: createTree(),
+      layout: { kind: "stack", outlet: "a" },
+    });
+    try {
+      const socket = FakeSocket.last!;
+      socket.open();
+      const catalog = { env: [{ name: "PUBLIC_REGION", value: "eu", source: "process" }] };
+      socket.receive(JSON.stringify({ type: "catalog", catalog }));
+      expect(deviceFeed(router).read().catalog).toEqual(catalog);
+      expect(deviceFeed(router).read().snapshot?.focused).toBe("a");
+    } finally {
+      client.dispose();
+    }
+    expect(deviceFeed(router).read().snapshot).toBeUndefined();
+  });
   it("relays feature bus events and stops observing on dispose", () => {
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
     const socket = FakeSocket.last!;

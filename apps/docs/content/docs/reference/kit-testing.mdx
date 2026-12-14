@@ -17,7 +17,7 @@ import { /* ... */ } from "flyck/kit/testing";
 
 ### NativeProbeContext
 
-<ApiMeta kind="component" path="packages/flyck/src/native/OutletStack.tsx" line={79} />
+<ApiMeta kind="component" path="packages/flyck/src/native/OutletStack.tsx" line={88} />
 
 ```ts
 const NativeProbeContext: React.Context<NativeProbe | null>
@@ -27,7 +27,7 @@ const NativeProbeContext: React.Context<NativeProbe | null>
 
 ### Root
 
-<ApiMeta kind="component" path="packages/flyck/src/entry/Root.tsx" line={23} />
+<ApiMeta kind="component" path="packages/flyck/src/entry/Root.tsx" line={37} />
 
 flyck's app root: creates the router once from the app's `getRouter`, and renders
 `__root` around the native navigators. `__root` is a navigator, a stack by default, so its
@@ -80,7 +80,7 @@ interface MockScreenSecurity { … }
 
 ### NativeProbe
 
-<ApiMeta kind="interface" path="packages/flyck/src/native/OutletStack.tsx" line={74} />
+<ApiMeta kind="interface" path="packages/flyck/src/native/OutletStack.tsx" line={83} />
 
 Lets the test harness read the root container's native state and send it native actions.
 

@@ -150,7 +150,11 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
   }
 
   const catalogMessage = () => JSON.stringify({ type: "catalog", catalog: currentCatalog() } satisfies ServerMessage);
-  const unsubscribeCatalog = subscribeCatalog(() => broadcast(catalogMessage()));
+  const unsubscribeCatalog = subscribeCatalog(() => {
+    const message = catalogMessage();
+    broadcast(message);
+    for (const app of apps) app.send(message);
+  });
 
   /** Hands a well-formed panel command to the app connection that owns its window. */
   function forward(raw: string) {
@@ -214,6 +218,7 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
       open(socket) {
         if (socket.data.role !== "panel") {
           apps.add(socket);
+          socket.send(catalogMessage());
           return;
         }
         panels.add(socket);

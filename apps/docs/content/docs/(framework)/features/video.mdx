@@ -70,11 +70,18 @@ player.current?.duration; // seconds, 0 until known
   - It rejects when there is no source or after an error.
 - **`play`** after an error loads the source again, such as once the network is back.
 
+## Picture in picture
+
+Rebuild the native app and set `pictureInPicture` on the player. Keep it mounted during playback. Check `player.current?.pictureInPictureSupported` and keep inline playback available when `enterPictureInPicture()` returns false.
+
+- On iOS enable the Audio, AirPlay, and Picture in Picture background mode. Use an unmuted clip with the playback audio session. With `controls`, use the system PiP button.
+- On Android 8 or later set `android:supportsPictureInPicture="true"` on the playback activity. Include `screenSize|smallestScreenSize|screenLayout|orientation` in its configuration changes. PiP shrinks the whole activity, so hide other screen controls.
+
 ## On and off screen
 
 - **Leaving the window**, such as when the screen is popped, releases the player and its decoder. Coming back creates the player again at the same position, playing if it was.
 - **Off-screen views** that never appear don't create a player.
-- **On Android**, playback pauses while the app is in the background and resumes when the app returns.
+- **On Android**, inline playback outside PiP pauses while the app is in the background and resumes when the app returns.
 - **Audio:** an unmuted video takes audio focus on Android. On iOS it switches the audio session to playback, so it plays with the ring switch on silent; an audio category the app set for something else, such as recording, is left alone. A muted video leaves other apps' audio playing.
 
 ## Size
@@ -88,7 +95,7 @@ Media3's ExoPlayer, its UI and its HLS support add to the Android download. iOS 
 
 ## Not supported yet
 
-- Picture in picture, background audio, DRM and subtitles.
+- Background audio outside picture in picture, DRM and subtitles.
 - Full-screen playback from the controls. Lay the view out full screen instead.
 
 ## Testing

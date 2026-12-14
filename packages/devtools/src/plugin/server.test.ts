@@ -379,8 +379,8 @@ describe("devtools server", () => {
     panel.socket.close();
   });
 
-  it("sends each panel the catalog the plugins published", async () => {
-    const panel = connect("panel");
+  it.each(["panel", "app"])("sends the public catalog to an authenticated %s", async (role) => {
+    const panel = connect(role);
     await panel.opened;
     await until(() => panel.catalogs.length === 1);
     expect(panel.catalogs[0]).toEqual({

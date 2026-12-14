@@ -13,6 +13,28 @@ import { /* ... */ } from "flyck/kit";
 
 ## Components
 
+### AccessibleView
+
+<ApiMeta kind="component" path="packages/flyck/src/a11y/element.tsx" line={30} />
+
+A `View` that VoiceOver and TalkBack read as one element, such as a custom-drawn row: its
+label, hint and button role go to the native view (`isAccessibilityElement` on iOS, the content
+description and a focusable node on Android). Nitro UI's `View` has no accessibility props.
+
+```ts
+function AccessibleView({
+  accessibilityLabel = "",
+  accessibilityHint = "",
+  accessibilityRole = "none",
+  ref,
+  ...props
+}: AccessibleViewProps): ReactNode
+```
+
+<ApiTable id="accessibleview-props" title="Props" rows={[{"name":"children","type":"React.ReactNode","required":false},{"name":"ref","type":"React.Ref<ContainerView>","fullType":"React.Ref<ContainerView> | undefined","required":false},{"name":"accessibilityLabel","type":"string","fullType":"string | undefined","description":"Read for the whole view, in place of its children one by one. Empty or absent keeps them separate.","required":false},{"name":"accessibilityHint","type":"string","fullType":"string | undefined","description":"Read after the label, such as what a tap does.","required":false},{"name":"accessibilityRole","type":"\"button\" | \"none\"","fullType":"\"button\" | \"none\" | undefined","description":"`button` announces it as a button.","required":false}]} />
+
+Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
 ### FocusChainContext
 
 <ApiMeta kind="component" path="packages/flyck/src/navigation/focusChain.ts" line={42} />
@@ -168,7 +190,7 @@ function configureAccessibility(next: AccessibilityHost | undefined): void
 
 ### connectOfflineMutations
 
-<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={536} />
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={606} />
 
 Persists TanStack Query mutations made offline, which Query pauses, and replays them in order
 with backoff once the network returns, also after the app was killed in between. A mutation
@@ -320,11 +342,11 @@ idle too, so idleness alone is not enough.
 function firstLoadSettled(router: AnyFlyck): Promise<void>
 ```
 
-<ApiTable id="firstloadsettled-router" title="`router`" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true},{"name":"shouldViewTransition","type":"boolean | ViewTransitionOptions","fullType":"boolean | ViewTransitionOptions | undefined","required":false},{"name":"tempLocationKey","type":"string | undefined","required":true},{"name":"subscribers","type":"Set<RouterListener<RouterEvent>>","required":true},{"name":"stores","type":"RouterStores<AnyRoute>","required":true},{"name":"getStoreConfig","type":"any","required":true},{"name":"batch","type":"(fn: () => void) => void","required":true},{"name":"options","type":"PickAsRequired<object, union>","fullType":"PickAsRequired<RouterOptions<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>, \"context\" | \"parseSearch\" | \"stringifySearch\">","required":true},{"name":"history","type":"RouterHistory","required":true},{"name":"rewrite","type":"LocationRewrite","fullType":"LocationRewrite | undefined","required":false},{"name":"origin","type":"string","required":true},{"name":"latestLocation","type":"ParsedLocation<any>","required":true},{"name":"basepath","type":"string","required":true},{"name":"routeTree","type":"AnyRoute","required":true},{"name":"routesById","type":"{ [x: string]: AnyRoute; }","required":true},{"name":"routesByPath","type":"{ [x: string]: AnyRoute; }","required":true},{"name":"processedTree","type":"ProcessedTree<AnyRoute, any, any>","required":true},{"name":"resolvePathCache","type":"SieveCache<string, string>","required":true},{"name":"lightweightCache","type":"any","required":true},{"name":"staticLocations","type":"any","required":true},{"name":"isServer","type":"boolean","required":true},{"name":"pathParamsDecoder","type":"(encoded: string) => string","fullType":"((encoded: string) => string) | undefined","required":false},{"name":"protocolAllowlist","type":"Set<string>","required":true},{"name":"startTransition","type":"StartTransitionFn","required":true},{"name":"isShell","type":"() => boolean","required":true},{"name":"update","type":"UpdateFn<AnyRoute, TrailingSlashOption, boolean, object, Record<string, any>>","fullType":"UpdateFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>","required":true},{"name":"state","type":"object","fullType":"RouterState<AnyRoute, RouteMatch<any, any, any, any, any, any, any>>","required":true},{"name":"updateLatestLocation","type":"() => void","required":true},{"name":"buildRouteTree","type":"() => RouteTreeCaches<AnyRoute>","required":true},{"name":"setRoutes","type":"(caches: RouteTreeCaches<AnyRoute>) => void","required":true},{"name":"subscribe","type":"SubscribeFn","description":"Subscribe to router lifecycle events like `onBeforeNavigate`, `onLoad`,\n`onResolved`, etc. Returns an unsubscribe function.","required":true},{"name":"emit","type":"EmitFn","required":true},{"name":"parseLocation","type":"ParseLocationFn<AnyRoute>","description":"Parse a HistoryLocation into a strongly-typed ParsedLocation using the\ncurrent router options, rewrite rules and search parser/stringifier.","required":true},{"name":"matchRoutes","type":"MatchRoutesFn","required":true},{"name":"matchRoutesInternal","type":"any","required":true},{"name":"getMatchedRoutes","type":"GetMatchRoutesFn","required":true},{"name":"matchRoutesLightweight","type":"any","description":"Lightweight route matching for buildLocation.\nOnly computes fullPath, accumulated search, and params - skipping expensive\noperations like AbortController, loaderDeps, and full match objects.","required":true},{"name":"buildLocation","type":"BuildLocationFn","description":"Build the next ParsedLocation from navigation options without committing.\nResolves `to`/`from`, params/search/hash/state, applies search validation\nand middlewares, and returns a stringified location object. The built\n`search` and `state` are not structurally shared with the current\nlocation; `parseLocation` stabilizes them once the location is committed.","required":true},{"name":"commitLocation","type":"CommitLocationFn","description":"Commit a previously built location to history (push/replace), optionally\nusing view transitions and scroll restoration options.","required":true},{"name":"buildAndCommitLocation","type":"function","fullType":"({ replace, resetScroll, hashScrollIntoView, viewTransition, ignoreBlocker, ...rest }?: BuildNextOptions & CommitLocationOptions) => Promise<void>","description":"Convenience helper: build a location from options, then commit it.","required":true},{"name":"load","type":"LoadFn","required":true},{"name":"startViewTransition","type":"(fn: () => Promise<void>) => any","required":true},{"name":"invalidate","type":"InvalidateFn<object>","fullType":"InvalidateFn<RouterCore<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>>","description":"Invalidate selected match generations and optionally force current matches\nback into a pending state.\n\n- Marks committed and cached matches whose IDs are selected as invalid.\n- Retires selected active preloads so older work cannot publish fresh data.\n\nThe next load decides when to publish pending UI, so invalidation does not\nmutate the currently rendered status.","required":true},{"name":"resolveRedirect","type":"(redirect: AnyRedirect) => AnyRedirect","required":true},{"name":"clearCache","type":"ClearCacheFn<AnyFlyck>","required":true},{"name":"loadRouteChunk","type":"function","fullType":"(route: AnyRoute, componentType?: 'errorComponent' | 'notFoundComponent' | false) => Promise<void> | undefined","required":true},{"name":"preloadRoute","type":"PreloadRouteFn<AnyRoute, TrailingSlashOption, boolean, object, Record<string, any>>","fullType":"PreloadRouteFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>","required":true},{"name":"matchRoute","type":"MatchRouteFn<AnyRoute, TrailingSlashOption, boolean, object>","fullType":"MatchRouteFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory>","required":true},{"name":"ssr","type":"{ manifest: Manifest | undefined; }","fullType":"{ manifest: Manifest | undefined; } | undefined","required":false},{"name":"serverSsr","type":"ServerSsr","fullType":"ServerSsr | undefined","required":false},{"name":"serverSsrLifecycle","type":"RouterSsrLifecycle","fullType":"RouterSsrLifecycle | undefined","required":false}]} />
+<ApiTable id="firstloadsettled-router" title="`router`" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true},{"name":"shouldViewTransition","type":"boolean | ViewTransitionOptions","fullType":"boolean | ViewTransitionOptions | undefined","required":false},{"name":"tempLocationKey","type":"string | undefined","required":true},{"name":"subscribers","type":"Set<RouterListener<RouterEvent>>","required":true},{"name":"stores","type":"RouterStores<AnyRoute>","required":true},{"name":"getStoreConfig","type":"any","required":true},{"name":"batch","type":"(fn: () => void) => void","required":true},{"name":"options","type":"PickAsRequired<object, union>","fullType":"PickAsRequired<RouterOptions<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>, \"context\" | \"parseSearch\" | \"stringifySearch\">","required":true},{"name":"history","type":"RouterHistory","required":true},{"name":"rewrite","type":"LocationRewrite","fullType":"LocationRewrite | undefined","required":false},{"name":"origin","type":"string","required":true},{"name":"latestLocation","type":"ParsedLocation<any>","required":true},{"name":"basepath","type":"string","required":true},{"name":"routeTree","type":"AnyRoute","required":true},{"name":"routesById","type":"{ [x: string]: AnyRoute; }","required":true},{"name":"routesByPath","type":"{ [x: string]: AnyRoute; }","required":true},{"name":"processedTree","type":"ProcessedTree<AnyRoute, any, any>","required":true},{"name":"resolvePathCache","type":"SieveCache<string, string>","required":true},{"name":"lightweightCache","type":"any","required":true},{"name":"staticLocations","type":"any","required":true},{"name":"isServer","type":"boolean","required":true},{"name":"pathParamsDecoder","type":"(encoded: string) => string","fullType":"((encoded: string) => string) | undefined","required":false},{"name":"protocolAllowlist","type":"Set<string>","required":true},{"name":"startTransition","type":"StartTransitionFn","required":true},{"name":"isShell","type":"() => boolean","required":true},{"name":"update","type":"UpdateFn<AnyRoute, TrailingSlashOption, boolean, object, Record<string, any>>","fullType":"UpdateFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>","required":true},{"name":"state","type":"object","fullType":"RouterState<AnyRoute, RouteMatch<any, any, any, any, any, any, any>>","required":true},{"name":"updateLatestLocation","type":"() => void","required":true},{"name":"buildRouteTree","type":"() => RouteTreeCaches<AnyRoute>","required":true},{"name":"setRoutes","type":"(caches: RouteTreeCaches<AnyRoute>) => void","required":true},{"name":"subscribe","type":"SubscribeFn","description":"Subscribe to router lifecycle events like `onBeforeNavigate`, `onLoad`,\n`onResolved`, etc. Returns an unsubscribe function.","required":true},{"name":"emit","type":"EmitFn","required":true},{"name":"parseLocation","type":"ParseLocationFn<AnyRoute>","description":"Parse a HistoryLocation into a strongly-typed ParsedLocation using the\ncurrent router options, rewrite rules and search parser/stringifier.","required":true},{"name":"matchRoutes","type":"MatchRoutesFn","required":true},{"name":"matchRoutesInternal","type":"any","required":true},{"name":"getMatchedRoutes","type":"GetMatchRoutesFn","required":true},{"name":"matchRoutesLightweight","type":"any","description":"Lightweight route matching for buildLocation.\nOnly computes fullPath, accumulated search, and params - skipping expensive\noperations like AbortController, loaderDeps, and full match objects.","required":true},{"name":"buildLocation","type":"BuildLocationFn","description":"Build the next ParsedLocation from navigation options without committing.\nResolves `to`/`from`, params/search/hash/state, applies search validation\nand middlewares, and returns a stringified location object. The built\n`search` and `state` are not structurally shared with the current\nlocation; `parseLocation` stabilizes them once the location is committed.","required":true},{"name":"commitLocation","type":"CommitLocationFn","description":"Commit a previously built location to history (push/replace), optionally\nusing view transitions and scroll restoration options.","required":true},{"name":"buildAndCommitLocation","type":"function","fullType":"({ replace, resetScroll, hashScrollIntoView, viewTransition, ignoreBlocker, ...rest }?: BuildNextOptions & CommitLocationOptions) => Promise<void>","description":"Convenience helper: build a location from options, then commit it.","required":true},{"name":"load","type":"LoadFn","required":true},{"name":"startViewTransition","type":"(fn: () => Promise<void>) => any","required":true},{"name":"invalidate","type":"InvalidateFn<object>","fullType":"InvalidateFn<RouterCore<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>>","description":"Invalidate selected match generations and optionally force current matches\nback into a pending state.\n\n- Marks committed and cached matches whose IDs are selected as invalid.\n- Retires selected active preloads so older work cannot publish fresh data.\n\nThe next load decides when to publish pending UI, so invalidation does not\nmutate the currently rendered status.","required":true},{"name":"resolveRedirect","type":"(redirect: AnyRedirect) => AnyRedirect","required":true},{"name":"clearCache","type":"ClearCacheFn<AnyFlyck>","required":true},{"name":"loadRouteChunk","type":"function","fullType":"(route: AnyRoute, componentType?: 'errorComponent' | 'notFoundComponent' | false) => Promise<void> | undefined","required":true},{"name":"preloadRoute","type":"PreloadRouteFn<AnyRoute, TrailingSlashOption, boolean, object, Record<string, any>>","fullType":"PreloadRouteFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory, Record<string, any>>","required":true},{"name":"matchRoute","type":"MatchRouteFn<AnyRoute, TrailingSlashOption, boolean, object>","fullType":"MatchRouteFn<AnyRoute, TrailingSlashOption, boolean, RouterHistory>","required":true},{"name":"ssr","type":"{ manifest: Manifest | undefined; }","fullType":"{ manifest: Manifest | undefined; } | undefined","required":false},{"name":"serverSsr","type":"ServerSsr","fullType":"ServerSsr | undefined","required":false},{"name":"serverSsrLifecycle","type":"RouterSsrLifecycle","fullType":"RouterSsrLifecycle | undefined","required":false}]} />
 
 ### focusedWindowOf
 
-<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={58} />
+<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={62} />
 
 Of `windowIds`, the one taking input: an active window before an inactive one before one in the
 background, and among those the one that became active last. A window that never reported
@@ -428,9 +450,22 @@ function inMatchScope(
 
 <ApiTable id="inmatchscope-parameters" title="Parameters" rows={[{"name":"screenOptions","type":"ScreenOptions","required":true},{"name":"scope","type":"MatchScope","required":true},{"name":"router","type":"AnyRouter | null","default":"null","required":false}]} />
 
+### installFetchProfiler
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={643} />
+
+Profiles the global `fetch` while at least one caller holds the returned release. Releasing the
+last restores the original, unless something replaced the wrapper since, which is left alone.
+
+```ts
+function installFetchProfiler(target: { fetch?: Fetch } = globalThis as { fetch?: Fetch }): () => void
+```
+
+<ApiTable id="installfetchprofiler-target" title="`target`" rows={[{"name":"fetch","type":"Fetch","fullType":"Fetch | undefined","required":false}]} />
+
 ### installInstrumentation
 
-<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={17} />
+<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={22} />
 
 ```ts
 function installInstrumentation(next: typeof factory): void
@@ -440,7 +475,7 @@ function installInstrumentation(next: typeof factory): void
 
 ### installStartupObserver
 
-<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={28} />
+<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={45} />
 
 ```ts
 function installStartupObserver(observer: typeof startupObserver): void
@@ -450,13 +485,23 @@ function installStartupObserver(observer: typeof startupObserver): void
 
 ### instrumentationOf
 
-<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={25} />
+<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={42} />
 
 ```ts
 const instrumentationOf: (router: object) => RouterInstrumentation | undefined
 ```
 
 <ApiTable id="instrumentationof-parameters" title="Parameters" rows={[{"name":"router","type":"object","required":true}]} />
+
+### isDevelopment
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={12} />
+
+Whether this runtime is a development build. A runtime without the flag (tests, other bundlers) is not.
+
+```ts
+const isDevelopment: () => boolean
+```
 
 ### isNotFound
 
@@ -482,13 +527,23 @@ const isRedirectState: (state: unknown) => boolean
 
 ### latestRouter
 
-<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={495} />
+<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={518} />
 
 The app router created last, not counting slot routers. Every window's router has the same
 route tree, so module functions such as `setShortcuts` build hrefs with it.
 
 ```ts
 const latestRouter: () => AnyFlyck | undefined
+```
+
+### lifetimesActive
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/lifetimes.ts" line={85} />
+
+Whether a consumer is observing; lifetime checks skip all work otherwise.
+
+```ts
+const lifetimesActive: () => boolean
 ```
 
 ### linkPolicy
@@ -608,6 +663,20 @@ function observeInstrumentation(observer: (event: InstrumentationEvent) => void)
 
 <ApiTable id="observeinstrumentation-parameters" title="Parameters" rows={[{"name":"observer","type":"(event: InstrumentationEvent) => void","required":true}]} />
 
+### observeLifetimes
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/lifetimes.ts" line={364} />
+
+Observes lifetime reports from now on. Returns an idempotent function that stops; once the last
+observer stops, every pending check, timer, finalizer registration and tree subscription goes.
+A no-op in release builds.
+
+```ts
+function observeLifetimes(listener: (report: LifetimeReport) => void): () => void
+```
+
+<ApiTable id="observelifetimes-parameters" title="Parameters" rows={[{"name":"listener","type":"(report: LifetimeReport) => void","required":true}]} />
+
 ### observeMiddleware
 
 <ApiMeta kind="function" path="packages/flyck/src/middleware/compose.ts" line={15} />
@@ -619,6 +688,19 @@ function observeMiddleware(next: (timing: MiddlewareTiming) => void): () => void
 ```
 
 <ApiTable id="observemiddleware-parameters" title="Parameters" rows={[{"name":"next","type":"(timing: MiddlewareTiming) => void","required":true}]} />
+
+### observePerf
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={501} />
+
+Observes development samples: first the startup marks recorded so far, then live ones. Returns
+an idempotent function that stops; probes go dormant once the last observer stops.
+
+```ts
+function observePerf(listener: (sample: PerfSample) => void): () => void
+```
+
+<ApiTable id="observeperf-parameters" title="Parameters" rows={[{"name":"listener","type":"(sample: PerfSample) => void","required":true}]} />
 
 ### observeSyncSpans
 
@@ -632,7 +714,7 @@ function observeSyncSpans(listener: (span: NavigationSpan) => void): () => undef
 
 ### observeTelemetry
 
-<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={70} />
+<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={90} />
 
 A bounded, live-only development stream; it never persists records or sends to a vendor.
 
@@ -666,6 +748,24 @@ function paletteOf(roles: readonly number[] | undefined): ControlPalette | undef
 
 <ApiTable id="paletteof-parameters" title="Parameters" rows={[{"name":"roles","type":"readonly number[] | undefined","required":true}]} />
 
+### perfActive
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={477} />
+
+Whether a consumer is observing; probes skip their timing work otherwise.
+
+```ts
+const perfActive: () => boolean
+```
+
+### perfNow
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={526} />
+
+```ts
+const perfNow: () => number
+```
+
 ### pluginPrefixes
 
 <ApiMeta kind="function" path="packages/flyck/src/linking/linking.ts" line={124} />
@@ -684,6 +784,32 @@ The app's first window; undefined until one connects, as in an app without the n
 const primaryWindow: () => string | undefined
 ```
 
+### profileFetch
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={612} />
+
+Wraps `fetch` so each request reports its method, outcome, status and timing, never its URL or body.
+
+```ts
+function profileFetch<F extends Fetch>(fetchImpl: F): F
+```
+
+<ApiTable id="profilefetch-parameters" title="Parameters" rows={[{"name":"fetchImpl","type":"F","required":true}]} />
+
+### profileNavigations
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={563} />
+
+Times each navigation of `router` from start to resolution. A navigation replaced by a newer one
+before resolving, or still running at dispose, ends as `cancelled`; a redirect's follow-up joins
+the navigation that caused it. Returns an idempotent function that stops.
+
+```ts
+function profileNavigations(router: NavigationRouter): () => void
+```
+
+<ApiTable id="profilenavigations-router" title="`router`" rows={[{"name":"state","type":"{ matches: readonly NavigationMatch[]; }","required":true},{"name":"subscribe","type":"function","fullType":"(event: \"onBeforeNavigate\" | \"onResolved\", listener: (event: any) => void) => () => void","required":true}]} />
+
 ### provideNitroModule
 
 <ApiMeta kind="function" path="packages/flyck/src/capabilities/define.ts" line={43} />
@@ -699,7 +825,7 @@ function provideNitroModule(name: NitroUiPackage, module: object): void
 
 ### provideThemeStyles
 
-<ApiMeta kind="function" path="packages/flyck/src/theme/styleHooks.ts" line={40} />
+<ApiMeta kind="function" path="packages/flyck/src/theme/styleHooks.ts" line={45} />
 
 `@flyck/style` calls this when it loads. The theme works without it; with it, Tailwind and StyleX
 classes get the theme's colours, including a theme that registered first.
@@ -732,7 +858,7 @@ function publishInstrumentation(event: InstrumentationEvent): void
 
 ### publishTelemetry
 
-<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={76} />
+<ApiMeta kind="function" path="packages/flyck/src/router/instrumentation.ts" line={96} />
 
 ```ts
 function publishTelemetry(event: TelemetryEvent): void
@@ -751,6 +877,18 @@ function randomId(bytes: number): string
 ```
 
 <ApiTable id="randomid-parameters" title="Parameters" rows={[{"name":"bytes","type":"number","required":true}]} />
+
+### recordPerf
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={480} />
+
+Records a sample for the current observers. A no-op in release builds and while nobody observes.
+
+```ts
+function recordPerf(input: PerfInput): void
+```
+
+<ApiTable id="recordperf-parameters" title="Parameters" rows={[{"name":"input","type":"union","fullType":"Omit<Base & { kind: \"render\"; source: \"js\"; label: \"root\"; phase: RenderPhase; actualMs: number; baseMs: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"navigation\"; source: \"js\"; routeId: string; outcome: NavigationOutcome; durationMs: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"network\"; source: \"js\"; method: HttpMethod; outcome: NetworkOutcome; status?: number; durationMs: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"query\"; source: \"js\"; operation: DatabaseOperation; outcome: \"ok\" | \"error\"; durationMs: number; waitMs: number; rows?: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"startup\"; source: PerfSource; mark: StartupMark; durationMs: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"memory\"; source: \"js\"; metric: \"jsHeap\"; bytes: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"memory\"; source: \"native\"; metric: ProcessMemoryMeasure; bytes: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"frames\"; source: \"native\"; windowMs: number; intervals: number; expectedIntervalMs: number; meanIntervalMs: number; maxIntervalMs: number; lateIntervals: number; }, \"at\" | \"id\"> | Omit<Base & { kind: \"gpu\"; source: \"native\"; measure: \"frameGpuDuration\"; windowMs: number; frames: number; mea…","required":true}]} />
 
 ### registerTheme
 
@@ -791,12 +929,22 @@ function reportNetwork(next: NetworkState): void
 
 ### resetAppStates
 
-<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={108} />
+<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={119} />
 
 Forgets every window's state and listeners; for tests.
 
 ```ts
 function resetAppStates(): void
+```
+
+### resetPerf
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={520} />
+
+Forgets the recorded startup marks, observers and native probe. For tests.
+
+```ts
+function resetPerf(): void
 ```
 
 ### resolveToast
@@ -831,6 +979,41 @@ function safeRedirect(router: RouteMatcher, value: unknown): string
 ```
 
 <ApiTable id="saferedirect-parameters" title="Parameters" rows={[{"name":"router","type":"RouteMatcher","required":true},{"name":"value","type":"unknown","required":true}]} />
+
+### sampleRuntimeMetrics
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={714} />
+
+Register the optional telemetry bridge through the kit’s existing runtime sampler.
+
+```ts
+const sampleRuntimeMetrics: ((runtime?: unknown, reportUnavailable?: boolean) => void) & { installNativePerfProbe: (load: () => NativePerfProbe | undefined) => () => void; }
+```
+
+<ApiTable id="sampleruntimemetrics-parameters" title="Parameters" rows={[{"name":"runtime","type":"unknown","default":"(globalThis as { HermesInternal?: unknown }).HermesInternal","required":false},{"name":"reportUnavailable","type":"boolean","default":"true","required":false}]} />
+
+### sanitizePerf
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={180} />
+
+Copies only the known fields of a sample, with closed labels checked and numbers clamped.
+Returns undefined for anything malformed, so a probe bug can never leak an arbitrary value.
+
+```ts
+function sanitizePerf(input: unknown): PerfInput | undefined
+```
+
+<ApiTable id="sanitizeperf-parameters" title="Parameters" rows={[{"name":"input","type":"unknown","required":true}]} />
+
+### sanitizeRouteId
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={141} />
+
+```ts
+function sanitizeRouteId(value: unknown): string
+```
+
+<ApiTable id="sanitizerouteid-parameters" title="Parameters" rows={[{"name":"value","type":"unknown","required":true}]} />
 
 ### scrollDismissMode
 
@@ -943,7 +1126,7 @@ function sourceMarker(source: "widget" | "liveActivity"): string
 
 ### subscribeAppState
 
-<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={74} />
+<ApiMeta kind="function" path="packages/flyck/src/state/appState.ts" line={78} />
 
 Calls `listener` on each change of a window's app state. Returns a function that stops it.
 
@@ -1000,7 +1183,7 @@ function syncStatusSource(): { update(change: Partial<SyncStatus>): void; dispos
 
 ### themeStyles
 
-<ApiMeta kind="function" path="packages/flyck/src/theme/styleHooks.ts" line={52} />
+<ApiMeta kind="function" path="packages/flyck/src/theme/styleHooks.ts" line={57} />
 
 The styled-view inspector `@flyck/style` provided, if it is installed.
 
@@ -1070,6 +1253,18 @@ const visibleNativeKeys: (entries: readonly OutletEntry[]) => string[]
 
 <ApiTable id="visiblenativekeys-parameters" title="Parameters" rows={[{"name":"entries","type":"readonly OutletEntry[]","required":true}]} />
 
+### watchNativeViewRelease
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/lifetimes.ts" line={198} />
+
+Call when a renderer ref detaches. Only the platform's weak handle survives this call.
+
+```ts
+function watchNativeViewRelease(view: View): void
+```
+
+**`view`:** `equals`, `dispose`, `toString` from `nitro-core`; and 34 props from `nitro-ui-renderer`.
+
 ### withMiddleware
 
 <ApiMeta kind="function" path="packages/flyck/src/middleware/compose.ts" line={47} />
@@ -1134,6 +1329,25 @@ export declare class NavigationState extends HybridObject { … }
 
 Also has `toString`, `equals`, `dispose` from `nitro-core`.
 
+### ViewInspector
+
+<ApiMeta kind="class" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={73} />
+
+Development-only element picking for the devtools. A capture lays a transparent layer over the
+key window (iOS) or the activity's content (Android) that takes the next tap instead of the app,
+reports where it landed and removes itself. Nothing is captured until JavaScript asks, and
+nothing it learns leaves the device except through the devtools socket.
+
+```ts
+@Android({ language: "kotlin", implementation: { className: "HybridViewInspector" } })
+@iOS({ language: "swift", implementation: { className: "HybridViewInspector" } })
+export declare class ViewInspector extends HybridObject { … }
+```
+
+<ApiTable id="viewinspector-members" title="Members" rows={[{"name":"captureTap","type":"function","fullType":"(onTap: (point: TapPoint) => void) => TapCaptureSubscription","description":"Takes the next tap on the app's window instead of the app and calls `onTap` with where it\nlanded, then stops. Removing the subscription first stops without a tap. A new\ncapture replaces one still waiting, which is then removed without calling its `onTap`.","required":true},{"name":"hitTest","type":"function","fullType":"(x: number, y: number, candidates: View[]) => Promise<InspectedHit>","description":"Finds the frontmost visible view at a point in window coordinates, including views that take\nno touches such as text and images, and the innermost of `candidates` that is or contains it.\nCandidates that are not in a window are skipped. Android searches children last-drawn first\nand does not follow elevation reordering.","required":true}]} />
+
+Also has `toString`, `equals`, `dispose` from `nitro-core`.
+
 ## Constants
 
 ### BUILT_IN_TOAST
@@ -1182,6 +1396,16 @@ const extensionRegistry: {
 ```
 
 <ApiTable id="extensionregistry-members" title="Members" rows={[{"name":"declare","type":"(declaration: OptionDeclaration) => void","required":true},{"name":"define","type":"(extension: RuntimeExtension) => () => void","required":true},{"name":"extensions","type":"() => RuntimeExtension[]","required":true},{"name":"assertOptions","type":"function","fullType":"(options: unknown, kind: \"route\" | \"root\") => void","required":true},{"name":"connect","type":"function","fullType":"(router: AnyFlyck, context: { slot?: string; main?: boolean; }) => () => void","required":true},{"name":"service","type":"<T>(name: string) => T | undefined","required":true}]} />
+
+### LIFETIME_GRACE_MS
+
+<ApiMeta kind="const" path="packages/flyck/src/kit/lifetimes.ts" line={14} />
+
+How long after something ends it must be released before it is reported as retained.
+
+```ts
+const LIFETIME_GRACE_MS: 10000
+```
 
 ### NATIVE_KEY_PARAM
 
@@ -1251,6 +1475,20 @@ interface AccessibilityIssue { … }
 
 <ApiTable id="accessibilityissue-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"kind","type":"string","required":true},{"name":"issue","type":"\"missing-label\" | \"small-target\"","required":true},{"name":"width","type":"number","fullType":"number | undefined","required":false},{"name":"height","type":"number","fullType":"number | undefined","required":false}]} />
 
+### AccessibleViewProps
+
+<ApiMeta kind="interface" path="packages/flyck/src/a11y/element.tsx" line={16} />
+
+Props of an AccessibleView: a `View`'s, and what the screen reader reads.
+
+```ts
+interface AccessibleViewProps extends SharedViewProps, AccessibilityElementProps { … }
+```
+
+<ApiTable id="accessibleviewprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","required":false},{"name":"ref","type":"Ref<ViewRef>","fullType":"Ref<ViewRef> | undefined","required":false},{"name":"accessibilityLabel","type":"string","fullType":"string | undefined","description":"Read for the whole view, in place of its children one by one. Empty or absent keeps them separate.","required":false},{"name":"accessibilityHint","type":"string","fullType":"string | undefined","description":"Read after the label, such as what a tap does.","required":false},{"name":"accessibilityRole","type":"\"button\" | \"none\"","fullType":"\"button\" | \"none\" | undefined","description":"`button` announces it as a button.","required":false}]} />
+
+Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
 ### AppState
 
 <ApiMeta kind="type" path="packages/flyck/src/state/appState.ts" line={2} />
@@ -1314,6 +1552,14 @@ type CustomToastOptions<
 
 Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `mask` from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
+### DatabaseOperation
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={24} />
+
+```ts
+type DatabaseOperation = "query" | "exec" | "run" | "transaction" | "push" | "pull"
+```
+
 ### DevtoolsEntry
 
 <ApiMeta kind="interface" path="packages/flyck/src/native/inspection.ts" line={5} />
@@ -1374,6 +1620,25 @@ interface FocusChain { … }
 
 <ApiTable id="focuschain-properties" title="Properties" rows={[{"name":"register","type":"(field: Focusable) => () => void","description":"Adds a field at the end; returns a function that removes it.","required":true},{"name":"next","type":"(field: Focusable) => boolean","description":"Focuses the first field after `field` that takes focus; returns whether one did.","required":true}]} />
 
+### GpuMeasure
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={45} />
+
+`frameGpuDuration`: Android FrameMetrics GPU time of each frame the app's window rendered.
+`processGpuTime`: GPU time iOS charged to this process; the system compositor's work is not in it.
+
+```ts
+type GpuMeasure = "frameGpuDuration" | "processGpuTime"
+```
+
+### HttpMethod
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={22} />
+
+```ts
+type HttpMethod = "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | "OTHER"
+```
+
 ### IncomingUrl
 
 <ApiMeta kind="interface" path="packages/flyck/src/linking/linking.ts" line={45} />
@@ -1399,6 +1664,55 @@ interface IncomingUrlSource { … }
 
 <ApiTable id="incomingurlsource-1-properties" title="Properties" rows={[{"name":"takeInitialUrl","type":"(windowId: string) => IncomingUrl | undefined","description":"The URL the window was launched with, if any.","required":true},{"name":"subscribe","type":"function","fullType":"(listener: (incoming: IncomingUrl) => void) => () => void","description":"Receives every URL the app is opened with while it runs. Returns a function that stops it.","required":true}]} />
 
+### InspectedAccessibility
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={18} />
+
+What the platform's accessibility tree says about a view. Its text is cut short natively, and
+left out for secure text entry; a view's value (what a field holds) is never read.
+
+```ts
+interface InspectedAccessibility { … }
+```
+
+<ApiTable id="inspectedaccessibility-properties" title="Properties" rows={[{"name":"element","type":"boolean","description":"Whether the view is one accessibility element: `isAccessibilityElement`, or an important, focusable node.","required":true},{"name":"label","type":"string","fullType":"string | undefined","description":"The label read for it, at most 80 characters. Absent for secure text entry.","required":false},{"name":"hint","type":"string","fullType":"string | undefined","description":"The hint read after the label, at most 80 characters.","required":false},{"name":"role","type":"string","description":"`button`, `header`, `link`, `image`, `text` or `none`.","required":true},{"name":"secure","type":"boolean","description":"Whether the view takes secure text entry, so its text was left out.","required":true}]} />
+
+### InspectedFrame
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={7} />
+
+A rectangle in window coordinates: points on iOS, density-independent pixels on Android.
+
+```ts
+interface InspectedFrame { … }
+```
+
+<ApiTable id="inspectedframe-properties" title="Properties" rows={[{"name":"x","type":"number","required":true},{"name":"y","type":"number","required":true},{"name":"width","type":"number","required":true},{"name":"height","type":"number","required":true}]} />
+
+### InspectedHit
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={44} />
+
+Where a tap landed and which of the candidates holds that spot.
+
+```ts
+interface InspectedHit { … }
+```
+
+<ApiTable id="inspectedhit-properties" title="Properties" rows={[{"name":"candidate","type":"number","description":"The index in the candidates of the innermost one that is, or contains, the view under the\npoint; -1 when none does or the point is outside the window.","required":true},{"name":"hit","type":"InspectedNativeView","fullType":"InspectedNativeView | undefined","description":"The deepest view under the point, whether or not a candidate holds it; absent off the window.","required":false},{"name":"target","type":"InspectedNativeView","fullType":"InspectedNativeView | undefined","description":"The candidate at `candidate`; absent when none matched.","required":false}]} />
+
+### InspectedNativeView
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={32} />
+
+A native view as the tap inspector sees it.
+
+```ts
+interface InspectedNativeView { … }
+```
+
+<ApiTable id="inspectednativeview-properties" title="Properties" rows={[{"name":"attached","type":"boolean","description":"Whether the view is in a window now. A detached view has an empty frame.","required":true},{"name":"frame","type":"InspectedFrame","required":true},{"name":"nativeClass","type":"string","description":"The native class, such as `UILabel` or `android.widget.TextView`.","required":true},{"name":"hidden","type":"boolean","required":true},{"name":"alpha","type":"number","required":true},{"name":"accessibility","type":"InspectedAccessibility","required":true}]} />
+
 ### InspectedStyledView
 
 <ApiMeta kind="interface" path="packages/flyck/src/theme/styleHooks.ts" line={20} />
@@ -1409,7 +1723,7 @@ A styled view the inspector reports: its class names and the native props they r
 interface InspectedStyledView { … }
 ```
 
-<ApiTable id="inspectedstyledview-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"component","type":"string","required":true},{"name":"className","type":"string","required":true},{"name":"native","type":"object","fullType":"{ layout?: object; style?: object; text?: object; }","required":true}]} />
+<ApiTable id="inspectedstyledview-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"component","type":"string","required":true},{"name":"className","type":"string","required":true},{"name":"native","type":"object","fullType":"{ layout?: object; style?: object; text?: object; }","required":true},{"name":"view","type":"() => unknown","fullType":"(() => unknown) | undefined","description":"The view's native hybrid object now, or null once it is detached; for tap inspection, which\nmatches a tapped native view to the styled view that drew it. Read it only while inspecting.","required":false}]} />
 
 ### InstrumentationEvent
 
@@ -1422,6 +1736,80 @@ type InstrumentationEvent =
 | { type: "auth"; status: "loading" | "signedIn" | "signedOut"; userId?: string; expiresAt?: number }
 | { type: "exposure"; experiment: string; variant: string; adapter: string }
 | { type: "purchase"; name: string; properties: Record<string, string> }
+```
+
+### LifetimeEvidence
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/lifetimes.ts" line={29} />
+
+How a verdict was reached. `finalizer`: the engine collected the object. `weakRef`: its weak
+reference was cleared (released) or still resolved (retained) at the grace check. `nativeState`:
+the native container's navigation state dropped (or still held) the screen; this says nothing
+about when the platform frees the view itself.
+
+```ts
+type LifetimeEvidence = "finalizer" | "weakRef" | "nativeState" | "nativeWeakRef"
+```
+
+### LifetimeHolds
+
+<ApiMeta kind="interface" path="packages/flyck/src/kit/lifetimes.ts" line={32} />
+
+Resources a scope still held when disposed, which disposal then released.
+
+```ts
+interface LifetimeHolds { … }
+```
+
+<ApiTable id="lifetimeholds-properties" title="Properties" rows={[{"name":"timer","type":"number","required":true},{"name":"listener","type":"number","required":true},{"name":"work","type":"number","required":true}]} />
+
+### LifetimeReport
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/lifetimes.ts" line={45} />
+
+```ts
+type LifetimeReport = Base &
+(
+  | {
+      kind: "released";
+      certainty: "proof";
+      evidence: LifetimeEvidence;
+      routeId?: string;
+      afterMs: number;
+    }
+  | {
+      kind: "retained";
+      certainty: "suspect";
+      evidence: LifetimeEvidence;
+      routeId?: string;
+      afterMs: number;
+    }
+  | {
+      kind: "teardown";
+      held: LifetimeHolds;
+      failedCleanups: number;
+    }
+  | { kind: "untracked"; reason: LifetimeUntrackedReason }
+)
+```
+
+### LifetimeSubject
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/lifetimes.ts" line={22} />
+
+What ended. `screen` is a flyck screen's JS screen object, which its hooks and handlers capture;
+`scope` a disposed `Lifetime`; `nativeScreen` a screen in the native navigation state.
+
+```ts
+type LifetimeSubject = "screen" | "scope" | "nativeScreen" | "nativeView"
+```
+
+### LifetimeUntrackedReason
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/lifetimes.ts" line={30} />
+
+```ts
+type LifetimeUntrackedReason = "noWeakRefs" | "overCapacity" | "noNativeProbe"
 ```
 
 ### MenuItem
@@ -1491,6 +1879,14 @@ interface NavigationBreadcrumb { … }
 
 <ApiTable id="navigationbreadcrumb-properties" title="Properties" rows={[{"name":"routeId","type":"string","required":true},{"name":"timestamp","type":"number","required":true},{"name":"traceId","type":"string","required":true}]} />
 
+### NavigationOutcome
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={21} />
+
+```ts
+type NavigationOutcome = "resolved" | "redirect" | "notFound" | "error" | "cancelled"
+```
+
 ### NavigationSpan
 
 <ApiMeta kind="interface" path="packages/flyck/src/router/instrumentationEvents.ts" line={23} />
@@ -1514,6 +1910,14 @@ interface NavigationStateStore { … }
 ```
 
 <ApiTable id="navigationstatestore-properties" title="Properties" rows={[{"name":"save","type":"(windowId: string, snapshot: string) => void","required":true},{"name":"takeRestored","type":"function","fullType":"(windowId: string) => SavedNavigationState | undefined","description":"The snapshot the system restored at launch; undefined when it restored none.","required":true}]} />
+
+### NetworkOutcome
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={23} />
+
+```ts
+type NetworkOutcome = "ok" | "httpError" | "aborted" | "failed"
+```
 
 ### NetworkState
 
@@ -1579,6 +1983,76 @@ interface OutletTree { … }
 ```
 
 <ApiTable id="outlettree-properties" title="Properties" rows={[{"name":"slots","type":"readonly string[]","description":"The ids of the slot outlets.","required":true},{"name":"history","type":"(view?: OutletView) => RouterHistory","description":"The router history of the primary navigator, or of one slot.","required":true},{"name":"snapshot","type":"() => OutletTreeSnapshot","required":true},{"name":"subscribe","type":"(listener: () => void) => () => void","description":"Listens to every change of the tree, including pending entries.","required":true},{"name":"nativePopped","type":"(outlet: string, count: number) => void","description":"Records that the user removed the top `count` screens of an outlet natively.","required":true},{"name":"tabSelected","type":"(tab: string) => void","description":"Records that the user selected a tab natively.","required":true},{"name":"commit","type":"function","fullType":"(historyKey: string, matches: readonly unknown[]) => void","description":"Marks the entry a router navigation created as loaded, with the matches it rendered.","required":true},{"name":"present","type":"function","fullType":"(historyKey: string, matches: readonly unknown[]) => void","description":"Shows a pending entry before it loads, with the matches the router presents while its data\nis pending. Its `commit` later swaps in the loaded matches.","required":true},{"name":"forget","type":"function","fullType":"(forget: (matches: readonly unknown[]) => boolean, keep: string) => void","description":"Drops the committed matches of entries `forget` selects, except `keep`'s. Their screens show\na pending state until the router loads them again when they regain focus.","required":true},{"name":"addSlot","type":"(id: string, root: string) => void","description":"Adds a slot's outlet, starting at `root`.","required":true},{"name":"launch","type":"(href: string, state: HistoryState) => string","description":"Starts the primary navigator over at a launch URL, before anything has loaded. A modal is\npresented over the screens it needs beneath it. Returns the target entry's history key.","required":true},{"name":"hydrate","type":"(historyKey: string) => void","description":"Puts the screens a launch target needs beneath it, once its navigation committed without a\nredirect or not-found. Does nothing for any other entry, or after the first call.","required":true},{"name":"onSlotRedirect","type":"(href: string, state: HistoryState) => void","fullType":"((href: string, state: HistoryState) => void) | undefined","description":"Where a redirect inside a slot goes: the app's main router, since a slot's routes do not\ninclude the redirect's target.","required":false}]} />
+
+### PerfInput
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={136} />
+
+What a probe hands to `recordPerf`; the stream assigns `id` and `at`.
+
+```ts
+type PerfInput = PerfSample extends infer S ? (S extends PerfSample ? Omit<S, "id" | "at"> : never) : never
+```
+
+### PerfSample
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={55} />
+
+```ts
+type PerfSample = Base &
+(
+  | {
+      kind: "render";
+      source: "js";
+      label: "root";
+      phase: RenderPhase;
+      actualMs: number;
+      baseMs: number;
+    }
+  | { kind: "navigation"; source: "js"; routeId: string; outcome: NavigationOutcome; durationMs: number }
+  | {
+      kind: "network";
+      source: "js";
+      method: HttpMethod;
+      outcome: NetworkOutcome;
+      status?: number;
+      durationMs: number;
+    }
+  | {
+      kind: "query";
+      source: "js";
+      operation: DatabaseOperation;
+      outcome: "ok" | "error";
+      durationMs: number;
+      waitMs: number;
+      rows?: number;
+    }
+  | {
+      kind: "startup";
+      source: PerfSource;
+      mark: StartupMark;
+      durationMs: number;
+    }
+  | { kind: "memory"; source: "js"; metric: "jsHeap"; bytes: number }
+  | { kind: "memory"; source: "native"; metric: ProcessMemoryMeasure; bytes: number }
+  | {
+      kind: "frames";
+      source: "native";
+      windowMs: number;
+  // …
+```
+
+### PerfSource
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={19} />
+
+Where a number was measured. `js` is time on the JavaScript thread, which is not a displayed
+frame; `native` comes from the platform, such as process start, display callbacks, GPU time or
+process memory.
+
+```ts
+type PerfSource = "js" | "native"
+```
 
 ### PlatformIcon
 
@@ -1652,7 +2126,7 @@ Also has `to`, `hash`, `state`, `from`, `unsafeRelative`, `search`, `params`, `m
 
 ### RouterInstrumentation
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/instrumentation.ts" line={6} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/instrumentation.ts" line={11} />
 
 Optional instrumentation is installed by the app plugin, before any routers are created.
 
@@ -1736,9 +2210,17 @@ interface SnapshotDiff { … }
 
 <ApiTable id="snapshotdiff-properties" title="Properties" rows={[{"name":"inSync","type":"boolean","required":true},{"name":"focus","type":"object","fullType":"{ router: string; native: string | undefined; inSync: boolean; }","required":true},{"name":"outlets","type":"OutletDiff[]","required":true}]} />
 
+### StartupMark
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={25} />
+
+```ts
+type StartupMark = "bundleLoad" | "splash" | "firstDraw" | "processToFirstDraw"
+```
+
 ### StyledViewInspector
 
-<ApiMeta kind="interface" path="packages/flyck/src/theme/styleHooks.ts" line={28} />
+<ApiMeta kind="interface" path="packages/flyck/src/theme/styleHooks.ts" line={33} />
 
 Hears styled views mount, change and unmount.
 
@@ -1759,6 +2241,30 @@ interface SubscribableStore<T> { … }
 ```
 
 <ApiTable id="subscribablestore-properties" title="Properties" rows={[{"name":"get","type":"() => T","required":true},{"name":"subscribe","type":"function","fullType":"(next: (value: T) => void) => { unsubscribe(): void; }","required":true}]} />
+
+### TapCaptureSubscription
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={63} />
+
+Ends a tap capture before its tap.
+
+```ts
+interface TapCaptureSubscription { … }
+```
+
+<ApiTable id="tapcapturesubscription-properties" title="Properties" rows={[{"name":"remove","type":"() => void","required":true}]} />
+
+### TapPoint
+
+<ApiMeta kind="interface" path="packages/flyck/src/specs/ViewInspector.nitro.ts" line={57} />
+
+Where a captured tap landed, in window coordinates.
+
+```ts
+interface TapPoint { … }
+```
+
+<ApiTable id="tappoint-properties" title="Properties" rows={[{"name":"x","type":"number","required":true},{"name":"y","type":"number","required":true}]} />
 
 ### TelemetryEvent
 
@@ -1843,7 +2349,7 @@ variants. An inferred type is resolved when the package is built, before any app
 interface ToastApi { … }
 ```
 
-<ApiTable id="toastapi-properties" title="Properties" rows={[{"name":"success","type":"Shortcut","required":true},{"name":"error","type":"Shortcut","required":true},{"name":"warning","type":"Shortcut","required":true},{"name":"custom","type":"function","fullType":"<TRouter extends AnyRouter = AnyRouter, const TTo extends string | undefined = undefined>(render: (props: ToastRenderProps) => ReactNode, options?: CustomToastOptions<TRouter, TTo>) => string","description":"Renders any Nitro UI tree as a toast; its `dismiss` closes it.","required":true},{"name":"variant","type":"function","fullType":"<TName extends keyof RegisteredVariants & string>(name: TName, options?: Partial<ToastOptions<AnyRouter, string | undefined>> | undefined) => string","description":"Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options.","required":true},{"name":"dismiss","type":"(id: string) => void","description":"Removes a toast, on screen or waiting.","required":true}]} />
+<ApiTable id="toastapi-properties" title="Properties" rows={[{"name":"success","type":"Shortcut","required":true},{"name":"error","type":"Shortcut","required":true},{"name":"warning","type":"Shortcut","required":true},{"name":"custom","type":"function","fullType":"<TRouter extends AnyRouter = AnyRouter, const TTo extends string | undefined = undefined>(render: (props: ToastRenderProps) => ReactNode, options?: CustomToastOptions<TRouter, TTo>) => string","description":"Renders any Nitro UI tree as a toast; its `dismiss` closes it.","required":true},{"name":"variant","type":"function","fullType":"<TName extends Extract<keyof RegisteredVariants, string>>(name: TName, options?: Partial<ToastOptions<AnyRouter, string | undefined>> | undefined) => string","description":"Shows one of `__root`'s named variants: a `render` variant with its component's props, else with toast options.","required":true},{"name":"dismiss","type":"(id: string) => void","description":"Removes a toast, on screen or waiting.","required":true}]} />
 
 ### ToastAppearance
 
@@ -1975,35 +2481,72 @@ interface ToastVariant<TProps = any> extends ToastAppearance { … }
 
 <ApiTable id="toastvariant-properties" title="Properties" rows={[{"name":"render","type":"ComponentType<TProps & ToastRenderProps>","fullType":"ComponentType<TProps & ToastRenderProps> | undefined","required":false},{"name":"icon","type":"string | PlatformIcon","fullType":"string | PlatformIcon | undefined","description":"An SF Symbol name on iOS and a drawable name on Android, or one per platform, as tab icons take.","required":false},{"name":"position","type":"ToastPosition","fullType":"ToastPosition | undefined","required":false},{"name":"offset","type":"number","fullType":"number | undefined","description":"Distance from the safe area's edge, in points.","required":false},{"name":"width","type":"number | \"fill\" | \"fit\"","fullType":"number | \"fill\" | \"fit\" | undefined","description":"`fill` spans the screen, `fit` hugs the content, a number is points.","required":false},{"name":"maxWidth","type":"number","fullType":"number | undefined","required":false},{"name":"style","type":"ToastStyle","fullType":"ToastStyle | undefined","required":false},{"name":"duration","type":"number | \"infinite\"","fullType":"number | \"infinite\" | undefined","description":"Milliseconds on screen, or `infinite` until dismissed.","required":false},{"name":"haptic","type":"ToastHaptic","fullType":"ToastHaptic | undefined","required":false},{"name":"swipeToDismiss","type":"boolean","fullType":"boolean | undefined","required":false}]} />
 
+### UnavailableMetric
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={30} />
+
+Measurements flyck cannot take on this host, reported instead of a made-up number. `frameTime`
+is display callback timing, `gpuTime` GPU work and `presentTime` when a frame reached the display.
+
+```ts
+type UnavailableMetric = "frameTime" | "gpuTime" | "presentTime" | "processMemory" | "jsHeap" | "processStart"
+```
+
+### UnavailableReason
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={35} />
+
+`platformUnsupported`: the OS has no public API for it. `osTooOld`: a newer OS version has one.
+The others: no native probe installed, its module missing, or the runtime failed to provide it.
+
+```ts
+type UnavailableReason =
+| "noNativeProbe"
+| "unsupportedRuntime"
+| "nativeModuleMissing"
+| "platformUnsupported"
+| "osTooOld"
+```
+
 ## Undocumented
 
-These 28 exports have no doc comment yet. Their sections show the signature and types only.
+These 38 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`createFocusChain`](#createfocuschain)
 - [`createOutletTree`](#createoutlettree)
+- [`DatabaseOperation`](#databaseoperation)
 - [`emitSyncSpan`](#emitsyncspan)
 - [`extensionRegistry`](#extensionregistry)
 - [`getTranslator`](#gettranslator)
+- [`HttpMethod`](#httpmethod)
 - [`incomingUrlSource`](#incomingurlsource)
 - [`installInstrumentation`](#installinstrumentation)
 - [`installStartupObserver`](#installstartupobserver)
 - [`instrumentationOf`](#instrumentationof)
 - [`isNotFound`](#isnotfound)
+- [`LifetimeReport`](#lifetimereport)
+- [`LifetimeUntrackedReason`](#lifetimeuntrackedreason)
 - [`NavigationBreadcrumb`](#navigationbreadcrumb)
+- [`NavigationOutcome`](#navigationoutcome)
+- [`NetworkOutcome`](#networkoutcome)
 - [`observeInstrumentation`](#observeinstrumentation)
 - [`observeSyncSpans`](#observesyncspans)
 - [`OpenUrlOptions`](#openurloptions)
 - [`OutletDiff`](#outletdiff)
 - [`OutletSyncStatus`](#outletsyncstatus)
 - [`OutletTree`](#outlettree)
+- [`perfNow`](#perfnow)
+- [`PerfSample`](#perfsample)
 - [`pluginPrefixes`](#pluginprefixes)
 - [`publishAuth`](#publishauth)
 - [`publishInstrumentation`](#publishinstrumentation)
 - [`publishTelemetry`](#publishtelemetry)
 - [`RouterContext`](#routercontext)
 - [`RuntimeExtension`](#runtimeextension)
+- [`sanitizeRouteId`](#sanitizerouteid)
 - [`ScreenContext`](#screencontext)
 - [`SnapshotDiff`](#snapshotdiff)
+- [`StartupMark`](#startupmark)
 - [`syncStatusSource`](#syncstatussource)
 - [`ToastHaptic`](#toasthaptic)
 - [`ToastPosition`](#toastposition)
