@@ -14,14 +14,14 @@ export type DevtoolsCommand =
   | { type: "invalidate" }
   /** Moves the window to an app state, as the native lifecycle callbacks would. */
   | { type: "setAppState"; state: AppState }
-  /** Shows or hides the on-device URL overlay. */
+  /** Shows or hides the on-device inspector. */
   | { type: "overlay"; visible: boolean }
   // tap-inspection — begin
   /** Starts or stops waiting for a picking tap on the device; see `TapInspection`. */
   | { type: "inspectTap"; active: boolean };
 // tap-inspection — end
 
-/** One finished navigation, as the Timeline panel lists it. */
+/** One finished navigation, as the History tab lists it. */
 export interface TimelineEvent {
   /** Milliseconds since the epoch, when the navigation started. */
   at: number;
@@ -77,11 +77,11 @@ export interface TapInspectionState {
 
 /**
  * A window's snapshot as the devtools client sends it: the router's inspection state plus what
- * only this package knows, such as whether the URL overlay is shown.
+ * only this package knows, such as whether the device inspector is shown.
  */
 export interface DevtoolsAppSnapshot extends DevtoolsSnapshot {
   /**
-   * Whether the on-device URL overlay is shown now. The device owns it, so after a relaunch the
+   * Whether the on-device inspector is shown now. The device owns it, so after a relaunch the
    * panel reads it here instead of remembering its own.
    */
   overlay?: boolean;

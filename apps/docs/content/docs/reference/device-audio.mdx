@@ -122,19 +122,21 @@ function downsample(levels: readonly number[], bars: number): number[]
 
 ### formatDuration
 
-<ApiMeta kind="function" path="packages/device/audio/src/waveform.ts" line={20} />
+<ApiMeta kind="function" path="packages/device/audio/src/waveform.ts" line={24} />
 
-"m:ss" for milliseconds, such as 0:02 or 12:30.
+"m:ss" for milliseconds, such as 0:02 or 12:30. A running clock counts whole seconds (`floor`,
+the default); a length, such as a finished recording's, is to the nearest second (`round`), as
+the stored length of a voice message is.
 
 ```ts
-function formatDuration(ms: number): string
+function formatDuration(ms: number, rounding: "floor" | "round" = "floor"): string
 ```
 
-<ApiTable id="formatduration-parameters" title="Parameters" rows={[{"name":"ms","type":"number","required":true}]} />
+<ApiTable id="formatduration-parameters" title="Parameters" rows={[{"name":"ms","type":"number","required":true},{"name":"rounding","type":"\"floor\" | \"round\"","default":"\"floor\"","required":false}]} />
 
 ### positionAt
 
-<ApiMeta kind="function" path="packages/device/audio/src/waveform.ts" line={28} />
+<ApiMeta kind="function" path="packages/device/audio/src/waveform.ts" line={32} />
 
 The position, in milliseconds, of a touch `x` points into a waveform `width` points wide.
 
@@ -165,6 +167,27 @@ function setAudioNatives(next?: Partial<AudioNatives>): void
 ```
 
 <ApiTable id="setaudionatives-next" title="`next`" rows={[{"name":"recorder","type":"() => AudioRecorder","fullType":"(() => AudioRecorder) | undefined","required":false},{"name":"player","type":"() => AudioPlayer","fullType":"(() => AudioPlayer) | undefined","required":false},{"name":"hold","type":"() => HoldGesture","fullType":"(() => HoldGesture) | undefined","required":false}]} />
+
+### voiceNoteProgress
+
+<ApiMeta kind="function" path="packages/device/audio/src/waveform.ts" line={41} />
+
+What a voice note shows for its player: the position while it plays or is paused part-way, and
+the note's length with the knob at the start before it plays and once it has played to the end.
+
+```ts
+function voiceNoteProgress(player: {
+  state: string;
+  positionMs: number;
+  durationMs: number;
+  progress: number;
+}): {
+  time: string;
+  progress: number;
+}
+```
+
+<ApiTable id="voicenoteprogress-player" title="`player`" rows={[{"name":"state","type":"string","required":true},{"name":"positionMs","type":"number","required":true},{"name":"durationMs","type":"number","required":true},{"name":"progress","type":"number","required":true}]} />
 
 ## Classes
 

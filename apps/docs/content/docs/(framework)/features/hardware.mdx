@@ -1,0 +1,51 @@
+---
+title: Bluetooth, NFC and maps
+description: Configure only the device modules you need, handle unavailable hardware and clean up active sessions.
+platforms: [ios, android]
+package: "@flyck/device"
+---
+
+These alpha modules link independently. Install [device helpers](/docs/features/device) and [permissions](/docs/features/permissions), then merge the entries below into the existing `bundler.plugins` array. Omit unused modules and their settings.
+
+```json
+[
+  ["@flyck/device/plugin", {
+    "modules": ["bluetooth", "nfc", "maps"],
+    "maps": { "androidApiKeyEnv": "GOOGLE_MAPS_API_KEY" }
+  }],
+  ["@flyck/permissions/plugin", {
+    "bluetooth": "Connect to your heart-rate strap.",
+    "nfc": "Read a tag to open the equipment checklist."
+  }]
+]
+```
+
+Set the Android key in the build environment, run `bunx flyck prepare` and `bunx flyck setup`, review the generated settings and rebuild. Restrict the Google Maps key to the Android app and signing certificate. Keep existing entitlement formats when configuring NFC.
+
+## Bluetooth LE
+
+The app acts as a central. Start scanning from an explicit user action. Scanning or connecting can prompt for access. Check for unsupported hardware, denial and a powered-off radio separately.
+
+```ts
+import { scanForDevices } from "@flyck/device/bluetooth";
+
+const scan = scanForDevices((device) => console.log(device.id), {
+  services: ["180d"],
+  timeout: 15_000,
+  onError: (error) => console.warn(error.code),
+});
+// When the scanner closes
+scan.remove();
+```
+
+Use `connect(device.id)`, discover services with `await connection.services()`, then read, write or subscribe to a characteristic. Remove monitors and disconnect on teardown. See the [Bluetooth API](/docs/reference/device-bluetooth).
+
+## NFC tags
+
+Use [NDEF records](/docs/reference/device-nfc) for text and URIs. Check `isNfcSupported()` and offer manual input when unavailable. Start `readTag()` or `writeTag()` from the foreground. On iOS, verify the tag-reading entitlement in the signed app. Cancelling ends the session but cannot undo a write already sent to the tag.
+
+## Native maps
+
+[MapView](/docs/reference/device-maps) uses MapKit on iOS and Google Maps on Android. Check `getMapsAvailability().available` before mounting a map and offer an address list when unavailable. Request location separately before enabling `showsUserLocation`. Displaying markers alone requires no location prompt.
+
+Validate pairing, tag reads and writes on real devices. The simulator can exercise unavailable states but cannot confirm a hardware session.

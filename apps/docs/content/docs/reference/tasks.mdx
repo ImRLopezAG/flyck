@@ -13,6 +13,19 @@ import { /* ... */ } from "@flyck/tasks";
 
 ## Functions
 
+### createWorker
+
+<ApiMeta kind="function" path="packages/tasks/src/workers.ts" line={365} />
+
+Starts a worker that runs JavaScript in an isolate off the UI thread: JavaScriptCore on a
+dedicated thread on iOS, and Jetpack JavaScriptEngine's sandbox process on Android.
+
+```ts
+const createWorker: (options: CreateWorkerOptions) => IsolatedWorker
+```
+
+<ApiTable id="createworker-options" title="`options`" rows={[{"name":"source","type":"string","description":"The worker's JavaScript: a classic script that calls `onJob((input, job) => output)` once.\nIt runs in an isolate with no access to the app, Nitro, the network, timers or modules;\n`job.isCancelled()` reports a cancelled or terminated job on hosts that cannot preempt it.","required":true}]} />
+
 ### defineTask
 
 <ApiMeta kind="function" path="packages/tasks/src/defineTask.ts" line={45} />
@@ -40,6 +53,30 @@ const finishInBackground: FinishInBackground
 
 <ApiTable id="finishinbackground-parameters" title="Parameters" rows={[{"name":"work","type":"(signal: AbortSignal) => Promise<T>","required":true}]} />
 
+### workerSupport
+
+<ApiMeta kind="function" path="packages/tasks/src/workers.ts" line={368} />
+
+Whether this host runs isolated workers; check it before `createWorker` to offer a fallback.
+
+```ts
+const workerSupport: () => WorkerSupport
+```
+
+## Classes
+
+### WorkerError
+
+<ApiMeta kind="class" path="packages/tasks/src/workers.ts" line={31} />
+
+```ts
+class WorkerError extends Error { … }
+```
+
+<ApiTable id="workererror-members" title="Members" rows={[{"name":"code","type":"WorkerErrorCode","required":true},{"name":"remoteName","type":"string | undefined","description":"The name of the error the worker threw, for `failed`.","required":true}]} />
+
+Also has `name`, `message`, `stack`, `cause` from TypeScript's standard library.
+
 ## Constants
 
 ### transfers
@@ -65,6 +102,26 @@ interface BackgroundTransfers { … }
 ```
 
 <ApiTable id="backgroundtransfers-properties" title="Properties" rows={[{"name":"download","type":"(options: TransferOptions) => void","description":"Downloads `url` into `file` natively, even if the app is suspended or killed meanwhile.","required":true},{"name":"upload","type":"(options: UploadOptions) => void","description":"Uploads `file` to `url` natively, even if the app is suspended or killed meanwhile.","required":true},{"name":"cancel","type":"(id: string) => void","description":"Stops the transfer `id`. A cancelled transfer reports no result, and starting a transfer with\nan id that is still running replaces it the same way: only the new one reports.","required":true},{"name":"onComplete","type":"function","fullType":"(listener: (result: TransferResult) => void) => () => void","description":"Receives each finished transfer, including those that finished while the app was not\nrunning. Returns a function that stops listening.","required":true}]} />
+
+### CreateWorkerOptions
+
+<ApiMeta kind="interface" path="packages/tasks/src/workers.ts" line={60} />
+
+```ts
+interface CreateWorkerOptions { … }
+```
+
+<ApiTable id="createworkeroptions-properties" title="Properties" rows={[{"name":"source","type":"string","description":"The worker's JavaScript: a classic script that calls `onJob((input, job) => output)` once.\nIt runs in an isolate with no access to the app, Nitro, the network, timers or modules;\n`job.isCancelled()` reports a cancelled or terminated job on hosts that cannot preempt it.","required":true}]} />
+
+### IsolatedWorker
+
+<ApiMeta kind="interface" path="packages/tasks/src/workers.ts" line={69} />
+
+```ts
+interface IsolatedWorker { … }
+```
+
+<ApiTable id="isolatedworker-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"terminated","type":"boolean","description":"Whether `terminate` ran or the worker's engine died.","required":true},{"name":"run","type":"function","fullType":"<T = WorkerData>(input: unknown, options?: WorkerJobOptions) => Promise<T>","description":"Runs one job with `input`, which must be plain data (`WorkerData`); jobs run one at a time,\nin the order they were posted.","required":true},{"name":"terminate","type":"() => void","description":"Stops the worker; every job it still has rejects with `terminated`.","required":true}]} />
 
 ### TaskContext
 
@@ -147,9 +204,67 @@ interface UploadOptions extends TransferOptions { … }
 
 <ApiTable id="uploadoptions-properties" title="Properties" rows={[{"name":"method","type":"\"PATCH\" | \"POST\" | \"PUT\"","fullType":"\"PATCH\" | \"POST\" | \"PUT\" | undefined","description":"Defaults to `POST`.","required":false},{"name":"id","type":"string","required":true},{"name":"url","type":"string","required":true},{"name":"file","type":"string","required":true},{"name":"headers","type":"Readonly<Record<string, string>>","fullType":"Readonly<Record<string, string>> | undefined","required":false}]} />
 
+### WorkerData
+
+<ApiMeta kind="type" path="packages/tasks/src/workers.ts" line={45} />
+
+Data a job can take or return: what JSON represents, with no functions, classes or cycles.
+
+```ts
+type WorkerData =
+| null
+| boolean
+| number
+| string
+| readonly WorkerData[]
+| { readonly [key: string]: WorkerData | undefined }
+```
+
+### WorkerErrorCode
+
+<ApiMeta kind="type" path="packages/tasks/src/workers.ts" line={17} />
+
+Why a worker job did not produce a value.
+
+```ts
+type WorkerErrorCode =
+| "unsupported"
+| "cancelled"
+| "timeout"
+| "terminated"
+| "invalid-message"
+| "failed"
+```
+
+### WorkerJobOptions
+
+<ApiMeta kind="interface" path="packages/tasks/src/workers.ts" line={53} />
+
+```ts
+interface WorkerJobOptions { … }
+```
+
+<ApiTable id="workerjoboptions-properties" title="Properties" rows={[{"name":"signal","type":"AbortSignal","fullType":"AbortSignal | undefined","description":"Cancels the job: queued, it never runs; running, its result is dropped (and on preemptive hosts it is stopped).","required":false},{"name":"timeoutMs","type":"number","fullType":"number | undefined","description":"Cancels the job, rejecting with `timeout`, when it has not settled after this many milliseconds.","required":false}]} />
+
+### WorkerSupport
+
+<ApiMeta kind="interface" path="packages/tasks/src/specs/Workers.nitro.ts" line={20} />
+
+Whether this host can run isolated workers, and whether it can stop a running job by force.
+
+```ts
+interface WorkerSupport { … }
+```
+
+<ApiTable id="workersupport-1-properties" title="Properties" rows={[{"name":"supported","type":"boolean","required":true},{"name":"preemptive","type":"boolean","description":"True when cancelling or terminating stops a running job's JavaScript, not just its result.","required":true},{"name":"reason","type":"string","description":"Why workers are unsupported, or empty.","required":true},{"name":"engine","type":"string","description":"The engine that runs workers: `javascriptcore`, `javascriptengine`, or empty.","required":true}]} />
+
 ## Undocumented
 
-These 2 exports have no doc comment yet. Their sections show the signature and types only.
+These 6 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`BackgroundTransfers`](#backgroundtransfers)
+- [`CreateWorkerOptions`](#createworkeroptions)
+- [`IsolatedWorker`](#isolatedworker)
 - [`UploadOptions`](#uploadoptions)
+- [`WorkerError`](#workererror)
+- [`WorkerJobOptions`](#workerjoboptions)

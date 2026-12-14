@@ -40,7 +40,11 @@ Library unit tests in `packages/flyck` run under Vitest with `bun run test`.
 
 ### In the workspace's CI
 
-Pull requests check changed files only. Pushes to `main` run the workspace gate, packed starter builds and Chat harnesses. The iOS harness checks navigation, list behavior, persistence and row binding. Its Debug benchmark measures the row render through its layout effect against a 16.7 ms budget at the 95th percentile.
+Pull requests run a Linux job for changed files. It checks whitespace, formats supported paths in check mode, lints changed JavaScript and TypeScript without generated types, and runs changed script tests or matching tests for edited scripts. Dependency installation skips lifecycle scripts.
+
+Only pushes to `main` run the full workspace gate, package checks, docs build, Android and iOS starter builds and native visual checks on both platforms. The simulator runs Chat navigation, list, persistence and binding scenarios. The Debug binding check times text row rendering through its layout effect. Its p95 must stay below a 60 Hz frame interval (16.7 ms).
+
+For a branch, run [device tests](/docs/cli/performance#test-named-devices) locally. See [release scrolling measurements](/docs/alpha-rollout#release-scrolling-measurements) for the separate end-to-end benchmark.
 
 ### Native visual checks
 

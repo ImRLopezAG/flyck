@@ -72,7 +72,7 @@ function useSyncStatus(): SyncStatus
 
 ### cancelOfflineMutation
 
-<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={472} />
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={542} />
 
 Takes a queued write out of the offline queue for good, also from storage, whether it is waiting,
 backing off between retries, or has failed: no attempt of it starts after this returns, now or
@@ -96,7 +96,7 @@ function cancelOfflineMutation(client: unknown, mutation: unknown): void
 
 ### connectOfflineMutations
 
-<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={536} />
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={606} />
 
 Persists TanStack Query mutations made offline, which Query pauses, and replays them in order
 with backoff once the network returns, also after the app was killed in between. A mutation
@@ -126,7 +126,7 @@ const isOfflineError: (error: unknown) => error is OfflineError
 
 ### replaceOfflineMutation
 
-<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={513} />
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={583} />
 
 Swaps a queued write that has not reached the server, waiting or failed, for the same write with
 new `variables`, and returns the new mutation. Storage holds the old entry or the new one at

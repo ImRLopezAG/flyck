@@ -12,6 +12,7 @@
     "dist",
     "README.md",
     "src/plugin/panel",
+    "src/mark.ts",
     "src/model.ts",
     "src/perf.ts",
     "src/protocol.ts"

@@ -34,6 +34,7 @@
     "activity",
     "widgets",
     "device",
+    "hardware",
     "file-system",
     "location",
     "app-state",

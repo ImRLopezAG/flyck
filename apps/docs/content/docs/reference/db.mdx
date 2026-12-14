@@ -41,15 +41,22 @@ function createOutbox<THandlers extends Record<string, Handler<any>>>(options: {
   queryClient: QueryClient;
   handlers: THandlers;
   id?: string;
+  conflictPolicy?:
+    | "retain"
+    | "server-wins"
+    | ((
+        error: unknown,
+        mutation: { name: string; value: unknown; context: OutboxContext },
+      ) => Promise<"retain" | "resolved">);
   onError?: (error: unknown, mutation: { name: string; value: unknown }) => void;
 }): { enqueue<TName extends keyof THandlers & string>(name: TName, value: Parameters<THandlers[TName]>[0]): Promise<void>; dispose(): void; }
 ```
 
-<ApiTable id="createoutbox-options" title="`options`" rows={[{"name":"queryClient","type":"QueryClient","required":true},{"name":"handlers","type":"Record<string, Handler<any>>","required":true},{"name":"id","type":"string","fullType":"string | undefined","required":false},{"name":"onError","type":"function","fullType":"((error: unknown, mutation: { name: string; value: unknown; }) => void) | undefined","description":"Called when a mutation fails for good (after Query's retries). Defaults to console.error.","required":false}]} />
+<ApiTable id="createoutbox-options" title="`options`" rows={[{"name":"queryClient","type":"QueryClient","required":true},{"name":"handlers","type":"Record<string, Handler<any>>","required":true},{"name":"id","type":"string","fullType":"string | undefined","required":false},{"name":"conflictPolicy","type":"union","fullType":"\"retain\" | \"server-wins\" | ((error: unknown, mutation: { name: string; value: unknown; context: OutboxContext; }) => Promise<\"retain\" | \"resolved\">) | undefined","description":"HTTP 409/412. Keep failed writes by default. A resolver must finish reconciliation before acknowledging.","required":false},{"name":"onError","type":"function","fullType":"((error: unknown, mutation: { name: string; value: unknown; }) => void) | undefined","description":"Called when a mutation fails for good (after Query's retries). Defaults to console.error.","required":false}]} />
 
 ### createSync
 
-<ApiMeta kind="function" path="packages/db/src/sync.ts" line={35} />
+<ApiMeta kind="function" path="packages/db/src/sync.ts" line={43} />
 
 Opts one database into scheduling. Multiple windows share one scheduler and status source.
 
@@ -78,7 +85,7 @@ function createTursoPersistence(options: TursoPersistenceOptions): PersistedColl
 
 ### databaseChanged
 
-<ApiMeta kind="function" path="packages/db/src/syncEvents.ts" line={23} />
+<ApiMeta kind="function" path="packages/db/src/syncEvents.ts" line={32} />
 
 ```ts
 function databaseChanged(db: object): void
@@ -133,7 +140,7 @@ function mmkvMutationStorage(id = "flyck.offline"): MutationStorage
 
 ### open
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={180} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -159,7 +166,7 @@ function registerDatabaseStartup(id: string, task: () => Promise<void>): void
 
 <ApiMeta kind="function" path="packages/db/src/migrations.ts" line={12} />
 
-Runs each generated migration atomically. The journal is committed with its schema change.
+Validate the whole journal and commit all pending schema changes together.
 
 ```ts
 function runMigrations(db: MigrationDatabase, migrations: readonly BundledMigration[]): Promise<void>
@@ -169,7 +176,7 @@ function runMigrations(db: MigrationDatabase, migrations: readonly BundledMigrat
 
 ### syncDatabase
 
-<ApiMeta kind="function" path="packages/db/src/sync.ts" line={242} />
+<ApiMeta kind="function" path="packages/db/src/sync.ts" line={258} />
 
 Suitable for defineTask and silent push handlers. Abort is checked between SDK operations.
 
@@ -183,7 +190,7 @@ async function syncDatabase(db: SyncDatabase, options: { signal?: AbortSignal } 
 
 ### turso
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={180} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -236,7 +243,7 @@ interface BundledMigration { … }
 
 ### Database
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={21} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={70} />
 
 Use the callback's database for every operation inside a transaction.
 
@@ -248,7 +255,7 @@ interface Database { … }
 
 ### DatabaseOptions
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={5} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={54} />
 
 ```ts
 interface DatabaseOptions { … }
@@ -258,7 +265,7 @@ interface DatabaseOptions { … }
 
 ### DatabaseSyncStatus
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={14} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={63} />
 
 ```ts
 interface DatabaseSyncStatus { … }
@@ -288,7 +295,7 @@ interface OutboxContext { … }
 
 ### Row
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={4} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={53} />
 
 ```ts
 type Row = Record<string, SQLValue>
@@ -296,7 +303,7 @@ type Row = Record<string, SQLValue>
 
 ### RunResult
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={10} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={59} />
 
 ```ts
 interface RunResult { … }
@@ -306,7 +313,7 @@ interface RunResult { … }
 
 ### SQLValue
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={3} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={52} />
 
 ```ts
 type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array
@@ -314,7 +321,7 @@ type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array
 
 ### SyncDatabase
 
-<ApiMeta kind="interface" path="packages/db/src/sync.ts" line={8} />
+<ApiMeta kind="interface" path="packages/db/src/sync.ts" line={14} />
 
 ```ts
 interface SyncDatabase { … }
@@ -324,13 +331,13 @@ interface SyncDatabase { … }
 
 ### SyncPolicy
 
-<ApiMeta kind="interface" path="packages/db/src/sync.ts" line={13} />
+<ApiMeta kind="interface" path="packages/db/src/sync.ts" line={19} />
 
 ```ts
 interface SyncPolicy { … }
 ```
 
-<ApiTable id="syncpolicy-properties" title="Properties" rows={[{"name":"db","type":"SyncDatabase","required":true},{"name":"pull","type":"object","fullType":"{ onForeground?: boolean; onReconnect?: boolean; every?: number; } | undefined","required":false},{"name":"push","type":"{ debounce: number; }","fullType":"{ debounce: number; } | undefined","required":false},{"name":"onPushError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","description":"Overrides the default error toast, for example to supply localized text.","required":false}]} />
+<ApiTable id="syncpolicy-properties" title="Properties" rows={[{"name":"db","type":"SyncDatabase","required":true},{"name":"conflictPolicy","type":"\"push-first\" | \"reject\"","fullType":"\"push-first\" | \"reject\" | undefined","description":"Direct pulls with local changes either flush them first (default) or refuse the pull.","required":false},{"name":"pull","type":"object","fullType":"{ onForeground?: boolean; onReconnect?: boolean; every?: number; } | undefined","required":false},{"name":"push","type":"{ debounce: number; }","fullType":"{ debounce: number; } | undefined","required":false},{"name":"onPushError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","description":"Overrides the default error toast, for example to supply localized text.","required":false}]} />
 
 ### TursoPersistenceOptions
 

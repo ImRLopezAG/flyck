@@ -1,98 +1,62 @@
 ---
 title: Devtools
-description: A browser devtools panel for navigators, routes, matches and timing, and an on-device URL overlay.
+description: Inspect routes, matches, native stacks and timing in the browser or open the route inspector on your device.
 platforms: [ios, android]
 package: "@flyck/devtools"
 ---
 
 <Status kind="implemented" />
 
-In development, `@flyck/devtools` serves a devtools panel in your browser, connected to the running app over a WebSocket bus. It shows what the router is doing as you use the app, and lets you drive it from the browser. Release builds contain no devtools client code.
+Tap the floating orange Flyck icon in a development app to inspect the current path. Select a match to see its path parameters. Tap **×** to return to the app. The launcher stays out of release builds.
 
-## What you get
+## On-device screenshots
 
-The panel has one tab for each part of the app it can show. Each capture below comes from the chat example app running on the iOS Simulator.
+These screenshots show ChatBench running in the iOS Simulator and Android Emulator. Choose a platform and a screen, then tap the image to zoom. The timings come from separate development runs and aren't comparable across platforms.
 
-<Tabs items={["Navigators", "Routes", "Matches", "Timeline", "Telemetry", "Linking", "Accessibility", "Session", "Styles", "Actions", "Env"]}>
-  <Tab value="Navigators">
-Each window's live navigator tree, with every outlet's entries as the router sees them and as the native side has them. An outlet whose router and native entries disagree is flagged as out of sync. Open it when the screen on the device doesn't match the URL you expect.
+<DevtoolsGallery />
 
-<Screenshot src="/media/devtools/navigators.webp" alt="The Navigators panel: the main window in sync, with the chats tab focused and its stack holding /chats and /chats/maya" />
+### Move or hide the launcher
 
-  </Tab>
-  <Tab value="Routes">
-The plugin's route scan: every route with its file, including platform variants, slots and navigators. Use it to check that a new file became the route you meant.
+On iOS and Android, drag the Flyck icon anywhere or drop it near a corner to pin it. Release near an edge to dock, or push farther until you see a narrow chevron. Tap the chevron to inspect the route while keeping the launcher tucked away. Drag it inward to float again.
 
-<Screenshot src="/media/devtools/routes.webp" alt="The Routes panel: a table of routes, their navigator type, and the files under src/routes they come from" />
+The launcher remembers its position per window across rotations and restarts. A flick carries it a short distance unless Reduce Motion is enabled. Only dragging to the edge hides it.
 
-  </Tab>
-  <Tab value="Matches">
-The current matches, with pathname, status, params and loader data. Look here when a screen gets the wrong params or a loader returns something unexpected.
+## Choose a tool
 
-<Screenshot src="/media/devtools/matches.webp" alt="The Matches panel for /chats/maya: four matched routes, each with status success and the chatId param" />
+On the device, tap **Tools** in the header. The diagonal arrow expands the inspector or restores its previous height. Choose Router, Routes, History, Outlets, Performance, Telemetry, Linking, Accessibility, Session, Styles, Actions or Env. The menu stays available when an optional package has no data. Session exposes status, user ID and expiry only. Test pushes are available from the browser.
 
-  </Tab>
-  <Tab value="Timeline">
-Router events with timings, `source` and middleware, newest first. Use it to see how long a navigation took and where it came from.
+In **Router**, select a match to see its status and path, then expand **params** or **match** in the explorer. In **Styles**, tap a mounted view to inspect its layout, colors and text properties. In **Performance**, tap a bar to read a recent duration. The median, p95 and maximum cover the whole retained sample set for that metric.
 
-<Screenshot src="/media/devtools/timeline.webp" alt="The Timeline panel: five navigations, newest first, each with its kind, from and to paths, duration and middleware time" />
+The device uses the app’s existing development observations. Routes and Env need the development server catalog. Performance shows navigation timings and additional duration samples when the profiling client supplies them.
 
-  </Tab>
-  <Tab value="Telemetry">
-Live consented telemetry and feature instrumentation, the last 200 records of each: screen views as each screen is entered, time on screen as it is left, navigation traces with their spans, and errors with their source and message. Shown when `@flyck/telemetry`, `@flyck/flags` or `@flyck/purchases` is installed. Open it to check what your adapters receive before you wire up a real service.
+## Try DevTools
 
-<Screenshot src="/media/devtools/telemetry.webp" alt="The Telemetry panel: screen_view, screen_leave, trace and error records, with each record's details and each navigation trace broken into spans" />
+Switch between **Chats**, **Maya** and **Settings**, then tap **History** to see each navigation. Open **Tools** to inspect timing samples, styles or telemetry. Tap **↗** to expand or **×** to try dragging the launcher. This interactive model uses sample data and has no connection to your app.
 
-  </Tab>
-  <Tab value="Linking">
-Sends a URL to `router.openUrl` with a chosen `source`, as an incoming link would, or cold-starts the app at it. It also sends a test push to the simulator or emulator that opens the URL when tapped. Use it to test deep links without leaving the browser.
+<iframe title="Interactive Flyck DevTools" src="/devtools-demo/" width="100%" height="850" style={{display: "block", maxWidth: "430px", height: "clamp(490px, 100svh - 220px, 850px)", scrollMarginTop: "110px", margin: "1rem auto", border: "1px solid #303949", borderRadius: "18px"}} />
 
-<Screenshot src="/media/devtools/linking.webp" alt="The Linking panel: a URL field holding chatbench://chats/maya, a source menu set to notification, Open and Cold start buttons, and a test push form" />
+[Open the device demo](/devtools-demo/)
 
-  </Tab>
-  <Tab value="Accessibility">
-Controls on screen with no accessibility label or a tap target under the platform minimum: 44 points on iOS, 48 dp on Android. It follows the screen as you navigate. See [Accessibility](/docs/features/accessibility).
+## Browser inspector
 
-<Screenshot src="/media/devtools/accessibility.webp" alt="The Accessibility panel: an icon button with no label, and the same button with a 32 by 32 tap target" />
+[Try the desktop panel with sample data](/devtools-browser/)
 
-  </Tab>
-  <Tab value="Session">
-Each window's auth status, user and expiry, never tokens. Shown when `@flyck/auth` is installed. Check it when a guard sends you somewhere you didn't expect.
+- **Routes** lists files, platform variants and named slots. Filter by route ID and expand **files** to check where a route came from.
+- **Matches** shows the active chain, including status, path parameters and whether loader data is present.
+- **History** shows the latest navigations. Select one to inspect its duration, source and middleware when reported.
+- **Outlets** compares the router’s expected stack with the stack reported by the device. Check the focused outlet when the visible screen differs from the URL.
 
-<Screenshot src="/media/devtools/session.webp" alt="The Session panel: the main window, signed in, with its user id" />
+Use **State** in a narrow pane to switch from the route list to the router state. When several windows are connected, use the window selector to inspect them separately.
 
-  </Tab>
-  <Tab value="Styles">
-A mounted styled view's class names and the styles they resolve to. Pick a view from the list to see its layout and style values, with light and dark colors written as hex with a swatch.
+## Performance
 
-<Screenshot src="/media/devtools/styles.webp" alt="The Styles panel: the chat composer field selected, with its class names and the layout and style values they resolve to, its light and dark colors in hex" />
+Open **Performance** during development. The panel keeps the latest 500 samples and shows counts, median, p95, maximum and outcomes for root React renders, navigation, fetch requests and database operations. Startup marks help separate initialization from the first draw.
 
-**Pick on device** waits for one tap on the device and selects the styled view under it. The app does not receive that tap. The panel then shows the view's frame in window coordinates (points on iOS, dp on Android), its native class, whether it is hidden and its alpha, and what accessibility reads: whether it is one element, its role, and its label and hint cut to 80 characters. Secure text fields report no label or hint, and a field's typed value is never read. When a plain view without classes is the one tapped, the panel names it and selects the nearest styled view that holds it.
+Fetch timing ends when headers arrive. The root render duration covers the React subtree. Neither measure tells you how long the GPU took. The performance stream omits request bodies, URLs and SQL text.
 
-Picking is opt-in and disarms after one tap or 30 seconds. Nothing native is loaded or captured until you press the button, and cancelling, a reload or closing the connection removes the capture. It needs flyck's `ViewInspector` native module, so rebuild the app after upgrading; until then the panel says picking is unavailable.
+Import `@flyck/telemetry` with its native module linked to collect display callback intervals and process memory. Rebuild after upgrading the bindings. Compare memory on the same platform and watch for dropped samples. A late display callback can reflect main-thread work. Confirm frame delivery with a [release benchmark](/docs/alpha-rollout#repeat-the-check).
 
-Limits: on Android the search follows drawing order and ignores elevation, so a raised sibling drawn earlier can lose to one drawn later. Only views styled with `className` (Tailwind or StyleX) can be selected; the frontmost native view is reported either way. A view that unmounts while the device answers is reported as gone, not guessed.
-
-  </Tab>
-  <Tab value="Actions">
-Runs `router.invalidate()`, relaunches as a cold start (optionally restoring saved state), moves the window to an app state, and toggles the overlay. Use it to test state restoration and app-state handling without touching the device.
-
-<Screenshot src="/media/devtools/actions.webp" alt="The Actions panel: Invalidate, Reset and Kill and restore buttons, Active, Inactive and Background app states, and Toggle URL overlay" />
-
-  </Tab>
-  <Tab value="Env">
-The public values from the [env plugin](/docs/features/env) and their source files. Check it when a value isn't the one you set.
-
-<Screenshot src="/media/devtools/env.webp" alt="The Env panel: two public variables with their values and the source each came from" />
-
-  </Tab>
-</Tabs>
-
-Panes can be split side by side: open a second tab while one is showing and the panel puts the two next to each other.
-
-### Performance measurements
-
-The Performance panel shows a development-only stream of numbers. It never includes URLs, SQL or payloads. Each frame measure is reported separately, and none stands in for another:
+### Frame measurements
 
 - **Display callbacks**: the time between the vsync timestamps of consecutive main-thread display callbacks (`CADisplayLink` on iOS, `Choreographer` on Android). A long interval means the main thread missed a refresh. These are not GPU times.
 - **GPU time**, when `@flyck/telemetry` is installed:
@@ -102,15 +66,29 @@ The Performance panel shows a development-only stream of numbers. It never inclu
 
 When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling starts with the first performance observer and stops when the last one disconnects.
 
-### On-device overlay
+### Correlate activity
 
-The overlay shows the router's current URL and the route breadcrumb at the bottom of the screen, above every navigator, each cut to one line. Toggle it from the Actions panel.
+Use [`observeCorrelations`](/docs/reference/devtools#observecorrelations) with your router to find network, database, render and display callback activity that overlapped a navigation. Call `stop()` when finished. The observer keeps the latest 256 arrivals by default. Overlap alone cannot prove that a navigation caused a request, especially when multiple windows share one runtime.
 
-<DeviceShot
-  src="/media/devtools/overlay.webp"
-  alt="The chat list on iOS with the devtools overlay at the bottom, showing /chats and its route breadcrumb"
-  caption="The overlay on the chat list: the URL /chats, and the routes that matched it."
-/>
+## Pick a view on the device
+
+In the browser, open **Styles**. **Pick on device** waits for one tap on the device and selects the styled view under it. The app does not receive that tap. The panel then shows the view's frame in window coordinates (points on iOS, dp on Android), its native class, whether it is hidden and its alpha, and what accessibility reads: whether it is one element, its role, and its label and hint cut to 80 characters. Secure text fields report no label or hint, and a field's typed value is never read. When a plain view without classes is the one tapped, the panel names it and selects the nearest styled view that holds it.
+
+Picking is opt-in and disarms after one tap or 30 seconds. Nothing native is loaded or captured until you press the button, and cancelling, a reload or closing the connection removes the capture. It needs flyck's `ViewInspector` native module, so rebuild the app after upgrading; until then the panel says picking is unavailable.
+
+Limits: on Android the search follows drawing order and ignores elevation, so a raised sibling drawn earlier can lose to one drawn later. Only views styled with `className` (Tailwind or StyleX) can be selected; the frontmost native view is reported either way. A view that unmounts while the device answers is reported as gone, not guessed.
+
+## Other tools
+
+Open another tool alongside **Router** to compare two panes.
+
+- **Actions** opens or closes the device inspector, invalidates data, changes app state or relaunches with or without saved state.
+- **Linking** sends an incoming URL, cold-starts at a URL or sends a test push to a simulator or emulator.
+- **[Accessibility](/docs/features/accessibility)** flags missing labels and targets under 44 points on iOS or 48 dp on Android.
+- **Styles** shows mounted views, class names, resolved styles and color swatches.
+- **Telemetry** shows the last 200 consented records and 200 feature events when telemetry, flags or purchases are installed.
+- **Session** shows auth status, user ID and expiry when auth is installed. Tokens stay hidden.
+- **[Env](/docs/features/env)** shows public environment values and their source files when configured.
 
 ## Open the panel
 

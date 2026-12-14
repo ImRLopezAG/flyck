@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/devtools/plugin";
 
 ### createSessionToken
 
-<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={34} />
+<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={37} />
 
 A fresh secret for one dev-server run: 256 random bits.
 
@@ -25,7 +25,7 @@ function createSessionToken(): string
 
 ### default
 
-<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={323} />
+<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={344} />
 
 ```ts
 function devtools(context: DevtoolsPluginContext, input: unknown = {}): Plugin<any>[]
@@ -35,7 +35,7 @@ function devtools(context: DevtoolsPluginContext, input: unknown = {}): Plugin<a
 
 ### devtoolsPlugin
 
-<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={273} />
+<ApiMeta kind="function" path="packages/devtools/src/plugin/index.ts" line={294} />
 
 In development, serves the devtools bus and panel at `http://localhost:<port>/__flyck`
 for as long as the dev server runs. Release builds get a plugin that does nothing.
@@ -56,7 +56,7 @@ function devtoolsPlugin(context: DevtoolsPluginContext, options: DevtoolsPluginO
 
 ### PANEL_LINK_FILE
 
-<ApiMeta kind="const" path="packages/devtools/src/plugin/index.ts" line={30} />
+<ApiMeta kind="const" path="packages/devtools/src/plugin/index.ts" line={33} />
 
 Where the plugin writes the session's panel link, readable only by the current user.
 
@@ -68,7 +68,7 @@ const PANEL_LINK_FILE: ".flyck/devtools-url"
 
 ### DevtoolsPluginContext
 
-<ApiMeta kind="interface" path="packages/devtools/src/plugin/index.ts" line={14} />
+<ApiMeta kind="interface" path="packages/devtools/src/plugin/index.ts" line={17} />
 
 ```ts
 interface DevtoolsPluginContext { … }
@@ -78,7 +78,7 @@ interface DevtoolsPluginContext { … }
 
 ### DevtoolsPluginOptions
 
-<ApiMeta kind="interface" path="packages/devtools/src/plugin/index.ts" line={20} />
+<ApiMeta kind="interface" path="packages/devtools/src/plugin/index.ts" line={23} />
 
 ```ts
 interface DevtoolsPluginOptions { … }

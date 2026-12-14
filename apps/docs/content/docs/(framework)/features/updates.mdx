@@ -95,6 +95,12 @@ The client sends the protocol's request headers (`expo-protocol-version: 1`, `ex
 - Only `launchAsset` is downloaded. `assets` is ignored: images live in the binary's asset catalog.
 - A `directive` part (`noUpdateAvailable`, `rollBackToEmbedded`) counts as no update. A 204 or 404 response does too.
 
+## Schema compatibility
+
+Declare a string `schemaVersion` alongside `runtimeVersion` in the updates plugin. For example, use `"notes-2"` for bundles that share the same migration journal. Run setup, rebuild and publish with matching values. The signed manifest and embedded schema must agree. An omitted version matches only another omitted version. A mismatch reports `schemaMismatch`.
+
+Ship journal changes in a new binary with a new runtime version. Rolling back a bundle leaves user data and queued writes intact. Keep the recovery screen usable even when the database cannot open.
+
 ## Launch, health and rollback
 
 On every Release launch and every `reload()`, the native side picks the bundle before JavaScript starts:
@@ -104,7 +110,7 @@ On every Release launch and every `reload()`, the native side picks the bundle b
 3. Before running a file it hashes it again and compares it with the signed manifest, so a bundle changed on disk is dropped.
 4. If the chosen bundle throws while it evaluates, the embedded bundle runs instead, in the same launch.
 
-So call `markHealthy()` once the app has shown its first screen and the things that matter work. An update that reloads itself before that is not treated as a crash. A new binary with another runtime version deletes all downloads.
+Call `markHealthy()` on every launch after migrations and the first usable screen. A previously healthy download can still fail on a later launch. Two consecutive failed downloaded launches force the embedded bundle and block downloads. Check `currentUpdate().isSafeMode` and acknowledge the healthy embedded launch to release the hold. An update that reloads itself before that is not treated as a crash. A new binary with another runtime version deletes all downloads.
 
 Debug builds load JavaScript from the dev server and never run downloaded bundles; the API still works there, which is how the tests exercise it.
 
@@ -115,7 +121,7 @@ Debug builds load JavaScript from the dev server and never run downloaded bundle
 | `checkForUpdate(options?)` | Fetches and verifies the manifest: `{ isAvailable: true, manifest }` or `{ isAvailable: false, reason }`, where `reason` is `noUpdate`, `sameUpdate`, `failedBefore` or `runtimeMismatch`. Rejects on a bad signature or a network error. |
 | `fetchUpdate(options?)` | Checks, downloads the bundle, compares its SHA-256 with the manifest and stages it: `{ isNew, manifest }`. |
 | `reload()` | Restarts JavaScript on the newest verified bundle. |
-| `markHealthy()` | Keeps the running update on later launches. |
+| `markHealthy()` | Acknowledges this launch, including a healthy embedded recovery. |
 | `currentUpdate()` | `{ updateId, isEmbedded, createdAt, runtimeVersion, isPendingHealthCheck, rolledBackFrom, pendingUpdateId }`. |
 | `runtimeVersion()` | The binary's runtime version. |
 | `configureUpdates({ url, headers })` | Defaults for later calls, such as a channel header. |

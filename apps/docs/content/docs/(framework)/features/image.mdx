@@ -73,7 +73,7 @@ The placeholder stays beneath the image, so it also shows through transparent pa
 | `none` | Only for this launch | No |
 
 - **Disk:** the image file goes into `flyck-image/` in the app's cache directory, named after a SHA-256 of its URL or `cacheKey`. It stays across launches until the system clears the cache directory when the device runs low on space, or until `Image.clearDiskCache()`. With `memory` and `none`, the download goes to `flyck-image/tmp/` instead. That folder is emptied at the next launch and by `Image.clearDiskCache()`.
-- **Memory:** views showing the same image share one download and one decoded copy. The 100 most recently used images stay decoded. `Image.setMemoryCacheSize(n)` changes that, and `Image.clearMemoryCache()` empties it.
+- **Memory:** views showing the same image share one download and one decoded copy. The default limits are 100 entries and an estimated 96 MiB of decoded pixels. Visible images stay resident. `Image.setMemoryCacheSize(n)` changes that, and `Image.clearMemoryCache()` empties it.
 - A view that scrolls off screen lets Nitro UI drop its decoded pixels, and they are decoded again from the file on disk when it comes back.
 
 ```ts
@@ -106,3 +106,9 @@ Apps that don't install `@flyck/image` ship none of its native code.
 ## Testing
 
 `setImageCacheNative(fake)` replaces the native disk cache in unit tests, and `setImageCacheNative()` restores it.
+
+## Memory pressure
+
+Use `Image.setMemoryCacheLimit({ entries: 60, bytes: 48 * 1024 * 1024 })` to set both limits. Supply layout dimensions so the renderer can downsample the image to its display size.
+
+With a mounted Flyck list, moderate pressure halves the byte budget and critical pressure keeps only visible images. Prefetch concurrency falls from four to two and then one. BlurHash decoding caps the longest side at 64, 32 or 16 pixels as pressure rises.

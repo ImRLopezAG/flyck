@@ -73,3 +73,25 @@ const { isConnected, type, isExpensive } = useNetwork();
 ```
 
 `type` is `"wifi"`, `"cellular"`, `"ethernet"`, `"other"` or `"none"`, and `isExpensive` is true on a metered connection. Outside React, `networkStore` holds the same state. [Offline](/docs/features/offline) covers how routes and TanStack Query mutations follow it.
+
+## Sharing in-flight reads
+
+`createReadPool` from `flyck` coalesces matching bodyless GET or HEAD requests in the same authentication scope. Supply one loader per pool. Return immutable decoded data because a response stream can only be consumed once.
+
+```ts
+import { createReadPool } from "flyck";
+
+const authScope = {};
+const pool = createReadPool(async ({ url, method, headers }, signal) => {
+  const response = await fetch(url, { method, headers, signal });
+  if (!response.ok) throw new Error(String(response.status));
+  return response.json();
+});
+const request = { url: "https://example.com/catalog", method: "GET" as const, authScope };
+const [catalog, sameCatalog] = await Promise.all([pool.read(request), pool.read(request)]);
+pool.dispose();
+```
+
+Create a new scope object when credentials or cookies change. Pass plain headers with unique case-insensitive names. Each subscriber can pass an abort signal as the second argument. The transport stops when the last subscriber cancels.
+
+For screen resources, use `Lifetime.listen`, `timeout` and `own` on a new `Lifetime` instance. Call `dispose()` at teardown and inspect `snapshot()` for outstanding resource counts. The router also limits speculative link loads to two concurrent targets and reserves a third slot for touch intent. It releases speculative work when the app backgrounds.

@@ -28,7 +28,7 @@ function plugin(_context: unknown, options?: unknown): { name: string; }
 
 ### parseUpdatesOptions
 
-<ApiMeta kind="function" path="packages/updates/src/plugin/options.ts" line={14} />
+<ApiMeta kind="function" path="packages/updates/src/plugin/options.ts" line={16} />
 
 Checks the plugin's options, naming what is wrong.
 
@@ -50,4 +50,4 @@ The options of the `@flyck/updates/plugin` entry in app.json.
 interface UpdatesPluginOptions { … }
 ```
 
-<ApiTable id="updatespluginoptions-properties" title="Properties" rows={[{"name":"url","type":"string","fullType":"string | undefined","description":"The manifest URL, such as `https://cdn.example.com/updates/1.0.0/ios/manifest.json`. `{platform}` and `{runtimeVersion}` are replaced.","required":false},{"name":"publicKey","type":"string","fullType":"string | undefined","description":"The base64 ed25519 public key `flyck update keygen` printed. With it, every update must be signed.","required":false},{"name":"runtimeVersion","type":"string","fullType":"string | undefined","description":"The binary's runtime version. Defaults to the app version: bump it whenever native code changes.","required":false}]} />
+<ApiTable id="updatespluginoptions-properties" title="Properties" rows={[{"name":"url","type":"string","fullType":"string | undefined","description":"The manifest URL, such as `https://cdn.example.com/updates/1.0.0/ios/manifest.json`. `{platform}` and `{runtimeVersion}` are replaced.","required":false},{"name":"publicKey","type":"string","fullType":"string | undefined","description":"The base64 ed25519 public key `flyck update keygen` printed. With it, every update must be signed.","required":false},{"name":"runtimeVersion","type":"string","fullType":"string | undefined","description":"The binary's runtime version. Defaults to the app version: bump it whenever native code changes.","required":false},{"name":"schemaVersion","type":"string","fullType":"string | undefined","description":"Exact persistent schema shared by the binary and all rollback-compatible bundles.","required":false}]} />

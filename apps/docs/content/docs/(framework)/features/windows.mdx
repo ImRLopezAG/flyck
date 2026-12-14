@@ -47,3 +47,19 @@ function Toolbar() {
 ## Incoming links
 
 A link that arrives for a window opens only in that window. The other windows keep their location.
+
+## Adaptive panes and gestures
+
+Use `useAdaptiveLayout(320)` from `@flyck/ui` to measure the current window. The minimum pane width defaults to 320 points. Insets and large text affect whether two panes fit. Keep form values above `AdaptivePanes` because the hidden pane unmounts in compact mode.
+
+```tsx
+<AdaptivePanes
+  active={selectedPane}
+  primary={search}
+  detail={editor}
+  focused={editingPane}
+  focusTargets={{ primary: searchRef, detail: editorRef }}
+/>
+```
+
+Track the pane containing keyboard focus so focus can move when it disappears. Test rotation, split windows and larger text. Place `SnapView` in an unscaled, stationary parent with room for the drag. Provide labeled buttons for screen readers and check that reduced motion applies the target immediately.

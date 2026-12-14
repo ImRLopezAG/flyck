@@ -94,3 +94,51 @@ export function DeviceMedia({
     </figure>
   );
 }
+
+const inspectorScreens = [
+  ["router", "Router", "The selected chat match exposes the chatId parameter for Maya."],
+  ["launcher", "Launcher", "The floating Flyck icon opens the inspector over the running app."],
+  ["tools", "Tools", "The tool menu switches inspectors without leaving the current screen."],
+  ["routes", "Routes", "Expand a route to find its source file."],
+  ["styles", "Styles", "Inspect a mounted view’s layout and preview its colors."],
+  ["performance", "Performance", "The orange bar marks a selected timing sample from this run."],
+  ["actions", "Actions", "The Actions menu lists commands for the running development app."],
+  ["expanded", "Full screen", "The expanded inspector gives the match explorer more space."],
+] as const;
+
+export function DevtoolsGallery() {
+  const [platform, setPlatform] = useState<Platform>("ios");
+  const [index, setIndex] = useState(0);
+  const [id, label, caption] = inspectorScreens[index]!;
+  const src = `/media/devtools/native/${platform}-${id}.webp`;
+  return (
+    <figure className="not-prose my-6 overflow-hidden rounded-xl border bg-fd-card">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b px-4">
+        <PlatformTabs platforms={["ios", "android"]} value={platform} onChange={setPlatform} />
+        <select
+          aria-label="DevTools screen"
+          value={index}
+          onChange={(event) => setIndex(Number(event.target.value))}
+          className="my-2 rounded-lg border bg-fd-background px-3 py-2 text-sm"
+        >
+          {inspectorScreens.map(([key, name], i) => (
+            <option key={key} value={i}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className={cn(canvas, "px-3 py-5")}>
+        <DeviceFrame
+          key={src}
+          src={src}
+          alt={`${platformLabels[platform]} DevTools · ${label}. ${caption}`}
+          className="w-[300px] shadow-lg"
+        />
+      </div>
+      <figcaption aria-live="polite" className="border-t px-4 py-3 text-center text-sm text-fd-muted-foreground">
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}

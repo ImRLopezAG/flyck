@@ -5,15 +5,21 @@ import { parseCommand } from "../src/protocol";
 
 describe("devtools page panels", () => {
   it("gives each panel an id from its name, not its position, so a saved layout survives a reload", () => {
-    const before = panelNames(new Set(), false);
-    const after = panelNames(new Set(["Telemetry", "Session"]), true);
-    expect(after.slice(0, 5)).toEqual(["Navigators", "Routes", "Matches", "Timeline", "Telemetry"]);
-    // Telemetry and Session arrive once the app connects and shift every panel after them.
-    expect(after.indexOf("Styles")).not.toBe(before.indexOf("Styles"));
+    const names = panelNames();
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "Router",
+        "Telemetry",
+        "Linking",
+        "Accessibility",
+        "Session",
+        "Styles",
+        "Actions",
+        "Env",
+      ]),
+    );
     expect(panelId("Styles")).toBe("flyck-styles");
-    const ids = after.map(panelId);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const name of before) expect(ids).toContain(panelId(name));
+    expect(new Set(names.map(panelId)).size).toBe(names.length);
   });
 
   it("splits resolved styles at their hex colours", () => {
@@ -39,14 +45,14 @@ describe("devtools page panels", () => {
     expect(telemetryDetails({ type: "trace" })).toBe("");
   });
 
-  it("toggles the URL overlay to the opposite of what the device reports, not a state of its own", () => {
+  it("toggles the device inspector to the opposite of what the device reports, not a state of its own", () => {
     // After a relaunch the device reports it hidden: the first toggle shows it.
     expect(overlayToggle({ overlay: false })).toEqual({
-      label: "Show URL overlay",
+      label: "Open device inspector",
       command: { type: "overlay", visible: true },
     });
     expect(overlayToggle({ overlay: true })).toEqual({
-      label: "Hide URL overlay",
+      label: "Close device inspector",
       command: { type: "overlay", visible: false },
     });
     // No window yet, or an older client that does not report it: assume hidden.

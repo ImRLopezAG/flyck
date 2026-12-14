@@ -1,0 +1,39 @@
+---
+title: Performance and diagnostics
+description: Inspect native modules, measure bundling, profile the host process and run device tests.
+package: flyck
+---
+
+Run these commands in the app directory on a checkout containing the alpha CLI changes. Add `--json` for machine-readable results.
+
+## Inspect before rebuilding
+
+```sh
+bunx flyck doctor --deep --platform android
+bunx flyck inspect --json
+bunx flyck analyze
+```
+
+`doctor --deep` checks for missing and duplicate native module names. It cannot guarantee binary compatibility. `inspect` lists installed and prepared modules and local builds. `analyze` uses the newest release by default. Pass an archive path to inspect a particular build.
+
+## Measure the bundler
+
+```sh
+bunx flyck benchmark --platform ios --runs 5 --json
+bunx flyck profile --platform android
+bunx flyck optimize --platform android
+```
+
+- `benchmark` times release bundling on the host and reports individual durations and the median. Choose 1 to 100 runs. The default is three.
+- `profile` saves a Bun CPU profile named `bundle.cpuprofile`. Open it in a CPU profile viewer to find expensive bundling work.
+- `optimize` emits an optimized Hermes release bundle. Find the output under `dist/flyck/` in the directory printed by the command.
+
+These commands default to iOS. For frame pacing or memory in the running app, use [Devtools](/docs/features/devtools#performance) and [release measurements](/docs/alpha-rollout#release-scrolling-measurements).
+
+## Test named devices
+
+```sh
+bunx flyck test --platform android --devices emulator-5556,emulator-5558
+```
+
+Replace the example IDs with distinct local device IDs. The command runs Nitro UI tests on each device in order. Use a separate invocation with `--platform ios` and simulator UDIDs for iOS.

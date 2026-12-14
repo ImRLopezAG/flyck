@@ -1,6 +1,6 @@
 // Node stand-in for Nitro UI's renderer in unit tests: views render as plain elements
 // whose props tests can inspect, and a gesture recognizer can be fired by hand.
-import { createElement, type ReactNode } from "react";
+import { useRef, isValidElement, createElement, type ReactNode } from "react";
 
 export class TapGestureRecognizer {
   onTap: (() => void) | undefined;
@@ -12,7 +12,8 @@ export class LongPressGestureRecognizer {
   gestureRecognizerShouldBegin: (() => boolean) | undefined;
 }
 
-type Recognizer = TapGestureRecognizer | LongPressGestureRecognizer;
+type Recognizer = TapGestureRecognizer | LongPressGestureRecognizer | PanGestureRecognizer;
+export const renderedPans: PanGestureRecognizer[] = [];
 
 /** Every tap recognizer rendered so far, so tests can press a view. */
 export const renderedTaps: TapGestureRecognizer[] = [];
@@ -29,7 +30,12 @@ export function View({
 }) {
   renderedViews.push(props as Record<string, unknown>);
   for (const recognizer of gestureRecognizers ?? []) {
-    const list: Recognizer[] = recognizer instanceof TapGestureRecognizer ? renderedTaps : renderedPresses;
+    const list: Recognizer[] =
+      recognizer instanceof PanGestureRecognizer
+        ? renderedPans
+        : recognizer instanceof TapGestureRecognizer
+          ? renderedTaps
+          : renderedPresses;
     if (!list.includes(recognizer)) list.push(recognizer);
   }
   return createElement("view", props as object, children);
@@ -39,7 +45,9 @@ export function View({
 export const renderedViews: Record<string, unknown>[] = [];
 export const renderedTexts: Record<string, unknown>[] = [];
 
-export function Text({ children, ...props }: { children?: ReactNode }) {
+export function Text({ children, ...props }: { children?: ReactNode; iosRenderer?: string }) {
+  const initial = useRef(props.iosRenderer);
+  if (initial.current !== props.iosRenderer) throw new Error("Text cannot change iosRenderer after it mounts.");
   renderedTexts.push(props as Record<string, unknown>);
   return createElement("text", null, children);
 }
@@ -75,7 +83,10 @@ export function processColor(color: number | string) {
 /** A pan recognizer; tests set `state` and `translation` and call `onPan` by hand. */
 export class PanGestureRecognizer {
   state = 0;
-  onPan: ((recognizer: PanGestureRecognizer) => void) | undefined;
+  onPan: ((recognizer: PanGestureRecognizer, view: object) => void) | undefined;
+  velocity() {
+    return { x: 0, y: 0 };
+  }
   translationValue = { x: 0, y: 0 };
   translation() {
     return this.translationValue;
@@ -111,7 +122,12 @@ export function useKeyboardInset() {
   return 0;
 }
 
+export function ScrollViewContent({ children }: { children?: ReactNode }) {
+  return createElement("scroll-content", null, children);
+}
 export function ScrollView({ children, ...props }: { children?: ReactNode }) {
+  if (!isValidElement(children) || children.type !== ScrollViewContent)
+    throw new Error("ScrollView only accepts ScrollViewContent.");
   return createElement("scroll", props as object, children);
 }
 // keyboard — end
@@ -128,4 +144,28 @@ export const defaultFontSizes: number[] = [];
 
 export function setDefaultFontSize(size: number) {
   defaultFontSizes.push(size);
+}
+
+type Size = { width: number; height: number };
+const listeners = new Set<(size: Size) => void>();
+const controller = {
+  view: { getFrame: () => ({ width: 400, height: 800, x: 0, y: 0 }) },
+  addOnSizeChangedListener(listener: (size: Size) => void) {
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  },
+};
+export function useRootContext() {
+  return controller;
+}
+export function resizeRoot(size: Size) {
+  for (const listener of listeners) listener(size);
+}
+
+export const ImageFactory = { loadFromEncodedImageData: () => ({}) };
+export function Image() {
+  return createElement("image");
+}
+export function TextInput(props: object) {
+  return createElement("input", props);
 }

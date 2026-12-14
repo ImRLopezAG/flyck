@@ -2,7 +2,7 @@
 import type { DevtoolsAppSnapshot, DevtoolsCommand } from "../../protocol";
 
 /**
- * The URL overlay toggle, from the device's own state: the command shows it when the device
+ * The device inspector toggle, from the device's own state: the command shows it when the device
  * reports it hidden (or reports nothing, as an older client would), and hides it when shown.
  */
 export function overlayToggle(snapshot: Pick<DevtoolsAppSnapshot, "overlay"> | undefined): {
@@ -11,27 +11,23 @@ export function overlayToggle(snapshot: Pick<DevtoolsAppSnapshot, "overlay"> | u
 } {
   const shown = snapshot?.overlay === true;
   return {
-    label: shown ? "Hide URL overlay" : "Show URL overlay",
+    label: shown ? "Close device inspector" : "Open device inspector",
     command: { type: "overlay", visible: !shown },
   };
 }
 
 /**
  * The panel's id in the TanStack devtools layout, which the page saves to localStorage. Without
- * one TanStack derives it from the panel's position, and the Telemetry and Session panels appear
- * only once an app connects, so a saved layout would name the wrong panels on reload.
+ * one TanStack derives it from the panel's position. Keep saved layouts stable when plugins change.
  */
 export const panelId = (name: string) => `flyck-${name.toLowerCase().replaceAll(/\s+/g, "-")}`;
 
-/** The panels the page shows, in tab order: the optional ones only when the app or catalog has them. */
-export function panelNames(installed: ReadonlySet<string>, hasEnv: boolean): string[] {
+/** The panels the page shows, in tab order: keep tools discoverable before the app connects. */
+export function panelNames(): string[] {
   return [
-    "Navigators",
-    "Routes",
-    "Matches",
-    "Timeline",
+    "Router",
     // telemetry-adapters — begin
-    ...(installed.has("Telemetry") ? ["Telemetry"] : []),
+    "Telemetry",
     // telemetry-adapters — end
     // perf — begin
     "Performance",
@@ -41,13 +37,13 @@ export function panelNames(installed: ReadonlySet<string>, hasEnv: boolean): str
     "Accessibility",
     // accessibility — end
     // auth — begin
-    ...(installed.has("Session") ? ["Session"] : []),
+    "Session",
     // auth — end
     // styling — begin
     "Styles",
     // styling — end
     "Actions",
-    ...(hasEnv ? ["Env"] : []),
+    "Env",
   ];
 }
 

@@ -100,3 +100,31 @@ transfers.cancel("report");
 - `upload` takes `method`: `POST` (default), `PUT` or `PATCH`.
 - `status` is the HTTP status, or 0 when no response arrived.
 - Results that arrive before the first listener, including those from a past launch, are kept natively until a listener receives them. Subscribe early at startup.
+
+## Isolated workers
+
+Use a worker for CPU-heavy JavaScript while the app is running. A scheduled task controls when work runs. A worker gives the computation its own runtime. Rebuild the native app and check `workerSupport()` before creating one.
+
+```ts
+import { createWorker, workerSupport } from "@flyck/tasks";
+
+async function sum(values: number[]) {
+  if (!workerSupport().supported) return values.reduce((a, b) => a + b, 0);
+  const worker = createWorker({
+    source: "onJob(function (xs) { return xs.reduce(function (a, b) { return a + b }, 0) })",
+  });
+  try {
+    return await worker.run<number>(values, { timeoutMs: 5000 });
+  } finally {
+    worker.terminate();
+  }
+}
+```
+
+Pass plain JSON data. A worker handles jobs in order and cannot call your app's native modules. On iOS, poll `job.isCancelled()` in long loops because cancellation is cooperative. Android requires API 26 and a compatible WebView sandbox. Cancelling a running Android job replaces its isolate.
+
+## Resuming a download
+
+Retry `transfers.download` with the same URL and destination. The downloader reuses a checkpoint only when the server confirms a matching strong ETag, total length and byte range. Otherwise it downloads a fresh copy. It replaces the destination only after completion.
+
+Cancellation keeps the checkpoint. To discard it, stop the transfer and remove both `<file>.flyck-part` and `<file>.flyck-part.json`. Restart downloads that were in flight on iOS before the native upgrade.

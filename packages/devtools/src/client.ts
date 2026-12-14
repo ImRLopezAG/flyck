@@ -1,3 +1,4 @@
+import { deviceFeed } from "./deviceFeed";
 // telemetry-adapters — begin
 import { observeTelemetry } from "./telemetry";
 import { observeInstrumentation } from "flyck/kit";
@@ -75,6 +76,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   const port = typeof __FLYCK_DEVTOOLS_PORT__ === "number" ? __FLYCK_DEVTOOLS_PORT__ : undefined;
   if (options.url === undefined && port === undefined) return inactive;
   const { windowId, tree, layout } = options;
+  const feed = options.router && !windowId.includes(" @") ? deviceFeed(options.router) : undefined;
   const token = typeof __FLYCK_DEVTOOLS_TOKEN__ === "string" ? __FLYCK_DEVTOOLS_TOKEN__ : "";
   const url = options.url ?? `ws://127.0.0.1:${port}/__flyck/bus?role=app&token=${encodeURIComponent(token)}`;
   let actual: NativeState | undefined;
@@ -114,6 +116,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   };
 
   function send(message: AppMessage) {
+    feed?.publish(message);
     if (socket?.open === true) socket.send(JSON.stringify(message));
   }
 
@@ -127,10 +130,11 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   }
   function flush() {
     cancelPending();
-    if (socket?.open === true) send({ type: "snapshot", snapshot: current() });
+    if (socket?.open === true || (feed && overlayVisible())) send({ type: "snapshot", snapshot: current() });
   }
   function schedule(styles: boolean) {
-    if (socket?.open !== true || (pending !== undefined && (styles || !stylesOnly))) return;
+    if ((socket?.open !== true && !(feed && overlayVisible())) || (pending !== undefined && (styles || !stylesOnly)))
+      return;
     cancelPending();
     stylesOnly = styles;
     pending = setTimeout(flush, styles ? 100 : 16);
@@ -170,7 +174,12 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     if (router === undefined) return;
     let command: DevtoolsCommand | undefined;
     try {
-      command = parseCommand((JSON.parse(text) as { command?: unknown }).command);
+      const message = JSON.parse(text);
+      if (message?.type === "catalog") {
+        if (message.catalog && typeof message.catalog === "object") feed?.catalog(message.catalog);
+        return;
+      }
+      command = parseCommand(message?.command);
     } catch {
       return;
     }
@@ -246,6 +255,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     },
     dispose() {
       disposed = true;
+      feed?.clear();
       clearTimeout(retry);
       cancelPending();
       stop();

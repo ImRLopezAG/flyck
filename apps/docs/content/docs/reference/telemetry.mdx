@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/telemetry";
 
 ### createTelemetry
 
-<ApiMeta kind="function" path="packages/telemetry/src/core.ts" line={9} />
+<ApiMeta kind="function" path="packages/telemetry/src/core.ts" line={20} />
 
 ```ts
 function createTelemetry(
@@ -33,7 +33,7 @@ function createTelemetry(
 
 ### telemetry
 
-<ApiMeta kind="const" path="packages/telemetry/src/index.ts" line={79} />
+<ApiMeta kind="const" path="packages/telemetry/src/index.ts" line={108} />
 
 Public app telemetry. Calls before an enabled router exists are no-ops.
 
@@ -96,7 +96,7 @@ interface TelemetryAdapter { … }
 
 ### TelemetryClient
 
-<ApiMeta kind="type" path="packages/telemetry/src/core.ts" line={95} />
+<ApiMeta kind="type" path="packages/telemetry/src/core.ts" line={117} />
 
 ```ts
 type TelemetryClient = ReturnType<typeof createTelemetry>

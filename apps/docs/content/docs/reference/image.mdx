@@ -15,7 +15,7 @@ import { /* ... */ } from "@flyck/image";
 
 ### Image
 
-<ApiMeta kind="component" path="packages/image/src/index.ts" line={20} />
+<ApiMeta kind="component" path="packages/image/src/index.ts" line={28} />
 
 An image with a disk and memory cache, placeholders and `contentFit`, on Nitro UI's `Image` view.
 
@@ -33,7 +33,7 @@ await Image.prefetch(["https://example.com/next.jpg"]);
 ```
 
 ```ts
-const Image: ((props: ImageProps) => React.JSX.Element) & { prefetch: (sources: ImageSource | readonly ImageSource[]) => Promise<void>; clearMemoryCache: () => void; clearDiskCache: ...; getCachePath: ...; setMemoryCacheSize: ...; }
+const Image: ((props: ImageProps) => React.JSX.Element) & { prefetch: (sources: ImageSource | readonly ImageSource[]) => Promise<void>; clearMemoryCache: () => void; clearDiskCache: ...; getCachePath: ...; setMemoryCacheSize: ...; setMemoryCacheLimit: ...; getMemoryCacheStats: ...; }
 ```
 
 <ApiTable id="image-props" title="Props" rows={[{"name":"source","type":"ImageSource | null | undefined","description":"An http(s) URL, a `file://` URL, or `{ uri, headers, cacheKey }`. Nothing shows for null or undefined.","required":true},{"name":"placeholder","type":"HashPlaceholder | ImageSource","fullType":"HashPlaceholder | ImageSource | undefined","description":"Shown beneath the image while it loads, and kept when it fails: an image source, `{ blurhash }` or `{ thumbhash }`.","required":false},{"name":"contentFit","type":"ContentFit","fullType":"ContentFit | undefined","description":"How the image fills the view. Defaults to `cover`.","required":false},{"name":"cachePolicy","type":"CachePolicy","fullType":"CachePolicy | undefined","description":"Where the image may be cached. Defaults to `memory-disk`.","required":false},{"name":"onLoad","type":"(event: ImageLoadEvent) => void","fullType":"((event: ImageLoadEvent) => void) | undefined","required":false},{"name":"onError","type":"(event: ImageErrorEvent) => void","fullType":"((event: ImageErrorEvent) => void) | undefined","required":false}]} />
@@ -44,7 +44,7 @@ Also takes `key`, `ref` from `@types/react`; and `decodeSize`, `androidEnableHar
 
 ### clearDiskCache
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={200} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={378} />
 
 Deletes every image in the disk cache.
 
@@ -54,7 +54,7 @@ async function clearDiskCache(): Promise<void>
 
 ### clearMemoryCache
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={195} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={372} />
 
 Forgets the decoded images held in memory. Views showing them keep them until they redraw.
 
@@ -62,9 +62,22 @@ Forgets the decoded images held in memory. Views showing them keep them until th
 function clearMemoryCache(): void
 ```
 
+### decodedBytes
+
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={177} />
+
+Estimated bytes of the decoded image: Nitro UI decodes at the view's pixel size, never above the
+image's own. Without a view size, the whole image; without the image's size, 256 x 256.
+
+```ts
+function decodedBytes(image: { width: number; height: number }, view?: TargetSize, scale = ASSUMED_SCALE): number
+```
+
+<ApiTable id="decodedbytes-parameters" title="Parameters" rows={[{"name":"image","type":"{ width: number; height: number; }","required":true},{"name":"view","type":"TargetSize","fullType":"TargetSize | undefined","required":false},{"name":"scale","type":"number","default":"ASSUMED_SCALE","required":false}]} />
+
 ### getCachePath
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={206} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={384} />
 
 The path of an image in the disk cache, or undefined when it is not there.
 
@@ -74,11 +87,23 @@ function getCachePath(source: ImageSource): string | undefined
 
 <ApiTable id="getcachepath-parameters" title="Parameters" rows={[{"name":"source","type":"ImageSource","required":true}]} />
 
+### getMemoryCacheStats
+
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={161} />
+
+What the memory cache holds now, for profiling.
+
+```ts
+function getMemoryCacheStats(): { entries: number; inUse: number; bytes: number; byteLimit: number; entryLimit: number; }
+```
+
 ### prefetch
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={181} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={358} />
 
-Downloads images into the disk cache ahead of time, each URL once. Resolves when all are on disk.
+Downloads images into the disk cache ahead of time, each URL once. Resolves when all are on
+disk. At most 4 download at once (2 under moderate pressure, 1 under critical); the rest start
+in background slices of the shared frame scheduler.
 
 ```ts
 async function prefetch(sources: ImageSource | readonly ImageSource[]): Promise<void>
@@ -101,7 +126,7 @@ function resizeModeFor(fit: ContentFit, image?: Size, view?: Size): ResizeMode
 
 ### setImageCacheNative
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={70} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={83} />
 
 Replaces the native module, such as with a fake in a test. Pass nothing to restore it.
 
@@ -113,9 +138,24 @@ function setImageCacheNative(next?: NativeImageCache): void
 
 Also takes `toString`, `equals`, `dispose` from `nitro-core`.
 
+### setMemoryCacheLimit
+
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={152} />
+
+Bounds the memory cache by entries and by the estimated bytes of the decoded images: width x
+height x 4 at the size of the largest view that showed each, at most the image's own size.
+Defaults: 100 entries, 96 MiB. Under the shared frame scheduler's pressure the byte limit halves
+(moderate) or drops to the images on screen (critical), and returns once pressure clears.
+
+```ts
+function setMemoryCacheLimit(limit: { entries?: number; bytes?: number }): void
+```
+
+<ApiTable id="setmemorycachelimit-limit" title="`limit`" rows={[{"name":"entries","type":"number","fullType":"number | undefined","required":false},{"name":"bytes","type":"number","fullType":"number | undefined","required":false}]} />
+
 ### setMemoryCacheSize
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={113} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={139} />
 
 How many decoded images the memory cache keeps loaders for. Defaults to 100.
 
@@ -139,7 +179,7 @@ const CONTENT_FITS: readonly ContentFit[]
 
 ### CachePolicy
 
-<ApiMeta kind="type" path="packages/image/src/cache.ts" line={13} />
+<ApiMeta kind="type" path="packages/image/src/cache.ts" line={14} />
 
 Where an image may be kept:
 - `memory-disk` (default): on disk across launches, and decoded in memory while recently used.
@@ -169,11 +209,12 @@ type ContentFit = "cover" | "contain" | "fill" | "none" | "scale-down"
 
 ### HashPlaceholder
 
-<ApiMeta kind="type" path="packages/image/src/placeholder.ts" line={11} />
+<ApiMeta kind="type" path="packages/image/src/placeholder.ts" line={13} />
 
 A placeholder shown while the image loads, and kept when it fails:
 - an image source (a URL or `file://` URL), loaded through the cache like the image;
-- `{ blurhash }`, a BlurHash string, drawn at `width` by `height` pixels (32 by 32 by default);
+- `{ blurhash }`, a BlurHash string, drawn at `width` by `height` pixels (32 by 32 by default,
+  at most 64 on a side: a BlurHash holds no more detail, and the view scales it up anyway);
 - `{ thumbhash }`, a ThumbHash as base64, which carries its own aspect ratio and alpha.
 
 ```ts
@@ -194,7 +235,7 @@ interface ImageErrorEvent { … }
 
 ### ImageInfo
 
-<ApiMeta kind="interface" path="packages/image/src/cache.ts" line={27} />
+<ApiMeta kind="interface" path="packages/image/src/cache.ts" line={28} />
 
 What the image's file says about it.
 
@@ -230,7 +271,7 @@ Also has `key`, `ref` from `@types/react`; and `decodeSize`, `androidEnableHardw
 
 ### ImageSource
 
-<ApiMeta kind="type" path="packages/image/src/cache.ts" line={24} />
+<ApiMeta kind="type" path="packages/image/src/cache.ts" line={25} />
 
 A URL string, a remote source object, or a local `file://` URL.
 
@@ -240,7 +281,7 @@ type ImageSource = string | RemoteSource
 
 ### RemoteSource
 
-<ApiMeta kind="interface" path="packages/image/src/cache.ts" line={16} />
+<ApiMeta kind="interface" path="packages/image/src/cache.ts" line={17} />
 
 A remote image, with the headers to fetch it with and an optional key to cache it under.
 
@@ -249,6 +290,18 @@ interface RemoteSource { … }
 ```
 
 <ApiTable id="remotesource-properties" title="Properties" rows={[{"name":"uri","type":"string","required":true},{"name":"headers","type":"Record<string, string>","fullType":"Record<string, string> | undefined","required":false},{"name":"cacheKey","type":"string","fullType":"string | undefined","description":"Caches the image under this key instead of its URL, such as when the URL carries a signature that changes.","required":false}]} />
+
+### TargetSize
+
+<ApiMeta kind="interface" path="packages/image/src/cache.ts" line={37} />
+
+A view's size in points, the size Nitro UI decodes an image at.
+
+```ts
+interface TargetSize { … }
+```
+
+<ApiTable id="targetsize-properties" title="Properties" rows={[{"name":"width","type":"number","required":true},{"name":"height","type":"number","required":true}]} />
 
 ## Undocumented
 
