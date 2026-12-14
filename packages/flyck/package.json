@@ -96,6 +96,10 @@
     "./kit/inspection": {
       "types": "./dist/kit/inspection.d.ts",
       "import": "./dist/kit/inspection.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
     }
   },
   "publishConfig": {
@@ -103,7 +107,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "vp pack",
+    "build": "vp pack && bun scripts/bundle-docs.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun scripts/check-import-graph.mjs && vp test run",
     "codegen": "nitrogen"

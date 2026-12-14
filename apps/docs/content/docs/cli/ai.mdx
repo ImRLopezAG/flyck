@@ -1,0 +1,69 @@
+---
+icon: Bot
+title: flyck ai
+description: Inspect a Flyck app, look up guides and connect a coding assistant to the local MCP server.
+---
+
+<Status kind="implemented" />
+
+Run the Flyck binary installed in your app from the directory containing its `package.json` and `app.json`. In a monorepo, choose the app directory so the tools inspect the right routes.
+
+```sh
+./node_modules/.bin/flyck ai --help
+```
+
+## Inspect the app
+
+```sh
+./node_modules/.bin/flyck ai inspect
+./node_modules/.bin/flyck ai routes
+./node_modules/.bin/flyck ai diagnostics --json
+./node_modules/.bin/flyck ai context
+```
+
+`inspect` reports package versions and selected `flyck/plugin` settings. A hoisted dependency or a link outside the app can leave the installed version unknown. `routes` lists route files without executing them. Dynamic app configuration and custom ignore patterns aren't evaluated, so the list can differ from a generated tree.
+
+`diagnostics` checks those local facts and exits with status 1 on errors. For toolchain and native checks, see [flyck doctor](/docs/cli/doctor). `context` prints a Markdown brief to stdout. Add `--json` to any of these commands for machine-readable output.
+
+## Search the bundled guides
+
+```sh
+./node_modules/.bin/flyck ai search "deep links" --limit 3 --json
+./node_modules/.bin/flyck ai read cli/links
+```
+
+Use a result's slug or citation URL with `read`. For a long page, pass the continuation offset with `--offset`. The bundled text matches the CLI release. The linked website may have newer content.
+
+## Connect an MCP client
+
+Run `./node_modules/.bin/flyck ai config` to print entries for Claude Code and Codex. Copy the relevant entry into the app's `.mcp.json` or `.codex/config.toml`. Review the absolute paths and keep the configuration local. Regenerate it if you move the app or change your Node installation.
+
+The client starts `flyck ai mcp --root <app-directory>` over standard input and output. The server exposes `flyck_project`, `flyck_routes`, `flyck_diagnostics`, `flyck_context`, `flyck_docs_search` and `flyck_docs_read`. Try asking “Which route files handle settings, and which guide explains their layout?” A Node integration can start the same server directly.
+
+```js
+import { serveStdio } from "flyck/mcp";
+
+await serveStdio({ root: process.cwd() });
+```
+
+## Review context before sharing
+
+Route names can reveal unreleased features. Review the output before pasting it into an assistant. An MCP client can also forward tool results to its model provider. Check the client's data settings before connecting it to a private project.
+
+For a question that needs only public documentation, use the [Markdown guides](/docs/llms) without connecting a project.
+
+## Install agent skills
+
+The [Flyck skills directory](https://github.com/ImRLopezAG/flyck/tree/main/skills) includes `flyck-inspect` for project checks and `flyck-routing` for tracing a screen through its layouts. From a Flyck repository checkout, copy the folders into your agent's skills directory. Check for existing copies first.
+
+```sh
+# Codex
+mkdir -p ~/.agents/skills
+cp -R skills/flyck-inspect skills/flyck-routing ~/.agents/skills/
+
+# Claude Code
+mkdir -p ~/.claude/skills
+cp -R skills/flyck-inspect skills/flyck-routing ~/.claude/skills/
+```
+
+Restart the agent in your app. Try `$flyck-inspect Which routes does this app have?` in Codex or `/flyck-routing Where should I add a settings screen?` in Claude Code.
