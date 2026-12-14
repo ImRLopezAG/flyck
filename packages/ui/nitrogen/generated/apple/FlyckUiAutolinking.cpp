@@ -8,6 +8,8 @@
 #include <FlyckUi/FlyckUiAutolinking.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
 
+#include <FlyckUi/private/HybridAdaptiveNavigationSpecSwift.hpp>
+#include <FlyckUi/private/HybridWindowPostureSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlButtonSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlContextMenuSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlSegmentedSpecSwift.hpp>
@@ -26,6 +28,7 @@
 #include <FlyckUi/private/HybridControlPagerSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlRefreshSpecSwift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpecSwift.hpp>
+#include <FlyckUi/private/HybridControlInputRegionSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosColorPickerSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpecSwift.hpp>
@@ -38,6 +41,8 @@ namespace margelo::nitro::flyck_ui {
     using namespace margelo::nitro;
     using namespace margelo::nitro::flyck_ui;
 
+    HybridClassRegistry::registerHybridClass("flyck_ui.AdaptiveNavigation", HybridAdaptiveNavigationSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.WindowPosture", HybridWindowPostureSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlButton", HybridControlButtonSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlContextMenu", HybridControlContextMenuSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlSegmented", HybridControlSegmentedSpecSwift::Class::get());
@@ -56,6 +61,7 @@ namespace margelo::nitro::flyck_ui {
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlPager", HybridControlPagerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlRefresh", HybridControlRefreshSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.HostingProbe", HybridHostingProbeSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.ControlInputRegion", HybridControlInputRegionSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosColorPicker", HybridIosColorPickerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosGauge", HybridIosGaugeSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.IosDisclosure", HybridIosDisclosureSpecSwift::Class::get());

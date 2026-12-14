@@ -129,3 +129,11 @@ export type {
 // notifications-routing — end
 export { AdaptivePanes, useAdaptiveLayout, type AdaptiveLayout, type AdaptivePanesProps } from "./AdaptivePanes";
 export { SnapView, type SnapViewProps } from "./SnapView";
+export { InputRegion, type InputRegionProps, type InputShortcut } from "./InputRegion";
+export {
+  AdaptiveNavigation,
+  type AdaptiveNavigationProps,
+  type NavigationDestination,
+  type NavigationPresentation,
+} from "./AdaptiveNavigation";
+export type { AdaptiveHinge, WindowPostureKind } from "./AdaptivePanes";

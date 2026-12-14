@@ -7,6 +7,10 @@
 
 #include <FlyckUi/private/FlyckUiOnLoad.hpp>
 #include <NitroModules/HybridClassRegistry.hpp>
+#include <FlyckUi/private/JHybridAdaptiveNavigationSpec.hpp>
+#include <FlyckUi/private/JCallback_void_std__string.hpp>
+#include <FlyckUi/private/JHybridWindowPostureSpec.hpp>
+#include <FlyckUi/private/JCallback_void_std__vector_WindowFold_.hpp>
 #include <FlyckUi/private/JHybridAndroidBadgeSpec.hpp>
 #include <FlyckUi/private/JHybridAndroidCardSpec.hpp>
 #include <FlyckUi/private/JCallback_void.hpp>
@@ -30,7 +34,6 @@
 #include <FlyckUi/private/JHybridControlDatePickerSpec.hpp>
 #include <FlyckUi/private/JHybridControlProgressSpec.hpp>
 #include <FlyckUi/private/JHybridControlTextFieldSpec.hpp>
-#include <FlyckUi/private/JCallback_void_std__string.hpp>
 #include <FlyckUi/private/JHybridControlRowSpec.hpp>
 #include <FlyckUi/private/JHybridControlSwipeActionsSpec.hpp>
 #include <FlyckUi/private/JCallback_void_std__string_double.hpp>
@@ -41,10 +44,15 @@
 #include <FlyckUi/private/JHybridControlPagerSpec.hpp>
 #include <FlyckUi/private/JHybridControlRefreshSpec.hpp>
 #include <FlyckUi/private/JHybridHostingProbeSpec.hpp>
+#include <FlyckUi/private/JHybridControlInputRegionSpec.hpp>
 #include <FlyckUi/private/JHybridToastOverlaySpec.hpp>
 
 namespace margelo::nitro::flyck_ui {
   void registerAllNatives() {
+    margelo::nitro::flyck_ui::JHybridAdaptiveNavigationSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JCallback_void_std__string::registerNatives();
+    margelo::nitro::flyck_ui::JHybridWindowPostureSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JCallback_void_std__vector_WindowFold_::registerNatives();
     margelo::nitro::flyck_ui::JHybridAndroidBadgeSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridAndroidCardSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JCallback_void::registerNatives();
@@ -68,7 +76,6 @@ namespace margelo::nitro::flyck_ui {
     margelo::nitro::flyck_ui::JHybridControlDatePickerSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlProgressSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlTextFieldSpec::CxxPart::registerNatives();
-    margelo::nitro::flyck_ui::JCallback_void_std__string::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlRowSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlSwipeActionsSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JCallback_void_std__string_double::registerNatives();
@@ -79,8 +86,11 @@ namespace margelo::nitro::flyck_ui {
     margelo::nitro::flyck_ui::JHybridControlPagerSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridControlRefreshSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridHostingProbeSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck_ui::JHybridControlInputRegionSpec::CxxPart::registerNatives();
     margelo::nitro::flyck_ui::JHybridToastOverlaySpec::CxxPart::registerNatives();
 
+    HybridClassRegistry::registerHybridClass("flyck_ui.AdaptiveNavigation", JHybridAdaptiveNavigationSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.WindowPosture", JHybridWindowPostureSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.AndroidBadge", JHybridAndroidBadgeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.AndroidCard", JHybridAndroidCardSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.AndroidChip", JHybridAndroidChipSpec::Class::get());
@@ -110,6 +120,7 @@ namespace margelo::nitro::flyck_ui {
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlPager", JHybridControlPagerSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ControlRefresh", JHybridControlRefreshSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.HostingProbe", JHybridHostingProbeSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck_ui.ControlInputRegion", JHybridControlInputRegionSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck_ui.ToastOverlay", JHybridToastOverlaySpec::Class::get());
   }
 }
