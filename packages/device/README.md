@@ -318,12 +318,44 @@ off screen and is destroyed with the view.
 
 ### Validating on hardware
 
+The repository includes a [physical device check screen](test/hardware/HardwareChecks.tsx).
+It calls the public APIs directly. Use a dedicated test app because ending a Bluetooth check
+closes all of the app's Bluetooth connections. Do not install any native overrides.
+
+1. In a Flyck app with `@flyck/ui`, `@flyck/permissions` and `@flyck/device`, copy the entire
+   `packages/device/test/hardware` directory into `src/hardware`. Import `HardwareChecks` from
+   `../hardware/HardwareChecks` in `src/routes/index.tsx` and use it as the route's `component`.
+   Keep the app's existing plugins and add the hardware options above. Use consent strings
+   describing the test. Prepare, set up and rebuild for each physical phone. For iOS, enable
+   Near Field Communication Tag Reading on the signing profile. For Android, use a restricted
+   Maps SDK key and Google Play services.
+2. On a separate BLE peripheral advertise service `2dd8e330-2634-4ec0-9cd3-69f732524861`.
+   Expose readable characteristic `2dd8e331-2634-4ec0-9cd3-69f732524861` with one byte
+   `0x2a`. **Read BLE characteristic** must discover, connect, read the expected byte and
+   disconnect. Change the byte and repeat to check `unexpected-value`.
+3. Prepare a physical NDEF tag with a Text record containing exactly `flyck-check`.
+   Choose **Read NFC text** and hold the tag near the reader. Repeat with another text
+   record to check `unexpected-tag`. The screen never writes tags or peripherals.
+4. Choose **Load map**. Wait for the provider's ready event, inspect the street tiles,
+   then tap the center pin. A provider availability check alone cannot pass. If tiles
+   are blank, leave the pin untouched and record the timeout with a screenshot.
+5. Capture each `FLYCK_HARDWARE` JSON line from app logs alongside the build SHA, phone
+   model, OS version and operator observations. Each attempt records UTC start, elapsed
+   milliseconds, completed steps, outcome and code. Keep one set per phone and repeat
+   after a cold launch. No device identifiers, payloads, key or location are logged.
+   `blocked` requires fixing the prerequisite, `cancelled` requires a rerun, and `fail`
+   includes timeouts (45 seconds overall, earlier for native operations). A missing
+   line means unverified. Only a physical run with the expected observations and a
+   `pass` counts. Unit tests exercise the reporting logic separately.
+
+#### Additional manual coverage
+
 Unit tests cover the JavaScript layer, plugin checks and setup output, and pin the native consent
 and teardown rules; they can't exercise radios. Before release, check on real devices (simulators
 and most emulators have no Bluetooth LE or NFC, which is itself a check of the `unsupported` path):
 
-1. **Consent**: a fresh install shows no Bluetooth, location or NFC prompt until the screen that
-   scans, connects or reads. Deny once: the call fails with `permission-denied`, no crash. On iOS,
+1. **Consent**: a fresh install shows no Bluetooth or location prompt on launch.
+   Deny Bluetooth access when scanning: the call fails with `permission-denied`, no crash. On iOS,
    no "turn on Bluetooth" alert appears.
 2. **Bluetooth**: scan finds a known peripheral (a heart-rate strap or an nRF Connect advertiser);
    connect, `services()`, read, write with and without response, and `monitor` deliver values.
@@ -333,8 +365,8 @@ and most emulators have no Bluetooth LE or NFC, which is itself a check of the `
 3. **NFC**: read an NDEF tag with a URI and text record, write one, try a locked tag (`read-only`)
    and a too-small one (`too-large`). Android: background the app mid-session, it rejects with
    `cancelled`; turn NFC off, it rejects with `disabled`.
-4. **Maps**: iOS shows tiles with no key. Android with the key shows tiles; remove the key and run
-   `flyck setup`: `getMapsAvailability()` reports `configuration` and the view reports it instead of
+4. **Maps**: iOS shows tiles with no key. Android with the key shows tiles; in a separate negative-test build omit the manifest key after
+   setup and rebuild: `getMapsAvailability()` reports `configuration` and the view reports it instead of
    crashing. On a device without Google Play services it reports `unavailable`.
 5. **Teardown**: navigate away and back several times while scanning, monitoring and showing a
    map; no leaked scans, links or map instances (Xcode memory graph, Android Studio profiler).

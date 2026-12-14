@@ -92,6 +92,11 @@ describe("hardware opt-in checks", () => {
     expect(errors[1]).toContain('no "nfc" usage string');
   });
 
+  it("rejects empty consent text before preparing the native projects", () => {
+    const root = app([["@flyck/permissions/plugin", { bluetooth: " ", nfc: "" }]]);
+    expect(hardwareChecks(root, undefined, ["bluetooth", "nfc"], {}).errors).toHaveLength(2);
+  });
+
   it("passes once the permissions plugin declares them", () => {
     const root = app([
       "@flyck/device/plugin",
