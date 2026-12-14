@@ -27,6 +27,8 @@
 #include <FlyckTelemetry/private/JDisplayCallbackWindow.hpp>
 #include <FlyckTelemetry/private/JCallback_void_GpuWindow.hpp>
 #include <FlyckTelemetry/private/JGpuWindow.hpp>
+#include <FlyckTelemetry/private/JCallback_void_MainThreadWindow.hpp>
+#include <FlyckTelemetry/private/JMainThreadWindow.hpp>
 #include <FlyckTelemetry/private/JHybridRouterTelemetrySpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -92,6 +94,8 @@ namespace margelo::nitro::flyck_telemetry {
     jni::local_ref<JGpuSupport> gpuSupport();
     void observeGpu(jdouble windowMs, const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_GpuWindow::JavaPart>>& callback);
     void stopGpu();
+    void observeMainThread(jdouble windowMs, const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_MainThreadWindow::JavaPart>>& callback);
+    void stopMainThread();
 
   public:
     // Constructor and static members

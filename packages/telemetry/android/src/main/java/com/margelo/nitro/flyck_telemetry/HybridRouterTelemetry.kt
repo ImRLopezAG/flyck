@@ -31,6 +31,9 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
   // perf — begin
   private var displayCallbacks: DisplayCallbacks? = null
   private var releaseDisplayCallbacks: (() -> Unit)? = null
+  /** The live main thread watchdog; guarded by this object's lock. */
+  private var watchdog: MainThreadWatchdog? = null
+  private var releaseWatchdog: (() -> Unit)? = null
   // perf — end
 
   override fun setConsent(consent: Boolean) { TelemetrySentry.setConsent(AndroidHost.context.applicationContext, consent) }
@@ -149,6 +152,45 @@ class HybridRouterTelemetry : HybridRouterTelemetrySpec() {
   override fun stopGpu() {
     main.post { stopGpuOnMain() }
   }
+
+  override fun observeMainThread(windowMs: Double, callback: Callback<(window: MainThreadWindow) -> Unit>) {
+    val window = (if (windowMs.isFinite()) windowMs else 1000.0).coerceIn(250.0, 10_000.0)
+    // Not through the main thread: the watchdog must start even while the main thread is busy.
+    val next = MainThreadWatchdog(window.toLong()) { callback.callAndForget(it) }
+    val previous: MainThreadWatchdog?
+    val previousRelease: (() -> Unit)?
+    synchronized(this) {
+      previous = watchdog
+      previousRelease = releaseWatchdog
+      watchdog = next
+      // The callback can't be called once this runtime closes; stop with it.
+      releaseWatchdog = com.margelo.nitro.flyck.RuntimeListeners.add {
+        next.stop()
+        synchronized(this) {
+          if (watchdog === next) {
+            watchdog = null
+            releaseWatchdog = null
+          }
+        }
+      }
+    }
+    previous?.stop()
+    previousRelease?.invoke()
+    next.start()
+  }
+
+  override fun stopMainThread() {
+    val current: MainThreadWatchdog?
+    val release: (() -> Unit)?
+    synchronized(this) {
+      current = watchdog
+      release = releaseWatchdog
+      watchdog = null
+      releaseWatchdog = null
+    }
+    current?.stop()
+    release?.invoke()
+  }
   // perf — end
 
   companion object : HybridRouterTelemetrySpec.Companion {
@@ -245,6 +287,164 @@ private class DisplayCallbacks(
 // perf — end
 
 // perf — begin
+/**
+ * Development watchdog. Its own thread posts one probe at a time to the main looper and records how
+ * long it waited; it also records when its own loop runs late. Times are measured on this thread,
+ * so they do not depend on when JS receives the window. A probe's wait is a lower bound on how long
+ * the main thread was busy, to within one probe interval. State is confined to the watchdog thread.
+ */
+private class MainThreadWatchdog(
+  private val windowMillis: Long,
+  private val report: (MainThreadWindow) -> Unit,
+) {
+  private class Episode(val start: Long, val end: Long)
+
+  private val thread = HandlerThread("flyck-main-watchdog", Process.THREAD_PRIORITY_BACKGROUND)
+  private lateinit var handler: Handler
+  private val main = Handler(Looper.getMainLooper())
+  @Volatile private var stopped = false
+  // Watchdog thread only. Uptime milliseconds; wall times derive from the window's anchor.
+  private var windowUptime = 0L
+  private var windowWall = 0.0
+  private var lastFire = 0L
+  private var outstandingSent = -1L
+  private var outstandingContinued = false
+  private var probes = 0
+  private var stalls = 0
+  private var totalStall = 0L
+  private var maxStall = 0L
+  private var delays = 0
+  private var maxDelay = 0L
+  private val stallEpisodes = ArrayList<Episode>(MAX_EPISODES + 1)
+  private val delayEpisodes = ArrayList<Episode>(MAX_EPISODES + 1)
+
+  private val tick = object : Runnable {
+    override fun run() {
+      if (stopped) return
+      fire()
+      handler.postDelayed(this, PROBE_INTERVAL_MS)
+    }
+  }
+
+  @Synchronized
+  fun start() {
+    if (stopped) return
+    thread.start()
+    handler = Handler(thread.looper)
+    handler.post {
+      val now = SystemClock.uptimeMillis()
+      begin(now)
+      lastFire = now
+      handler.postDelayed(tick, PROBE_INTERVAL_MS)
+    }
+  }
+
+  /** Idempotent; a probe still in the main queue is ignored when it runs. */
+  @Synchronized
+  fun stop() {
+    if (stopped) return
+    stopped = true
+    thread.quitSafely()
+  }
+
+  private fun wall(uptime: Long) = windowWall + (uptime - windowUptime)
+
+  private fun begin(now: Long) {
+    windowUptime = now
+    windowWall = System.currentTimeMillis().toDouble()
+    probes = 0
+    stalls = 0
+    totalStall = 0
+    maxStall = 0
+    delays = 0
+    maxDelay = 0
+    stallEpisodes.clear()
+    delayEpisodes.clear()
+  }
+
+  private fun keep(episodes: ArrayList<Episode>, episode: Episode) {
+    episodes.add(episode)
+    // Bounded: drop the shortest.
+    if (episodes.size > MAX_EPISODES) episodes.minByOrNull { it.end - it.start }?.let { episodes.remove(it) }
+  }
+
+  private fun stall(start: Long, end: Long, always: Boolean) {
+    val wait = maxOf(0L, end - start)
+    if (!always && wait < THRESHOLD_MS) return
+    stalls++
+    totalStall += wait
+    maxStall = maxOf(maxStall, wait)
+    keep(stallEpisodes, Episode(start, end))
+  }
+
+  private fun fire() {
+    val now = SystemClock.uptimeMillis()
+    // This thread was not scheduled on time either: the process or device was busy or suspended.
+    val due = lastFire + PROBE_INTERVAL_MS
+    if (now - due >= THRESHOLD_MS) {
+      delays++
+      maxDelay = maxOf(maxDelay, now - due)
+      keep(delayEpisodes, Episode(due, now))
+    }
+    lastFire = now
+    if (outstandingSent < 0) {
+      outstandingSent = now
+      outstandingContinued = false
+      val sent = now
+      val watchdog = handler
+      main.post {
+        val answered = SystemClock.uptimeMillis()
+        if (!stopped) watchdog.post { answer(sent, answered) }
+      }
+    }
+    if (now - windowUptime < windowMillis) return
+    // A probe still waiting past the threshold is reported up to now, so this window never looks
+    // quiet while the main thread is blocked; the rest of its wait goes to the next window.
+    if (outstandingSent >= 0 && now > outstandingSent && (outstandingContinued || now - outstandingSent >= THRESHOLD_MS)) {
+      stall(outstandingSent, now, true)
+      outstandingSent = now
+      outstandingContinued = true
+    }
+    val episodes =
+      stallEpisodes.map { MainThreadEpisode(MainThreadEpisodeKind.MAINTHREAD, wall(it.start), wall(it.end)) } +
+        delayEpisodes.map { MainThreadEpisode(MainThreadEpisodeKind.SCHEDULER, wall(it.start), wall(it.end)) }
+    report(
+      MainThreadWindow(
+        windowWall,
+        wall(now),
+        probes.toDouble(),
+        PROBE_INTERVAL_MS.toDouble(),
+        THRESHOLD_MS.toDouble(),
+        stalls.toDouble(),
+        maxStall.toDouble(),
+        totalStall.toDouble(),
+        delays.toDouble(),
+        maxDelay.toDouble(),
+        episodes.toTypedArray(),
+      ),
+    )
+    begin(now)
+  }
+
+  private fun answer(sent: Long, answered: Long) {
+    if (stopped || outstandingSent < 0) return
+    // A continued probe was re-based to the window start; its original send time is `sent`.
+    if (!outstandingContinued && outstandingSent != sent) return
+    val start = outstandingSent
+    val continued = outstandingContinued
+    outstandingSent = -1L
+    outstandingContinued = false
+    probes++
+    stall(start, maxOf(answered, start), continued)
+  }
+
+  companion object {
+    const val PROBE_INTERVAL_MS = 50L
+    const val THRESHOLD_MS = 50L
+    const val MAX_EPISODES = 8
+  }
+}
+
 /**
  * Aggregates FrameMetrics GPU durations of the frames one window renders into bounded windows. The
  * listener runs on its own thread; attach, detach and stop run on the main thread.

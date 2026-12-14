@@ -39,4 +39,8 @@
 #include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <FlyckTelemetry/private/DisplayCallbackWindow-Swift.hpp>
 #include <FlyckTelemetry/private/GpuWindow-Swift.hpp>
+#include <FlyckTelemetry/private/MainThreadEpisodeKind-Swift.hpp>
+#include <FlyckTelemetry/private/MainThreadEpisode-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <FlyckTelemetry/private/MainThreadWindow-Swift.hpp>
 #include <NitroModules/Result.hpp>

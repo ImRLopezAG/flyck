@@ -14,7 +14,13 @@ vi.mock("nitro-mmkv", () => ({ MMKV: class {} }));
 import { NitroModules } from "nitro-core";
 import { observePerf, sampleRuntimeMetrics } from "flyck/kit";
 import { createPerfProbe } from "./native";
-import type { DisplayCallbackWindow, GpuSupport, GpuWindow, ProcessMemory } from "./specs/RouterTelemetry.nitro";
+import type {
+  DisplayCallbackWindow,
+  GpuSupport,
+  GpuWindow,
+  MainThreadWindow,
+  ProcessMemory,
+} from "./specs/RouterTelemetry.nitro";
 import "./index";
 
 afterEach(() => {
@@ -28,6 +34,7 @@ afterAll(() => {
 function fakeHybrid(
   memory: ProcessMemory | undefined,
   gpu: GpuSupport = { status: "osTooOld", measure: "frameGpuDuration" },
+  watchdog = false,
 ) {
   const hybrid = {
     reports: [] as ((window: DisplayCallbackWindow) => void)[],
@@ -42,6 +49,15 @@ function fakeHybrid(
       hybrid.gpuReports.push(report);
     }),
     stopGpu: vi.fn(),
+    mainThreadReports: [] as ((window: MainThreadWindow) => void)[],
+    ...(watchdog
+      ? {
+          observeMainThread: vi.fn((_windowMs: number, report: (window: MainThreadWindow) => void) => {
+            hybrid.mainThreadReports.push(report);
+          }),
+          stopMainThread: vi.fn(),
+        }
+      : {}),
   };
   vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(
     class {
@@ -188,6 +204,70 @@ describe("telemetry's development GPU probe", () => {
   });
 });
 
+// How flyck attributes these windows is tested in flyck itself; this package's tests run against
+// flyck's built output.
+describe("telemetry's main thread watchdog", () => {
+  it("is omitted for a native module built before the watchdog existed", () => {
+    fakeHybrid(undefined);
+    expect(createPerfProbe()).not.toHaveProperty("observeMainThread");
+  });
+
+  const quiet: MainThreadWindow = {
+    startMs: 0,
+    endMs: 1000,
+    probes: 20,
+    probeIntervalMs: 50,
+    thresholdMs: 50,
+    stalls: 0,
+    maxStallMs: 0,
+    totalStallMs: 0,
+    schedulerDelays: 0,
+    maxSchedulerDelayMs: 0,
+    episodes: [],
+  };
+
+  it("relays native delays through the installed probe and drops callbacks after detach", () => {
+    const hybrid = fakeHybrid(undefined, undefined, true);
+    const uninstall = sampleRuntimeMetrics.installNativePerfProbe(createPerfProbe);
+    const samples: PerfSample[] = [];
+    const stop = observePerf((sample) => samples.push(sample));
+    const report = hybrid.mainThreadReports[0]!;
+    const delayed: MainThreadWindow = {
+      ...quiet,
+      stalls: 1,
+      maxStallMs: 120,
+      totalStallMs: 120,
+      episodes: [{ kind: "mainThread", startMs: 100, endMs: 220 }],
+    };
+    report(quiet);
+    report(delayed);
+    stop();
+    report(delayed);
+    uninstall();
+    expect(samples.filter((sample) => sample.kind === "stall")).toEqual([
+      expect.objectContaining({ source: "native", thread: "main", maxStallMs: 120 }),
+    ]);
+    expect(hybrid.stopMainThread).toHaveBeenCalledTimes(1);
+  });
+
+  it("guards each watchdog observation with its own token", () => {
+    const hybrid = fakeHybrid(undefined, undefined, true);
+    const probe = createPerfProbe()!;
+    const first: unknown[] = [];
+    const stopFirst = probe.observeMainThread!(1000, (window) => first.push(window));
+    const second: unknown[] = [];
+    const stopSecond = probe.observeMainThread!(1000, (window) => second.push(window));
+    hybrid.mainThreadReports[0]!(quiet);
+    hybrid.mainThreadReports[1]!(quiet);
+    expect([first.length, second.length]).toEqual([0, 1]);
+    stopFirst();
+    expect(hybrid.stopMainThread).not.toHaveBeenCalled();
+    stopSecond();
+    stopSecond();
+    expect(hybrid.stopMainThread).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("native bridge consistency", () => {
   const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
   const swift = read("../ios/HybridRouterTelemetry.swift");
@@ -205,6 +285,8 @@ describe("native bridge consistency", () => {
       "gpuSupport",
       "observeGpu",
       "stopGpu",
+      "observeMainThread",
+      "stopMainThread",
     ]) {
       expect(swiftSpec).toContain(`func ${method}(`);
       expect(kotlinSpec).toContain(`abstract fun ${method}(`);
@@ -248,8 +330,33 @@ describe("native bridge consistency", () => {
     expect(swift).toContain("targetEnvironment(simulator)");
     expect(swift).toContain("timer.cancel()");
     // Both clamp the window like display callbacks; neither claims presentation timing.
-    expect(swift.match(/min\(10_000, max\(250,/g)).toHaveLength(2);
-    expect(kotlin.match(/coerceIn\(250\.0, 10_000\.0\)/g)).toHaveLength(2);
+    expect(swift.match(/min\(10_000, max\(250,/g)).toHaveLength(3);
+    expect(kotlin.match(/coerceIn\(250\.0, 10_000\.0\)/g)).toHaveLength(3);
     expect(`${swift}${kotlin}`).not.toMatch(/presentedTime|addPresentedHandler|DISPLAY_PRESENT/);
+  });
+
+  it("runs the same bounded watchdog on both platforms, off the main thread, and releases it", () => {
+    // Same probe interval, threshold and episode bound, in each platform's unit.
+    expect(swift).toContain("probeInterval: UInt64 = 50_000_000");
+    expect(swift).toContain("threshold: UInt64 = 50_000_000");
+    expect(swift).toContain("maxEpisodes = 8");
+    expect(kotlin).toContain("PROBE_INTERVAL_MS = 50L");
+    expect(kotlin).toContain("THRESHOLD_MS = 50L");
+    expect(kotlin).toContain("MAX_EPISODES = 8");
+    // Its own thread or queue measures, and one probe at a time goes to the main thread.
+    expect(swift).toContain('DispatchQueue(label: "flyck.telemetry.watchdog"');
+    expect(swift).toContain("if outstanding == nil");
+    expect(kotlin).toContain('HandlerThread("flyck-main-watchdog"');
+    expect(kotlin).toContain("if (outstandingSent < 0)");
+    // A probe still waiting when a window closes is reported up to then on both.
+    expect(swift).toContain("outstanding = (now, true)");
+    expect(kotlin).toContain("outstandingContinued = true");
+    // Started without hopping through the main thread, and released on stop or runtime close.
+    const observe = (source: string) =>
+      source.slice(source.indexOf("observeMainThread("), source.indexOf("stopMainThread("));
+    expect(observe(swift)).not.toContain("DispatchQueue.main");
+    expect(observe(kotlin)).not.toContain("main.post");
+    expect(swift).toContain("watchdog?.stop()");
+    expect(kotlin).toContain("releaseWatchdog = com.margelo.nitro.flyck.RuntimeListeners.add");
   });
 });
