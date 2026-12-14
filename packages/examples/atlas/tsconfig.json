@@ -1,7 +1,0 @@
-{
-  "extends": "nitro-ui-cli/tsconfig.json",
-  "compilerOptions": {
-    "paths": { "@/*": ["./src/*"] }
-  },
-  "include": ["src"]
-}

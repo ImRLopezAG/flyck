@@ -88,23 +88,4 @@ Set `sensitive` on private content before displaying it, including children of a
 
 For a same-window shared element, save `source.getFrameInWindow()` before changing layout. After the untransformed destination has a nonzero frame, call `const cancel = animateLayout(destination, savedFrame, transition)`. Hide the original while the destination moves. The helper inverts the centers and scale, then animates to identity. Both frames need the same point scale and untransformed ancestors. It leaves layout ownership with the renderer. It does not snapshot screens, remove clipping or coordinate navigation automatically.
 
-For imperative transitions call `animate(view, target, transition)`. Both helpers read reduced motion at start and return a cancellation function. Call it before replacement and on unmount. Prefer Motion.View for live preference changes. Flyck has no bundled Lottie host.
-
-## Streaming and AI Elements
-
-Key status content by message identity and phase. Keep the message body mounted while text streams. Animate the transition into writing, stopped or failed states once, and keep stop and retry actions immediately available. Stagger a bounded group of newly picked attachments. Keep recycled history, individual tokens, code blocks and caret updates static. Announce meaningful status changes through the accessibility owner independently of visual completion.
-
-## Play a Lottie animation
-
-Install `@flyck/lottie` with `bunx flyck add lottie` and rebuild the native host. The optional package links Airbnb Lottie only in apps that install it. Try the bundled pulse before supplying your own local animation.
-
-```tsx
-import { Lottie } from "@flyck/lottie";
-import pulse from "@flyck/lottie/pulse.json";
-
-export function ActivityPulse() {
-  return <Lottie source={pulse} autoplay loop layout={{ width: 64, height: 64 }} />;
-}
-```
-
-Use [Motion](/docs/features/motion) for transitions between views. Use Lottie for authored vector animations. Keep a readable status label alongside animations so the state is clear with reduced motion enabled.
+For imperative transitions call `animate(view, target, transition)`. Both helpers read reduced motion at start and return a cancellation function. Call it before replacement and on unmount. Prefer Motion.View for live preference changes.

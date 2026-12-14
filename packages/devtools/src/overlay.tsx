@@ -1,4 +1,3 @@
-import { Playground } from "./Playground";
 import { Brand } from "./Brand";
 import { deviceFeed } from "./deviceFeed";
 import { toolRows, tools, type Tool, type ToolRow } from "./toolRows";
@@ -407,7 +406,7 @@ function Matches({ router }: { router: AnyFlyck }) {
 }
 
 function Menu({ tool, choose }: { tool: Tool; choose: (next: Tool) => void }) {
-  const groups = ["Navigation", "Diagnostics", "App", "Design"];
+  const groups = ["Navigation", "Diagnostics", "App"];
   return (
     <>
       {groups.map((name, index) => (
@@ -512,8 +511,6 @@ function Inspector({ router }: { router: AnyFlyck }) {
         <ScrollViewContent layout={{ paddingBottom: 14 }}>
           {menu ? (
             <Menu tool={tool} choose={choose} />
-          ) : tool === "Playground" ? (
-            <Playground />
           ) : tool === "Router" ? (
             <Matches router={router} />
           ) : tool === "Actions" || tool === "Linking" ? (

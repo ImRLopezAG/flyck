@@ -197,37 +197,3 @@ index b22e12a64dcec27787754ec1fe6af2ed7137dcbc..1d442a8ada010a506a0715b9de6ad980
    fun list(): List<Entry> {
      val servers = directory.listFiles { file -> file.isDirectory }.orEmpty()
      return servers.mapNotNull { server ->
-diff --git a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
---- a/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
-+++ b/android/src/main/java/com/margelo/nitro/dev/ReloadAnimation.kt
-@@ -63,8 +63,11 @@
-   val picture = Picture()
-   val canvas = picture.beginRecording(view.width, view.height)
-   canvas.translate(-view.scrollX.toFloat(), -view.scrollY.toFloat())
--  view.draw(canvas)
--  picture.endRecording()
-+  try {
-+    view.draw(canvas)
-+  } finally {
-+    picture.endRecording()
-+  }
-   // A recording with hardware bitmaps is drawn by the GPU and read back.
-   return Bitmap.createBitmap(picture, view.width, view.height, Bitmap.Config.ARGB_8888)
- }
-@@ -121,7 +124,15 @@
-     val radius = displayCornerRadius(decor)
-     if (mode == ReloadMode.RELOAD) {
-       // The old app's views go away during the reload, so its last frame stays on screen until the new app draws.
--      val bitmap = capture(container)
-+      // Some native views (including shadows) require a hardware canvas.
-+      // The snapshot is optional and must never prevent a bundle reload.
-+      val bitmap = try {
-+        capture(container)
-+      } catch (_: UnsupportedOperationException) {
-+        remove()
-+        isReloading = false
-+        return
-+      }
-       val snapshot = BitmapDrawable(activity.resources, bitmap)
-       snapshot.setBounds(0, 0, container.width, container.height)
-       container.overlay.add(snapshot)

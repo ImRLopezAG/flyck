@@ -13,7 +13,6 @@ export const tools = [
   "Styles",
   "Actions",
   "Env",
-  "Playground",
 ] as const;
 export type Tool = (typeof tools)[number];
 export interface ToolRow {

@@ -1,5 +1,5 @@
 import { createFileRoute } from "flyck";
-import { tabIcon } from "../../modules/helpers/tab-icon";
+import { tabIcon } from "../modules/helpers/tab-icon";
 import { CALLS } from "../../../lib/directory";
 
 /** Missed calls in the sample log, for the tab's badge. */

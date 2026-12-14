@@ -17,10 +17,6 @@ bun run test                           # unit tests (test/)
 
 `chatbench://chats/maya` opens the conversation directly.
 
-## Native Studio
-
-Open **You → Settings → Developer → Native Studio** after signing in. The [editable examples](src/experiences/README.md) include a contact form, a streaming assistant and a native component library.
-
 ## Device tests
 
 `__tests__/*.harness.ts[x]` checks the app. `__tests__/lab/*.harness.tsx` is the framework's own device suite: tabs, stacks, sheets, slots, glass bars, swipe actions, forms, auth adapters, telemetry, intl, notifications, permissions, env, flags, accessibility and more. Most lab tests build their own route trees; `__tests__/lab/fixtures` holds the shared ones. Settings › Developer › Lab (`src/app/settings/lab`) holds the routes that must be real file routes, such as the platform-only `ios-only.ios.tsx`.

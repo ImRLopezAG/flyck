@@ -71,17 +71,6 @@ function median(values: number[]) {
   return values.length % 2 ? values[m]! : (values[m - 1]! + values[m]!) / 2;
 }
 
-export function compareMedians(baseline: number[], next: number[], higher: boolean) {
-  const reference = median(baseline),
-    candidate = median(next);
-  const mad = median(baseline.map((v) => Math.abs(v - reference)));
-
-  const loss = higher ? reference - candidate : candidate - reference;
-  const threshold = Math.max(reference * 0.05, 2 * mad);
-  const regression = loss > threshold + Number.EPSILON * Math.max(reference, candidate);
-  return { reference, candidate, mad, threshold, regression };
-}
-
 export function compare(base: Row[], next: Row[]) {
   const before = group(base),
     after = group(next);
@@ -145,12 +134,13 @@ export function compare(base: Row[], next: Row[]) {
         return value;
       });
       const baseline = values.slice(0, a.length);
+      const reference = median(baseline),
+        candidate = median(values.slice(a.length));
+      const mad = median(baseline.map((v) => Math.abs(v - reference)));
       const higher = metric.startsWith("uiFps");
-      const { reference, candidate, mad, threshold, regression } = compareMedians(
-        baseline,
-        values.slice(a.length),
-        higher,
-      );
+      const loss = higher ? reference - candidate : candidate - reference;
+      const threshold = Math.max(reference * 0.05, 2 * mad);
+      const regression = loss > threshold + Number.EPSILON * Math.max(reference, candidate);
       results.push({
         platform: first.platform,
         list: first.list,

@@ -21,7 +21,6 @@ import type {} from "@flyck/forms";
 import type {} from "@flyck/i18n";
 import type {} from "@flyck/i18n/register";
 import type {} from "@flyck/image";
-import type {} from "@flyck/lottie";
 import type {} from "@flyck/notifications";
 import type {} from "@flyck/notifications/register";
 import type {} from "@flyck/permissions";
