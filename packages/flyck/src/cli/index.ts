@@ -14,7 +14,6 @@ import { release } from "./release";
 import { size } from "./size";
 import { parsePrepareArgs, runPrepare } from "./prepare";
 import { addFeature, ensureNativeDependencies, installDependencies, runGenerator } from "./add";
-import { ai } from "./ai";
 
 function report(command: string, root: string, written: readonly string[]) {
   console.log(
@@ -48,8 +47,6 @@ async function setup(root: string) {
 async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
   const root = process.cwd();
-  // Before plugin discovery: the agent tools never import installed plugins.
-  if (command === "ai") return ai(root, argv.slice(1));
   if (command && Object.hasOwn(developerHelp, command))
     return developer(root, command as keyof typeof developerHelp, argv.slice(1));
   if (command === "doctor") {
@@ -93,7 +90,7 @@ async function main(argv: readonly string[]): Promise<number> {
     .flatMap(({ module }) => module.generators ?? [])
     .map((entry) => `  add ${entry.name} ${entry.argument}    ${entry.description}\n`)
     .join("");
-  const names = new Set(["ai", "add", "setup", "prepare", "doctor", "release", "size", ...Object.keys(developerHelp)]);
+  const names = new Set(["add", "setup", "prepare", "doctor", "release", "size", ...Object.keys(developerHelp)]);
   for (const contribution of commands) {
     if (names.has(contribution.name)) throw new Error(`Duplicate CLI command: ${contribution.name}`);
     names.add(contribution.name);
@@ -101,7 +98,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const contribution = commands.find((entry) => entry.name === command);
   if (contribution !== undefined) return contribution.run(root, argv.slice(1));
   console.log(
-    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n  ai <command>    Read-only agent tools: MCP server, project context, routes, diagnostics, docs search.\n${Object.entries(
+    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${Object.entries(
       developerHelp,
     )
       .map(([name, help]) => `  ${name} ${help} [--json]\n`)
