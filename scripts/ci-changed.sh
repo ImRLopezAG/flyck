@@ -21,7 +21,7 @@ while IFS= read -r -d '' file; do
   esac
   format+=("./$file")
   case "$file" in
-    registry.json|registry/native/*|registry/tailwind/*|registry/stylex/*|registry/tests/*|registry/tsconfig.json) registry_changed=true ;;
+    registry.json|registry/ai/*|registry/native/*|registry/tailwind/*|registry/stylex/*|registry/tests/*|registry/tsconfig.json) registry_changed=true ;;
     scripts/*.test.ts) tests+=("./$file") ;;
     scripts/*.ts) if [[ -f "${file%.ts}.test.ts" ]]; then tests+=("./${file%.ts}.test.ts"); fi ;;
   esac
@@ -34,6 +34,6 @@ if (( ${#tests[@]} )); then bunx vp test run "${tests[@]}"; fi
 
 if [[ "$registry_changed" == true ]]; then
   bunx tsc -p registry
-  node --test registry/tests/data.test.ts registry/tests/registry.test.mjs
-  bun test --isolate registry/tests/*.test.jsx registry/tests/reference.test.js
+  node --test registry/tests/data.test.ts registry/tests/registry.test.mjs registry/tests/ai/catalog.test.mjs
+  bun test --isolate registry/tests/*.test.jsx registry/tests/ai/*.test.jsx registry/tests/reference.test.js
 fi
