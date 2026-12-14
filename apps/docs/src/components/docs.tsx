@@ -1,3 +1,4 @@
+import { AskDocs } from "@/components/ask-docs";
 import { type SerializedPageTree, useFumadocsLoader } from "fumadocs-core/source/client";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { DocsLayout } from "fumadocs-ui/layouts/spacious";
@@ -106,6 +107,7 @@ export function Docs({
             markdownUrl={markdownUrl}
             githubUrl={githubUrl}
           />
+          <AskDocs key={markdownUrl} />
           {children}
         </DocsPage>
       </DocsLayout>

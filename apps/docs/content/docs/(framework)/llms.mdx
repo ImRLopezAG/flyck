@@ -6,6 +6,16 @@ description: Give an AI assistant the Flyck guides, examples and API signatures 
 
 Start with [llms.txt](/llms.txt). It lists every page with a short description and a link to its Markdown. If your assistant accepts a single file, download [llms-full.txt](/llms-full.txt) and attach it to your conversation.
 
+## Ask a question
+
+Open **Ask the Flyck docs** at the top of any guide. Enter a question such as `How do I use an Outlet?` and select **Ask locally**. Your browser downloads the public Markdown index, finds matching passages and links each one to its source. If nothing matches, try the exact API name.
+
+To summarize those passages, open **Optional provider summary**. Enter a trusted HTTPS chat completions URL, model and, if required, a short-lived API key. The endpoint must accept browser requests and use the OpenAI chat completions format. Review the displayed question and passages before choosing **Send question and passages to provider**. Your browser sends those to the endpoint along with the model and any key you entered. Keep secrets out of questions and check the answer against the linked guides.
+
+## Work with a local project
+
+Use [flyck ai](/docs/cli/ai) to check which routes and Flyck packages your app uses. The guide also explains how to connect the local MCP server and install skills for Codex or Claude Code.
+
 ## Choose a section
 
 For a focused question, use one of these smaller files.
