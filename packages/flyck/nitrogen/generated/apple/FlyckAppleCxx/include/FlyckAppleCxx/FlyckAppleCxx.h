@@ -95,6 +95,8 @@ namespace Flyck { class CaptureKind; }
 namespace Flyck { class CaptureEvent; }
 // Forward declaration of `HybridSecureRandomSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridSecureRandomSpec_cxx; }
+// Forward declaration of `HybridSharedSnapshotSpec_cxx` to properly resolve imports.
+namespace Flyck { class HybridSharedSnapshotSpec_cxx; }
 // Forward declaration of `HybridViewInspectorSpec_cxx` to properly resolve imports.
 namespace Flyck { class HybridViewInspectorSpec_cxx; }
 // Forward declaration of `TapCaptureSubscription` to properly resolve imports.
@@ -142,6 +144,8 @@ namespace margelo::nitro::flyck { class HybridRouterThemeSpecSwift; }
 namespace margelo::nitro::flyck { class HybridScreenSecuritySpecSwift; }
 // Forward declaration of `HybridSecureRandomSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridSecureRandomSpecSwift; }
+// Forward declaration of `HybridSharedSnapshotSpecSwift` to properly resolve imports.
+namespace margelo::nitro::flyck { class HybridSharedSnapshotSpecSwift; }
 // Forward declaration of `HybridViewInspectorSpecSwift` to properly resolve imports.
 namespace margelo::nitro::flyck { class HybridViewInspectorSpecSwift; }
 
@@ -302,6 +306,13 @@ namespace margelo::nitro::flyck::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value);
+  using std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridSharedSnapshotSpecSwift>;
+  using std__weak_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridSharedSnapshotSpecSwift>;
+  inline std__weak_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_& value) {
+    return value;
+  }
+  std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_(void* NON_NULL pointer);
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_(const std::shared_ptr<HybridObject>& value);
   using std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ = std::shared_ptr<margelo::nitro::flyck::HybridViewInspectorSpecSwift>;
   using std__weak_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ = std::weak_ptr<margelo::nitro::flyck::HybridViewInspectorSpecSwift>;
   inline std__weak_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_ weakify_std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_(const std__shared_ptr_margelo__nitro__flyck__HybridViewInspectorSpec_& value) {

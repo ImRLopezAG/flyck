@@ -26,7 +26,7 @@ export function SyncStatus({ busy }: { busy: boolean }) {
 
 Choose `fade`, `reveal` or `pop`, or supply `initial`, `animate` and `exit` yourself. Omitting `initial` or setting it to false applies the first target immediately. An initially absent view does no work. An exiting view stops accepting touches and keeps rendering its children. Reopening cancels removal. Keep sensitive content out of an exit if it must disappear immediately.
 
-NitroUI 0.6 exposes no completion callback. Flyck removes the view and calls `onExitComplete` after the configured delay plus duration. This deadline can differ from native spring settling or run late if JavaScript is busy. Use a timing exit when the cutoff matters. With reduced motion, the view applies its destination immediately, including when the preference changes mid-transition.
+On the patched renderer, Flyck removes the view and calls `onExitComplete` when UIKit finishes or Android reports timing completion or spring rest. Reopening or unmounting ignores late callbacks. Hosts without the completion binding use delay plus duration as a deadline, which can cut a spring short. With reduced motion, the view applies its destination immediately, including when the preference changes mid-transition.
 
 ## Move on state changes
 
@@ -53,6 +53,38 @@ Use points for `x`, `y` and `cornerRadius`, degrees for `rotate`, and factors fo
 ## Presses, layout and shared elements
 
 Use `pressedStyle={{ scale: 0.97, opacity: 0.82, duration: 0.09 }}` with a native tap recognizer. NitroUI handles release and touch cancellation. Motion.View removes press scale and duration under reduced motion. Keep the accessible action on the control. For a drag, use a native gesture owner such as a system sheet or swipe action. There is no generic gesture worklet runtime.
+
+### Match a shared element
+
+Give the outgoing and incoming views the same unique `sharedId`. Change their React keys so the renderer replaces the view in one commit. Flyck captures the outgoing subtree before removal and moves that image into the new bounds, fading into the live destination. Pixels stay in native memory.
+
+```tsx
+import { Motion } from "flyck/motion";
+import type { ReactNode } from "react";
+
+export function Cover({ expanded, art }: { expanded: boolean; art: ReactNode }) {
+  const size = expanded ? 240 : 64;
+  return (
+    <Motion.View
+      key={expanded ? "detail" : "thumbnail"}
+      sharedId="album:42:cover"
+      layout={{ width: size, height: size }}
+      animate={{}}
+      transition={{ duration: 0.28 }}
+    >
+      {art}
+    </Motion.View>
+  );
+}
+```
+
+For retained screens, switch the two views' `sharedActive` values in the same update and hide the outgoing screen as usual. Matching requires the same window and one React commit. Separate navigation commits, interactive back gestures and asynchronous mounts have no automatic pairing. A view that only changes size under the same key keeps its identity. Use the manual helper below for that case.
+
+Use a static outer view with opaque, untransformed content. The snapshot uses a native ease-out curve, with the destination duration capped at two seconds. Delay, spring and separate opacity or exit transitions belong on other views. A snapshot stretches to the destination rectangle. Surface-backed media, masks, clipping and transformed ancestors may render differently. Up to four snapshots of two million pixels each can be live at once. Missing bindings, inaccessible frames or capture failures leave the ordinary render in place.
+
+Set `sensitive` on private content before displaying it, including children of a shared view. Keep secrets outside shared subtrees. Native capture skips marked subtrees, protected windows and standard editable fields. Arbitrary private text and custom drawing cannot be recognized automatically. Screen reader and reduced motion modes skip the handoff. Decorative overlays do not accept touches or accessibility focus.
+
+### Measure manually
 
 For a same-window shared element, save `source.getFrameInWindow()` before changing layout. After the untransformed destination has a nonzero frame, call `const cancel = animateLayout(destination, savedFrame, transition)`. Hide the original while the destination moves. The helper inverts the centers and scale, then animates to identity. Both frames need the same point scale and untransformed ancestors. It leaves layout ownership with the renderer. It does not snapshot screens, remove clipping or coordinate navigation automatically.
 

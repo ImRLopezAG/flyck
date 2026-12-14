@@ -43,6 +43,7 @@ target_sources(Flyck PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridRouterThemeSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridScreenSecuritySpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridSecureRandomSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridSharedSnapshotSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridViewInspectorSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JIncomingUrl.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JInspectedAccessibility.cpp"

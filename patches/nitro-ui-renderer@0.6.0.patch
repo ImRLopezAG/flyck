@@ -2612,3 +2612,216 @@ index 3d8d7d63858db28294dc951e2e3a69b2173c8ffa..494665220b3f20bae041efcea26c51c1
    cornerRadius: number
    /**
     * The corners rounded by cornerRadius. Defaults to all four corners.
+diff --git a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
+index bc19d55..b9f71f1 100644
+--- a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
++++ b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
+@@ -19,3 +19,9 @@ class HybridAnimator : HybridAnimatorSpec {
++  func onEnd(callback: any Callback<(), Void>) throws {
++    animator.addCompletion { _ in
++      callback.callAndForget(())
++    }
++  }
++
+   func startAnimation(afterDelay: Double?) throws {
+     guard let delay = afterDelay else {
+       animator.startAnimation()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+index 4231c3c..3f7b9c2 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+@@ -3,4 +3,7 @@
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
+ import android.animation.ValueAnimator
++import com.margelo.nitro.core.callAndForget
+ import android.view.animation.AccelerateDecelerateInterpolator
+ import android.view.animation.AccelerateInterpolator
+ import android.view.animation.DecelerateInterpolator
+@@ -69,3 +72,15 @@ private constructor(
++  private var completion: Callback<() -> Unit>? = null
++
++  override fun onEnd(callback: Callback<() -> Unit>) {
++    completion = callback
++  }
++
++  private fun finish() {
++    val callback = completion
++    completion = null
++    callback?.callAndForget()
++  }
++
+   private fun startTimed() {
+     val next = ValueAnimator.ofFloat(progress, 1f)
+     val remainingMillis = (duration * 1000 * (1 - progress)).toLong()
+@@ -81,6 +96,11 @@ private constructor(
+       val value = it.animatedValue as Float
+       apply(value)
+     }
++    if (completion != null) next.addListener(object : AnimatorListenerAdapter() {
++      private var cancelled = false
++      override fun onAnimationCancel(animation: Animator) { cancelled = true }
++      override fun onAnimationEnd(animation: Animator) { if (!cancelled) finish() }
++    })
+     animator = next
+     next.start()
+   }
+@@ -103,6 +123,9 @@ private constructor(
+       velocity = speed
+       apply(value)
+     }
++    if (completion != null) next.addEndListener { _, cancelled, _, _ ->
++      if (!cancelled) finish()
++    }
+     spring = next
+     next.start()
+   }
+@@ -139,6 +162,7 @@ private constructor(
+   override fun stopAnimation(withoutFinishing: Boolean?) {
+     handler.removeCallbacks(begin)
+     scheduled = false
++    completion = null
+     animator?.cancel()
+     spring?.cancel()
+     if (withoutFinishing != true) {
+diff --git a/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp b/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
+index ebfb5b6..3891194 100644
+--- a/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
+@@ -8,4 +8,6 @@
+ #include <NitroUIRenderer/private/JHybridAnimatorSpec.hpp>
++#include <NitroUIRenderer/private/JCallback_void.hpp>
++#include <NitroModules/JNIConverter+Callback.hpp>
+ #include <NitroModules/JNIConverter+Primitives.hpp>
+ #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+@@ -20,5 +22,6 @@ namespace margelo::nitro::renderer {
+   const std::shared_ptr<const HybridClass>& JHybridAnimatorSpec::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridMethod("onEnd", &JHybridAnimatorSpec::onEnd);
+       clazz.registerHybridMethod("startAnimation", &JHybridAnimatorSpec::startAnimation);
+       clazz.registerHybridMethod("pauseAnimation", &JHybridAnimatorSpec::pauseAnimation);
+       clazz.registerHybridMethod("stopAnimation", &JHybridAnimatorSpec::stopAnimation);
+@@ -65,4 +68,8 @@ namespace margelo::nitro::renderer {
+   // Methods
++  void JHybridAnimatorSpec::onEnd(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& callback) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* callback */)>("onEnd");
++    __method(_javaPart, CxxPart::getClass(), callback);
++  }
+   void JHybridAnimatorSpec::startAnimation(const jni::local_ref<JOptional<jni::JDouble>>& afterDelay) {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* afterDelay */)>("startAnimation");
+     __method(_javaPart, CxxPart::getClass(), afterDelay);
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
+index 9aa0e4f..37e2710 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
+@@ -12,6 +12,8 @@
+ #include <fbjni/fbjni.h>
+ #include <stdexcept>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpecJavaPart.hpp>
++#include <NitroUIRenderer/private/JCallback_void.hpp>
++#include <NitroModules/JNIConverter+Callback.hpp>
+ #include <NitroModules/JNIConverter+Primitives.hpp>
+ #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+@@ -66,5 +68,6 @@ namespace margelo::nitro::renderer {
+   public:
+     // Methods
++    void onEnd(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& callback);
+     void startAnimation(const jni::local_ref<JOptional<jni::JDouble>>& afterDelay);
+     void pauseAnimation();
+     void stopAnimation(const jni::local_ref<JOptional<jni::JBoolean>>& withoutFinishing);
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
+index a1998ce..83b4370 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
+@@ -11,5 +11,6 @@ import androidx.annotation.Keep
+ import com.facebook.jni.HybridData
+ import com.facebook.proguard.annotations.DoNotStrip
+ import dalvik.annotation.optimization.FastNative
++import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.renderer.HybridAnimator
+ import com.margelo.nitro.core.HybridObject
+@@ -32,4 +33,8 @@ abstract class HybridAnimatorSpec: HybridObject() {
+   // Methods
++  @DoNotStrip
++  @Keep
++  abstract fun onEnd(callback: Callback<() -> Unit>): Unit
++
+   @DoNotStrip
+   @Keep
+   abstract fun startAnimation(afterDelay: Double?): Unit
+diff --git a/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
+index da66cef..1945c96 100644
+--- a/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
+@@ -23,3 +23,12 @@ namespace margelo::nitro::renderer {
++  void HybridAnimatorSpecSwift::onEnd(const Callback<void()>& callback) {
++    auto __result = ([&](const void* callback) {
++      return _swiftPart.onEnd(callback);
++    })(std::addressof(callback));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   void HybridAnimatorSpecSwift::startAnimation(const swift::Optional<double>& afterDelay) {
+     auto __result = _swiftPart.startAnimation(afterDelay);
+     if (__result.hasError()) [[unlikely]] {
+@@ -44,5 +53,6 @@ namespace margelo::nitro::renderer {
+   const std::shared_ptr<const HybridClass>& HybridAnimatorSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridMethod("onEnd", &HybridAnimatorSpecSwift::onEnd);
+       clazz.registerHybridMethod("startAnimation", &HybridAnimatorSpecSwift::startAnimation);
+       clazz.registerHybridMethod("pauseAnimation", &HybridAnimatorSpecSwift::pauseAnimation);
+       clazz.registerHybridMethod("stopAnimation", &HybridAnimatorSpecSwift::stopAnimation);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
+index fd33305..cd8395b 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
+@@ -58,5 +58,6 @@ namespace margelo::nitro::renderer {
+     // Properties
+     // Methods
++    void onEnd(const Callback<void()>& callback);
+     void startAnimation(const swift::Optional<double>& afterDelay);
+     void pauseAnimation();
+     void stopAnimation(const swift::Optional<bool>& withoutFinishing);
+diff --git a/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift b/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
+index 50384b8..3efbff9 100644
+--- a/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
+@@ -18,4 +18,5 @@ public protocol HybridAnimatorSpec_protocol: HybridAnimatorSpec_base, HybridObje
+   // Methods
++  func onEnd(callback: any Callback<(), Void>) throws -> Void
+   func startAnimation(afterDelay: Double?) throws -> Void
+   func pauseAnimation() throws -> Void
+   func stopAnimation(withoutFinishing: Bool?) throws -> Void
+diff --git a/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
+index ef16ef9..4e4f17b 100644
+--- a/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
+@@ -132,3 +132,12 @@ public final class HybridAnimatorSpec_cxx {
++  public final func onEnd(callback: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      try __implementation.onEnd(callback: callback.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func startAnimation(afterDelay: Double?) -> bridge.Result_void {
+     do {
+       try __implementation.startAnimation(afterDelay: afterDelay)
+diff --git a/src/specs/Animations/Animator.nitro.ts b/src/specs/Animations/Animator.nitro.ts
+index 38fb5ff..e2a35fe 100644
+--- a/src/specs/Animations/Animator.nitro.ts
++++ b/src/specs/Animations/Animator.nitro.ts
+@@ -14,6 +14,7 @@ export * from "#nitro/Animator";
+     allowInheritance: false,
+ })
+ export declare class Animator extends HybridObject {
++    onEnd(callback: () => void): void;
+     startAnimation(afterDelay?: number): void;
+     pauseAnimation(): void;
+     stopAnimation(withoutFinishing?: boolean): void;
