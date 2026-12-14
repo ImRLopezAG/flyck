@@ -11,6 +11,12 @@ for (const engine of ["tailwind", "stylex"]) {
   const root = mkdtempSync(join(tmpdir(), "flyck-shadcn-"));
   try {
     cpSync("packages/create-flyck/template", root, { recursive: true });
+    // Simulate the documented Flyck image prerequisite. The CLI should leave native dependencies alone.
+    const manifestPath = join(root, "package.json");
+    const starter = JSON.parse(readFileSync(manifestPath, "utf8"));
+    starter.dependencies["@flyck/image"] = starter.dependencies.flyck;
+    const manifest = JSON.stringify(starter);
+    writeFileSync(manifestPath, manifest);
     const catalog = items.filter((item) => item.name.endsWith("-" + engine));
     const addresses = catalog.map((item) => "ImRLopezAG/flyck/" + item.name + "#" + sha);
     const add = (...args) =>
@@ -19,16 +25,22 @@ for (const engine of ["tailwind", "stylex"]) {
     add(...addresses);
     const targets = new Map(catalog.flatMap((item) => item.files.map((file) => [file.target, file.path])));
     for (const [target, source] of targets) {
-      assert.equal(readFileSync(join(root, target), "utf8"), readFileSync(source, "utf8"), target);
+      const installed = readFileSync(join(root, target), "utf8");
+      assert.equal(installed, readFileSync(source, "utf8"), target);
+      for (const [, specifier] of installed.matchAll(/from ["']([^"']+)["']/g)) {
+        if (!specifier.startsWith(".")) {
+          assert.ok(
+            Object.keys(starter.dependencies).some((pkg) => specifier === pkg || specifier.startsWith(pkg + "/")),
+            specifier,
+          );
+        }
+      }
     }
     assert.deepEqual(
       readdirSync(root, { recursive: true }).sort((a, b) => a.localeCompare(b)),
       [...initial, "src/components", "src/components/ui", ...targets.keys()].sort((a, b) => a.localeCompare(b)),
     );
-    assert.equal(
-      readFileSync(join(root, "package.json"), "utf8"),
-      readFileSync("packages/create-flyck/template/package.json", "utf8"),
-    );
+    assert.equal(readFileSync(join(root, "package.json"), "utf8"), manifest);
     const config = join(root, "check.json");
     writeFileSync(
       config,

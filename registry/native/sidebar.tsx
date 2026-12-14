@@ -13,6 +13,7 @@ import { ScrollViewContent, Text, View, useSafeAreaInsets, type ViewProps } from
 import { useScaledFontSize } from "flyck/kit";
 import { Button } from "./button";
 import { Stack } from "./layout";
+import { useDisclosure, type OverlayProps } from "./overlay";
 import { Sheet, SheetContent } from "./sheet";
 import { useColors } from "./theme";
 
@@ -33,33 +34,19 @@ export function useSidebar() {
   return state;
 }
 
-export interface SidebarProviderProps {
-  children: ReactNode;
-  defaultOpen?: boolean;
+export interface SidebarProviderProps extends OverlayProps {
   defaultOpenMobile?: boolean;
-  open?: boolean;
-  onOpenChange?: (value: boolean) => void;
 }
 
 /** Place Sidebar and SidebarInset directly under the full-screen provider. */
-export function SidebarProvider({
-  children,
-  defaultOpen = true,
-  defaultOpenMobile = false,
-  open: controlled,
-  onOpenChange,
-}: SidebarProviderProps) {
+export function SidebarProvider(props: SidebarProviderProps) {
+  const { children, defaultOpenMobile = false } = props;
   const { expanded } = useAdaptiveLayout(384);
-  const [internal, setInternal] = useState(defaultOpen);
+  const { open, setOpen } = useDisclosure({ ...props, defaultOpen: props.defaultOpen ?? true });
   const [openMobile, setOpenMobile] = useState(defaultOpenMobile);
-  const open = controlled ?? internal;
   useEffect(() => {
     if (expanded) setOpenMobile(false);
   }, [expanded]);
-  function setOpen(value: boolean) {
-    if (controlled === undefined) setInternal(value);
-    onOpenChange?.(value);
-  }
   function toggleSidebar() {
     if (expanded) setOpen(!open);
     else setOpenMobile(!openMobile);

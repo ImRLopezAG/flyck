@@ -9,7 +9,7 @@ import {
   useKeyboardInset,
   useSafeAreaInsets,
 } from "nitro-ui-renderer";
-import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "./button";
 import { useColors } from "./theme";
 
@@ -22,10 +22,13 @@ export type OverlayProps = {
 
 export function useDisclosure({ open, defaultOpen = false, onOpenChange }: OverlayProps) {
   const [internal, setInternal] = useState(defaultOpen);
-  function setOpen(next: boolean) {
-    if (open === undefined) setInternal(next);
-    onOpenChange?.(next);
-  }
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (open === undefined) setInternal(next);
+      onOpenChange?.(next);
+    },
+    [open, onOpenChange],
+  );
   return { open: open ?? internal, setOpen };
 }
 
@@ -77,6 +80,7 @@ export function Content({ children, side, showCloseButton = true }: ContentProps
   const { open, setOpen } = useOverlay();
   const colors = useColors();
   const { screenReader } = useAccessibility();
+  const dismiss = useCallback(() => setOpen(false), [setOpen]);
   if (!open) return null;
   const body = (
     <>
@@ -92,9 +96,9 @@ export function Content({ children, side, showCloseButton = true }: ContentProps
   );
   // Only the native modal isolates VoiceOver and TalkBack from the screen behind it.
   return side === "bottom" || screenReader ? (
-    <BottomPanel onDismiss={() => setOpen(false)}>{body}</BottomPanel>
+    <BottomPanel onDismiss={dismiss}>{body}</BottomPanel>
   ) : (
-    <ScreenPanel side={side} onDismiss={() => setOpen(false)}>
+    <ScreenPanel side={side} onDismiss={dismiss}>
       {body}
     </ScreenPanel>
   );
@@ -103,11 +107,24 @@ export function Content({ children, side, showCloseButton = true }: ContentProps
 type PanelProps = { children: ReactNode; onDismiss: () => void };
 
 export function BottomPanel({ children, onDismiss }: PanelProps) {
+  // A native swipe removes the presentation before notifying React. Remount only
+  // if the owner keeps this panel open after the dismissal request.
+  const [presentation, setPresentation] = useState(0);
+  function requestClose() {
+    onDismiss();
+    setPresentation((value) => value + 1);
+  }
   const { height } = useAdaptiveLayout();
   const keyboard = useKeyboardInset();
   const colors = useColors();
   return (
-    <BottomSheet open onDismiss={onDismiss} ios={{ detents: ["large"] }} style={{ background: colors.background }}>
+    <BottomSheet
+      key={presentation}
+      open
+      onDismiss={requestClose}
+      ios={{ detents: ["large"] }}
+      style={{ background: colors.background }}
+    >
       <ScrollView
         layout={{ flex: 0, maxHeight: Math.max(1, height - keyboard - 96) }}
         contentInsetAdjustmentBehavior="never"

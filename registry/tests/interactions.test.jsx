@@ -98,3 +98,28 @@ test("sortable headers reorder the virtualized list in both directions", () => {
   expect(tree.root.findByType("List").props.data).toEqual([2, 5, 1]);
   act(() => tree.unmount());
 });
+
+test("a recycled cell never shows another record's local state", () => {
+  function Stateful({ id }) {
+    const [value] = react.useState(id);
+    return <text>{value}</text>;
+  }
+  for (const compact of [true, false]) {
+    const table = render(
+      <DataTable
+        compact={compact}
+        data={["A", "B"]}
+        getRowId={String}
+        columns={[{ id: "record", header: "Record", cell: (id) => <Stateful id={id} /> }]}
+      />,
+    );
+    const { renderItem } = table.root.findByType("List").props;
+    const slot = render(renderItem({ item: "A" }));
+    act(() => slot.update(renderItem({ item: "B" })));
+    expect(slot.root.findByType(Stateful).findByType("text").children).toEqual(["B"]);
+    act(() => {
+      slot.unmount();
+      table.unmount();
+    });
+  }
+});

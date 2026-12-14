@@ -4,6 +4,7 @@ import test from "node:test";
 
 const read = (path) => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const { items } = JSON.parse(read("registry.json"));
+const starter = JSON.parse(read("packages/create-flyck/template/package.json")).dependencies;
 const components =
   "avatar badge button calendar card data-table dialog field input label select separator sheet sidebar switch toast".split(
     " ",
@@ -32,7 +33,17 @@ void test("every item installs exactly its local imports, pinned to one source t
           file.path,
           "registry/" + (module === "layout" ? engine : "native") + "/" + file.target.split("/").at(-1),
         );
-        for (const [, dependency] of read(file.path).matchAll(/from ["']\.\/([^"']+)["']/g)) visit(dependency);
+        for (const [, dependency] of read(file.path).matchAll(/from ["']([^"']+)["']/g)) {
+          if (dependency.startsWith("./")) {
+            visit(dependency.slice(2));
+          } else {
+            const pkg = dependency
+              .split("/")
+              .slice(0, dependency.startsWith("@") ? 2 : 1)
+              .join("/");
+            assert.ok(pkg in starter || (name === "avatar" && pkg === "@flyck/image"), id + " requires " + pkg);
+          }
+        }
       }
       visit(name);
       assert.equal(item.files.length, visited.size, id);

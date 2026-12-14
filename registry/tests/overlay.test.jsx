@@ -27,7 +27,18 @@ mock.module("flyck/kit", () => ({
   useToast: () => ({ custom }),
 }));
 mock.module("@flyck/ui", () => ({
-  BottomSheet: "sheet",
+  BottomSheet: ({ onDismiss, ...props }) => {
+    const [visible, setVisible] = react.useState(true);
+    return visible ? (
+      <sheet
+        {...props}
+        onDismiss={() => {
+          setVisible(false);
+          onDismiss();
+        }}
+      />
+    ) : null;
+  },
   Icon: "icon",
   ScrollView: "scroll",
   toast: { custom },
@@ -43,7 +54,10 @@ mock.module("nitro-ui-renderer", () => ({
   useSafeAreaInsets: () => ({ left: 0, right: 0, bottom: 34, top: 48 }),
 }));
 mock.module("../native/layout", () => ({ Row: "row", Stack: "stack" }));
-mock.module("../native/button", () => ({ Button: "button" }));
+const { useColors } = await import("../native/theme");
+mock.module("../native/button", () => ({
+  Button: (props) => <button {...props} background={useColors().background} />,
+}));
 
 const { Dialog, DialogContent, DialogTrigger } = await import("../native/dialog");
 const { Sheet, SheetContent } = await import("../native/sheet");
@@ -157,4 +171,49 @@ test("screen readers get a native modal instead of a visually overlaid route", (
   } finally {
     screenReader = false;
   }
+});
+
+test("an explicitly undefined selection stays controlled and can be cleared", () => {
+  const change = mock();
+  const renderSelect = (value) => (
+    <Select value={value} onValueChange={change} open>
+      <SelectTrigger accessibilityLabel="Country">
+        <SelectValue placeholder="Choose" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="us">USA</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+  const tree = render(renderSelect(undefined));
+  act(() => tree.root.findByProps({ accessibilityLabel: "USA" }).props.onPress());
+  expect(change).toHaveBeenCalledWith("us");
+  expect(tree.root.findAllByType("text")[0].children).toEqual(["Choose"]);
+  act(() => tree.update(renderSelect("us")));
+  act(() => tree.update(renderSelect(undefined)));
+  expect(tree.root.findAllByType("text")[0].children).toEqual(["Choose"]);
+  act(() => tree.unmount());
+});
+
+test("a route toast carries its theme into the action subtree", async () => {
+  const { ThemeProvider } = await import("../native/theme");
+  const { useToast } = await import("../native/toast");
+  function Route() {
+    const { toast } = useToast();
+    return <trigger onPress={() => toast({ title: "Saved", action: { label: "Undo", onPress() {} } })} />;
+  }
+  const route = render(
+    <ThemeProvider mode="dark" palette="slate">
+      <Route />
+    </ThemeProvider>,
+  );
+  act(() => route.root.findByType("trigger").props.onPress());
+  const [present] = custom.mock.calls.at(-1);
+  const root = render(present({ dismiss() {} }));
+  const action = root.root.findAllByType("button").find((node) => node.props.children === "Undo");
+  expect(action.props.background).toBe("#020618");
+  act(() => {
+    root.unmount();
+    route.unmount();
+  });
 });

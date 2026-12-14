@@ -1,7 +1,16 @@
 import { Icon } from "@flyck/ui";
 import { useScaledFontSize } from "flyck/kit";
 import { Text, View } from "nitro-ui-renderer";
-import { Children, Fragment, createContext, isValidElement, useContext, useState, type ReactNode } from "react";
+import {
+  Children,
+  Fragment,
+  createContext,
+  isValidElement,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "./button";
 import { Stack } from "./layout";
 import { BottomPanel, useDisclosure, type OverlayProps } from "./overlay";
@@ -50,11 +59,15 @@ function labelFor(children: ReactNode, value: string): string | undefined {
 export function Select(props: SelectProps) {
   const disclosure = useDisclosure(props);
   const [internal, setInternal] = useState(props.defaultValue);
-  const value = props.value ?? internal;
-  const label = value === undefined ? undefined : (labelFor(props.children, value) ?? value);
+  const controlled = "value" in props;
+  const value = controlled ? props.value : internal;
+  const label = useMemo(
+    () => (value === undefined ? undefined : (labelFor(props.children, value) ?? value)),
+    [props.children, value],
+  );
   function choose(next: string) {
     if (props.disabled) return;
-    if (props.value === undefined) setInternal(next);
+    if (!controlled) setInternal(next);
     disclosure.setOpen(false);
     if (value !== next) props.onValueChange?.(next);
   }

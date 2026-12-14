@@ -139,7 +139,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
         ItemSeparatorComponent={Divider}
         renderItem={({ item }) =>
           compact ? (
-            <Stack layout={{ gap: 0, paddingVertical: 4 }}>
+            <Stack key={getRowId(item)} layout={{ gap: 0, paddingVertical: 4 }}>
               {columns.map((column) => (
                 <TableRow key={column.id} layout={{ minHeight: 0 }}>
                   <Text layout={{ width: "36%", padding: 8 }} fontSize={scaled(13)} color={colors.mutedForeground}>
@@ -150,7 +150,7 @@ export function DataTable<T>(props: DataTableProps<T>) {
               ))}
             </Stack>
           ) : (
-            <TableRow>
+            <TableRow key={getRowId(item)}>
               {columns.map((column) => (
                 <TableCell key={column.id}>{column.cell(item)}</TableCell>
               ))}

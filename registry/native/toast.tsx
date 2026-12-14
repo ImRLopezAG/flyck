@@ -3,7 +3,7 @@ import { useScaledFontSize, useToast as useNativeToast } from "flyck/kit";
 import { Text } from "nitro-ui-renderer";
 import { Button } from "./button";
 import { Row, Stack } from "./layout";
-import { useColors } from "./theme";
+import { ThemeProvider, useColors, useResolvedTheme } from "./theme";
 
 export type ToastProps = {
   title: string;
@@ -19,13 +19,10 @@ export function Toast({
   action,
   variant,
   dismiss,
-  palette,
 }: ToastProps & {
   dismiss: () => void;
-  palette?: ReturnType<typeof useColors>;
 }) {
-  const defaults = useColors();
-  const colors = palette ?? defaults;
+  const colors = useColors();
   const scale = useScaledFontSize();
   const destructive = variant === "destructive";
   const foreground = destructive ? "#ffffff" : colors.foreground;
@@ -71,7 +68,7 @@ export function Toast({
   );
 }
 
-function show(queue: typeof nativeToast, props: ToastProps, palette?: ReturnType<typeof useColors>) {
+function show(queue: typeof nativeToast, props: ToastProps, theme?: ReturnType<typeof useResolvedTheme>) {
   // Flyck's presenter announces title/description and manages timers, swipe, keyboard and safe areas.
   const options = {
     title: props.title,
@@ -83,7 +80,14 @@ function show(queue: typeof nativeToast, props: ToastProps, palette?: ReturnType
     offset: 16,
     swipeToDismiss: true,
   } as const;
-  return queue.custom(({ dismiss }) => <Toast {...props} dismiss={dismiss} palette={palette} />, options);
+  return queue.custom(
+    ({ dismiss }) => (
+      <ThemeProvider {...theme}>
+        <Toast {...props} dismiss={dismiss} />
+      </ThemeProvider>
+    ),
+    options,
+  );
 }
 
 export const toast = Object.assign((props: ToastProps) => show(nativeToast, props), {
@@ -93,6 +97,6 @@ export const toast = Object.assign((props: ToastProps) => show(nativeToast, prop
 // Capture this route's palette and window before crossing into the native overlay's separate root.
 export function useToast() {
   const queue = useNativeToast();
-  const palette = useColors();
-  return { toast: (props: ToastProps) => show(queue, props, palette), dismiss: (id: string) => queue.dismiss(id) };
+  const theme = useResolvedTheme();
+  return { toast: (props: ToastProps) => show(queue, props, theme), dismiss: (id: string) => queue.dismiss(id) };
 }

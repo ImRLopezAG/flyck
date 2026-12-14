@@ -17,9 +17,14 @@ export function ThemeProvider({
   return <Theme.Provider value={value}>{children}</Theme.Provider>;
 }
 
-export function useColors() {
+export function useResolvedTheme() {
   const { palette, mode } = useContext(Theme);
   const scheme = useColorScheme();
   const resolved = mode ?? (scheme === "dark" ? "dark" : "light");
-  return useMemo(() => colorsFor(palette, resolved), [palette, resolved]);
+  return { palette, mode: resolved } as const;
+}
+
+export function useColors() {
+  const { palette, mode } = useResolvedTheme();
+  return useMemo(() => colorsFor(palette, mode), [palette, mode]);
 }
