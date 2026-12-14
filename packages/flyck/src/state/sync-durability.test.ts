@@ -550,3 +550,53 @@ it("does not rebuild a still-live paused mutation when the same client reconnect
     disconnect();
   }
 });
+
+it("prevents a second Query mutation from overwriting a pending ID", async () => {
+  const data = memoryStorage();
+  network(false);
+  const client = new QueryClient();
+  const stop = connectOfflineMutations(client);
+  const send = vi.fn(async (n: number) => n);
+  const write = (n: number) =>
+    new MutationObserver(client, {
+      mutationKey: ["write"],
+      meta: { offlineMutationId: "unique" },
+      mutationFn: send,
+    }).mutate(n);
+  const original = write(1);
+  await expect(write(2)).rejects.toThrow("outstanding write");
+  expect(JSON.parse(data.get(key)!)).toMatchObject([{ state: { variables: 1 } }]);
+  network(true);
+  await original;
+  expect(send).toHaveBeenCalledOnce();
+  expect(data.has(key)).toBe(false);
+  stop();
+});
+
+it("cancels the queued owner when an unrelated online mutation has the same metadata", async () => {
+  const data = memoryStorage();
+  network(true);
+  const client = new QueryClient();
+  const stop = connectOfflineMutations(client);
+  const meta = { offlineMutationId: "shared" };
+  const queued = client.getMutationCache().build(client, {
+    mutationKey: ["queued"],
+    scope: { id: "flyck/offline" },
+    meta,
+    mutationFn: async () => {
+      throw { status: 412 };
+    },
+  });
+  await expect(queued.execute(undefined)).rejects.toMatchObject({ status: 412 });
+  const online = client.getMutationCache().build(client, {
+    mutationKey: ["online"],
+    meta,
+    mutationFn: async () => {},
+  });
+  await online.execute(undefined);
+  expect(data.has(key)).toBe(true);
+  cancelOfflineMutation(client, "shared");
+  expect(client.getMutationCache().getAll()).toEqual([online]);
+  expect(data.has(key)).toBe(false);
+  stop();
+});
