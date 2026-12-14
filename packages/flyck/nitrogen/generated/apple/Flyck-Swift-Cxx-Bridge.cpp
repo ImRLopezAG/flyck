@@ -30,6 +30,7 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpecSwift.hpp>
+#include <Flyck/private/HybridSharedSnapshotSpecSwift.hpp>
 #include <Flyck/private/HybridViewInspectorSpecSwift.hpp>
 #include <Flyck/private/InspectedFrame-Swift.hpp>
 #include <Flyck/private/InspectedAccessibility-Swift.hpp>
@@ -424,6 +425,16 @@ namespace margelo::nitro::flyck::swift_bridge {
   void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSecureRandomSpec_(const std::shared_ptr<HybridObject>& value) {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSecureRandomSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridSecureRandomSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_ create_std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck::HybridSharedSnapshotSpecSwift>(::Flyck::HybridSharedSnapshotSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck__HybridSharedSnapshotSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck::HybridSharedSnapshotSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridSharedSnapshotSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
   }
 

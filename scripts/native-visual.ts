@@ -33,6 +33,25 @@ export function assertVisual(platform: Platform, bytes: Buffer) {
   }
 }
 
+export function captureScreen(platform: Platform, device: string, file: string) {
+  const options = { maxBuffer: 16 * 1024 * 1024, timeout: 15000 };
+  if (platform === "ios") {
+    execFileSync("xcrun", ["simctl", "io", device, "screenshot", "--type=png", file], options);
+  } else {
+    writeFileSync(file, execFileSync("adb", ["-s", device, "exec-out", "screencap", "-p"], options));
+  }
+}
+
+export async function runHarness(platform: Platform, device: string, filter: string) {
+  const child = spawn("bun", ["run", `test:${platform}`, "--device", device, "--test-timeout", "30000", filter], {
+    cwd: resolve(import.meta.dirname, "../packages/examples/chat-bench"),
+    stdio: "inherit",
+    env: { ...process.env, FLYCK_GRANT_DEVICES: "none" },
+  });
+  const [code] = await once(child, "exit");
+  return code;
+}
+
 async function run(platform: Platform, device: string) {
   const out = resolve(import.meta.dirname, "../native-visual", platform);
   mkdirSync(out, { recursive: true });
@@ -45,12 +64,7 @@ async function run(platform: Platform, device: string) {
     if (request.url === "/ready") return response.end("visual");
     if (request.url !== "/shot" || captured) return response.writeHead(404).end();
     try {
-      const options = { maxBuffer: 16 * 1024 * 1024, timeout: 15000 };
-      if (platform === "ios") {
-        execFileSync("xcrun", ["simctl", "io", device, "screenshot", "--type=png", file], options);
-      } else {
-        writeFileSync(file, execFileSync("adb", ["-s", device, "exec-out", "screencap", "-p"], options));
-      }
+      captureScreen(platform, device, file);
       assertVisual(platform, readFileSync(file));
       captured = true;
       response.end("ok");
@@ -63,16 +77,7 @@ async function run(platform: Platform, device: string) {
   server.listen(9878, "127.0.0.1");
   await once(server, "listening");
   try {
-    const child = spawn(
-      "bun",
-      ["run", `test:${platform}`, "--device", device, "--test-timeout", "30000", "native-visual.harness"],
-      {
-        cwd: resolve(import.meta.dirname, "../packages/examples/chat-bench"),
-        stdio: "inherit",
-        env: { ...process.env, FLYCK_GRANT_DEVICES: "none" },
-      },
-    );
-    const [code] = await once(child, "exit");
+    const code = await runHarness(platform, device, "native-visual.harness");
     if (code !== 0 || !captured)
       throw new Error(`Native visual harness exited ${code}, screenshot verified: ${captured}`);
   } finally {

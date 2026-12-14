@@ -1,0 +1,367 @@
+// Copy beside the installed files to capture one scene at a time from a full-screen route.
+import { View } from "nitro-ui-renderer";
+import { Button } from "./button";
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
+import { Field, FieldError, FieldLabel } from "./field";
+import { Input } from "./input";
+import { Switch } from "./switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "./dialog";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./sheet";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "./select";
+import { Calendar } from "./calendar";
+import { DataTable } from "./data-table";
+import { Sidebar, SidebarContent, SidebarInset, SidebarMenuButton, SidebarProvider, SidebarTrigger } from "./sidebar";
+import { Toast } from "./toast";
+import { Stack, Row } from "./layout";
+import { ThemeProvider, useColors } from "./theme";
+import type { Mode, Palette } from "./palette";
+
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
+import { AlertDialog } from "./alert-dialog";
+import { Alert } from "./alert";
+import { AspectRatio } from "./aspect-ratio";
+import { Breadcrumb } from "./breadcrumb";
+import { ButtonGroup } from "./button-group";
+import { Carousel } from "./carousel";
+import { Chart } from "./chart";
+import { Checkbox } from "./checkbox";
+import { Collapsible, CollapsibleTrigger } from "./collapsible";
+import { Combobox } from "./combobox";
+import { Command } from "./command";
+import { ContextMenu } from "./context-menu";
+import { DatePicker } from "./date-picker";
+import { DirectionProvider } from "./direction";
+import { Drawer, DrawerContent, DrawerTrigger } from "./drawer";
+import { DropdownMenu } from "./dropdown-menu";
+import { Empty } from "./empty";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
+import { InputGroup } from "./input-group";
+import { InputOTP } from "./input-otp";
+import { Item } from "./item";
+import { Kbd } from "./kbd";
+import { Menubar } from "./menubar";
+import { NativeSelect } from "./native-select";
+import { NavigationMenu } from "./navigation-menu";
+import { Pagination } from "./pagination";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Progress } from "./progress";
+import { RadioGroup } from "./radio-group";
+import { Resizable } from "./resizable";
+import { ScrollArea } from "./scroll-area";
+import { Skeleton } from "./skeleton";
+import { Slider } from "./slider";
+import { toast as notify } from "./sonner";
+import { Spinner } from "./spinner";
+import { Table } from "./table";
+import { Tabs } from "./tabs";
+import { Textarea } from "./textarea";
+import { ToggleGroup } from "./toggle-group";
+import { Toggle } from "./toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+import { Typography } from "./typography";
+const noop = () => {};
+const options = [
+  { label: "Paid", value: "paid" },
+  { label: "Pending", value: "pending" },
+];
+const links = [
+  { id: "home", title: "Home", onPress: noop },
+  { id: "shop", title: "Shop", onPress: noop },
+];
+const rows = [
+  { id: "INV001", status: "Paid" },
+  { id: "INV002", status: "Pending" },
+];
+export const scenes = [
+  "entry",
+  "selection",
+  "navigation",
+  "messages",
+  "menus",
+  "search",
+  "report",
+  "controls",
+  "buttons",
+  "dialog",
+  "sheet",
+  "select",
+  "calendar",
+  "toast",
+  "sidebar",
+  "data-table",
+] as const;
+type Scene = (typeof scenes)[number];
+
+function Content({ scene }: { scene: Scene }) {
+  switch (scene) {
+    case "entry":
+      return (
+        <Stack>
+          <NativeSelect label="Status" options={options} value="paid" onValueChange={noop} />
+          <DatePicker label="Start" value="2026-12-14" onValueChange={noop} />
+          <InputGroup label="Price" prefix="$" value="49" onChangeText={noop} />
+          <InputOTP label="Security code" value="123" onChangeText={noop} />
+          <Textarea label="Notes" value="Delivered" onChangeText={noop} />
+        </Stack>
+      );
+    case "selection":
+      return (
+        <Stack>
+          <Checkbox label="Include shipping" checked onCheckedChange={noop} />
+          <RadioGroup label="Status" options={options} value="paid" onValueChange={noop} />
+          <Slider label="Amount" value={30} onValueChange={noop} />
+          <Toggle label="Bold" pressed onPressedChange={noop} />
+          <ToggleGroup label="Filters" options={options} type="multiple" value={["paid"]} onValueChange={noop} />
+          <Progress label="Uploaded" value={72} />
+          <Spinner />
+          <Skeleton />
+        </Stack>
+      );
+    case "navigation":
+      return (
+        <DirectionProvider dir="rtl">
+          <Stack>
+            <Breadcrumb ancestors={links} current="Orders" />
+            <NavigationMenu items={links} activeId="home" />
+            <ButtonGroup
+              items={[
+                { id: "edit", children: "Edit" },
+                { id: "copy", children: "Copy" },
+              ]}
+            />
+            <Tabs
+              items={[
+                { id: "one", title: "Orders", render: () => <Item title="Order 1" variant="outline" /> },
+                { id: "two", title: "Customers", render: () => null },
+              ]}
+            />
+            <Pagination page={2} pageCount={4} onPageChange={noop} />
+            <Kbd accessibilityLabel="Command K">⌘ K</Kbd>
+          </Stack>
+        </DirectionProvider>
+      );
+    case "messages":
+      return (
+        <Stack>
+          <Alert title="Payment failed" variant="destructive" description="Try another card." />
+          <AlertDialog options={{ title: "Remove order?", action: "Remove", destructive: true, onConfirm: noop }}>
+            Remove
+          </AlertDialog>
+          <Accordion defaultValue="details">
+            <AccordionItem value="details">
+              <AccordionTrigger>Details</AccordionTrigger>
+              <AccordionContent>
+                <Typography>Shipping included</Typography>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
+          <Collapsible>
+            <CollapsibleTrigger>History</CollapsibleTrigger>
+          </Collapsible>
+          <Empty title="No invoices" action={<Button onPress={() => notify.success("Created")}>Create</Button>} />
+        </Stack>
+      );
+    case "menus":
+      return (
+        <Stack>
+          <DropdownMenu title="File" items={links} />
+          <Menubar menus={[{ title: "File", items: links }]} />
+          <ContextMenu items={links}>
+            <Typography>Hold for actions</Typography>
+          </ContextMenu>
+          <Drawer>
+            <DrawerTrigger>Details</DrawerTrigger>
+            <DrawerContent>
+              <Typography>Details</Typography>
+            </DrawerContent>
+          </Drawer>
+          <HoverCard>
+            <HoverCardTrigger>Profile</HoverCardTrigger>
+            <HoverCardContent>Preview</HoverCardContent>
+          </HoverCard>
+          <Popover>
+            <PopoverTrigger>Options</PopoverTrigger>
+            <PopoverContent>More options</PopoverContent>
+          </Popover>
+          <Tooltip>
+            <TooltipTrigger>Help</TooltipTrigger>
+            <TooltipContent>Get help</TooltipContent>
+          </Tooltip>
+        </Stack>
+      );
+    case "search":
+      return (
+        <Stack>
+          <Combobox label="Status" items={options} />
+          <Command items={options} onSelect={noop} />
+          <Carousel height={100}>
+            <Typography>First slide</Typography>
+            <Typography>Second slide</Typography>
+          </Carousel>
+          <AspectRatio ratio={4}>
+            <Skeleton layout={{ flex: 1 }} />
+          </AspectRatio>
+        </Stack>
+      );
+    case "report":
+      return (
+        <Resizable
+          first={
+            <ScrollArea>
+              <Chart
+                label="Orders"
+                data={[
+                  { label: "Mon", value: 4 },
+                  { label: "Tue", value: 12 },
+                ]}
+              />
+            </ScrollArea>
+          }
+          second={
+            <Table
+              rows={rows}
+              getRowId={(row) => row.id}
+              columns={[{ id: "status", header: "Status", cell: (row) => row.status }]}
+            />
+          }
+        />
+      );
+    case "controls":
+      return (
+        <Card>
+          <CardHeader>
+            <CardTitle>Notifications</CardTitle>
+            <CardDescription>Manage email delivery.</CardDescription>
+            <CardAction>
+              <Switch checked accessibilityLabel="Email delivery" />
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <Field>
+              <FieldLabel>Email</FieldLabel>
+              <Input focused defaultValue="ada@" />
+              <FieldError>Enter a valid email.</FieldError>
+            </Field>
+          </CardContent>
+          <CardFooter>
+            <Button>Save</Button>
+          </CardFooter>
+        </Card>
+      );
+    case "buttons":
+      return (
+        <Stack>
+          {(["default", "secondary", "outline", "ghost", "destructive", "link"] as const).map((variant) => (
+            <Button key={variant} variant={variant}>
+              {variant}
+            </Button>
+          ))}
+          <Row>
+            <Button size="xs">Tiny</Button>
+            <Button size="sm">Small</Button>
+            <Button size="lg">Large</Button>
+          </Row>
+          <Row>
+            <Button disabled>Disabled</Button>
+            <Button loading>Wait</Button>
+            <Button focused>Focus</Button>
+          </Row>
+          <Switch accessibilityLabel="Muted" disabled />
+        </Stack>
+      );
+    case "dialog":
+      return (
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Edit profile</DialogTitle>
+              <DialogDescription>Make changes here.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose>Done</DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      );
+    case "sheet":
+      return (
+        <Sheet defaultOpen>
+          <SheetContent>
+            <SheetHeader>
+              <SheetTitle>Account</SheetTitle>
+              <SheetDescription>Update your email.</SheetDescription>
+            </SheetHeader>
+          </SheetContent>
+        </Sheet>
+      );
+    case "select":
+      return (
+        <Select defaultValue="apple" defaultOpen>
+          <SelectTrigger accessibilityLabel="Fruit">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="apple">Apple</SelectItem>
+            <SelectItem value="pear" disabled>
+              Pear
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      );
+    case "calendar":
+      return <Calendar today={new Date(2026, 11, 14)} defaultSelected={new Date(2026, 11, 16)} />;
+    case "toast":
+      return <Toast title="Saved" description="Delivery updated." dismiss={() => {}} />;
+    case "sidebar":
+      return (
+        <SidebarProvider defaultOpenMobile>
+          <Sidebar>
+            <SidebarContent>
+              <SidebarMenuButton isActive>Inbox</SidebarMenuButton>
+            </SidebarContent>
+          </Sidebar>
+          <SidebarInset>
+            <SidebarTrigger />
+          </SidebarInset>
+        </SidebarProvider>
+      );
+    case "data-table":
+      return (
+        <DataTable
+          data={rows}
+          getRowId={(row) => row.id}
+          columns={[
+            { id: "id", header: "Invoice", cell: (row) => row.id, compare: (a, b) => a.id.localeCompare(b.id) },
+            { id: "status", header: "Status", cell: (row) => row.status },
+          ]}
+        />
+      );
+  }
+}
+
+function Surface({ scene }: { scene: Scene }) {
+  return (
+    <View
+      layout={{ flex: 1, padding: scene === "sidebar" ? 0 : 16, justifyContent: "center" }}
+      style={{ background: useColors().background }}
+    >
+      <Content scene={scene} />
+    </View>
+  );
+}
+
+export function Fixture({ mode, scene, palette }: { mode: Mode; scene: Scene; palette?: Palette }) {
+  return (
+    <ThemeProvider mode={mode} palette={palette}>
+      <Surface scene={scene} />
+    </ThemeProvider>
+  );
+}

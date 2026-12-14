@@ -69,6 +69,10 @@
       "types": "./dist/extensions/index.d.ts",
       "import": "./dist/extensions/index.js"
     },
+    "./motion": {
+      "types": "./dist/motion/index.d.ts",
+      "import": "./dist/motion/index.js"
+    },
     "./kit": {
       "types": "./dist/kit/index.d.ts",
       "import": "./dist/kit/index.js"

@@ -155,6 +155,20 @@
         "language": "swift"
       }
     },
+    "SharedSnapshot": {
+      "android": {
+        "implementation": {
+          "className": "HybridSharedSnapshot"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSharedSnapshot"
+        },
+        "language": "swift"
+      }
+    },
     "ViewInspector": {
       "android": {
         "implementation": {

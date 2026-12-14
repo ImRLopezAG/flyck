@@ -82,3 +82,48 @@ export `setHttpImpl`. The packed database native bridge imports that name, so
 opening a database can fail while linking that module, even for a local database,
 before sync starts. The workspace patch supplies it; packed packages ship no
 patch. Capability gating or a development warning needs a separate change.
+
+## Studio motion validation
+
+Run the focused source checks from the repository root. These work without building packages, generating routes or preparing a native app. The two tracked Nitrogen declarations match the module's runtime exports. The classes and their members are declared in the spec.
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bunx tsc -p packages/examples/chat-bench/tsconfig.studio.json
+bunx tsc -p registry --noEmit
+bunx tsc -p tsconfig.json
+bunx vp test run scripts/{native-motion,native-visual,perf}.test.ts --typecheck.enabled=false
+(cd packages/flyck && bunx vp test run src/native/events.test.ts src/motion/motion.test.tsx --typecheck.enabled=false)
+bun test --isolate registry/tests/{overlay,controls,interactions}.test.jsx packages/examples/chat-bench/test/experience-{chat,form,native}.test.ts
+```
+
+### Capture only on main
+
+The capture command checks the local branch before invoking Nitro's Debug build and test runner. Use a prepared chat-bench workspace on main with the normal native dependencies and generated bindings. Use the same portrait iOS simulator and Android emulator across revisions, with comparable logical sizes, fixed refresh, light appearance, default font scale, locale and OS. Record those settings and the main commit alongside each run. Forward Android's port 9878 as for native-visual. Run one command at a time.
+
+```sh
+out=native-visual/baseline
+adb -s "$ANDROID_SERIAL" reverse tcp:9878 tcp:9878
+# Turn Reduce Motion off and set Android animator duration scale to 1x.
+bun scripts/native-motion.ts capture ios "$IOS_UDID" standard "$out"
+bun scripts/native-motion.ts capture android "$ANDROID_SERIAL" standard "$out"
+# Turn Reduce Motion on and set Android animator duration scale to zero.
+bun scripts/native-motion.ts capture ios "$IOS_UDID" reduced "$out"
+bun scripts/native-motion.ts capture android "$ANDROID_SERIAL" reduced "$out"
+```
+
+Wait for each terminal prompt. Activate **Stream replies** once, then **Start stream** when prompted, within 30 seconds each. Keep the screen unobstructed. The runner temporarily copies the registry switch, button and StyleX layout into the app as a consumer would. Studio supplies ChatSession, inline Markdown parsing and native RichText measurement and rendering. The first tap reverses a 200 ms reply exit after 40 ms. An interrupted exit must never complete. Reduced motion must complete immediately and only once. Both modes must settle with the switch on. The second tap starts three runs of 120 chunks at 35 ms spacing, with 16 switch updates per run. The visible reply keeps the last 200 characters. Each run must commit at least 60 visible text updates to allow batching while detecting a stalled render.
+
+Inspect the first baseline before accepting it. Check switch position, thumb, button corners, legibility and clipping on both platforms. Repeat on a later main revision with a fresh output directory, e.g. `out=native-visual/candidate`. Existing capture directories are rejected. Keep both sets of PNGs and raw display windows.
+
+```sh
+bun scripts/native-motion.ts compare native-visual/baseline native-visual/candidate
+```
+
+The comparison requires both modes on both platforms. Settled pixels must match the corresponding platform baseline exactly outside the top 8% and bottom 10% system regions. At least 50 pixels must change around the upper left between off and on. Their centroid must agree across platforms within five percentage points per axis. This checks alignment while allowing platform-specific text rendering. Inspect intentional differences before replacing a baseline.
+
+Each run needs at least three native display callback windows. The report compares interval-weighted mean milliseconds, fraction of intervals exceeding 1.5 refresh periods, and worst interval milliseconds. A median increase above the larger of 5% or twice the baseline median absolute deviation fails, as in the list benchmark. Missing evidence and device or refresh changes also fail. Debug display callbacks measure main-thread cadence. GPU presentation, release performance, full transcript scrolling and the remaining registry controls need separate profiling.
+
+### Accessibility pass
+
+The fixture checks the system reduced motion value and Flyck audit issues. The audit covers registered controls only. Repeat separately with VoiceOver or TalkBack where available, using Accessibility Inspector on a simulator without VoiceOver. Verify focus order, the Stream replies label and checked state after activation, the Start stream button role, focus stability while text changes, and touch bounds of at least 44 pt on iOS or 48 dp on Android. Repeat with large text. Record any failures and keep focus outlines and enlarged text out of the pixel baseline. Speech, focus traversal and intermediate animation frames require human inspection.
