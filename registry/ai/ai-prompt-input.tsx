@@ -45,7 +45,7 @@ export function PromptInput({
       style={{ background: c.card, borderColor: c.input, cornerRadius: 14 }}
     >
       {attachments && files.length > 0 && (
-        <ScrollView layout={{ maxHeight: 144, flexShrink: 1 }} contentInsetAdjustmentBehavior="never">
+        <ScrollView layout={{ height: files.length === 1 ? 96 : 144, flex: 0 }} contentInsetAdjustmentBehavior="never">
           <ScrollViewContent layout={{ gap: 8 }}>
             {files.map((file) => (
               <Attachment
@@ -60,7 +60,6 @@ export function PromptInput({
         </ScrollView>
       )}
       <TextField
-        label={placeholder}
         placeholder={placeholder}
         borderless
         multiline={{ maxLines: 6 }}

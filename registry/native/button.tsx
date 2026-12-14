@@ -101,6 +101,7 @@ export function Button({
           }}
           style={{
             background,
+            cornerRadius: 8,
             opacity: inactive ? 0.5 : 1,
             borderColor: focused ? c.ring : c.dark ? c.input : c.border,
             boxShadow: focused
@@ -116,6 +117,7 @@ export function Button({
             typeof node === "string" || typeof node === "number" ? (
               <Text
                 key={i}
+                iosRenderer="label"
                 layout={{ flexShrink: 1 }}
                 color={color ?? foreground}
                 fontWeight="medium"

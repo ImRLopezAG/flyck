@@ -40,7 +40,7 @@ export function TestResults({ results, height = 320 }: { results: readonly TestR
 
   return (
     <Stack>
-      <Copy>{`${results.length} tests · ${failures} failed`}</Copy>
+      <Copy>{`${results.length} ${results.length === 1 ? "test" : "tests"} · ${failures} failed`}</Copy>
       <Button
         variant="outline"
         selected={failuresOnly}
@@ -52,7 +52,7 @@ export function TestResults({ results, height = 320 }: { results: readonly TestR
         {failuresOnly ? "Show all tests" : "Show failures only"}
       </Button>
       <List<Row>
-        layout={{ height }}
+        layout={{ flex: 0, height, minHeight: height, maxHeight: height }}
         data={rows}
         keyExtractor={(row) => row.id}
         extraData={expanded}

@@ -112,6 +112,9 @@ function Content({ scene }: { scene: Scene }) {
   const [bold, setBold] = useState(true);
   const [filters, setFilters] = useState(["paid"]);
   const [page, setPage] = useState(2);
+  const [email, setEmail] = useState("ada@");
+  const [saved, setSaved] = useState(false);
+  const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   switch (scene) {
     case "entry":
       return (
@@ -258,12 +261,21 @@ function Content({ scene }: { scene: Scene }) {
           <CardContent>
             <Field>
               <FieldLabel>Email</FieldLabel>
-              <Input focused defaultValue="ada@" />
-              <FieldError>Enter a valid email.</FieldError>
+              <Input
+                focused
+                value={email}
+                onChangeText={(next) => {
+                  setEmail(next);
+                  setSaved(false);
+                }}
+              />
+              {!valid && <FieldError>Enter a valid email.</FieldError>}
             </Field>
           </CardContent>
           <CardFooter>
-            <Button>Save</Button>
+            <Button disabled={!valid} onPress={() => setSaved(true)}>
+              {saved ? "Saved" : "Save"}
+            </Button>
           </CardFooter>
         </Card>
       );

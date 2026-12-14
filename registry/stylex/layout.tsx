@@ -11,25 +11,37 @@ const styles = stylex.create({
 });
 
 export function Row(props: ViewProps) {
-  return <View {...stylex.props(styles.row)} {...props} />;
+  return <Frame {...stylex.props(styles.row)} overrides={props} />;
 }
 
 export function Stack(props: ViewProps) {
-  return <View {...stylex.props(styles.stack)} {...props} />;
+  return <Frame {...stylex.props(styles.stack)} overrides={props} />;
 }
 
 export function ButtonFace(props: ViewProps) {
-  return <View {...stylex.props(styles.button)} {...props} />;
+  return <Frame {...stylex.props(styles.button)} overrides={props} />;
 }
 
 export function InputFrame(props: ViewProps) {
-  return <View {...stylex.props(styles.input)} {...props} />;
+  return <Frame {...stylex.props(styles.input)} overrides={props} />;
 }
 
 export function CardFrame(props: ViewProps) {
-  return <View {...stylex.props(styles.card)} {...props} />;
+  return <Frame {...stylex.props(styles.card)} overrides={props} />;
 }
 
 export function CardInset(props: ViewProps) {
-  return <View {...stylex.props(styles.inset)} {...props} />;
+  return <Frame {...stylex.props(styles.inset)} overrides={props} />;
+}
+
+// Preserve compiled spacing and radii when the caller overrides individual native properties.
+function Frame({ overrides, ...base }: ViewProps & { overrides: ViewProps }) {
+  return (
+    <View
+      {...base}
+      {...overrides}
+      layout={{ ...base.layout, ...overrides.layout }}
+      style={{ ...base.style, ...overrides.style }}
+    />
+  );
 }

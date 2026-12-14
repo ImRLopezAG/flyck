@@ -46,7 +46,7 @@ export const Route = createFileRoute("/settings/")({
                       title="Native Studio"
                       icon={{ ios: "square.grid.2x2" }}
                       disclosure
-                      onPress={() => void router.navigate({ to: "/settings/studio/form" })}
+                      onPress={() => void router.navigate({ to: "/settings/studio" })}
                     />
                   ) : null}
                   {index === 1 && q === "" ? (

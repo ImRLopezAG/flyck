@@ -39,7 +39,13 @@ export function Badge({
     >
       {Children.map(children, (child) =>
         typeof child === "string" || typeof child === "number" ? (
-          <Text color={foreground} fontSize={scaled(12)} lineHeight={scaled(16)} fontWeight="medium">
+          <Text
+            iosRenderer="label"
+            color={foreground}
+            fontSize={scaled(12)}
+            lineHeight={scaled(16)}
+            fontWeight="medium"
+          >
             {String(child)}
           </Text>
         ) : (

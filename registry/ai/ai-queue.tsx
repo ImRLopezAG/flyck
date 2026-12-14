@@ -19,7 +19,7 @@ export function Queue({
 }) {
   return (
     <List<PublicEvent>
-      layout={{ height }}
+      layout={{ flex: 0, height, minHeight: height, maxHeight: height }}
       data={items}
       keyExtractor={(item) => item.id}
       extraData={[onCancel, onMove, onRetry]}

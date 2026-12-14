@@ -11,6 +11,7 @@ export function Copy({ children, muted }: { children: string | string[]; muted?:
   const scaled = useScaledFontSize();
   return (
     <Text
+      iosRenderer="label"
       layout={{ flexShrink: 1 }}
       color={muted ? colors.mutedForeground : colors.foreground}
       fontSize={scaled(muted ? 14 : 16)}

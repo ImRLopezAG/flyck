@@ -21,7 +21,7 @@ import { ThemeProvider } from "@/components/ui/theme";
 
 const demo: ChatProvider = async ({ messages, signal, text, part }) => {
   for (const word of ["Received ", String(messages.length), " messages."]) {
-    await new Promise((resolve) => setTimeout(resolve, 150));
+    await new Promise<void>((resolve) => setTimeout(resolve, 150));
     if (signal.aborted) return;
     text(word);
   }

@@ -41,7 +41,7 @@ export function Attachment({
       style={{ cornerRadius: 10, borderColor: colors.border, background: colors.card }}
     >
       {preview}
-      <Stack layout={{ flex: 1, minWidth: 100, gap: 2 }}>
+      <Stack layout={{ flex: 1, minWidth: onCancel || onRetry ? 100 : 192, gap: 2 }}>
         <Copy>{file.name}</Copy>
         <Copy muted>
           {[

@@ -50,7 +50,12 @@ export function AvatarFallback({ children }: { children: string }) {
   const diameter = useContext(Diameter);
   return (
     <View layout={{ flex: 1, alignItems: "center", justifyContent: "center" }} style={{ background: c.muted }}>
-      <Text color={c.mutedForeground} fontSize={scaled(diameter === 24 ? 12 : 14)}>
+      <Text
+        numberOfLines={1}
+        iosRenderer="core-text"
+        color={c.mutedForeground}
+        fontSize={scaled(diameter === 24 ? 12 : 14)}
+      >
         {children}
       </Text>
     </View>

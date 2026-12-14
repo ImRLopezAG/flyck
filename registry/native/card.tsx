@@ -41,7 +41,13 @@ export function CardAction(props: ViewProps) {
 export function CardTitle({ children }: { children: string }) {
   const scaled = useScaledFontSize();
   return (
-    <Text color={useColors().cardForeground} fontSize={scaled(16)} fontWeight="semibold" lineHeight={scaled(16)}>
+    <Text
+      iosRenderer="label"
+      color={useColors().cardForeground}
+      fontSize={scaled(16)}
+      fontWeight="semibold"
+      lineHeight={scaled(16)}
+    >
       {children}
     </Text>
   );
@@ -50,7 +56,7 @@ export function CardTitle({ children }: { children: string }) {
 export function CardDescription({ children }: { children: string }) {
   const scaled = useScaledFontSize();
   return (
-    <Text color={useColors().mutedForeground} fontSize={scaled(14)} lineHeight={scaled(20)}>
+    <Text iosRenderer="label" color={useColors().mutedForeground} fontSize={scaled(14)} lineHeight={scaled(20)}>
       {children}
     </Text>
   );

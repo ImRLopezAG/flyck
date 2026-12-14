@@ -1,6 +1,6 @@
 # Native Studio
 
-Open **You → Settings → Developer → Native Studio**. The host routes live under [Settings](../app/settings/studio). Their native tabs use SF Symbols and scroll minimization where available on iOS, and drawable icons with labeled Material navigation on Android. The host uses the existing sign-in guard. The examples use English copy.
+Open **You → Settings → Developer → Native Studio**. The host routes live under [Settings](../app/settings/studio). The examples share the Settings navigation stack and the host uses the existing sign-in guard. The examples use English copy.
 
 ## Choose a styling backend
 

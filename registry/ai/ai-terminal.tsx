@@ -47,7 +47,7 @@ export function Terminal({
     <Stack layout={{ padding: 12 }} style={{ background: colors.muted, cornerRadius: 10 }}>
       <Copy muted>{`Output · last ${history.length} of ${lines.length} lines`}</Copy>
       <List<LogLine>
-        layout={{ height }}
+        layout={{ flex: 0, height, minHeight: height, maxHeight: height }}
         data={history}
         keyExtractor={(line) => line.id}
         extraData={presentation}

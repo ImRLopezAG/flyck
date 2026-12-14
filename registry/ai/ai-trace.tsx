@@ -26,7 +26,7 @@ export function Trace({
   return (
     <Disclosure title={`${title} (${events.length})`}>
       <List<PublicEvent>
-        layout={{ height }}
+        layout={{ flex: 0, height, minHeight: height, maxHeight: height }}
         data={events}
         keyExtractor={(event) => event.id}
         ListEmptyComponent={<Copy muted>No activity</Copy>}

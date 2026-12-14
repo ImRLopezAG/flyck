@@ -10,7 +10,16 @@ import {
   useKeyboardInset,
   useSafeAreaInsets,
 } from "nitro-ui-renderer";
-import { createContext, useCallback, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { Button } from "./button";
 import { useColors } from "./theme";
 
@@ -110,6 +119,9 @@ type PanelProps = { children: ReactNode; onDismiss: () => void };
 export function BottomPanel({ children, onDismiss }: PanelProps) {
   // A native swipe removes the presentation before notifying React. Remount only
   // if the owner keeps this panel open after the dismissal request.
+  // Attach the host to the renderer before Android moves it into a dialog window.
+  const [mounted, setMounted] = useState(false);
+  useLayoutEffect(() => setMounted(true), []);
   const [presentation, setPresentation] = useState(0);
   function requestClose() {
     onDismiss();
@@ -121,13 +133,17 @@ export function BottomPanel({ children, onDismiss }: PanelProps) {
   return (
     <BottomSheet
       key={presentation}
-      open
+      open={mounted}
       onDismiss={requestClose}
       ios={{ detents: ["large"] }}
       style={{ background: colors.background }}
     >
       <ScrollView
-        layout={{ flex: 0, maxHeight: Math.max(1, height - keyboard - 96) }}
+        layout={{
+          flex: 0,
+          minHeight: Math.min(120, Math.max(1, height - keyboard - 96)),
+          maxHeight: Math.max(1, height - keyboard - 96),
+        }}
         contentInsetAdjustmentBehavior="never"
         isNestedScrollingEnabled
         keyboardDismissMode="onDrag"

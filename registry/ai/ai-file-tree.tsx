@@ -53,7 +53,7 @@ export function FileTree({
   const presentation = useMemo(() => ({ active, colors, onSelect }), [active, colors, onSelect]);
   return (
     <List<Entry>
-      layout={{ height }}
+      layout={{ flex: 0, height, minHeight: height, maxHeight: height }}
       data={rows}
       extraData={presentation}
       keyExtractor={(row) => row.node.id}

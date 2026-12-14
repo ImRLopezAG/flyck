@@ -20,8 +20,9 @@ import { Context } from "./ai-context";
 import { ModelSelector } from "./ai-model-selector";
 import { Avatar, AvatarFallback } from "./avatar";
 import { Badge } from "./badge";
-import { useState } from "react";
-import { View } from "nitro-ui-renderer";
+import { useLayoutEffect, useState } from "react";
+import { getColorSchemePreference, setColorScheme } from "flyck";
+import { View, useSafeAreaInsets } from "nitro-ui-renderer";
 import { Chat, type ChatProvider } from "./ai-chat";
 import { Copy } from "./ai-common";
 import { Button } from "./button";
@@ -34,7 +35,7 @@ const demo: ChatProvider = async ({ messages, signal, text, part }) => {
     ? "Tap Dark or Light above to change the theme. Your messages and draft stay in place."
     : "Try Gallery to explore the controls. Use Next to cycle through forms, charts, menus and more. Return to Chat when you are ready.";
   for (const word of reply.split(" ")) {
-    await new Promise((resolve) => setTimeout(resolve, 95));
+    await new Promise<void>((resolve) => setTimeout(resolve, 95));
     if (signal.aborted) return;
     text(word + " ");
   }
@@ -47,6 +48,11 @@ const demo: ChatProvider = async ({ messages, signal, text, part }) => {
 
 export function RegistryLab() {
   const [dark, setDark] = useState(false);
+  useLayoutEffect(() => {
+    const previous = getColorSchemePreference();
+    setColorScheme(dark ? "dark" : "light");
+    return () => setColorScheme(previous);
+  }, [dark]);
   return (
     <ThemeProvider palette="zinc" mode={dark ? "dark" : "light"}>
       <Lab dark={dark} toggle={() => setDark((value) => !value)} />
@@ -58,10 +64,11 @@ function Lab({ dark, toggle }: { dark: boolean; toggle: () => void }) {
   const [index, setIndex] = useState(-1);
   const [attached, setAttached] = useState(false);
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const scene = scenes[index];
   const sample = samples[index - scenes.length];
   return (
-    <View layout={{ flex: 1 }} style={{ background: colors.background }}>
+    <View layout={{ flex: 1, paddingTop: insets.top }} style={{ background: colors.background }}>
       <View layout={{ flexDirection: "row", alignItems: "center", padding: 10, gap: 8 }}>
         <Button size="sm" variant="outline" onPress={() => setIndex(index >= 0 ? -1 : 0)}>
           {index >= 0 ? "Chat" : "Gallery"}
