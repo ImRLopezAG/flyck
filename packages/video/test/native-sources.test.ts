@@ -16,6 +16,24 @@ describe("video native sources", () => {
     expect(video).toContain("val host = activity ?: return false");
   });
 
+  it("keeps a player in Picture in Picture alive off screen and releases it once PiP closes", () => {
+    const android = read(join(kotlinDir, "HybridFlyckVideoView.kt"));
+    expect(android).toMatch(/private fun leaveWindow\(\) \{\s+if \(pipActive\) return/);
+    expect(android).toMatch(
+      /private fun pictureInPictureChanged[\s\S]*if \(!active && !shell.isAttachedToWindow\) leaveWindow\(\)/,
+    );
+    expect(android).toMatch(/onActivityAttached[\s\S]*addOnPictureInPictureModeChangedListener\(pipListener\)/);
+    expect(android).toMatch(/onActivityDetached[\s\S]*removeOnPictureInPictureModeChangedListener\(pipListener\)/);
+    const swift = read(join(root, "ios/HybridFlyckVideoView.swift"));
+    expect(swift).toMatch(/private func leaveWindow\(\) \{\s+guard !pipActive, let player/);
+    expect(swift).toMatch(
+      /private func pictureInPictureChanged[\s\S]*if !active && view.window == nil \{ leaveWindow\(\) \}/,
+    );
+    expect(swift).toContain("view.controller.delegate = pipObserver");
+    expect(swift).toContain("pip?.delegate = pipObserver");
+    expect(swift).toMatch(/deinit \{\s+pip\?\.stopPictureInPicture\(\)/);
+  });
+
   it("give every Kotlin hybrid with a generated constructor a companion implementing Spec.Companion", () => {
     const kotlin = readdirSync(kotlinDir)
       .filter((file) => file.endsWith(".kt"))

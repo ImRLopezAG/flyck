@@ -18,3 +18,10 @@ public func __nitro_FlyckAudio_metadata_Callback_void___FlyckAudio__HoldPhase_do
   // Imported C++ records' metadata is always complete (MetadataState::Complete).
   return (unsafeBitCast(margelo.nitro.audio.swift_bridge.Callback_void___FlyckAudio__HoldPhase_double_double_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
+
+/// Exported copy of `$sSo7margeloO5nitroO0076CallbackFlyckAudioNativeRemoteCommandCDoubleVoid_cbCCthaaBJaaFggGmtcBaHCfefgVMa`, the type metadata accessor of `margelo.nitro.Callback<((FlyckAudio.NativeRemoteCommand, CDouble) -> Void)>`.
+@_silgen_name("nitro_FlyckAudio_metadata_Callback_void___FlyckAudio__NativeRemoteCommand_double")
+public func __nitro_FlyckAudio_metadata_Callback_void___FlyckAudio__NativeRemoteCommand_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.audio.swift_bridge.Callback_void___FlyckAudio__NativeRemoteCommand_double.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}

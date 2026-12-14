@@ -238,6 +238,20 @@ public final class HybridFlyckVideoViewSpec_cxx: HybridViewSpec_cxx {
     return value
   }
 
+  public final func getPictureInPictureActive() -> Bool {
+    let value = __implementation.pictureInPictureActive
+    return value
+  }
+
+  public final func getOnPictureInPicture() -> (margelo.nitro.flyck_video.swift_bridge.Callback_void_bool)? {
+    let value = __implementation.onPictureInPicture
+    return value.map { $0.toCpp() }
+  }
+
+  public final func setOnPictureInPicture(onPictureInPicture: (margelo.nitro.flyck_video.swift_bridge.Callback_void_bool)?) -> Void {
+    __implementation.onPictureInPicture = onPictureInPicture.map { $0 }
+  }
+
   public final func getCurrentTime() -> Double {
     let value = __implementation.currentTime
     return value

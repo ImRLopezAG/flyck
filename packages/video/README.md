@@ -56,9 +56,13 @@ export function PiPProbe({ uri }: { uri: string }) {
 configuration and system policy can still prevent entry. The method returns false when
 unavailable. True means the request was submitted, and iOS can still decline asynchronously.
 Keep the player mounted while using PiP. Restore or dismiss it with the system controls.
+`onPictureInPictureChange(active)` reports each entry and exit, from the ref, the system button
+or the system, and `pictureInPictureActive` reads it. While active the player outlives its view
+leaving the window; closing PiP then releases it. Android hides the controller in PiP and sizes
+the window to the video.
 
 For a mountable native harness, see [PiPProbe](test/PiPProbe.tsx). Supply a labeled button
 and log the support, request and playback position values. Validate the probe with a playable URL on both platforms. Start playback, enter PiP,
-return and check that playback position advances. Repeat without the prop, before
+return and check that playback position advances and `changed` logged true then false. Repeat without the prop, before
 readiness and on a host without PiP. Expect false and uninterrupted inline playback.
 Also test the iOS controls button and Android with PiP disabled in app settings.

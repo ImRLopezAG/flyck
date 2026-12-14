@@ -26,6 +26,8 @@ public protocol HybridFlyckVideoViewSpec_protocol: HybridFlyckVideoViewSpec_base
   var onProgress: (any Callback<(/* currentTime */ Double, /* duration */ Double), Void>)? { get set }
   var onEnd: (any Callback<(), Void>)? { get set }
   var pictureInPictureSupported: Bool { get }
+  var pictureInPictureActive: Bool { get }
+  var onPictureInPicture: (any Callback<(/* active */ Bool), Void>)? { get set }
   var currentTime: Double { get }
   var duration: Double { get }
 

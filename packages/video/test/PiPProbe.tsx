@@ -9,12 +9,15 @@ export function PiPProbe({
   controls,
   button,
   report,
+  changed,
 }: {
   uri: string;
   enabled: boolean;
   controls: boolean;
   button: (press: () => void) => ReactNode;
   report: (supported: boolean, requested: boolean, position: number) => void;
+  /** Logs each Picture in Picture change with the position then, to check playback carried on. */
+  changed?: (active: boolean, position: number) => void;
 }) {
   const player = useRef<VideoRef>(null);
   return (
@@ -26,6 +29,7 @@ export function PiPProbe({
         controls={controls}
         pictureInPicture={enabled}
         layout={{ height: 220 }}
+        onPictureInPictureChange={(active) => changed?.(active, player.current?.currentTime ?? 0)}
       />
       {button(() => {
         const video = player.current;

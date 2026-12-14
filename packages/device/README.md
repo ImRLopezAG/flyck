@@ -163,6 +163,39 @@ snapshot is `state`, `positionMs`, `durationMs` and `progress`. Starting one pla
 (`exclusive: false` turns that off). `VoiceNote`'s waveform is scrubbable: a touch or drag on it
 seeks.
 
+### Background playback and system controls
+
+Playback stops with the app unless you opt in. Turn the host wiring on in the plugin options, run
+`flyck setup` and rebuild the app:
+
+```json title="app.json"
+["@flyck/device/plugin", { "modules": ["audio"], "audio": { "backgroundPlayback": true } }]
+```
+
+`flyck setup` adds `audio` to iOS's `UIBackgroundModes`, and on Android the
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `WAKE_LOCK` permissions and a
+`mediaPlayback` foreground service, between markers it removes again when the option goes off.
+The iOS mode stays, because video Picture in Picture uses it too. Then opt each player in:
+
+```tsx
+const player = useVoicePlayer(uri, {
+  backgroundPlayback: { title: "Episode 4", artist: "Flyck", skipIntervalMs: 15_000 },
+  onRemoteCommand: (command, positionMs) => {},
+});
+player.background; // "active", or "notConfigured" / "unsupported" while it plays as before
+player.setBackgroundPlayback(false); // or new details for the controls
+```
+
+An opted-in player plays on with the screen locked or the app in the background, and the lock
+screen, Control Center, media notification, headset and car controls play, pause, seek and skip
+it. It owns those controls from when it plays until it is unloaded, disposed or turned off.
+`onRemoteCommand` runs after the player applied the command and fired `onPlay`, `onPause` or
+`onPlaybackProgress`. On iOS it uses the `playback` category, unless a recorder holds the session,
+and keeps the session through a pause so the lock screen can resume it. On Android it takes lasting
+audio focus and runs a foreground service with a media notification while it plays. Android 12 and
+later refuse to start that service from the background, so a resume from a headset while the app
+is cached plays without it. Artwork is not shown yet.
+
 ### Your own design
 
 Everything the default design does comes from the headless layer, so a custom one needs nothing
@@ -173,9 +206,9 @@ native recorder, player and gesture for fakes in unit tests.
 
 ### Audio session and interruptions
 
-iOS uses the `playAndRecord` category with the speaker as the default route, and pauses a
-recording or playback when the session is interrupted. Android requests transient audio focus
-and pauses on focus loss. Either way the state becomes `interrupted` and `onInterrupt` runs;
+iOS uses the `playAndRecord` category with the speaker as the default route (`playback` for an
+opted-in background player), and pauses a recording or playback when the session is interrupted.
+Android requests transient audio focus (lasting focus in the background) and pauses on focus loss. Either way the state becomes `interrupted` and `onInterrupt` runs;
 `resume()` or `play()` carries on.
 
 ### Audio on simulators

@@ -164,3 +164,32 @@ it("leaves playback inline on old hosts and forwards explicit PiP requests on su
   expect(ref.current!.pictureInPictureSupported).toBe(true);
   expect(ref.current!.enterPictureInPicture()).toBe(true);
 });
+
+it("reports Picture in Picture changes to the latest handler and reads whether it is active", () => {
+  const seen: string[] = [];
+  const { ref, renderer, host } = render({
+    source: "file:///movie.mp4",
+    pictureInPicture: true,
+    onPictureInPictureChange: (active) => seen.push(`a:${active}`),
+  });
+  const view = fakeViews.at(-1)!;
+  const first = host().props.onPictureInPicture;
+  expect(ref.current!.pictureInPictureActive).toBe(false);
+  act(() => {
+    renderer.update(
+      createElement(Video, {
+        source: "file:///movie.mp4",
+        pictureInPicture: true,
+        onPictureInPictureChange: (active) => seen.push(`b:${active}`),
+        ref,
+      }),
+    );
+  });
+  expect(host().props.onPictureInPicture).toBe(first);
+  Object.assign(view, { pictureInPictureActive: true });
+  host().props.onPictureInPicture(true);
+  expect(ref.current!.pictureInPictureActive).toBe(true);
+  host().props.onPictureInPicture(false);
+  expect(seen).toEqual(["b:true", "b:false"]);
+  expect(view).toMatchObject({ onPictureInPicture: first });
+});

@@ -128,6 +128,15 @@ public final class HybridAudioPlayerSpec_cxx {
 
   // Properties
 
+  public final func getOnRemoteCommand() -> (margelo.nitro.audio.swift_bridge.Callback_void___FlyckAudio__NativeRemoteCommand_double)? {
+    let value = __implementation.onRemoteCommand
+    return value.map { $0.toCpp() }
+  }
+
+  public final func setOnRemoteCommand(onRemoteCommand: (margelo.nitro.audio.swift_bridge.Callback_void___FlyckAudio__NativeRemoteCommand_double)?) -> Void {
+    __implementation.onRemoteCommand = onRemoteCommand.map { $0 }
+  }
+
   // Methods
 
   public final func load(uri: String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
@@ -203,6 +212,39 @@ public final class HybridAudioPlayerSpec_cxx {
       return bridge.Result_double.withValue(value)
     } catch {
       return bridge.Result_double.withError(error.toCpp())
+    }
+  }
+
+  public final func backgroundSupport(__onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.backgroundSupport()
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func enableBackground(nowPlaying: NativeNowPlaying, skipIntervalMs: Double, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.enableBackground(nowPlaying: nowPlaying, skipIntervalMs: skipIntervalMs)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func disableBackground() -> bridge.Result_void {
+    do {
+      try __implementation.disableBackground()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
     }
   }
 

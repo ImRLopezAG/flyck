@@ -11,6 +11,7 @@
 #include <FlyckVideo/private/JCallback_void_VideoStatus_double_std__string.hpp>
 #include <FlyckVideo/private/JCallback_void_double_double.hpp>
 #include <FlyckVideo/private/JCallback_void.hpp>
+#include <FlyckVideo/private/JCallback_void_bool.hpp>
 
 namespace margelo::nitro::flyck_video {
   void registerAllNatives() {
@@ -18,6 +19,7 @@ namespace margelo::nitro::flyck_video {
     margelo::nitro::flyck_video::JCallback_void_VideoStatus_double_std__string::registerNatives();
     margelo::nitro::flyck_video::JCallback_void_double_double::registerNatives();
     margelo::nitro::flyck_video::JCallback_void::registerNatives();
+    margelo::nitro::flyck_video::JCallback_void_bool::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_video.FlyckVideoView", JHybridFlyckVideoViewSpec::Class::get());
   }

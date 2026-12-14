@@ -102,6 +102,16 @@ abstract class HybridFlyckVideoViewSpec: com.margelo.nitro.renderer.HybridViewSp
 
   @get:DoNotStrip
   @get:Keep
+  abstract val pictureInPictureActive: Boolean
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var onPictureInPicture: Callback<(active: Boolean) -> Unit>?
+
+  @get:DoNotStrip
+  @get:Keep
   abstract val currentTime: Double
 
   @get:DoNotStrip

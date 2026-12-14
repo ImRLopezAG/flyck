@@ -26,6 +26,7 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckVideo/private/JCallback_void_double_double.hpp>
 #include <FlyckVideo/private/JCallback_void.hpp>
+#include <FlyckVideo/private/JCallback_void_bool.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <FlyckVideo/private/JHybridFlyckVideoViewSpec.hpp>
@@ -102,6 +103,9 @@ namespace margelo::nitro::flyck_video {
     jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void::JavaPart>>> getOnEnd();
     void setOnEnd(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void::JavaPart>>>& onEnd);
     jboolean getPictureInPictureSupported();
+    jboolean getPictureInPictureActive();
+    jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>> getOnPictureInPicture();
+    void setOnPictureInPicture(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>>& onPictureInPicture);
     jdouble getCurrentTime();
     jdouble getDuration();
 

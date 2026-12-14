@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
 import com.margelo.nitro.audio.HybridAudioPlayer
 import com.margelo.nitro.core.HybridObject
@@ -28,7 +29,11 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridAudioPlayerSpec: HybridObject() {
   // Properties
-
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var onRemoteCommand: Callback<(command: NativeRemoteCommand, positionMs: Double) -> Unit>?
 
   // Methods
   @DoNotStrip
@@ -62,6 +67,18 @@ abstract class HybridAudioPlayerSpec: HybridObject() {
   @DoNotStrip
   @Keep
   abstract fun durationMs(): Double
+
+  @DoNotStrip
+  @Keep
+  abstract fun backgroundSupport(): NativeBackgroundSupport
+
+  @DoNotStrip
+  @Keep
+  abstract fun enableBackground(nowPlaying: NativeNowPlaying, skipIntervalMs: Double): NativeBackgroundSupport
+
+  @DoNotStrip
+  @Keep
+  abstract fun disableBackground(): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {

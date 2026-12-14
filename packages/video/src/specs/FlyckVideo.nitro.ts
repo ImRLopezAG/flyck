@@ -43,6 +43,13 @@ export declare class FlyckVideoView extends View {
   readonly pictureInPictureSupported: boolean;
   /** Returns whether the system accepted the request. */
   enterPictureInPicture(): boolean;
+  /** Whether this player is showing in Picture in Picture now. */
+  readonly pictureInPictureActive: boolean;
+  /**
+   * Called when this player enters or leaves Picture in Picture, by its own request, the system
+   * controls or the system. While it is active the player stays alive even off screen.
+   */
+  onPictureInPicture?: (active: boolean) => void;
   pause(): void;
   /** Seeks to `seconds`, clamped to the video, and resolves once the frame there shows. Before the video is ready, it applies when it is. Rejects with no source or after an error. */
   seek(seconds: number): Promise<void>;

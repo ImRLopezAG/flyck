@@ -35,6 +35,17 @@ enum AudioSession {
   }()
   /// The recorders and players using the session now; only read and written on `queue`.
   nonisolated(unsafe) private static var users = Set<ObjectIdentifier>()
+  /// The recorders among `users`, which need the microphone whatever a player asks for.
+  nonisolated(unsafe) private static var recorders = Set<ObjectIdentifier>()
+
+  /// What an owner uses the session for. A recorder, or a voice note that ducks under one, needs
+  /// `.playAndRecord`; a player opted in to background playback gets `.playback`, which owns the
+  /// lock screen's Now Playing controls, unless a recorder holds the session.
+  enum Use {
+    case record
+    case voice
+    case background
+  }
 
   /// Runs `work` on the queue and waits for it; runs it in place when already on the queue.
   static func sync<T>(_ work: () throws -> T) rethrows -> T {
@@ -43,16 +54,27 @@ enum AudioSession {
   }
 
   /// Activates the session for `owner`. Call on `queue`.
-  static func acquire(_ owner: ObjectIdentifier) throws {
+  static func acquire(_ owner: ObjectIdentifier, use: Use = .voice) throws {
     let session = AVAudioSession.sharedInstance()
-    try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+    if use == .background && recorders.subtracting([owner]).isEmpty {
+      try session.setCategory(.playback, mode: .spokenAudio, options: [])
+    } else {
+      try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+    }
     try session.setActive(true)
     users.insert(owner)
+    if use == .record { recorders.insert(owner) }
+  }
+
+  /// Whether the app declares the `audio` background mode, which background playback needs.
+  static var backgroundModeDeclared: Bool {
+    (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("audio") == true
   }
 
   /// `owner` is done with the session; the last one out deactivates it, so other apps' audio
   /// resumes. Call on `queue`.
   static func release(_ owner: ObjectIdentifier) {
+    recorders.remove(owner)
     guard users.remove(owner) != nil, users.isEmpty else { return }
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
@@ -108,7 +130,7 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
   private func startNow(_ options: NativeRecordOptions) throws -> String {
     guard AudioSession.micGranted else { throw AudioError.permission }
     guard recorder == nil else { throw AudioError.busy }
-    try AudioSession.acquire(id)
+    try AudioSession.acquire(id, use: .record)
     do {
       let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("flyck-audio", isDirectory: true)
@@ -153,7 +175,7 @@ final class HybridAudioRecorder: HybridAudioRecorderSpec {
   func resume() throws {
     try AudioSession.sync {
       guard current == .paused || current == .interrupted, let recorder else { return }
-      try AudioSession.acquire(id)
+      try AudioSession.acquire(id, use: .record)
       guard recorder.record() else { throw AudioError.failed("The recorder could not resume.") }
       current = .recording
     }

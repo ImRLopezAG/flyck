@@ -13,7 +13,7 @@ public protocol HybridAudioPlayerSpec_protocol: HybridAudioPlayerSpec_base, Hybr
   init() throws
 
   // Properties
-
+  var onRemoteCommand: (any Callback<(/* command */ NativeRemoteCommand, /* positionMs */ Double), Void>)? { get set }
 
   // Methods
   func load(uri: String) throws -> any Promise<Double>
@@ -24,6 +24,9 @@ public protocol HybridAudioPlayerSpec_protocol: HybridAudioPlayerSpec_base, Hybr
   func state() throws -> NativePlayerState
   func positionMs() throws -> Double
   func durationMs() throws -> Double
+  func backgroundSupport() throws -> NativeBackgroundSupport
+  func enableBackground(nowPlaying: NativeNowPlaying, skipIntervalMs: Double) throws -> NativeBackgroundSupport
+  func disableBackground() throws -> Void
 
   // Static Properties
 

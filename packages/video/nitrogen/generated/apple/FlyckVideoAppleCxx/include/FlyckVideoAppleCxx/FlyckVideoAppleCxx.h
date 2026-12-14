@@ -104,6 +104,9 @@ namespace margelo::nitro::flyck_video::swift_bridge {
   using Callback_void = Callback<void()>;
   Result<void, margelo::nitro::flyck_video::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
   Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::flyck_video::swift_bridge::ResultTag>()> closure);
+  using Callback_void_bool = Callback<void(bool)>;
+  Result<void, margelo::nitro::flyck_video::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
+  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::flyck_video::swift_bridge::ResultTag>(bool param0)> closure);
   using Result_bool = Result<bool, margelo::nitro::flyck_video::swift_bridge::ResultTag>;
   using Result_void_ = Result<void*, margelo::nitro::flyck_video::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_video::swift_bridge

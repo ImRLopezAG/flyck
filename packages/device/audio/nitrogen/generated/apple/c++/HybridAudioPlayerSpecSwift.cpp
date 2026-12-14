@@ -18,6 +18,14 @@ namespace margelo::nitro::audio {
 
   // Properties
 
+  swift::Optional<Callback<void(::FlyckAudio::NativeRemoteCommand, double)>> HybridAudioPlayerSpecSwift::getOnRemoteCommand() {
+    return _swiftPart.getOnRemoteCommand();
+  }
+
+  void HybridAudioPlayerSpecSwift::setOnRemoteCommand(const swift::Optional<Callback<void(::FlyckAudio::NativeRemoteCommand, double)>>& onRemoteCommand) {
+    return _swiftPart.setOnRemoteCommand(onRemoteCommand);
+  }
+
   // Methods
 
   Promise<double> HybridAudioPlayerSpecSwift::load(const swift::String& uri) {
@@ -84,6 +92,33 @@ namespace margelo::nitro::audio {
     return std::move(__result.value());
   }
 
+  ::FlyckAudio::NativeBackgroundSupport HybridAudioPlayerSpecSwift::backgroundSupport() {
+    auto __result = receiveSwiftResult<::FlyckAudio::NativeBackgroundSupport>([&](const void* __onResult) {
+      return _swiftPart.backgroundSupport(__onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  ::FlyckAudio::NativeBackgroundSupport HybridAudioPlayerSpecSwift::enableBackground(const ::FlyckAudio::NativeNowPlaying& nowPlaying, double skipIntervalMs) {
+    auto __result = receiveSwiftResult<::FlyckAudio::NativeBackgroundSupport>([&](const void* __onResult) {
+      return _swiftPart.enableBackground(nowPlaying, skipIntervalMs, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
+  void HybridAudioPlayerSpecSwift::disableBackground() {
+    auto __result = _swiftPart.disableBackground();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   // Constructor
 
   ::FlyckAudio::HybridAudioPlayerSpec_cxx HybridAudioPlayerSpecSwift::constructor() {
@@ -96,6 +131,7 @@ namespace margelo::nitro::audio {
 
   const std::shared_ptr<const HybridClass>& HybridAudioPlayerSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("onRemoteCommand", &HybridAudioPlayerSpecSwift::getOnRemoteCommand, &HybridAudioPlayerSpecSwift::setOnRemoteCommand);
       clazz.registerHybridMethod("load", &HybridAudioPlayerSpecSwift::load);
       clazz.registerHybridMethod("play", &HybridAudioPlayerSpecSwift::play);
       clazz.registerHybridMethod("pause", &HybridAudioPlayerSpecSwift::pause);
@@ -104,6 +140,9 @@ namespace margelo::nitro::audio {
       clazz.registerHybridMethod("state", &HybridAudioPlayerSpecSwift::state);
       clazz.registerHybridMethod("positionMs", &HybridAudioPlayerSpecSwift::positionMs);
       clazz.registerHybridMethod("durationMs", &HybridAudioPlayerSpecSwift::durationMs);
+      clazz.registerHybridMethod("backgroundSupport", &HybridAudioPlayerSpecSwift::backgroundSupport);
+      clazz.registerHybridMethod("enableBackground", &HybridAudioPlayerSpecSwift::enableBackground);
+      clazz.registerHybridMethod("disableBackground", &HybridAudioPlayerSpecSwift::disableBackground);
       clazz.registerHybridConstructor(&HybridAudioPlayerSpecSwift::constructor);
     });
     return hybridClass;
