@@ -10,6 +10,7 @@ git diff --no-renames --name-only --diff-filter=AM -z "$BASE" HEAD > "$files"
 format=()
 lint=()
 tests=()
+registry_changed=false
 while IFS= read -r -d '' file; do
   [[ -f "$file" && ! -L "$file" ]] || continue
   case "$file" in
@@ -20,6 +21,7 @@ while IFS= read -r -d '' file; do
   esac
   format+=("./$file")
   case "$file" in
+    registry.json|registry/native/*|registry/tailwind/*|registry/stylex/*|registry/tests/*|registry/tsconfig.json) registry_changed=true ;;
     scripts/*.test.ts) tests+=("./$file") ;;
     scripts/*.ts) if [[ -f "${file%.ts}.test.ts" ]]; then tests+=("./${file%.ts}.test.ts"); fi ;;
   esac
@@ -29,3 +31,9 @@ echo "Formatting ${#format[@]} paths, linting ${#lint[@]} paths."
 if (( ${#format[@]} )); then bunx vp fmt --check --no-error-on-unmatched-pattern "${format[@]}"; fi
 if (( ${#lint[@]} )); then bunx vp lint --deny-warnings --no-error-on-unmatched-pattern "${lint[@]}"; fi
 if (( ${#tests[@]} )); then bunx vp test run "${tests[@]}"; fi
+
+if [[ "$registry_changed" == true ]]; then
+  bunx tsc -p registry
+  node --test registry/tests/data.test.ts registry/tests/registry.test.mjs
+  bun test --isolate registry/tests/*.test.jsx registry/tests/reference.test.js
+fi

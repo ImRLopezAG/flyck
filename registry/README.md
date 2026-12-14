@@ -6,17 +6,17 @@ Use the [stock shadcn GitHub registry](https://ui.shadcn.com/docs/registry/githu
 
 Start in the app root with an existing `src/` and the starter versions of React, Nitro UI, Flyck, `@flyck/ui` and `@flyck/style`. Keep the existing `flyck/plugin` entry in `app.json`. Append either `"@flyck/style/plugin/tailwind"` or `"@flyck/style/plugin/stylex"` to `bundler.plugins`. Tailwind uses the default v4 spacing scale. If you already have a global stylesheet, keep its Tailwind import. Restart the bundler after changing plugins.
 
-Use the full commit SHA of the published registry revision. Until the stack lands, take it from the PR head. Once published to the default branch, omitting the entire `#ref` selects its latest revision.
+Use the full commit SHA of the published registry revision. The example pins the tested implementation commit. Once published to the default branch, omitting the entire `#ref` selects its latest revision.
 
 ```sh
-ref=$(git ls-remote https://github.com/ImRLopezAG/flyck.git refs/heads/t3/native-shadcn-registry-parity | cut -f1)
-test -n "$ref" && npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-tailwind#$ref" "ImRLopezAG/flyck/card-tailwind#$ref"
+ref=09780dc2c4e4cc2e1f126408cf7faaedec2b4fd5
+npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-tailwind#$ref" "ImRLopezAG/flyck/card-tailwind#$ref"
 ```
 
 For a StyleX app, use the same ref with the other suffix.
 
 ```sh
-test -n "$ref" && npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-stylex#$ref" "ImRLopezAG/flyck/card-stylex#$ref"
+npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-stylex#$ref" "ImRLopezAG/flyck/card-stylex#$ref"
 ```
 
 Each item includes all its local imports so a SHA pins shared files too. The two variants share targets. Choose one per app. The CLI writes to `src/components/ui` in a starter, or `components/ui` if there is no `src` directory. Regular adds work without `components.json`, web initialization, CSS generation or extra npm dependencies. Edit and commit the files. For upgrades, use a clean working tree. CLI 4.24.1 asks for configuration on preview. If absent, copy [this optional components.json](tests/components.json) to the app root for preview only, then inspect changes before choosing what to keep.
@@ -75,7 +75,7 @@ Run these checks from the repository after installing workspace dependencies.
 bunx tsc -p registry
 node --test registry/tests/data.test.ts registry/tests/registry.test.mjs
 bun test --isolate registry/tests/*.test.jsx registry/tests/reference.test.js
-npx --yes shadcn@4.24.1 registry validate
+bunx shadcn@4.24.1 registry validate
 # Requires HEAD to be published on GitHub.
 node registry/tests/github.mjs
 ```
