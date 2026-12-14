@@ -9,7 +9,7 @@ Start in the app root with an existing `src/` and the starter versions of React,
 Use the full commit SHA of the published registry revision. The example pins the tested implementation commit. Once published to the default branch, omitting the entire `#ref` selects its latest revision.
 
 ```sh
-ref=09780dc2c4e4cc2e1f126408cf7faaedec2b4fd5
+ref=118b010335581867c62806438c08ebfd247b4662
 npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-tailwind#$ref" "ImRLopezAG/flyck/card-tailwind#$ref"
 ```
 
