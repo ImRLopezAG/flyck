@@ -138,23 +138,28 @@ export function BottomPanel({ children, onDismiss }: PanelProps) {
   );
 }
 
+const fill = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 } as const;
+
 // Mount under the full-screen route, after its other children. The backdrop and panel
 // are siblings so an action inside the panel cannot also dismiss via the backdrop.
-function ScreenPanel({ children, onDismiss, side, open }: PanelProps & { side?: Side; open: boolean }) {
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardInset();
+function Backdrop({ open, onDismiss }: { open: boolean; onDismiss: () => void }) {
   usePreventRemove(open, onDismiss);
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = onDismiss;
     return [tap];
   }, [onDismiss]);
+  return <View layout={fill} gestureRecognizers={gestures} style={{ background: "#00000080" }} />;
+}
+
+function ScreenPanel({ children, onDismiss, side, open }: PanelProps & { side?: Side; open: boolean }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
   const drawer = side === "left" || side === "right";
   const margin = side ? 0 : 16;
   const offset =
     side === "left" ? { x: -24 } : side === "right" ? { x: 24 } : side === "top" ? { y: -24 } : { scale: 0.96 };
-  const fill = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 } as const;
   return (
     <Motion.View
       {...motionPresets.fade}
@@ -170,7 +175,7 @@ function ScreenPanel({ children, onDismiss, side, open }: PanelProps & { side?: 
         paddingRight: insets.right + margin,
       }}
     >
-      <View layout={fill} gestureRecognizers={gestures} style={{ background: "#00000080" }} />
+      <Backdrop open={open} onDismiss={onDismiss} />
       <Motion.View
         initial={offset}
         animate={open ? { x: 0, y: 0, scale: 1 } : offset}

@@ -1,4 +1,4 @@
-import { Motion, motionPresets } from "flyck/motion";
+import { Motion } from "flyck/motion";
 import {
   Children,
   createContext,
@@ -80,7 +80,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
     );
   return (
     <Motion.View
-      {...motionPresets.fade}
+      transition={{ duration: 0.14 }}
       present={open}
       initial={{ x: -12, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}

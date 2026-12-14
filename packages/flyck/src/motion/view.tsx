@@ -56,24 +56,21 @@ function MountedView({
     if (!view) return;
     const first = !mounted.current;
     mounted.current = true;
-    if (first && present && initial && !reduceMotion) apply(view, initial);
-    if (target && (reduceMotion || (first && !initial))) apply(view, target);
-    else if (target && present) return start(view, target, transition);
-
-    if (!present) {
-      const remove = () => {
-        complete.current?.();
-      };
-      const time = seconds(duration, 0.2);
-      if (!target || reduceMotion || !time) return remove();
-      const cancel = start(view, target, transition);
-      // NitroUI 0.6 exposes no completion event. Bound retention, including spring exits.
-      const timer = setTimeout(remove, (time + seconds(delay, 0)) * 1000);
-      return () => {
-        clearTimeout(timer);
-        cancel();
-      };
+    if (present) {
+      if (reduceMotion || (first && !initial)) return apply(view, animate);
+      if (first && initial) apply(view, initial);
+      return start(view, animate, transition);
     }
+
+    const time = seconds(duration, 0.2);
+    if (!exit || reduceMotion || !time) return complete.current?.();
+    const cancel = start(view, exit, transition);
+    // NitroUI 0.6 exposes no completion event. Bound retention, including spring exits.
+    const timer = setTimeout(() => complete.current?.(), (time + seconds(delay, 0)) * 1000);
+    return () => {
+      clearTimeout(timer);
+      cancel();
+    };
     // Compare values, so new object literals and streaming children never replay a transition.
   }, [
     present,
