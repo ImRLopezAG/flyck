@@ -78,6 +78,7 @@ test("packs real tarballs, verifies their final manifests, and leaves workspace 
   const result = readTarball(core.tarball);
   expect(result.manifest.dependencies).toEqual({ "@flyck/ui": "1.2.3-alpha.0", "@flyck/style": "1.2.3-alpha.0" });
   expect(result.paths).toContain("package/index.js");
+  expect(result.paths.some((path) => path.endsWith("/"))).toBe(false);
   expect(readFileSync(join(root, "packages/flyck/package.json"), "utf8")).toBe(before);
   write("packages/flyck/package.json", {
     ...JSON.parse(before),

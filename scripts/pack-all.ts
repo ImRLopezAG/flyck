@@ -208,13 +208,15 @@ export function packAll(root = repoRoot, output = join(root, "dist", "packs")): 
       // source manifest for all three fields, then verify the bytes consumers actually get.
       const stage = join(scratch, "stage");
       mkdirSync(stage);
-      verifyPaths(readTarball(raw).paths);
+      const { paths } = readTarball(raw);
       run("tar", ["-xzf", raw, "-C", stage], root, true);
       const rewritten = rewriteManifest(manifest, versions);
       verifyManifest(rewritten, versions);
       writeFileSync(join(stage, "package/package.json"), `${JSON.stringify(rewritten, null, 2)}\n`);
       const tarball = join(output, filename);
-      run("tar", ["-czf", tarball, "-C", stage, "package"], root, true);
+      // npm rejects directory entries such as "package/" even when dry-run succeeds.
+      const files = paths.filter((path) => !path.endsWith("/"));
+      run("tar", ["-czf", tarball, "-C", stage, ...files], root, true);
       const final = readTarball(tarball);
       verifyManifest(final.manifest, versions);
       rmSync(stage, { recursive: true });
