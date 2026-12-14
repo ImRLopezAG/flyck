@@ -68,7 +68,7 @@ export function packageProblems(root: string): PackageProblem[] {
   for (const name of Object.keys(directDependencies(app))) {
     const folder = packageFolder(root, name);
     if (folder !== undefined) visit(folder);
-    else if (name.startsWith("@flyck/"))
+    else if (name.startsWith("@flyck/") && app.optionalDependencies?.[name] === undefined)
       problems.push({
         message: `${name} is declared but not installed; run your package manager's install command.`,
         fix: `${manager} install`,
