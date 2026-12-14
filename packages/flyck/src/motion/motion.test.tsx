@@ -250,3 +250,40 @@ it("marks protected descendants and skips sensitive or reduced motion captures",
   act(() => tree.unmount());
   expect(capture).not.toHaveBeenCalled();
 });
+
+it("blocks capture when deactivation and sensitivity change together", () => {
+  const { capture, setSensitive } = snapshots();
+  const node = host().node;
+  const render = (active: boolean) => (
+    <Motion.View sharedId="account" sharedActive={active} sensitive={!active} animate={{}} />
+  );
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(render(true), { createNodeMock: () => node });
+  });
+  act(() => tree.update(render(false)));
+  expect(setSensitive).toHaveBeenCalledWith(node, true);
+  expect(capture).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});
+
+it("skips capture for screen readers and renders normally without a snapshot binding", () => {
+  configureAccessibility({
+    getState: () => ({ reduceMotion: false, screenReader: true, fontScale: 1, boldText: false }),
+    addListener: () => ({ remove() {} }),
+    moveFocus() {},
+  });
+  const { capture } = snapshots();
+  let tree!: ReturnType<typeof create>;
+  const render = (key: number) => <Motion.View key={key} sharedId="art" animate={{}} />;
+  act(() => {
+    tree = create(render(1), { createNodeMock: () => host().node });
+  });
+  act(() => tree.update(render(2)));
+  expect(capture).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+  act(() => accessibility(false));
+  act(() => tree.update(render(3)));
+  expect(tree.toJSON()).not.toBeNull();
+  act(() => tree.unmount());
+});

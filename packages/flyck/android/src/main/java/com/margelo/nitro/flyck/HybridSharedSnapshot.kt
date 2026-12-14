@@ -30,6 +30,7 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
   private var image: ImageView? = null
   private var animator: ValueAnimator? = null
   private var alpha: Float? = null
+  private var appliedAlpha = 0f
   private val origin = IntArray(2)
   private val end = IntArray(2)
   private val offset = IntArray(2)
@@ -40,7 +41,24 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
 
   override fun setSensitive(view: HybridViewSpec, sensitive: Boolean) {
     val element = view.element() ?: return
-    if (sensitive) protectedViews[element] = true else protectedViews.remove(element)
+    if (!sensitive) {
+      protectedViews.remove(element)
+      return
+    }
+    protectedViews[element] = true
+    for (handoff in live.keys.toList()) {
+      val destination = handoff.target ?: continue
+      if (handoff.protectedAncestor(destination) || handoff.excluded(destination)) handoff.cancel()
+    }
+  }
+
+  private fun protectedAncestor(view: View): Boolean {
+    var parent = view.parent
+    while (parent is View) {
+      if (protectedViews.containsKey(parent) || parent.alpha == 0f) return true
+      parent = parent.parent
+    }
+    return false
   }
 
   private fun excluded(view: View): Boolean {
@@ -66,7 +84,7 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
     val host = view.rootView as? ViewGroup ?: return false
     if (live.size >= 4 || !view.isShown || view.alpha <= 0f || !allowed(host) ||
       view.width !in 1..4096 || view.height !in 1..4096 ||
-      view.width * view.height > 2_000_000 || excluded(view)
+      view.width * view.height > 2_000_000 || protectedAncestor(view) || excluded(view)
     ) return false
     val bitmap = try {
       Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
@@ -99,10 +117,9 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
   override fun play(destination: HybridViewSpec, duration: Double) {
     val host = root ?: return
     val view = destination.element() ?: return cancel()
-    if (!allowed(host) || excluded(view) || duration <= 0) return cancel()
+    if (!allowed(host) || duration <= 0 || (view.isAttachedToWindow && view.rootView !== host)) return cancel()
     target = view
     millis = (duration * 1000).toLong()
-    host.overlay.add(image ?: return cancel())
     view.addOnAttachStateChangeListener(this)
     host.viewTreeObserver.addOnWindowFocusChangeListener(this)
     host.viewTreeObserver.addOnPreDrawListener(this)
@@ -112,11 +129,17 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
   override fun onPreDraw(): Boolean {
     val host = root ?: return true
     val view = target ?: return true
-    if (!allowed(host)) {
+    if (!allowed(host) || (view.isAttachedToWindow && view.rootView !== host)) {
       cancel()
       return true
     }
     if (view.rootView !== host || !view.isShown || view.width == 0 || view.height == 0) return true
+    val overlay = image
+    if (overlay == null || protectedAncestor(view) || excluded(view)) {
+      cancel()
+      return true
+    }
+    host.overlay.add(overlay)
     host.viewTreeObserver.removeOnPreDrawListener(this)
     host.removeCallbacks(timeout)
     alpha = view.alpha
@@ -137,7 +160,7 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
     val view = target ?: return
     val overlay = image ?: return
     val host = root ?: return
-    if (!view.isShown || !allowed(host)) return cancel()
+    if (!view.isShown || !allowed(host) || view.alpha != appliedAlpha) return cancel()
     view.getLocationInWindow(end)
     host.getLocationInWindow(offset)
     overlay.translationX = (end[0] - offset[0] - origin[0]) * progress
@@ -147,6 +170,7 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
     val fade = (4 * progress - 3).coerceAtLeast(0f)
     overlay.alpha = 1 - fade
     view.alpha = (alpha ?: 1f) * fade
+    appliedAlpha = view.alpha
   }
 
   override fun onViewAttachedToWindow(view: View) {}
@@ -161,7 +185,7 @@ class HybridSharedSnapshot : HybridSharedSnapshotSpec(), View.OnAttachStateChang
     animator?.cancel()
     animator = null
     target?.removeOnAttachStateChangeListener(this)
-    alpha?.let { target?.alpha = it }
+    if (target?.alpha == appliedAlpha) alpha?.let { target?.alpha = it }
     target = null
     root?.let { host ->
       host.removeCallbacks(timeout)

@@ -10,6 +10,7 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
   private var image: UIImageView?
   private var origin = CGRect.zero
   private var alpha: CGFloat?
+  private var appliedAlpha: CGFloat = 0
   private var link: CADisplayLink?
   private var start: CFTimeInterval?
   private var duration: Double = 0
@@ -17,7 +18,24 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
 
   func setSensitive(view: any HybridViewSpec, sensitive: Bool) {
     guard let element = (view as? any View)?.view else { return }
-    if sensitive { Self.sensitive.add(element) } else { Self.sensitive.remove(element) }
+    if sensitive {
+      Self.sensitive.add(element)
+      for handoff in Self.live.allObjects {
+        guard let target = handoff.target else { continue }
+        if element.isDescendant(of: target) || target.isDescendant(of: element) { handoff.cancel() }
+      }
+    } else {
+      Self.sensitive.remove(element)
+    }
+  }
+
+  private static func protectedAncestor(_ view: UIView) -> Bool {
+    var parent = view.superview
+    while let ancestor = parent {
+      if sensitive.contains(ancestor) || ancestor.isHidden || ancestor.alpha == 0 { return true }
+      parent = ancestor.superview
+    }
+    return false
   }
 
   private static func excluded(_ view: UIView) -> Bool {
@@ -33,7 +51,7 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
   func capture(source: any HybridViewSpec) -> Bool {
     guard allowed, Self.live.allObjects.count < 4,
       let view = (source as? any View)?.view, let window = view.window,
-      !view.isHidden, view.alpha > 0, !Self.excluded(view) else { return false }
+      !view.isHidden, view.alpha > 0, !Self.protectedAncestor(view), !Self.excluded(view) else { return false }
     let bounds = view.bounds
     let scale = window.screen.scale
     guard bounds.width > 0, bounds.height > 0,
@@ -64,11 +82,10 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
   }
 
   func play(destination: any HybridViewSpec, duration: Double) {
-    guard allowed, let window, let image, let view = (destination as? any View)?.view,
-      !Self.excluded(view), duration > 0 else { return cancel() }
+    guard allowed, image != nil, let view = (destination as? any View)?.view,
+      duration > 0 else { return cancel() }
     target = view
     self.duration = duration
-    window.addSubview(image)
     let display = CADisplayLink(target: self, selector: #selector(tick))
     link = display
     display.add(to: .main, forMode: .common)
@@ -77,16 +94,20 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
 
   @objc private func tick() {
     guard allowed, let window, let image, let target, !target.isHidden else { return cancel() }
-    guard target.window === window, !target.bounds.isEmpty else {
+    if let attached = target.window, attached !== window { return cancel() }
+    guard target.window != nil, !target.bounds.isEmpty else {
       if start != nil { cancel() }
       return
     }
     let now = CACurrentMediaTime()
     if start == nil {
+      guard !Self.protectedAncestor(target), !Self.excluded(target) else { return cancel() }
+      window.addSubview(image)
       start = now
       alpha = target.alpha
       target.alpha = 0
     }
+    guard target.alpha == appliedAlpha else { return cancel() }
     let t = min(1, (now - (start ?? now)) / duration)
     if t >= 1 { return cancel() }
     let progress = CGFloat(t * (2 - t))
@@ -97,6 +118,7 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
     let fade = max(0, 4 * progress - 3)
     image.alpha = 1 - fade
     target.alpha = (alpha ?? 1) * fade
+    appliedAlpha = target.alpha
   }
 
   func cancel() {
@@ -104,7 +126,7 @@ final class HybridSharedSnapshot: HybridSharedSnapshotSpec {
     link = nil
     if let observer { NotificationCenter.default.removeObserver(observer) }
     observer = nil
-    if let alpha { target?.alpha = alpha }
+    if let alpha, target?.alpha == appliedAlpha { target?.alpha = alpha }
     target = nil
     image?.removeFromSuperview()
     image = nil

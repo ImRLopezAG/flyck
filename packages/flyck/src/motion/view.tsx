@@ -1,5 +1,5 @@
 import { View, type LinearGradientBackground, type ViewProps, type ViewRef } from "nitro-ui-renderer";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAccessibility } from "../a11y/state";
 import { enter, leave, markSensitive } from "./shared";
 import { animateWithCompletion as start, apply, seconds, type MotionTarget, type Transition } from "./native";
@@ -61,6 +61,13 @@ function MountedView({
   const activeId = present && sharedActive ? sharedId : undefined;
   const blocked = sensitive || reduceMotion || screenReader;
   const cancelShared = useRef<(() => void) | undefined>(undefined);
+  // An update can make content private in the same commit that deactivates it.
+  useInsertionEffect(() => {
+    if (sensitive && ref.current && !marked.current) {
+      markSensitive(ref.current, true);
+      marked.current = true;
+    }
+  }, [sensitive]);
   useLayoutEffect(() => {
     if (ref.current && marked.current !== sensitive) {
       markSensitive(ref.current, sensitive);
