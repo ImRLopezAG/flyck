@@ -20,6 +20,7 @@ export function createFinishInBackground(native: NativeBackgroundTasks | undefin
 /**
  * Keeps the app running while `work` finishes after it is backgrounded: iOS background time
  * (about 30 seconds) and expedited WorkManager work on Android. `signal` aborts when the OS ends
- * the extra time first.
+ * the extra time first. On Android, continuing after Activity teardown requires the patched
+ * Nitro UI runtime. The worker waits up to ten minutes. A process restart loses the closure.
  */
 export const finishInBackground: FinishInBackground = (work) => createFinishInBackground(nativeBackgroundTasks())(work);

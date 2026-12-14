@@ -245,17 +245,42 @@ async function act(router: RoutingRouter, event: NotificationActionEvent) {
   }
 }
 
+/** What showing a foreground arrival did: its presentation, and for a toast, the toast and its tap. */
+export interface ForegroundDelivery {
+  presentation: ForegroundPresentation;
+  /** The toast's id, for `toast.dismiss`, when the presentation is `toast`. */
+  toastId?: string;
+  /** What a tap on the toast runs: opens the URL as a notification tap. Only for a toast with a URL. */
+  open?: () => Promise<boolean>;
+}
+
+function showToast(router: RoutingRouter, notification: ForegroundNotification): Omit<ForegroundDelivery, "presentation"> {
+  const { url } = notification;
+  const open = url === undefined ? undefined : () => router.openUrl(url, { source: "notification" });
+  const toastId = toast({
+    title: notification.title ?? "",
+    ...(notification.body === undefined ? {} : { description: notification.body }),
+    ...(open === undefined ? {} : { onPress: () => void open() }),
+  } as never);
+  return { toastId, ...(open === undefined ? {} : { open }) };
+}
+
 function present(native: NotificationEvents, router: RoutingRouter, notification: ForegroundNotification) {
   const presentation = foregroundOf(router, notification);
   native.present(notification.requestId, presentation === "banner" ? "banner" : "none");
-  if (presentation === "toast") {
-    const { url } = notification;
-    toast({
-      title: notification.title ?? "",
-      ...(notification.body === undefined ? {} : { description: notification.body }),
-      ...(url === undefined ? {} : { onPress: () => void router.openUrl(url, { source: "notification" }) }),
-    } as never);
-  }
+  if (presentation === "toast") showToast(router, notification);
+}
+
+/**
+ * Decides how `notification` shows on `router`'s focused route, as a foreground arrival would, and
+ * shows the toast when the route asks for one. The native banner is the caller's to show.
+ */
+export function deliverForegroundNotification(
+  router: RoutingRouter,
+  notification: ForegroundNotification,
+): ForegroundDelivery {
+  const presentation = foregroundOf(router, notification);
+  return presentation === "toast" ? { presentation, ...showToast(router, notification) } : { presentation };
 }
 
 /** How long one action may hold the queue before later actions run anyway. */
