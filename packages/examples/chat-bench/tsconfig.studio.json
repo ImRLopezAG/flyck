@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "flyck": ["../../flyck/src/index.ts"],
+      "flyck/*": ["../../flyck/src/*/index.ts"],
+      "@flyck/*": ["../../*/src/index.ts"]
+    }
+  },
+  "include": ["src/experiences", "../../flyck/src/native/events.ts", "__tests__/motion.harness.tsx"]
+}
