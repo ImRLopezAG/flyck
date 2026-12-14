@@ -13,7 +13,7 @@ Use the [shadcn CLI](https://ui.shadcn.com/docs/registry/github) to copy native 
 Start with a Flyck app that has `@flyck/ui`, `@flyck/style` and a version of Flyck with [Motion](/docs/features/motion). Configure [one style plugin](/docs/features/styling). The example pins a revision with both catalogs, so you can use it before the changes reach the default branch.
 
 ```sh
-ref=027bc4f04bc5a2946662bc24a0b1cd55dc813dd9
+ref=88b426b58ff3144cf3b7af3da5debe889099e0cb
 engine=tailwind # or stylex
 npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-$engine#$ref" "ImRLopezAG/flyck/card-$engine#$ref"
 ```
@@ -54,7 +54,7 @@ export function Assistant() {
 }
 ```
 
-For a model service, keep credentials on the server, forward the abort signal and batch deltas before calling `text`. Validate attachment IDs and enforce tool approvals on the server. A confirmation in the UI alone cannot authorize a tool. See the [AI catalog and provider contract](https://github.com/ImRLopezAG/flyck/blob/027bc4f04bc5a2946662bc24a0b1cd55dc813dd9/registry/ai/README.md).
+For a model service, keep credentials on the server, forward the abort signal and batch deltas before calling `text`. Validate attachment IDs and enforce tool approvals on the server. A confirmation in the UI alone cannot authorize a tool. See the [AI catalog and provider contract](https://github.com/ImRLopezAG/flyck/blob/88b426b58ff3144cf3b7af3da5debe889099e0cb/registry/ai/README.md).
 
 ## Render Markdown
 
