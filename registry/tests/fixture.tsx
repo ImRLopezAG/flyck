@@ -154,7 +154,7 @@ function Content({ scene }: { scene: Scene }) {
                 { id: "two", title: "Customers", render: () => null },
               ]}
             />
-            <Pagination page={2} pageCount={4} onPageChange={noop} />
+            <Pagination page={page} pageCount={4} onPageChange={setPage} />
             <Kbd accessibilityLabel="Command K">⌘ K</Kbd>
           </Stack>
         </DirectionProvider>
