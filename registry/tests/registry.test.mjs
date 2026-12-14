@@ -82,6 +82,7 @@ void test("the native lab imports every registry family for both styling engines
       }
     }
     visit("registry/tests/lab.tsx");
+    visit(paths.get("ai-chat"));
     for (const path of paths.values()) assert.ok(seen.has(path), "Missing lab import: " + path);
   }
 });

@@ -297,6 +297,32 @@
         "flyck": "workspace:*",
       },
     },
+    "packages/examples/atlas": {
+      "name": "@flyck/atlas",
+      "version": "0.0.0",
+      "dependencies": {
+        "@flyck/image": "workspace:*",
+        "@flyck/list": "workspace:*",
+        "@flyck/lottie": "workspace:*",
+        "@flyck/markdown": "workspace:*",
+        "@flyck/style": "workspace:*",
+        "@flyck/ui": "workspace:*",
+        "@react-navigation/core": "7.24.0",
+        "@tanstack/router-core": "1.172.0",
+        "flyck": "workspace:*",
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-networking": "0.6.0",
+        "nitro-ui-cli": "0.6.0",
+        "nitro-ui-core": "0.6.0",
+        "nitro-ui-navigation": "0.6.0",
+        "nitro-ui-renderer": "0.6.0",
+        "react": "19.3.0",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "typescript": "7.0.2",
+      },
+    },
     "packages/examples/chat-bench": {
       "name": "@flyck/chat-bench",
       "version": "0.0.0",
@@ -1357,6 +1383,8 @@
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
 
     "@flyck/activity": ["@flyck/activity@workspace:packages/activity"],
+
+    "@flyck/atlas": ["@flyck/atlas@workspace:packages/examples/atlas"],
 
     "@flyck/auth": ["@flyck/auth@workspace:packages/auth"],
 

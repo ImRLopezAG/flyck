@@ -11,6 +11,7 @@ format=()
 lint=()
 tests=()
 registry_changed=false
+atlas_provider_changed=false
 while IFS= read -r -d '' file; do
   [[ -f "$file" && ! -L "$file" ]] || continue
   case "$file" in
@@ -22,6 +23,7 @@ while IFS= read -r -d '' file; do
   format+=("./$file")
   case "$file" in
     registry.json|registry/ai/*|registry/native/*|registry/tailwind/*|registry/stylex/*|registry/tests/*|registry/tsconfig.json) registry_changed=true ;;
+    packages/examples/atlas/src/provider.ts|packages/examples/atlas/provider.test.ts) atlas_provider_changed=true ;;
     scripts/*.test.ts) tests+=("./$file") ;;
     scripts/*.ts) if [[ -f "${file%.ts}.test.ts" ]]; then tests+=("./${file%.ts}.test.ts"); fi ;;
   esac
@@ -31,6 +33,8 @@ echo "Formatting ${#format[@]} paths, linting ${#lint[@]} paths."
 if (( ${#format[@]} )); then bunx vp fmt --check --no-error-on-unmatched-pattern "${format[@]}"; fi
 if (( ${#lint[@]} )); then bunx vp lint --deny-warnings --no-error-on-unmatched-pattern "${lint[@]}"; fi
 if (( ${#tests[@]} )); then bunx vp test run "${tests[@]}"; fi
+
+if [[ "$atlas_provider_changed" == true ]]; then bun test packages/examples/atlas/provider.test.ts; fi
 
 if [[ "$registry_changed" == true ]]; then
   bunx tsc -p registry

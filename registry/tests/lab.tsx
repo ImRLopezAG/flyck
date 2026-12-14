@@ -20,124 +20,25 @@ import { Context } from "./ai-context";
 import { ModelSelector } from "./ai-model-selector";
 import { Avatar, AvatarFallback } from "./avatar";
 import { Badge } from "./badge";
-import { useLayoutEffect, useState } from "react";
-import { getColorSchemePreference, setColorScheme } from "flyck";
-import { View, useSafeAreaInsets } from "nitro-ui-renderer";
-import { Chat, type ChatProvider } from "./ai-chat";
+import { useState } from "react";
+import { View } from "nitro-ui-renderer";
 import { Copy } from "./ai-common";
-import { Button } from "./button";
 import { Fixture, scenes } from "./fixture";
-import { ThemeProvider, useColors } from "./theme";
 
-const demo: ChatProvider = async ({ messages, signal, text, part }) => {
-  const prompt = messages.at(-1)?.parts.find((p) => p.type === "text")?.text ?? "";
-  const reply = prompt.toLowerCase().includes("theme")
-    ? "Tap Dark or Light above to change the theme. Your messages and draft stay in place."
-    : "Try Gallery to explore the controls. Use Next to cycle through forms, charts, menus and more. Return to Chat when you are ready.";
-  for (const word of reply.split(" ")) {
-    await new Promise<void>((resolve) => setTimeout(resolve, 95));
-    if (signal.aborted) return;
-    text(word + " ");
-  }
-  part({
-    type: "sources",
-    sources: [{ id: "guide", title: "Component reference", url: "https://ui.shadcn.com/docs/components" }],
-  });
-  part({ type: "public-summary", summary: "Selected a local example. No data left this device." });
-};
-
-export function RegistryLab() {
-  const [dark, setDark] = useState(false);
-  useLayoutEffect(() => {
-    const previous = getColorSchemePreference();
-    setColorScheme(dark ? "dark" : "light");
-    return () => setColorScheme(previous);
-  }, [dark]);
-  return (
-    <ThemeProvider palette="zinc" mode={dark ? "dark" : "light"}>
-      <Lab dark={dark} toggle={() => setDark((value) => !value)} />
-    </ThemeProvider>
-  );
-}
-
-function Lab({ dark, toggle }: { dark: boolean; toggle: () => void }) {
-  const [index, setIndex] = useState(-1);
-  const [attached, setAttached] = useState(false);
-  const colors = useColors();
-  const insets = useSafeAreaInsets();
-  const scene = scenes[index];
-  const sample = samples[index - scenes.length];
-  return (
-    <View layout={{ flex: 1, paddingTop: insets.top }} style={{ background: colors.background }}>
-      <View layout={{ flexDirection: "row", alignItems: "center", padding: 10, gap: 8 }}>
-        <Button size="sm" variant="outline" onPress={() => setIndex(index >= 0 ? -1 : 0)}>
-          {index >= 0 ? "Chat" : "Gallery"}
-        </Button>
-        {scene || sample ? (
-          <Copy muted>{scene ?? sample ?? ""}</Copy>
-        ) : (
-          <>
-            <Avatar size="sm" accessibilityLabel="Demo assistant">
-              <AvatarFallback>AI</AvatarFallback>
-            </Avatar>
-            <Badge variant="secondary">Local demo</Badge>
-          </>
-        )}
-        <View layout={{ flex: 1 }} />
-        {index >= 0 && (
-          <Button size="sm" onPress={() => setIndex((index + 1) % (scenes.length + samples.length))}>
-            Next
-          </Button>
-        )}
-        <Button size="sm" variant="ghost" onPress={toggle}>
-          {dark ? "Light" : "Dark"}
-        </Button>
-      </View>
-      {sample ? (
-        <Sample key={sample} name={sample} />
-      ) : scene ? (
-        <Fixture key={scene} scene={scene} mode={dark ? "dark" : "light"} palette="zinc" />
-      ) : (
-        <Chat
-          provider={demo}
-          initialMessages={[
-            {
-              id: "intro",
-              role: "assistant",
-              parts: [
-                {
-                  type: "text",
-                  text: "Welcome to Native Studio. Pick a question or attach a sample file to try the composer.",
-                },
-              ],
-            },
-          ]}
-          suggestions={["Explore controls", "Change theme"]}
-          attachments={{
-            files: attached
-              ? [
-                  {
-                    id: "demo",
-                    name: "palette.json",
-                    status: "ready",
-                    mediaType: "application/json",
-                    sizeBytes: 256,
-                  },
-                ]
-              : [],
-            pick: () => setAttached(true),
-            remove: () => setAttached(false),
-            sent: () => setAttached(false),
-          }}
-        />
-      )}
-    </View>
-  );
-}
+export { Fixture, scenes };
 const steps = [{ id: "scan", summary: "Read the palette", status: "completed" as const, durationMs: 84 }];
-const samples = ["Planning", "Review", "Activity", "Workspace", "Output", "Quality", "Sources", "Feedback"] as const;
+export const samples = [
+  "Planning",
+  "Review",
+  "Activity",
+  "Workspace",
+  "Output",
+  "Quality",
+  "Sources",
+  "Feedback",
+] as const;
 
-function Sample({ name }: { name: (typeof samples)[number] }) {
+export function Sample({ name }: { name: (typeof samples)[number] }) {
   const [notice, setNotice] = useState("");
   const [model, setModel] = useState("local");
   const [approved, setApproved] = useState(false);
@@ -154,6 +55,10 @@ function Sample({ name }: { name: (typeof samples)[number] }) {
             ]}
             onValueChange={setModel}
           />
+          <Avatar size="sm" accessibilityLabel="Local assistant">
+            <AvatarFallback>AI</AvatarFallback>
+          </Avatar>
+          <Badge variant="secondary">Local demo</Badge>
           <Context used={1536} limit={8192} />
           <Plan
             title="Build a palette"

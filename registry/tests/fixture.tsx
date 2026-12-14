@@ -8,6 +8,7 @@ import { Input } from "./input";
 import { Switch } from "./switch";
 import {
   Dialog,
+  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -15,7 +16,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "./dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./sheet";
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "./sheet";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "./select";
 import { Calendar } from "./calendar";
 import { DataTable } from "./data-table";
@@ -34,7 +35,7 @@ import { ButtonGroup } from "./button-group";
 import { Carousel } from "./carousel";
 import { Chart } from "./chart";
 import { Checkbox } from "./checkbox";
-import { Collapsible, CollapsibleTrigger } from "./collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import { Combobox } from "./combobox";
 import { Command } from "./command";
 import { ContextMenu } from "./context-menu";
@@ -68,14 +69,13 @@ import { ToggleGroup } from "./toggle-group";
 import { Toggle } from "./toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { Typography } from "./typography";
-const noop = () => {};
 const options = [
   { label: "Paid", value: "paid" },
   { label: "Pending", value: "pending" },
 ];
 const links = [
-  { id: "home", title: "Home", onPress: noop },
-  { id: "shop", title: "Shop", onPress: noop },
+  { id: "home", title: "Home", onPress: () => void notify("Home selected") },
+  { id: "shop", title: "Shop", onPress: () => void notify("Shop selected") },
 ];
 const rows = [
   { id: "INV001", status: "Paid" },
@@ -113,6 +113,7 @@ function Content({ scene }: { scene: Scene }) {
   const [filters, setFilters] = useState(["paid"]);
   const [page, setPage] = useState(2);
   const [email, setEmail] = useState("ada@");
+  const [visible, setVisible] = useState(true);
   const [saved, setSaved] = useState(false);
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   switch (scene) {
@@ -147,14 +148,14 @@ function Content({ scene }: { scene: Scene }) {
             <NavigationMenu items={links} activeId="home" />
             <ButtonGroup
               items={[
-                { id: "edit", children: "Edit" },
-                { id: "copy", children: "Copy" },
+                { id: "edit", children: "Edit", onPress: () => void notify("Edit selected") },
+                { id: "copy", children: "Copy", onPress: () => void notify("Copy selected") },
               ]}
             />
             <Tabs
               items={[
                 { id: "one", title: "Orders", render: () => <Item title="Order 1" variant="outline" /> },
-                { id: "two", title: "Customers", render: () => null },
+                { id: "two", title: "Customers", render: () => <Item title="Ada" variant="outline" /> },
               ]}
             />
             <Pagination page={page} pageCount={4} onPageChange={setPage} />
@@ -166,7 +167,14 @@ function Content({ scene }: { scene: Scene }) {
       return (
         <Stack>
           <Alert title="Payment failed" variant="destructive" description="Try another card." />
-          <AlertDialog options={{ title: "Remove order?", action: "Remove", destructive: true, onConfirm: noop }}>
+          <AlertDialog
+            options={{
+              title: "Remove order?",
+              action: "Remove",
+              destructive: true,
+              onConfirm: () => notify.success("Order removed"),
+            }}
+          >
             Remove
           </AlertDialog>
           <Accordion defaultValue="details">
@@ -179,6 +187,9 @@ function Content({ scene }: { scene: Scene }) {
           </Accordion>
           <Collapsible>
             <CollapsibleTrigger>History</CollapsibleTrigger>
+            <CollapsibleContent>
+              <Typography>Order placed on Monday</Typography>
+            </CollapsibleContent>
           </Collapsible>
           <Empty title="No invoices" action={<Button onPress={() => notify.success("Created")}>Create</Button>} />
         </Stack>
@@ -215,7 +226,7 @@ function Content({ scene }: { scene: Scene }) {
       return (
         <Stack>
           <Combobox label="Status" items={options} />
-          <Command items={options} onSelect={noop} />
+          <Command items={options} selected={status} onSelect={setStatus} />
           <Carousel height={100}>
             <Typography>First slide</Typography>
             <Typography>Second slide</Typography>
@@ -303,6 +314,7 @@ function Content({ scene }: { scene: Scene }) {
     case "dialog":
       return (
         <Dialog defaultOpen>
+          <DialogTrigger>Edit profile</DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Edit profile</DialogTitle>
@@ -317,6 +329,7 @@ function Content({ scene }: { scene: Scene }) {
     case "sheet":
       return (
         <Sheet defaultOpen>
+          <SheetTrigger>Account settings</SheetTrigger>
           <SheetContent>
             <SheetHeader>
               <SheetTitle>Account</SheetTitle>
@@ -333,6 +346,7 @@ function Content({ scene }: { scene: Scene }) {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="apple">Apple</SelectItem>
+            <SelectItem value="orange">Orange</SelectItem>
             <SelectItem value="pear" disabled>
               Pear
             </SelectItem>
@@ -342,7 +356,11 @@ function Content({ scene }: { scene: Scene }) {
     case "calendar":
       return <Calendar today={new Date(2026, 11, 14)} defaultSelected={new Date(2026, 11, 16)} />;
     case "toast":
-      return <Toast title="Saved" description="Delivery updated." dismiss={() => {}} />;
+      return visible ? (
+        <Toast title="Saved" description="Delivery updated." dismiss={() => setVisible(false)} />
+      ) : (
+        <Button onPress={() => setVisible(true)}>Show toast</Button>
+      );
     case "sidebar":
       return (
         <SidebarProvider defaultOpenMobile>

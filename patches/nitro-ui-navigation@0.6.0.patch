@@ -3167,7 +3167,7 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..a57c2b6d3016aba1b9b6f761e77deed1
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
-@@ -482,30 +567,239 @@ private constructor(
+@@ -482,30 +567,242 @@ private constructor(
      updateModals(manager, animated)
    }
  
@@ -3299,6 +3299,9 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..a57c2b6d3016aba1b9b6f761e77deed1
 +   */
 +  @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.Q)
 +  private fun hardwarePicture(view: View): android.graphics.Bitmap? {
++    // Emulator EGL may crash RenderThread when the temporary ImageReader is released.
++    // Skip only the optional pop bitmap fallback. The window stays GPU accelerated.
++    if (android.os.Build.HARDWARE in setOf("ranchu", "goldfish")) return null
 +    if (view.width <= 0 || view.height <= 0) return null
 +    val scale = minOf(1f, kotlin.math.sqrt(PICTURE_MAX_PIXELS.toFloat() / (view.width.toLong() * view.height)))
 +    val width = maxOf(1, (view.width * scale).toInt())
@@ -3417,7 +3420,7 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..a57c2b6d3016aba1b9b6f761e77deed1
      val index = presentedModals.indexOf(sheet)
      val position = screens.indexOf(sheet.screen)
      while (presentedModals.size > index) presentedModals.removeAt(presentedModals.lastIndex)
-@@ -558,6 +852,32 @@ private constructor(
+@@ -558,6 +855,32 @@ private constructor(
    }
  
    companion object : HybridNavigationStackSpec.Companion {

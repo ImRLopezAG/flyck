@@ -6,7 +6,7 @@ platforms: [ios, android]
 
 Use the [shadcn CLI](https://ui.shadcn.com/docs/registry/github) to copy native TypeScript components into your Flyck app. Each component has a Tailwind and a StyleX version. The registry contains 59 general UI families, eight chat controls and 21 AI Elements. Apps run offline without contacting the registry.
 
-<DeviceMedia name="registry-chat" caption="The local streaming chat in Native Studio. iOS shows dark mode and Android shows a sample attachment." />
+<DeviceMedia name="atlas-home" caption="Atlas runs as its own app. The iOS simulator shows dark mode and the Android emulator shows light mode." />
 
 ## Install a component
 
@@ -86,6 +86,36 @@ Append `-tailwind` or `-stylex` to each name. Avatar also needs `@flyck/image`. 
 
 `ai-chat`, `ai-confirmation`, `ai-inline-citation`, `ai-message`, `ai-prompt-input`, `ai-sources`, `ai-suggestion`, `ai-tool`, `ai-chain-of-thought`, `ai-checkpoint`, `ai-context`, `ai-file-tree`, `ai-model-selector`, `ai-plan`, `ai-queue`, `ai-reasoning`, `ai-stack-trace`, `ai-subagent`, `ai-task`, `ai-terminal`, `ai-test-results`.
 
-## Try the registry in Chat Bench
+## Run Atlas on iOS and Android
 
-From a repository checkout, run `bun registry/tests/stage-lab.mjs tailwind` or substitute `stylex` before starting Chat Bench. Open `chatbench:///registry-lab` on the device. This opt-in demo copies the current registry into generated app files and adds a local route. Attach uses sample metadata. No model or file upload runs. Gallery switches away from the chat and resets that conversation. Tap Next to cycle through 16 UI scenes and eight AI scenes, or Dark to compare appearance.
+Atlas is a standalone app in `packages/examples/atlas` with its own bundle ID, `dev.flyck.atlas`. It can stay installed alongside Chat Bench. From a Flyck checkout with dependencies installed and workspace plugins built, run the following commands.
+
+```sh
+cd packages/examples/atlas
+bun run registry tailwind
+bun run setup
+bun run ios # or bun run android
+```
+
+Choose Atlas in the dev server picker. To switch engines, stop the bundler, run `bun run registry stylex`, restart with `bun run start` and reload the app. The home screen shows the engine and includes a native Lottie animation with playback controls.
+
+**Browse components** opens 16 UI scenes and eight AI scenes. Switch themes on the home screen to compare the same controls. **Try offline chat** streams scripted replies through native Markdown. Tap a suggestion, send it, then try Stop and Retry. Attach uses sample metadata and never uploads a file.
+
+<DeviceMedia name="registry-chat" caption="The same offline itinerary rendered by native Markdown on iOS and Android after stopping and retrying a reply." />
+
+### Connect a local model
+
+**Chat with Qwen** sends the current conversation text to Ollama on your development machine. Start Ollama in one terminal.
+
+```sh
+OLLAMA_HOST=127.0.0.1:11439 ollama serve
+```
+
+In another terminal, download the model and forward the port for Android.
+
+```sh
+OLLAMA_HOST=127.0.0.1:11439 ollama pull qwen2.5:0.5b
+adb reverse tcp:11439 tcp:11439 # Android only
+```
+
+The iOS simulator can use host loopback directly. This setup targets development builds. The app stores no API key. Leave chat to end the in-memory session.
