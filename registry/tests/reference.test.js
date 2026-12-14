@@ -44,7 +44,7 @@ test("all five scales resolve complete, distinct light and dark roles", () => {
 
 // Run the two actual plugin outputs with native hosts replaced by a prop recorder.
 // No layout engine, font rasterizer or device is involved.
-function recorder(code, width) {
+function recorder(code, width, platform) {
   const nodes = [];
   function host(type) {
     return ({ children, field, ...props }) => {
@@ -60,6 +60,7 @@ function recorder(code, width) {
       useScaledFontSize: () => (n) => n,
       useAccessibility: () => ({}),
     },
+    "nitro-ui-core": { Platform: { OS: platform } },
     "nitro-ui-renderer": {
       Text: host("text"),
       View: host("view"),
@@ -123,8 +124,8 @@ for (const platform of ["ios", "android"]) {
     const sx = await compile("stylex", platform);
     for (const palette of Object.keys(palettes)) {
       for (const mode of ["light", "dark"]) {
-        const scenes = recorder(tw, 390)(mode, palette);
-        expect(scenes).toEqual(recorder(sx, 390)(mode, palette));
+        const scenes = recorder(tw, 390, platform)(mode, palette);
+        expect(scenes).toEqual(recorder(sx, 390, platform)(mode, palette));
         const colors = colorsFor(palette, mode);
         expect(scenes.selection.find((n) => n.type === "progress" && n.value === 0.72)?.color).toBe(colors.primary);
         expect(scenes.messages.find((n) => n.text === "Payment failed")?.color).toBe(colors.destructive);
@@ -134,9 +135,11 @@ for (const platform of ["ios", "android"]) {
     for (const width of [390, 1024]) {
       for (const mode of ["light", "dark"]) {
         const colors = neutral[mode];
-        const scenes = recorder(tw, width)(mode);
-        expect(scenes).toEqual(recorder(sx, width)(mode));
+        const scenes = recorder(tw, width, platform)(mode);
+        expect(scenes).toEqual(recorder(sx, width, platform)(mode));
         for (const tree of Object.values(scenes)) expect(tree[0].style.background).toBe(colors.background);
+        expect(scenes.entry.filter((n) => n.text === "Status")).toHaveLength(platform === "android" ? 0 : 1);
+        expect(scenes.entry.find((n) => n.type === "Picker")?.title).toBe("Status");
         const { controls, buttons, dialog, sheet, select, calendar, toast, sidebar } = scenes;
         expect(controls[1]).toMatchObject({
           layout: { gap: 24, paddingVertical: 24, borderWidth: 1 },

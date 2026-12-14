@@ -18,6 +18,7 @@ mock.module("flyck/kit", () => ({
   useScaledFontSize: () => (size) => size,
   useAccessibility: () => ({ screenReader: true, reduceMotion: true }),
 }));
+mock.module("nitro-ui-core", () => ({ Platform: { OS: "android" } }));
 mock.module("nitro-ui-renderer", () => ({ View: "view", Text: "text", useColorScheme: () => "light" }));
 mock.module("@flyck/ui", () => ({
   ListItem: ({ field, ...props }) => <row {...props}>{field}</row>,
@@ -137,9 +138,9 @@ test("slider snaps from minimum and clamps to range", () => {
   const field = render(<Slider label="Speed" min={-1} max={1} step={0.1} value={-2} onValueChange={change} />)(
     "slider",
   );
-  expect(field.value).toBe(-1);
-  field.onChange(0.300000001);
-  field.onChange(1.5);
+  expect(field.value).toBe(0);
+  field.onChange(13.00000001);
+  field.onChange(25);
   expect(change.mock.calls).toEqual([[0.3], [1]]);
 });
 
@@ -160,4 +161,20 @@ test("input clear has its own target and textarea delegates growth to the native
   expect(change).toHaveBeenCalledWith("");
   const editor = render(<Textarea label="Message" value="" maxLines={4} onChangeText={change} />)("input");
   expect(editor.multiline).toEqual({ maxLines: 4 });
+});
+
+test("native float bounds stay distinct for large offsets and decimal ticks", () => {
+  const change = mock();
+  const field = render(<Slider label="Offset" min={1e9} max={1e9 + 1} value={1e9} step={1} onValueChange={change} />)(
+    "slider",
+  );
+  expect(Math.fround(field.min)).toBeLessThan(Math.fround(field.max));
+  field.onChange(1);
+  expect(change).toHaveBeenCalledWith(1e9 + 1);
+  const decimal = render(<Slider label="Ratio" min={0} max={0.3} value={0.1} step={0.1} onValueChange={change} />)(
+    "slider",
+  );
+  expect(decimal).toMatchObject({ min: 0, max: 3, step: 1, value: 1 });
+  decimal.onChange(2);
+  expect(change).toHaveBeenLastCalledWith(0.2);
 });

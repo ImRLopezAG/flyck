@@ -1,5 +1,5 @@
 import { Picker } from "@flyck/ui";
-import { useAccessibility } from "flyck/kit";
+import { Platform } from "nitro-ui-core";
 import { Label } from "./label";
 import { Stack } from "./layout";
 
@@ -12,15 +12,13 @@ export interface NativeSelectProps {
 }
 
 export function NativeSelect({ label, options, value, onValueChange, disabled }: NativeSelectProps) {
-  const { screenReader } = useAccessibility();
   const selectedIndex = options.findIndex((item) => item.value === value);
   if (selectedIndex < 0) throw new RangeError("NativeSelect requires a value from options");
   return (
     <Stack>
-      <Label>{label}</Label>
+      {Platform.OS !== "android" && <Label>{label}</Label>}
       <Picker
         title={label}
-        android={{ title: screenReader ? label : "" }}
         options={options.map((item) => item.label)}
         selectedIndex={selectedIndex}
         disabled={disabled}
