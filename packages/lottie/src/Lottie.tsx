@@ -76,40 +76,38 @@ function clamp(value: number) {
 function session() {
   let host: FlyckLottieView | null = null;
   let callbacks: Pick<LottieProps, "onComplete" | "onCancel" | "onReady" | "onError"> = {};
-  let ready = false,
-    failed = false,
-    playing = false,
-    active = false;
+  let load: "loading" | "ready" | "failed" = "loading";
+  let state: "idle" | "playing" | "paused" = "idle";
   let run = 0,
     position = 0;
   let frame: number | undefined;
   const controls: LottieRef = {
     get progress() {
-      return ready && host ? host.progress : position;
+      return load === "ready" && host ? host.progress : (frame ?? position);
     },
     play() {
-      if (!host || failed || playing || frame !== undefined) return;
-      active = playing = true;
-      if (ready) host.play(++run);
+      if (!host || load === "failed" || state === "playing" || frame !== undefined) return;
+      state = "playing";
+      if (load === "ready") host.play(++run);
     },
     pause() {
-      if (!playing) return;
-      playing = false;
-      if (ready) host?.pause();
+      if (!host || state !== "playing") return;
+      state = "paused";
+      if (load === "ready") host?.pause();
     },
     cancel() {
-      if (!active) return;
+      if (!host || state === "idle") return;
       controls.pause();
-      active = false;
+      state = "idle";
       position = 0;
       host?.seek(frame ?? 0);
       callbacks.onCancel?.();
     },
     seek(value) {
-      if (!host || failed || frame !== undefined) return;
+      if (!host || load === "failed" || frame !== undefined) return;
       controls.pause();
       position = clamp(value);
-      if (ready) host.seek(position);
+      if (load === "ready") host.seek(position);
     },
   };
   return {
@@ -122,33 +120,36 @@ function session() {
         view.pause();
       };
     },
-    get active() {
-      return active;
+    retire() {
+      if (state === "idle") return;
+      state = "idle";
+      callbacks.onCancel?.();
     },
     update(next: typeof callbacks, still: number | undefined) {
       callbacks = next;
+      if (frame === still) return;
       frame = still;
       if (frame !== undefined) {
-        if (active) controls.cancel();
-        else if (ready) host?.seek(frame);
+        if (state !== "idle") controls.cancel();
+        else if (load === "ready") host?.seek(frame);
       }
     },
     onReady(this: void) {
-      if (!host || failed || ready) return;
-      ready = true;
+      if (!host || load !== "loading") return;
+      load = "ready";
       host.seek(frame ?? position);
-      if (playing) host.play(++run);
+      if (state === "playing") host.play(++run);
       callbacks.onReady?.();
     },
     onFailure(this: void, message: string) {
-      if (!host || failed) return;
-      failed = true;
-      playing = active = false;
+      if (!host || load !== "loading") return;
+      load = "failed";
+      state = "idle";
       callbacks.onError?.(message);
     },
     onFinish(this: void, id: number) {
-      if (!host || !playing || id !== run) return;
-      playing = active = false;
+      if (!host || state !== "playing" || id !== run) return;
+      state = "idle";
       callbacks.onComplete?.();
     },
   };
@@ -175,7 +176,7 @@ export function Lottie({
   const frame = progress !== undefined ? clamp(progress) : reduceMotion ? 1 : undefined;
   useLayoutEffect(() => {
     current.update({ onReady, onComplete, onCancel, onError }, frame);
-    if (previous.current !== current && previous.current.active) onCancel?.();
+    if (previous.current !== current) previous.current.retire();
     previous.current = current;
   });
   useLayoutEffect(() => current.mount(native.current!, autoplay), [current]);

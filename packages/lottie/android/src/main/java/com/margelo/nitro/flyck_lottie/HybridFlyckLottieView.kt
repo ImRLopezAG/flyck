@@ -44,14 +44,20 @@ class HybridFlyckLottieView private constructor(
   private var disposed = false
   private var task: LottieTask<LottieComposition>? = null
   private val loaded = LottieListener<LottieComposition> { composition ->
-    if (!disposed) {
+    // A completed task can notify both inline during registration and on the main queue.
+    if (!disposed && task != null) {
       task = null
-      player.setComposition(composition)
-      onReady?.callOnUI()
+      if (composition.bounds.isEmpty || !composition.frameRate.isFinite() || composition.frameRate <= 0f ||
+        !composition.durationFrames.isFinite() || composition.durationFrames <= 0f) {
+        onFailure?.callOnUI("Invalid Lottie dimensions or timing")
+      } else {
+        player.setComposition(composition)
+        onReady?.callOnUI()
+      }
     }
   }
   private val failed = LottieListener<Throwable> { error ->
-    if (!disposed) {
+    if (!disposed && task != null) {
       task = null
       onFailure?.callOnUI(error.message ?: "Invalid Lottie JSON")
     }

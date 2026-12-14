@@ -1,3 +1,4 @@
+import pulse from "@flyck/lottie/pulse.json";
 import { createRef } from "react";
 import { act, create } from "react-test-renderer";
 import { afterEach, expect, it, vi } from "vite-plus/test";
@@ -22,7 +23,7 @@ afterEach(() => {
   settings.reduceMotion = false;
   fakeViews.length = 0;
 });
-const source = { layers: [] };
+const source = pulse;
 function render(props: Partial<LottieProps> = {}) {
   const ref = createRef<LottieRef>();
   let tree!: ReturnType<typeof create>;
@@ -58,7 +59,8 @@ it("queues autoplay and ignores late completions after pause, resume and cancel"
   expect(onComplete).toHaveBeenCalledTimes(1);
 });
 it("clamps static progress and prevents motion while reduced", () => {
-  const { host, ref, update } = render({ progress: 2, autoplay: true });
+  const onCancel = vi.fn();
+  const { host, ref, update } = render({ progress: 2, autoplay: true, onCancel });
   host.onReady();
   expect(host.progress).toBe(1);
   ref.current!.play();
@@ -66,11 +68,14 @@ it("clamps static progress and prevents motion while reduced", () => {
   update({ progress: undefined });
   ref.current!.play();
   expect(host.play).toHaveBeenCalled();
+  host.progress = 0.4;
   settings.reduceMotion = true;
   update({ progress: undefined });
   expect(host.progress).toBe(1);
   ref.current!.play();
   expect(host.play).toHaveBeenCalledTimes(1);
+  expect(host.pause).toHaveBeenCalled();
+  expect(onCancel).toHaveBeenCalledTimes(1);
 });
 it("keeps the last seek before readiness and reports decode failures", () => {
   const onError = vi.fn();
@@ -91,17 +96,40 @@ it("cancels replaced runs and releases the host silently on unmount", () => {
     onError = vi.fn();
   const { host, ref, update, unmount } = render({ onCancel, onComplete, onError, autoplay: true });
   host.onReady();
-  update({ source: "{}" });
+  const previous = ref.current!;
+  const nextCancel = vi.fn();
+  update({ source: { ...pulse, nm: "Second" }, onCancel: nextCancel });
+  expect(onCancel).toHaveBeenCalledTimes(1);
+  previous.cancel();
   expect(onCancel).toHaveBeenCalledTimes(1);
   host.onFinish(1);
   host.onFailure("old");
   const next = fakeViews.at(-1) as unknown as Host;
   next.onReady();
+  const saved = ref.current!;
   unmount();
+  saved.cancel();
+  expect(nextCancel).not.toHaveBeenCalled();
   next.onFinish(1);
   expect(next.pause).toHaveBeenCalled();
   expect(ref.current).toBeNull();
   expect(onCancel).toHaveBeenCalledTimes(1);
   expect(onComplete).not.toHaveBeenCalled();
   expect(onError).not.toHaveBeenCalled();
+});
+
+it("serializes the bundled asset and preserves the active run across equivalent renders", () => {
+  const onReady = vi.fn();
+  const onComplete = vi.fn();
+  const { host, update } = render({ autoplay: true, loop: true, speed: 1.5, onReady });
+  expect(host).toMatchObject({ source: JSON.stringify(pulse), loop: true, speed: 1.5 });
+  host.onReady();
+  host.onReady();
+  update({ source: { ...pulse }, loop: false, speed: NaN, onComplete });
+  expect(fakeViews).toHaveLength(1);
+  expect(host).toMatchObject({ loop: false, speed: 1 });
+  expect(onReady).toHaveBeenCalledTimes(1);
+  expect(host.play).toHaveBeenCalledTimes(1);
+  host.onFinish(host.play.mock.calls[0]![0]);
+  expect(onComplete).toHaveBeenCalledTimes(1);
 });
