@@ -35,12 +35,12 @@ const generator = createGenerator({
 });
 
 export default defineConfig({
-  site: process.env.FLYCK_DOCS_SITE_URL,
+  site: process.env.FLYCK_DOCS_SITE_URL || "https://flyck-ashen.vercel.app",
   integrations: [
     react(),
     fumadocs({
       components: "./src/components/mdx.tsx",
-      // `Copy page` and the `.mdx` routes serve each page as Markdown.
+      // `Copy page` and the LLM routes serve each page as Markdown.
       includeProcessedMarkdown: true,
       rehypeCodeOptions: {
         transformers: [...(rehypeCodeDefaultOptions.transformers ?? []), twoslash],

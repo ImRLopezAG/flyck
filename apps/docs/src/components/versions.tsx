@@ -16,7 +16,7 @@ export function FlyckVersion() {
  * The starter's `dependencies` and `scripts`, as `bun create flyck` writes them: Flyck's own packages at the
  * current release, and Nitro UI, React and TanStack pinned to the exact versions Flyck is tested with.
  */
-export function StarterDependencies() {
+export function starterDependenciesJson() {
   const dependencies = Object.fromEntries(
     Object.entries(starter.dependencies).map(([name, range]) => [
       name,
@@ -24,6 +24,10 @@ export function StarterDependencies() {
     ]),
   );
   const { typecheck: _, ...scripts } = starter.scripts;
-  const code = JSON.stringify({ dependencies, scripts }, null, 2);
+  return JSON.stringify({ dependencies, scripts }, null, 2);
+}
+
+export function StarterDependencies() {
+  const code = starterDependenciesJson();
   return <DynamicCodeBlock lang="json" code={code} codeblock={{ title: "package.json" }} />;
 }

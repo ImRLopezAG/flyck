@@ -12,6 +12,7 @@
     "cli-kit",
     "kit",
     "kit-inspection",
+    "motion",
     "extensions",
     "state",
     "store",

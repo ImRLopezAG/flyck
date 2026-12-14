@@ -5,6 +5,7 @@ import "@/styles/global.css";
 interface Props {
   title: string;
   description?: string;
+  markdownUrl?: string;
 }
 const { title, description } = Astro.props;
 const fullTitle = `${title} | Flyck`;
@@ -19,6 +20,7 @@ const pageUrl = Astro.site && new URL(Astro.url.pathname, Astro.site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     {description && <meta name="description" content={description} />}
+    {Astro.props.markdownUrl && <link rel="alternate" type="text/markdown" href={Astro.props.markdownUrl} />}
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

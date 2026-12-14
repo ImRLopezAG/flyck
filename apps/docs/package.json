@@ -19,7 +19,7 @@
   "scripts": {
     "gen:api": "bun scripts/gen-api.ts",
     "dev": "bun --bun astro dev",
-    "build": "bun --bun astro build",
+    "build": "bun --bun astro build && bun scripts/check-llms.ts",
     "preview": "bun --bun astro preview",
     "typecheck": "astro sync && tsc --noEmit",
     "gen:compat": "bun scripts/gen-compat.ts",

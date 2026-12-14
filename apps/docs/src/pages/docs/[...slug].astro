@@ -19,12 +19,12 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 const { page } = Astro.props as Props;
 const { body: Content, toc } = await page.data.load();
 const pageTree = await source.serializePageTree(source.getPageTree());
-const markdownUrl = `/llms.mdx/${page.slugs.length === 0 ? "index" : page.slugs.join("/")}.md`;
+const markdownUrl = `${page.url}.md`;
 const githubUrl = `${repoUrl}/blob/main/apps/docs/content/docs/${page.path}`;
 const { platforms } = page.data;
 const links = pageLinks(page.data);
 ---
-<Layout title={page.data.title} description={page.data.description}>
+<Layout markdownUrl={markdownUrl} title={page.data.title} description={page.data.description}>
   <Docs
     client:load
     transition:persist="docs"

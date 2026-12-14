@@ -1,8 +1,9 @@
 import { getCollection } from "astro:content";
-import { loader, type LoaderPlugin } from "fumadocs-core/source";
+import { llms, loader, type LoaderPlugin } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/plugins/lucide-icons";
 import { toFumadocsSource } from "@fumadocs/astro/source";
 import { createElement, Fragment } from "react";
+import { flyckVersion, starterDependenciesJson } from "@/components/versions";
 import { PlatformBadge, type Platform } from "@/components/platform";
 
 /** Marks pages whose frontmatter lists one platform with that platform's badge in the sidebar. */
@@ -36,4 +37,16 @@ export const source = loader({
   baseUrl: "/docs",
   // `icon: "Rocket"` in a page's frontmatter or a folder's meta.json renders that lucide icon.
   plugins: [lucideIconsPlugin(), platformBadgesPlugin()],
+});
+
+const absoluteUrl = (url: string) => new URL(url, import.meta.env.SITE).href;
+
+export const docsLlms = llms(source, {
+  renderUrl: (node) => absoluteUrl(node.url),
+  async renderPage(page) {
+    const body = (await page.data.getText("processed"))
+      .replaceAll("<FlyckVersion />", "`" + flyckVersion + "`")
+      .replaceAll("<StarterDependencies />", "```json\n" + starterDependenciesJson() + "\n```");
+    return `# ${page.data.title}\n\nURL: ${absoluteUrl(page.url)}\n\n${page.data.description ?? ""}\n\n${body}`;
+  },
 });
