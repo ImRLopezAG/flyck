@@ -246,7 +246,7 @@ export function parseMarkdown(text: string): MarkdownBlock[] {
     // A line under a list item continues it.
     if (list !== undefined && /^\s{2,}\S/.test(line)) {
       const item = list.items[list.items.length - 1]!;
-      item.runs = parseInline(`${plainText(item.runs)}\n${line.trim()}`);
+      item.runs.push(...parseInline(`\n${line.trim()}`));
       continue;
     }
     flushQuote();

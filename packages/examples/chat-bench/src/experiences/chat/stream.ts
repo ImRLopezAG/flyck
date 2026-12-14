@@ -36,6 +36,7 @@ export type ChatProvider = (request: ChatRequest) => AsyncIterable<ChatChunk> | 
  * out because the native JavaScript runtime has no `TextDecoder`.
  */
 export class Utf8Stream {
+  private static readonly minimum = [0, 0, 0x80, 0x800, 0x10000];
   private pending: number[] = [];
 
   push(bytes: Uint8Array): string {
@@ -62,7 +63,8 @@ export class Utf8Stream {
         if (next >> 6 !== 0b10) valid = false;
         point = (point << 6) | (next & 0x3f);
       }
-      if (!valid) {
+      const minimum = Utf8Stream.minimum[size]!;
+      if (!valid || point < minimum || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) {
         out += "�";
         i++;
         continue;
@@ -95,7 +97,7 @@ export interface StreamOptions {
  * rejects with it.
  */
 export async function readReply(
-  source: AsyncIterable<ChatChunk>,
+  source: ReturnType<ChatProvider>,
   { signal, onText }: StreamOptions,
 ): Promise<{ text: string; outcome: StreamOutcome }> {
   const bytes = new Utf8Stream();
@@ -103,11 +105,15 @@ export async function readReply(
   // A lone high surrogate at a string chunk's end waits for its pair.
   let held = "";
   if (signal.aborted) return { text, outcome: "stopped" };
-  const iterator = source[Symbol.asyncIterator]();
-  const aborted = new Promise<"stopped">((resolve) =>
-    signal.addEventListener("abort", () => resolve("stopped"), { once: true }),
-  );
+  let cancel!: () => void;
+  const aborted = new Promise<"stopped">((resolve) => {
+    cancel = () => resolve("stopped");
+    signal.addEventListener("abort", cancel, { once: true });
+  });
   try {
+    const stream = await Promise.race([source, aborted]);
+    if (stream === "stopped" || signal.aborted) return { text, outcome: "stopped" };
+    const iterator = stream[Symbol.asyncIterator]();
     for (;;) {
       const next = await Promise.race([iterator.next(), aborted]);
       if (next === "stopped" || signal.aborted) {
@@ -130,6 +136,8 @@ export async function readReply(
   } catch (error) {
     if (signal.aborted) return { text: text + held, outcome: "stopped" };
     throw error;
+  } finally {
+    signal.removeEventListener("abort", cancel);
   }
   const tail = held + bytes.end();
   if (tail !== "") {
@@ -142,15 +150,15 @@ export async function readReply(
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason);
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
+    const cancel = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", cancel);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", cancel, { once: true });
   });
 
 /** Splits text into the ragged pieces a network stream gives. */

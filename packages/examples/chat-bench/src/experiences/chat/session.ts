@@ -13,6 +13,7 @@ export interface ChatMessage {
   /** An assistant reply: streaming, finished, stopped by the user, or failed. */
   state: "streaming" | "done" | "stopped" | "failed";
   error?: string;
+  replyTo?: string;
 }
 
 export interface ChatSnapshot {
@@ -98,13 +99,22 @@ export class ChatSession {
     this.controller?.abort();
   }
 
-  /** Asks again for the last reply, after it failed or was stopped. */
+  canRetry(): boolean {
+    const { messages, status } = this.snapshot;
+    const reply = messages.at(-1);
+    const question = messages.at(-2);
+    return (
+      status !== "streaming" &&
+      reply?.role === "assistant" &&
+      (reply.state === "failed" || reply.state === "stopped") &&
+      question?.role === "user" &&
+      reply.replyTo === question.id
+    );
+  }
+
   retry(): Promise<void> {
-    if (this.snapshot.status === "streaming") return Promise.resolve();
-    const messages = [...this.snapshot.messages];
-    while (messages.length > 0 && messages[messages.length - 1]!.role === "assistant") messages.pop();
-    if (messages.length === 0) return Promise.resolve();
-    this.set({ messages });
+    if (!this.canRetry()) return Promise.resolve();
+    this.set({ messages: this.snapshot.messages.slice(0, -1) });
     return this.reply();
   }
 
@@ -130,10 +140,20 @@ export class ChatSession {
     this.controller = controller;
     this.set({
       status: "streaming",
-      messages: [...this.snapshot.messages, { id, role: "assistant", text: "", attachments: [], state: "streaming" }],
+      messages: [
+        ...this.snapshot.messages,
+        {
+          id,
+          replyTo: this.snapshot.messages.at(-1)!.id,
+          role: "assistant",
+          text: "",
+          attachments: [],
+          state: "streaming",
+        },
+      ],
     });
     try {
-      const source = await this.provider({ messages: history, signal: controller.signal });
+      const source = this.provider({ messages: history, signal: controller.signal });
       const { text, outcome } = await readReply(source, {
         signal: controller.signal,
         onText: (text) => this.patch(id, { text }),

@@ -9,15 +9,27 @@ import {
   useAdaptiveLayout,
   ContextMenu,
   Icon,
+  IconButton,
   List,
   SwipeActions,
   TextField,
   toast,
   type ListRef,
+  type ListRenderItemInfo,
   type PlatformIcon,
 } from "@flyck/ui";
-import { TapGestureRecognizer, View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType, type ReactNode } from "react";
+import { View, useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { attachmentLabel, toAttachment } from "./attachments";
 import { blocksText, parseMarkdown, type MarkdownBlock, type MarkdownRun } from "./markdown";
 import { CodeText, Thumbnail, RichText } from "./native";
@@ -48,9 +60,6 @@ export interface TextPalette {
   userCodeChip: number;
   codeText: number;
   icon: number;
-  accent: number;
-  onAccent: number;
-  danger: number;
 }
 
 const LIGHT: TextPalette = {
@@ -62,9 +71,6 @@ const LIGHT: TextPalette = {
   userCodeChip: 0xffffff33,
   codeText: 0x1f2328ff,
   icon: 0x3c3c43ff,
-  accent: 0x0f766eff,
-  onAccent: 0xffffffff,
-  danger: 0xc62828ff,
 };
 
 const DARK: TextPalette = {
@@ -76,9 +82,6 @@ const DARK: TextPalette = {
   userCodeChip: 0xffffff26,
   codeText: 0xe6edf3ff,
   icon: 0xd1d1d6ff,
-  accent: 0x2dd4bfff,
-  onAccent: 0x042f2eff,
-  danger: 0xff8a80ff,
 };
 
 export const paletteFor = (scheme: string): TextPalette => (scheme === "dark" ? DARK : LIGHT);
@@ -154,53 +157,27 @@ const CODE_FONT = 14;
 /** The bubble's sideways padding and its widest share of the window. */
 const BUBBLE_PADDING = 14;
 const BUBBLE_SHARE = 0.82;
-/** Apple's and Material's smallest tap target. */
-const TARGET = 44;
-
-function useTap(onTap: () => void) {
-  return useMemo(() => {
-    const tap = new TapGestureRecognizer();
-    tap.onTap = onTap;
-    return [tap];
-  }, [onTap]);
-}
-
-/** A glyph in a 44-point target, read as a button with its label. */
 function GlyphButton({
   glyph,
   label,
-  tint,
-  background,
-  disabled = false,
+  disabled,
   onPress,
 }: {
   glyph: PlatformIcon;
   label: string;
-  tint: number;
-  background?: number;
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const latest = useRef(onPress);
-  latest.current = onPress;
-  const tap = useTap(useMemo(() => () => latest.current(), []));
+  const primary = glyph === GLYPHS.send || glyph === GLYPHS.stop;
   return (
-    <AccessibleView
-      accessibilityLabel={label}
-      accessibilityRole="button"
-      {...(disabled ? { accessibilityHint: "Unavailable" } : { gestureRecognizers: tap })}
-      layout={{ width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" }}
-    >
-      <View
-        layout={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}
-        style={{
-          ...(background === undefined ? {} : { background, cornerRadius: 17 }),
-          opacity: disabled ? 0.4 : 1,
-        }}
-      >
-        <Icon icon={glyph} size={18} color={tint} />
-      </View>
-    </AccessibleView>
+    <IconButton
+      title={label}
+      disabled={disabled}
+      onPress={onPress}
+      layout={{ width: 44, height: 44 }}
+      ios={{ icon: glyph.ios, variant: primary ? "prominent" : "plain" }}
+      android={{ icon: glyph.android, variant: primary ? "filled" : "text" }}
+    />
   );
 }
 
@@ -295,7 +272,6 @@ function Block({
             <GlyphButton
               glyph={GLYPHS.copy}
               label={`${labels.copy} ${block.language} code`.replace(/\s+/g, " ")}
-              tint={palette.icon}
               onPress={copy}
             />
           }
@@ -341,8 +317,6 @@ function Attachments({
               <GlyphButton
                 glyph={GLYPHS.remove}
                 label={`${labels.removeAttachment}, ${file.name}`}
-                tint={palette.onAccent}
-                background={palette.accent}
                 onPress={() => onRemove(file.uri)}
               />
             </View>
@@ -353,10 +327,12 @@ function Attachments({
   );
 }
 
-function MessageRow({
+const messageKey = (message: ChatMessage) => message.id;
+
+const MessageRow = memo(function MessageRow({
   message,
   width,
-  isLast,
+  canRetry,
   session,
   skin,
   palette,
@@ -364,7 +340,7 @@ function MessageRow({
 }: {
   message: ChatMessage;
   width: number;
-  isLast: boolean;
+  canRetry: boolean;
   session: ChatSession;
   skin: ChatSkin;
   palette: TextPalette;
@@ -385,7 +361,6 @@ function MessageRow({
     [user, message.text],
   );
   const text = user ? message.text : blocksText(blocks);
-  const canRetry = isLast && !user && (message.state === "failed" || message.state === "stopped");
   const copy = () => {
     clipboard.set(text);
     toast.success({ title: labels.copied, position: "bottom" });
@@ -433,19 +408,14 @@ function MessageRow({
           <View layout={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
             <skin.Status tone={message.state === "failed" ? "error" : "muted"}>{status}</skin.Status>
             {canRetry ? (
-              <GlyphButton
-                glyph={GLYPHS.retry}
-                label={labels.retry}
-                tint={palette.accent}
-                onPress={() => void session.retry()}
-              />
+              <GlyphButton glyph={GLYPHS.retry} label={labels.retry} onPress={() => void session.retry()} />
             ) : null}
           </View>
         )}
       </View>
     </SwipeActions>
   );
-}
+});
 
 /** The conversation screen, drawn with `skin`. */
 export function ChatView({
@@ -469,9 +439,20 @@ export function ChatView({
   const { reduceMotion } = useAccessibility();
   const { width } = useAdaptiveLayout();
   const bubbleWidth = Math.max(48, Math.floor((width - 24) * BUBBLE_SHARE) - BUBBLE_PADDING * 2 - 2);
-  const rowState = useMemo(
-    () => ({ labels, palette, bubbleWidth, count: messages.length }),
-    [labels, palette, bubbleWidth, messages.length],
+  const retryId = session.canRetry() ? messages.at(-1)?.id : undefined;
+  const renderMessage = useCallback(
+    ({ item }: ListRenderItemInfo<ChatMessage>) => (
+      <MessageRow
+        message={item}
+        width={bubbleWidth}
+        canRetry={item.id === retryId}
+        session={session}
+        skin={skin}
+        palette={palette}
+        labels={labels}
+      />
+    ),
+    [bubbleWidth, retryId, session, skin, palette, labels],
   );
   const streaming = status === "streaming";
 
@@ -514,19 +495,9 @@ export function ChatView({
         <List
           ref={list}
           data={messages}
-          keyExtractor={(message) => message.id}
-          extraData={rowState}
-          renderItem={({ item, index }) => (
-            <MessageRow
-              message={item}
-              width={bubbleWidth}
-              isLast={index === messages.length - 1}
-              session={session}
-              skin={skin}
-              palette={palette}
-              labels={labels}
-            />
-          )}
+          keyExtractor={messageKey}
+          extraData={renderMessage}
+          renderItem={renderMessage}
           initialScrollAtEnd
           maintainScrollAtEnd={{ animated: !reduceMotion }}
           contentContainerStyle={{ paddingVertical: 12 }}
@@ -546,7 +517,6 @@ export function ChatView({
             <GlyphButton
               glyph={GLYPHS.attach}
               label={labels.attach}
-              tint={palette.icon}
               disabled={draftAttachments.length >= MAX_ATTACHMENTS}
               onPress={() => void pick()}
             />
@@ -557,30 +527,15 @@ export function ChatView({
                 placeholder={labels.placeholder}
                 multiline={{ maxLines: 6 }}
                 borderless
-                returnKeyType="send"
                 autoCapitalize="sentences"
                 onChangeText={setDraft}
-                onSubmit={send}
                 layout={{ flex: 1 }}
               />
             </skin.Field>
             {streaming ? (
-              <GlyphButton
-                glyph={GLYPHS.stop}
-                label={labels.stop}
-                tint={palette.onAccent}
-                background={palette.danger}
-                onPress={stop}
-              />
+              <GlyphButton glyph={GLYPHS.stop} label={labels.stop} onPress={stop} />
             ) : (
-              <GlyphButton
-                glyph={GLYPHS.send}
-                label={labels.send}
-                tint={palette.onAccent}
-                background={palette.accent}
-                disabled={!canSend}
-                onPress={send}
-              />
+              <GlyphButton glyph={GLYPHS.send} label={labels.send} disabled={!canSend} onPress={send} />
             )}
           </View>
         </View>

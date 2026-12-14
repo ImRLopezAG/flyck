@@ -294,3 +294,38 @@ describe("attachments", () => {
     expect(attachmentLabel(file)).toBe("Video, video-2");
   });
 });
+
+it("does not resend an earlier prompt after the failed question was deleted", async () => {
+  let calls = 0;
+  const session = new ChatSession(async function* () {
+    if (++calls > 1) throw new Error("offline");
+    yield "First reply";
+  });
+  await session.send("First");
+  await session.send("Second");
+  session.remove(session.getSnapshot().messages[2]!.id);
+  await session.retry();
+  expect(calls).toBe(2);
+  expect(session.getSnapshot().messages[1]?.text).toBe("First reply");
+});
+
+it("keeps emphasis and links on a continued list item", () => {
+  const [block] = parseMarkdown("- **Bold** [site](https://example.com)\n  continuation");
+  if (block?.type !== "list") throw new Error("Expected a list");
+  expect(block.items[0]?.runs[0]?.bold).toBe(true);
+  expect(block.items[0]?.runs[2]?.link).toBe("https://example.com");
+});
+
+it("can stop while a provider is still opening", async () => {
+  const session = new ChatSession(() => new Promise(() => {}));
+  const pending = session.send("hello");
+  session.stop();
+  await pending;
+  expect(session.getSnapshot().messages.at(-1)?.state).toBe("stopped");
+}, 200);
+
+it("replaces invalid Unicode scalars in provider bytes", () => {
+  const decoder = new Utf8Stream();
+  expect(decoder.push(Uint8Array.of(0xf4, 0x90, 0x80, 0x80, 0x41))).toEndWith("�A");
+  expect(decoder.push(Uint8Array.of(0xc0, 0x80))).not.toContain("\u0000");
+});

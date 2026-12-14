@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TextInput, View } from "nitro-ui-renderer";
+import { TextInput, View, useColorScheme } from "nitro-ui-renderer";
 import type { ThemeDefinition } from "flyck";
 import { c, Control, Label, Press, Section } from "./inspectorUI";
 
@@ -26,6 +26,10 @@ function rgba(hex: string) {
   return Number.parseInt(hex.slice(1) + "ff", 16);
 }
 
+function useInputStyle() {
+  return { background: useColorScheme() === "dark" ? 0x303646ff : 0xffffffff, cornerRadius: 6 };
+}
+
 export function Playground() {
   const [scheme, setScheme] = useState<"light" | "dark">("light");
   const [palette, setPalette] = useState(defaults);
@@ -40,7 +44,7 @@ export function Playground() {
     'import { defineTheme } from "flyck";\n\nexport default defineTheme(' +
     JSON.stringify({ ...palette, tokens }, null, 2) +
     ");\n";
-  const inputStyle = { background: 0xffffffff, cornerRadius: 6 };
+  const inputStyle = useInputStyle();
   return (
     <>
       <Section title="Playground" hint={scheme} />
@@ -135,7 +139,7 @@ function ColorField({ name, value, update }: { name: string; value: string; upda
         placeholder={name}
         defaultValue={value}
         layout={{ width: 128, height: 44, padding: 8 }}
-        style={{ background: 0xffffffff, cornerRadius: 6 }}
+        style={useInputStyle()}
         onTextChanged={({ text }) => {
           const valid = /^#[\da-f]{6}$/i.test(text);
           setInvalid(!valid);

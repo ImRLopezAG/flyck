@@ -4,14 +4,7 @@
 import { useMemo } from "react";
 import { useScaledFontSize } from "flyck/kit";
 import { RichText as RichTextView, TextMetrics, type RichRun } from "app-textmetrics";
-import {
-  Image,
-  registerView,
-  ScrollView,
-  ScrollViewContent,
-  viewPropsSetters,
-  type SharedViewProps,
-} from "nitro-ui-renderer";
+import { Image, registerView, View, viewPropsSetters, type SharedViewProps } from "nitro-ui-renderer";
 import { ImageFactory, ImageLoader } from "nitro-ui-renderer/hybrids";
 import type { MarkdownRun } from "./markdown";
 
@@ -51,9 +44,6 @@ const NativeRichText = registerView("ExperienceChatRichText", () => new RichText
 let metrics: TextMetrics | undefined;
 const textMetrics = () => (metrics ??= new TextMetrics());
 
-/** Wide enough that a code line never wraps; its block scrolls sideways instead. */
-const NO_WRAP = 100_000;
-
 export interface RichTextProps {
   runs: readonly MarkdownRun[];
   fontSize: number;
@@ -80,12 +70,7 @@ export function RichText({ runs, fontSize, wrap, color, linkColor, codeBackgroun
   );
 }
 
-const CODE_PADDING = { horizontal: 12, vertical: 10 } as const;
-
-/**
- * Fenced code in the native monospace style, unwrapped, in a native scroll view that pans sideways
- * when a line is wider than `width`. Its height fits the code exactly.
- */
+// Wrap long lines so a horizontal drag always belongs to the message swipe actions.
 export function CodeText({
   code,
   fontSize,
@@ -97,31 +82,17 @@ export function CodeText({
   width: number;
   color: number;
 }) {
-  fontSize = useScaledFontSize()(fontSize);
-  const runs: RichRun[] = [
-    { text: code === "" ? " " : code, bold: false, italic: false, strike: false, code: true, link: "" },
-  ];
-  const [size = { width: 0, height: 0 }] = textMetrics().richSizes([runs], fontSize, NO_WRAP);
-  const height = Math.ceil(size.height) + CODE_PADDING.vertical * 2;
   return (
-    <ScrollView showsVerticalScrollIndicator={false} layout={{ flex: 0, width, height }}>
-      <ScrollViewContent
-        layout={{
-          alignSelf: "flex-start",
-          paddingHorizontal: CODE_PADDING.horizontal,
-          paddingVertical: CODE_PADDING.vertical,
-        }}
-      >
-        <NativeRichText
-          runs={runs}
-          fontSize={fontSize}
-          color={color}
-          linkColor={color}
-          codeBackground={0x00000000}
-          layout={{ width: Math.ceil(size.width), height: Math.ceil(size.height) }}
-        />
-      </ScrollViewContent>
-    </ScrollView>
+    <View layout={{ paddingHorizontal: 12, paddingVertical: 10 }}>
+      <RichText
+        runs={[{ text: code || " ", bold: false, italic: false, strike: false, code: true, link: "" }]}
+        fontSize={fontSize}
+        wrap={width - 26}
+        color={color}
+        linkColor={color}
+        codeBackground={0}
+      />
+    </View>
   );
 }
 

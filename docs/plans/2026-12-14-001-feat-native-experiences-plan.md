@@ -2,7 +2,7 @@
 title: Native experiences and design tools
 type: feat
 date: 2026-12-14
-status: active
+status: completed
 ---
 
 ## Outcome
