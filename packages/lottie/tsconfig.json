@@ -1,0 +1,15 @@
+{
+  "extends": "@flyck/ts-config/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "jsx": "react-jsx",
+    "exactOptionalPropertyTypes": false,
+    "paths": {
+      "flyck": ["../flyck/src/index.ts"],
+      "flyck/motion": ["../flyck/src/motion/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
+  "exclude": ["node_modules", "dist"]
+}
