@@ -6,12 +6,14 @@ platforms: [ios, android]
 
 Use the [shadcn CLI](https://ui.shadcn.com/docs/registry/github) to copy native TypeScript components into your Flyck app. Each component has a Tailwind and a StyleX version. The registry contains 59 general UI families, eight chat controls and 21 AI Elements. Apps run offline without contacting the registry.
 
+<DeviceMedia name="registry-chat" caption="The local streaming chat in Native Studio. iOS shows dark mode and Android shows a sample attachment." />
+
 ## Install a component
 
 Start with a Flyck app that has `@flyck/ui`, `@flyck/style` and a version of Flyck with [Motion](/docs/features/motion). Configure [one style plugin](/docs/features/styling). The example pins a revision with both catalogs, so you can use it before the changes reach the default branch.
 
 ```sh
-ref=b5d35c639187161b5db80e842950c8b130c628c6
+ref=3fec744e3857ff5e87a92615b37a5909c35a7d54
 engine=tailwind # or stylex
 npx --yes shadcn@4.24.1 add "ImRLopezAG/flyck/button-$engine#$ref" "ImRLopezAG/flyck/card-$engine#$ref"
 ```
@@ -37,7 +39,7 @@ import { ThemeProvider } from "@/components/ui/theme";
 
 const reply: ChatProvider = async ({ text, signal }) => {
   for (const chunk of ["Hello! ", "This reply ", "runs on your device."]) {
-    await new Promise(resolve => setTimeout(resolve, 180));
+    await new Promise<void>(resolve => setTimeout(resolve, 180));
     if (signal.aborted) return;
     text(chunk);
   }
@@ -52,7 +54,7 @@ export function Assistant() {
 }
 ```
 
-For a model service, keep credentials on the server, forward the abort signal and batch deltas before calling `text`. Validate attachment IDs and enforce tool approvals on the server. A confirmation in the UI alone cannot authorize a tool. See the [AI catalog and provider contract](https://github.com/ImRLopezAG/flyck/blob/b5d35c639187161b5db80e842950c8b130c628c6/registry/ai/README.md).
+For a model service, keep credentials on the server, forward the abort signal and batch deltas before calling `text`. Validate attachment IDs and enforce tool approvals on the server. A confirmation in the UI alone cannot authorize a tool. See the [AI catalog and provider contract](https://github.com/ImRLopezAG/flyck/blob/3fec744e3857ff5e87a92615b37a5909c35a7d54/registry/ai/README.md).
 
 ## Render Markdown
 
