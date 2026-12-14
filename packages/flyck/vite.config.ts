@@ -19,6 +19,7 @@ export default defineConfig({
       "src/plugin/index.ts",
 
       "src/entry/index.tsx",
+      "src/motion/index.ts",
       "src/state/index.ts",
       "src/store/index.ts",
       "src/socket/index.ts",

@@ -80,6 +80,7 @@
 #include <Flyck/private/CaptureKind-Swift.hpp>
 #include <Flyck/private/CaptureEvent-Swift.hpp>
 #include <Flyck/private/HybridSecureRandomSpec_cxx-Swift.hpp>
+#include <Flyck/private/HybridSharedSnapshotSpec_cxx-Swift.hpp>
 #include <Flyck/private/HybridViewInspectorSpec_cxx-Swift.hpp>
 #include <Flyck/private/TapCaptureSubscription-Swift.hpp>
 #include <Flyck/private/InspectedFrame-Swift.hpp>
