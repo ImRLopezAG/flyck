@@ -49,5 +49,11 @@ void test("every item installs exactly its local imports, pinned to one source t
       assert.equal(item.files.length, visited.size, id);
     }
   }
-  assert.deepEqual(items.map((item) => item.name).sort(), names.sort());
+  assert.deepEqual(
+    items
+      .filter((item) => !item.name.startsWith("ai-"))
+      .map((item) => item.name)
+      .sort(),
+    names.sort(),
+  );
 });

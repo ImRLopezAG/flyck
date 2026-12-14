@@ -4,6 +4,2644 @@
   "homepage": "https://github.com/ImRLopezAG/flyck",
   "items": [
     {
+      "name": "ai-chat-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-chat.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-chat.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-scroller.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-scroller.tsx"
+        },
+        {
+          "path": "registry/ai/ai-prompt-input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-prompt-input.tsx"
+        },
+        {
+          "path": "registry/ai/ai-submit.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-submit.ts"
+        },
+        {
+          "path": "registry/ai/ai-session.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-session.ts"
+        },
+        {
+          "path": "registry/ai/ai-suggestion.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-suggestion.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-chat-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-chat.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-chat.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-scroller.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-scroller.tsx"
+        },
+        {
+          "path": "registry/ai/ai-prompt-input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-prompt-input.tsx"
+        },
+        {
+          "path": "registry/ai/ai-submit.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-submit.ts"
+        },
+        {
+          "path": "registry/ai/ai-session.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-session.ts"
+        },
+        {
+          "path": "registry/ai/ai-suggestion.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-suggestion.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-confirmation-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-confirmation-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-inline-citation-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-inline-citation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-inline-citation.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-inline-citation-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-inline-citation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-inline-citation.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message.tsx"
+        },
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-confirmation.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-confirmation.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-prompt-input-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-prompt-input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-prompt-input.tsx"
+        },
+        {
+          "path": "registry/ai/ai-submit.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-submit.ts"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-prompt-input-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-prompt-input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-prompt-input.tsx"
+        },
+        {
+          "path": "registry/ai/ai-submit.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-submit.ts"
+        },
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-sources-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-sources-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-sources.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-sources.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-suggestion-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-suggestion.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-suggestion.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-suggestion-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-suggestion.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-suggestion.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-tool-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-tool-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-tool.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-tool.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-chain-of-thought-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-chain-of-thought.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-chain-of-thought.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-chain-of-thought-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-chain-of-thought.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-chain-of-thought.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-checkpoint-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-checkpoint.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-checkpoint.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-checkpoint-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-checkpoint.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-checkpoint.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-context-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-context.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-context.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-context-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-context.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-context.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-file-tree-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-file-tree.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-file-tree.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-file-tree-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-file-tree.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-file-tree.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-model-selector-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-model-selector.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-model-selector.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-model-selector-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-model-selector.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-model-selector.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-plan-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-plan.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-plan.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/card.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/card.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-plan-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-plan.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-plan.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/card.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/card.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-queue-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-queue.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-queue.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-queue-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-queue.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-queue.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-reasoning-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-reasoning.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-reasoning.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-reasoning-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-reasoning.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-reasoning.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-stack-trace-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-stack-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-stack-trace.tsx"
+        },
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-stack-trace-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-stack-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-stack-trace.tsx"
+        },
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-subagent-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-subagent.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-subagent.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-subagent-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-subagent.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-subagent.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-task-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-task.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-task.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/native/switch.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/switch.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-task-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-task.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-task.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/native/switch.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/switch.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-terminal-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-terminal.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-terminal.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-terminal-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-terminal.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-terminal.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-test-results-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-test-results.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-test-results.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-test-results-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-test-results.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-test-results.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-attachment-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-attachment-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-attachment.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-attachment.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-bubble-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-bubble-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-code-block-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-code-block-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-code-block.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-code-block.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-marker-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-marker.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-marker.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-marker-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-marker.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-marker.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-shell-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-shell-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message-shell.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-shell.tsx"
+        },
+        {
+          "path": "registry/ai/ai-bubble.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-bubble.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-scroller-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message-scroller.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-scroller.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-message-scroller-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-message-scroller.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-message-scroller.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-questionnaire-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-questionnaire.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-questionnaire.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-questionnaire-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-questionnaire.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-questionnaire.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        }
+      ]
+    },
+    {
+      "name": "ai-trace-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "ai-trace-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/ai/ai-trace.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-trace.tsx"
+        },
+        {
+          "path": "registry/ai/ai-common.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/ai-common.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
       "name": "avatar-tailwind",
       "type": "registry:item",
       "files": [
