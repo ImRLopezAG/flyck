@@ -1,0 +1,208 @@
+import { BottomSheet, Icon, ScrollView, useAdaptiveLayout } from "@flyck/ui";
+import { usePreventRemove } from "flyck";
+import { useAccessibility, useScaledFontSize } from "flyck/kit";
+import {
+  ScrollViewContent,
+  TapGestureRecognizer,
+  Text,
+  View,
+  useKeyboardInset,
+  useSafeAreaInsets,
+} from "nitro-ui-renderer";
+import { createContext, useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { Button } from "./button";
+import { useColors } from "./theme";
+
+export type OverlayProps = {
+  children: ReactNode;
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+};
+
+export function useDisclosure({ open, defaultOpen = false, onOpenChange }: OverlayProps) {
+  const [internal, setInternal] = useState(defaultOpen);
+  function setOpen(next: boolean) {
+    if (open === undefined) setInternal(next);
+    onOpenChange?.(next);
+  }
+  return { open: open ?? internal, setOpen };
+}
+
+const Disclosure = createContext<ReturnType<typeof useDisclosure> | null>(null);
+
+export function Overlay(props: OverlayProps) {
+  const state = useDisclosure(props);
+  return <Disclosure.Provider value={state}>{props.children}</Disclosure.Provider>;
+}
+
+function useOverlay() {
+  const state = useContext(Disclosure);
+  if (!state) throw new Error("Place overlay slots inside Dialog or Sheet");
+  return state;
+}
+
+type ActionProps = ComponentProps<typeof Button>;
+
+export function Trigger({ onPress, ...props }: ActionProps) {
+  const { setOpen } = useOverlay();
+  return (
+    <Button
+      {...props}
+      onPress={() => {
+        onPress?.();
+        setOpen(true);
+      }}
+    />
+  );
+}
+
+export function Close({ onPress, ...props }: ActionProps) {
+  const { setOpen } = useOverlay();
+  return (
+    <Button
+      {...props}
+      onPress={() => {
+        setOpen(false);
+        onPress?.();
+      }}
+    />
+  );
+}
+
+export type Side = "top" | "right" | "bottom" | "left";
+export type ContentProps = { children: ReactNode; showCloseButton?: boolean };
+
+export function Content({ children, side, showCloseButton = true }: ContentProps & { side?: Side }) {
+  const { open, setOpen } = useOverlay();
+  const colors = useColors();
+  const { screenReader } = useAccessibility();
+  if (!open) return null;
+  const body = (
+    <>
+      {children}
+      {showCloseButton && (
+        <View layout={{ position: "absolute", top: 2, right: 2 }}>
+          <Close variant="ghost" size="icon" accessibilityLabel="Close">
+            <Icon icon="xmark" size={16} color={colors.mutedForeground} />
+          </Close>
+        </View>
+      )}
+    </>
+  );
+  // Only the native modal isolates VoiceOver and TalkBack from the screen behind it.
+  return side === "bottom" || screenReader ? (
+    <BottomPanel onDismiss={() => setOpen(false)}>{body}</BottomPanel>
+  ) : (
+    <ScreenPanel side={side} onDismiss={() => setOpen(false)}>
+      {body}
+    </ScreenPanel>
+  );
+}
+
+type PanelProps = { children: ReactNode; onDismiss: () => void };
+
+export function BottomPanel({ children, onDismiss }: PanelProps) {
+  const { height } = useAdaptiveLayout();
+  const keyboard = useKeyboardInset();
+  const colors = useColors();
+  return (
+    <BottomSheet open onDismiss={onDismiss} ios={{ detents: ["large"] }} style={{ background: colors.background }}>
+      <ScrollView
+        layout={{ flex: 0, maxHeight: Math.max(1, height - keyboard - 96) }}
+        contentInsetAdjustmentBehavior="never"
+        isNestedScrollingEnabled
+        keyboardDismissMode="onDrag"
+      >
+        <ScrollViewContent layout={{ flexDirection: "column", gap: 16 }}>{children}</ScrollViewContent>
+      </ScrollView>
+    </BottomSheet>
+  );
+}
+
+// Mount under the full-screen route, after its other children. The backdrop and panel
+// are siblings so an action inside the panel cannot also dismiss via the backdrop.
+function ScreenPanel({ children, onDismiss, side }: PanelProps & { side?: Side }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardInset();
+  usePreventRemove(true, onDismiss);
+  const gestures = useMemo(() => {
+    const tap = new TapGestureRecognizer();
+    tap.onTap = onDismiss;
+    return [tap];
+  }, [onDismiss]);
+  const drawer = side === "left" || side === "right";
+  const margin = side ? 0 : 16;
+  const fill = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 } as const;
+  return (
+    <View
+      layout={{
+        ...fill,
+        flexDirection: "column",
+        justifyContent: side ? "flex-start" : "center",
+        alignItems: drawer ? (side === "left" ? "flex-start" : "flex-end") : "center",
+        paddingTop: insets.top + margin,
+        paddingBottom: Math.max(insets.bottom, keyboard) + margin,
+        paddingLeft: insets.left + margin,
+        paddingRight: insets.right + margin,
+      }}
+    >
+      <View layout={fill} gestureRecognizers={gestures} style={{ background: "#00000080" }} />
+      <View
+        layout={{
+          width: drawer ? "75%" : "100%",
+          maxWidth: drawer ? 384 : side ? "100%" : 512,
+          ...(drawer ? { height: "100%" } : {}),
+          flexShrink: 1,
+          flexDirection: "column",
+          borderWidth: 1,
+        }}
+        style={{
+          background: colors.background,
+          borderColor: colors.border,
+          cornerRadius: side ? 0 : 10,
+          boxShadow: [
+            { offsetX: 0, offsetY: 10, blurRadius: 15, spreadDistance: -3, color: "#0000001a" },
+            { offsetX: 0, offsetY: 4, blurRadius: 6, spreadDistance: -4, color: "#0000001a" },
+          ],
+        }}
+      >
+        <ScrollView
+          layout={{ flex: drawer ? 1 : 0, flexShrink: 1 }}
+          keyboardDismissMode="onDrag"
+          contentInsetAdjustmentBehavior="never"
+        >
+          <ScrollViewContent layout={{ flexDirection: "column", gap: 16, padding: side ? 0 : 24 }}>
+            {children}
+          </ScrollViewContent>
+        </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+export function Heading({
+  children,
+  sheet,
+  description,
+}: {
+  children: string;
+  sheet?: boolean;
+  description?: boolean;
+}) {
+  const colors = useColors();
+  const scale = useScaledFontSize();
+  const { expanded } = useAdaptiveLayout();
+  return (
+    <Text
+      textAlign={sheet || expanded ? "start" : "center"}
+      fontWeight={description ? "regular" : "semibold"}
+      fontSize={scale(description ? 14 : sheet ? 16 : 18)}
+      lineHeight={scale(description ? 20 : sheet ? 24 : 18)}
+      color={description ? colors.mutedForeground : colors.foreground}
+    >
+      {children}
+    </Text>
+  );
+}

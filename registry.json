@@ -1,0 +1,959 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "flyck",
+  "homepage": "https://github.com/ImRLopezAG/flyck",
+  "items": [
+    {
+      "name": "avatar-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/avatar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/avatar.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "avatar-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/avatar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/avatar.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "badge-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/badge.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/badge.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "badge-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/badge.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/badge.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "button-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "button-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "calendar-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/calendar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/calendar.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/calendar-dates.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/calendar-dates.ts"
+        }
+      ]
+    },
+    {
+      "name": "calendar-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/calendar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/calendar.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/calendar-dates.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/calendar-dates.ts"
+        }
+      ]
+    },
+    {
+      "name": "card-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/card.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/card.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "card-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/card.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/card.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/data-table.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/data-table.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/table-sort.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/table-sort.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/data-table.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/data-table.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/table-sort.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/table-sort.ts"
+        }
+      ]
+    },
+    {
+      "name": "dialog-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/dialog.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/dialog.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "dialog-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/dialog.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/dialog.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "field-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/field.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/field.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "field-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/field.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/field.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "input-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "input-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/input.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/input.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "label-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "label-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/label.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/label.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "select-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/select.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/select.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "select-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/select.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/select.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "separator-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "separator-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/separator.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/separator.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "sheet-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "sheet-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/sidebar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sidebar.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "sidebar-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/sidebar.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sidebar.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        },
+        {
+          "path": "registry/native/sheet.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/sheet.tsx"
+        },
+        {
+          "path": "registry/native/overlay.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/overlay.tsx"
+        }
+      ]
+    },
+    {
+      "name": "switch-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/switch.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/switch.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "switch-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/switch.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/switch.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "toast-tailwind",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/toast.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/toast.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/tailwind/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    },
+    {
+      "name": "toast-stylex",
+      "type": "registry:item",
+      "files": [
+        {
+          "path": "registry/native/toast.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/toast.tsx"
+        },
+        {
+          "path": "registry/native/button.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/button.tsx"
+        },
+        {
+          "path": "registry/stylex/layout.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/layout.tsx"
+        },
+        {
+          "path": "registry/native/theme.tsx",
+          "type": "registry:file",
+          "target": "src/components/ui/theme.tsx"
+        },
+        {
+          "path": "registry/native/palette.ts",
+          "type": "registry:file",
+          "target": "src/components/ui/palette.ts"
+        }
+      ]
+    }
+  ]
+}
