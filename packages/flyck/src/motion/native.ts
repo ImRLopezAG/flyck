@@ -79,9 +79,19 @@ export function seconds(value: number | undefined, fallback: number) {
 
 /** Start one native transaction and return an idempotent cancellation function. */
 export function animate(view: ViewRef, target: MotionTarget, transition: Transition = {}) {
+  return animateWithCompletion(view, target, transition);
+}
+
+export function animateWithCompletion(
+  view: ViewRef,
+  target: MotionTarget,
+  transition: Transition,
+  complete?: () => void,
+) {
   const duration = seconds(transition.duration, 0.2);
   if (getAccessibility().reduceMotion || duration === 0) {
     apply(view, target);
+    complete?.();
     return () => {};
   }
   let cancelled = false;
@@ -92,10 +102,24 @@ export function animate(view: ViewRef, target: MotionTarget, transition: Transit
     transition.type === "spring"
       ? view.animateSpring(duration, Math.min(1, Math.max(0.01, seconds(transition.dampingRatio, 0.85))), write)
       : view.animate(duration, curves[transition.ease ?? "easeOut"], write);
-  animator.startAnimation(seconds(transition.delay, 0));
+  const delay = seconds(transition.delay, 0);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (complete) {
+    let finished = false;
+    const end = () => {
+      if (cancelled || finished) return;
+      finished = true;
+      complete();
+    };
+    // Older NitroUI hosts expose only start/stop.
+    if (typeof animator.onEnd === "function") animator.onEnd(end);
+    else timer = setTimeout(end, (delay + duration) * 1000);
+  }
+  animator.startAnimation(delay);
   return () => {
     if (cancelled) return;
     cancelled = true;
+    if (timer !== undefined) clearTimeout(timer);
     animator.stopAnimation(true);
   };
 }

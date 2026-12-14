@@ -1,9 +1,16 @@
 import { View, type LinearGradientBackground, type ViewProps, type ViewRef } from "nitro-ui-renderer";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useAccessibility } from "../a11y/state";
-import { animate as start, apply, seconds, type MotionTarget, type Transition } from "./native";
+import { enter, leave, markSensitive } from "./shared";
+import { animateWithCompletion as start, apply, seconds, type MotionTarget, type Transition } from "./native";
 
 export interface MotionViewProps extends Omit<ViewProps, "ref"> {
+  /** Unique across the active window. Match a replacement in the same commit. */
+  sharedId?: string;
+  /** Set false on inactive retained screens. */
+  sharedActive?: boolean;
+  /** Prevent snapshotting this subtree, including through a shared ancestor. */
+  sensitive?: boolean;
   initial?: MotionTarget | false;
   animate: MotionTarget;
   exit?: MotionTarget;
@@ -30,6 +37,9 @@ function MotionView(props: MotionViewProps) {
 }
 
 function MountedView({
+  sharedId,
+  sharedActive = true,
+  sensitive = false,
   initial,
   animate,
   exit,
@@ -39,7 +49,7 @@ function MountedView({
   pressedStyle,
   ...props
 }: MotionViewProps) {
-  const { reduceMotion } = useAccessibility();
+  const { reduceMotion, screenReader } = useAccessibility();
   const ref = useRef<ViewRef>(null);
   const mounted = useRef(false);
   const complete = useRef(onExitComplete);
@@ -47,6 +57,18 @@ function MountedView({
   const { duration, delay } = transition;
   const spring = transition.type === "spring";
   const curve = spring ? transition.dampingRatio : transition.ease;
+  const marked = useRef(false);
+  const activeId = present && sharedActive ? sharedId : undefined;
+  const blocked = sensitive || reduceMotion || screenReader;
+  const cancelShared = useRef<(() => void) | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (ref.current && marked.current !== sensitive) {
+      markSensitive(ref.current, sensitive);
+      marked.current = sensitive;
+    }
+    if (blocked) cancelShared.current?.();
+  }, [blocked, sensitive]);
+
   useLayoutEffect(() => {
     complete.current = onExitComplete;
   });
@@ -64,13 +86,7 @@ function MountedView({
 
     const time = seconds(duration, 0.2);
     if (!exit || reduceMotion || !time) return complete.current?.();
-    const cancel = start(view, exit, transition);
-    // NitroUI 0.6 exposes no completion event. Bound retention, including spring exits.
-    const timer = setTimeout(() => complete.current?.(), (time + seconds(delay, 0)) * 1000);
-    return () => {
-      clearTimeout(timer);
-      cancel();
-    };
+    return start(view, exit, transition, () => complete.current?.());
     // Compare values, so new object literals and streaming children never replay a transition.
   }, [
     present,
@@ -91,6 +107,19 @@ function MountedView({
     target?.backgroundColor,
     target?.borderColor,
   ]);
+
+  useLayoutEffect(() => {
+    const view = ref.current;
+    if (!activeId || !view) return;
+    const time = seconds(duration, 0.2);
+    if (!blocked && time) cancelShared.current = enter(activeId, view, time);
+    return () => {
+      cancelShared.current?.();
+      cancelShared.current = undefined;
+      if (!marked.current) leave(activeId, view);
+    };
+    // Only an identity or presence change hands off a snapshot.
+  }, [activeId]);
 
   return (
     <View
