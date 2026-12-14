@@ -17,7 +17,7 @@ for (const engine of ["tailwind", "stylex"]) {
     starter.dependencies["@flyck/image"] = starter.dependencies.flyck;
     const manifest = JSON.stringify(starter);
     writeFileSync(manifestPath, manifest);
-    const catalog = items.filter((item) => item.name.endsWith("-" + engine));
+    const catalog = items.filter((item) => !item.name.startsWith("ai-") && item.name.endsWith("-" + engine));
     const addresses = catalog.map((item) => "ImRLopezAG/flyck/" + item.name + "#" + sha);
     const add = (...args) =>
       execFileSync("npx", ["--yes", "shadcn@4.24.1", "add", "-y", ...args], { cwd: root, stdio: "inherit" });
