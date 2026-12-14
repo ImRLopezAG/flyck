@@ -19,6 +19,7 @@ export function Label({ children, onPress }: { children: string; onPress?: () =>
   const { reduceMotion } = useAccessibility();
   const label = (
     <Text
+      iosRenderer="label"
       color={useColors().foreground}
       fontSize={scaled(14)}
       lineHeight={scaled(14)}

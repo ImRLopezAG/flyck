@@ -84,7 +84,13 @@ export function Calendar(props: CalendarProps) {
           {...motionPresets.fade}
           layout={{ flexShrink: 1 }}
         >
-          <Text layout={{ flexShrink: 1 }} color={colors.foreground} fontWeight="medium" fontSize={scaled(14)}>
+          <Text
+            iosRenderer="label"
+            layout={{ flexShrink: 1 }}
+            color={colors.foreground}
+            fontWeight="medium"
+            fontSize={scaled(14)}
+          >
             {`${months[month.getMonth()]} ${month.getFullYear()}`}
           </Text>
         </Motion.View>
@@ -99,7 +105,15 @@ export function Calendar(props: CalendarProps) {
       </Row>
       <Row layout={{ gap: 0 }}>
         {weekdays.map((_, i) => (
-          <Text key={i} layout={{ flex: 1 }} textAlign="center" color={colors.mutedForeground} fontSize={scaled(12.8)}>
+          <Text
+            numberOfLines={1}
+            iosRenderer="core-text"
+            key={i}
+            layout={{ flex: 1 }}
+            textAlign="center"
+            color={colors.mutedForeground}
+            fontSize={scaled(12.8)}
+          >
             {weekdays[(i + weekStartsOn) % 7]!.slice(0, 2)}
           </Text>
         ))}

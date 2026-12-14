@@ -40,11 +40,11 @@ export function Toast({
       }}
     >
       <Stack layout={{ flexGrow: 1, flexShrink: 1, minWidth: "45%", gap: 4 }}>
-        <Text fontWeight="semibold" fontSize={scale(14)} color={foreground}>
+        <Text iosRenderer="label" fontWeight="semibold" fontSize={scale(14)} color={foreground}>
           {title}
         </Text>
         {description && (
-          <Text fontSize={scale(14)} color={foreground} style={{ opacity: 0.9 }}>
+          <Text iosRenderer="label" fontSize={scale(14)} color={foreground} style={{ opacity: 0.9 }}>
             {description}
           </Text>
         )}

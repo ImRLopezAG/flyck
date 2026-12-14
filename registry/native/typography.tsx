@@ -24,6 +24,7 @@ export function Typography({ variant = "p", ...props }: TypographyProps) {
   const [size, height, weight] = typeScale[variant];
   return (
     <Text
+      iosRenderer="label"
       color={variant === "muted" || variant === "lead" ? c.mutedForeground : c.foreground}
       fontSize={scaled(size)}
       lineHeight={scaled(height)}

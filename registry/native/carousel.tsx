@@ -46,7 +46,12 @@ export function Carousel({ children, height = 196, index, defaultIndex = 0, onIn
         >
           ‹
         </Button>
-        <Text fontSize={scale(14)} color={colors.mutedForeground}>{`Slide ${current + 1} of ${pages.length}`}</Text>
+        <Text
+          numberOfLines={1}
+          iosRenderer="core-text"
+          fontSize={scale(14)}
+          color={colors.mutedForeground}
+        >{`Slide ${current + 1} of ${pages.length}`}</Text>
         <Button
           size="icon-sm"
           variant="outline"

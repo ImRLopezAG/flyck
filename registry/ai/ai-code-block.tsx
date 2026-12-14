@@ -43,7 +43,7 @@ export function CodeBlock({
       style={{ background: colors.muted, cornerRadius: 10 }}
     >
       <Row layout={{ flexWrap: "wrap" }}>
-        <Text layout={{ flex: 1 }} color={colors.mutedForeground} fontSize={scaled(12)}>
+        <Text iosRenderer="label" layout={{ flex: 1 }} color={colors.mutedForeground} fontSize={scaled(12)}>
           {language || "Code"}
         </Text>
         {onCopy && !streaming && (
@@ -79,13 +79,19 @@ export function CodeBlock({
             accessibilityLabel="Last line"
             onChangeText={(value) => setRange([range[0], value])}
           />
-          <Text color={colors.foreground} fontSize={scaled(12)}>{`of ${lines.length}`}</Text>
+          <Text iosRenderer="label" color={colors.foreground} fontSize={scaled(12)}>{`of ${lines.length}`}</Text>
         </Row>
       )}
       {!lines && !streaming && highlight ? (
         highlight(code, language)
       ) : (
-        <Text layout={{ maxWidth: "100%" }} color={colors.foreground} fontSize={scaled(14)} lineHeight={scaled(20)}>
+        <Text
+          iosRenderer="label"
+          layout={{ maxWidth: "100%" }}
+          color={colors.foreground}
+          fontSize={scaled(14)}
+          lineHeight={scaled(20)}
+        >
           {selected ?? "Choose a valid range."}
         </Text>
       )}

@@ -51,11 +51,11 @@ export function Chart({ label, data, onPointChange }: ChartProps) {
       layout={{ padding: 16, borderWidth: 1 }}
       style={{ background: colors.card, borderColor: colors.border, cornerRadius: 12 }}
     >
-      <Text fontWeight="medium" fontSize={scale(16)} color={colors.cardForeground}>
+      <Text iosRenderer="label" fontWeight="medium" fontSize={scale(16)} color={colors.cardForeground}>
         {label}
       </Text>
       {!point ? (
-        <Text fontSize={scale(14)} color={colors.mutedForeground}>
+        <Text iosRenderer="label" fontSize={scale(14)} color={colors.mutedForeground}>
           No data
         </Text>
       ) : (
@@ -82,7 +82,11 @@ export function Chart({ label, data, onPointChange }: ChartProps) {
               );
             })}
           </Row>
-          <Text color={colors.foreground} fontSize={scale(14)}>{`${point.label}: ${point.value}`}</Text>
+          <Text
+            iosRenderer="label"
+            color={colors.foreground}
+            fontSize={scale(14)}
+          >{`${point.label}: ${point.value}`}</Text>
           {data.length > 1 && (
             <Slider
               layout={{ minHeight: 44 }}

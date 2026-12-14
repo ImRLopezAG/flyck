@@ -21,7 +21,7 @@ export function Spinner({ label = "Loading…" }: SpinnerProps) {
           layout={{ width: 24, height: 24 }}
         />
       )}
-      <Text fontSize={scale(14)} color={colors.mutedForeground} layout={{ flexShrink: 1 }}>
+      <Text iosRenderer="label" fontSize={scale(14)} color={colors.mutedForeground} layout={{ flexShrink: 1 }}>
         {label}
       </Text>
     </Row>

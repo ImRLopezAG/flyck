@@ -41,7 +41,7 @@ export function Field({
 export function FieldDescription({ children }: { children: string }) {
   const scaled = useScaledFontSize();
   return (
-    <Text fontSize={scaled(14)} lineHeight={scaled(20)} color={useColors().mutedForeground}>
+    <Text iosRenderer="label" fontSize={scaled(14)} lineHeight={scaled(20)} color={useColors().mutedForeground}>
       {children}
     </Text>
   );
@@ -52,7 +52,7 @@ export function FieldError({ children }: { children: string }) {
   const c = useColors();
   return children ? (
     <Motion.View {...motionPresets.fade}>
-      <Text fontSize={scaled(14)} lineHeight={scaled(20)} color={c.destructive}>
+      <Text iosRenderer="label" fontSize={scaled(14)} lineHeight={scaled(20)} color={c.destructive}>
         {children}
       </Text>
     </Motion.View>

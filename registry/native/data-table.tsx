@@ -50,7 +50,13 @@ export function TableHead({ children, layout, ...props }: ViewProps) {
   return (
     <View {...props} layout={{ flex: 1, minWidth: 0, ...layout }}>
       {typeof children === "string" ? (
-        <Text layout={{ padding: 8 }} fontSize={scaled(14)} fontWeight="medium" color={colors.foreground}>
+        <Text
+          iosRenderer="label"
+          layout={{ padding: 8 }}
+          fontSize={scaled(14)}
+          fontWeight="medium"
+          color={colors.foreground}
+        >
           {children}
         </Text>
       ) : (
@@ -70,7 +76,7 @@ export function TableCell({ children, layout, ...props }: ViewProps) {
   return (
     <View {...props} layout={{ flex: 1, minWidth: 0, padding: 8, ...layout }}>
       {typeof children === "string" || typeof children === "number" ? (
-        <Text color={colors.foreground} fontSize={scaled(14)} lineHeight={scaled(20)}>
+        <Text iosRenderer="label" color={colors.foreground} fontSize={scaled(14)} lineHeight={scaled(20)}>
           {String(children)}
         </Text>
       ) : (
@@ -142,7 +148,12 @@ export function DataTable<T>(props: DataTableProps<T>) {
             <Stack key={getRowId(item)} layout={{ gap: 0, paddingVertical: 4 }}>
               {columns.map((column) => (
                 <TableRow key={column.id} layout={{ minHeight: 0 }}>
-                  <Text layout={{ width: "36%", padding: 8 }} fontSize={scaled(13)} color={colors.mutedForeground}>
+                  <Text
+                    iosRenderer="label"
+                    layout={{ width: "36%", padding: 8 }}
+                    fontSize={scaled(13)}
+                    color={colors.mutedForeground}
+                  >
                     {column.header}
                   </Text>
                   <TableCell>{column.cell(item)}</TableCell>

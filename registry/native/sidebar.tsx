@@ -171,6 +171,7 @@ export function SidebarGroupLabel({ children }: { children: string }) {
   const scaled = useScaledFontSize();
   return (
     <Text
+      iosRenderer="label"
       layout={{ padding: 8 }}
       fontSize={scaled(12)}
       lineHeight={scaled(16)}

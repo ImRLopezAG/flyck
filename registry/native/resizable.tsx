@@ -50,7 +50,11 @@ export function Resizable({
         </Stack>
       </Stack>
       <Row layout={{ flexWrap: "wrap" }}>
-        <Text color={colors.foreground} fontSize={scale(14)}>{`${label} ${Math.round(percent)}%`}</Text>
+        <Text
+          iosRenderer="label"
+          color={colors.foreground}
+          fontSize={scale(14)}
+        >{`${label} ${Math.round(percent)}%`}</Text>
         <Slider
           layout={{ flex: 1, minWidth: 100, minHeight: 44 }}
           min={min}

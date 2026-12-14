@@ -59,14 +59,20 @@ export function Command({
         }}
       />
       {!results.length && (
-        <Text layout={{ padding: 16 }} color={colors.mutedForeground} fontSize={scale(14)}>
+        <Text iosRenderer="label" layout={{ padding: 16 }} color={colors.mutedForeground} fontSize={scale(14)}>
           {empty}
         </Text>
       )}
       {results.map((item, i) => (
         <Stack key={item.value} layout={{ gap: 0 }}>
           {item.group && item.group !== results[i - 1]?.group && (
-            <Text layout={{ padding: 8 }} color={colors.mutedForeground} fontSize={scale(12)} fontWeight="medium">
+            <Text
+              iosRenderer="label"
+              layout={{ padding: 8 }}
+              color={colors.mutedForeground}
+              fontSize={scale(12)}
+              fontWeight="medium"
+            >
               {item.group}
             </Text>
           )}

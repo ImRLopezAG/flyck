@@ -135,7 +135,7 @@ export function BottomPanel({ children, onDismiss }: PanelProps) {
       key={presentation}
       open={mounted}
       onDismiss={requestClose}
-      ios={{ detents: ["large"] }}
+      ios={{ detents: ["medium", "large"] }}
       style={{ background: colors.background }}
     >
       <ScrollView
@@ -242,6 +242,7 @@ export function Heading({
   const { expanded } = useAdaptiveLayout();
   return (
     <Text
+      iosRenderer="label"
       textAlign={sheet || expanded ? "start" : "center"}
       fontWeight={description ? "regular" : "semibold"}
       fontSize={scale(description ? 14 : sheet ? 16 : 18)}

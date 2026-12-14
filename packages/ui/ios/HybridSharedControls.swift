@@ -306,7 +306,16 @@ final class HybridControlBottomSheet: HybridControlBottomSheetSpec {
     DispatchQueue.main.async { sheet?.dismiss(animated: true) }
   }
 
-  var open = false
+  var open = false {
+    didSet {
+      // React cleanup sets open directly. An unmounted host gets no afterUpdate.
+      guard oldValue, !open else { return }
+      DispatchQueue.main.async { [weak self] in
+        guard let self, !self.open, let sheet = self.sheet else { return }
+        self.close(sheet, reporting: false)
+      }
+    }
+  }
   var detents: [String] = []
   var onDismiss: (any Callback<(), Void>)?
 
@@ -349,6 +358,7 @@ final class HybridControlBottomSheet: HybridControlBottomSheetSpec {
 
   /// Puts the view back where the renderer placed it, and reports a dismissal the user made.
   fileprivate func close(_ controller: UIViewController, reporting: Bool) {
+    guard sheet === controller else { return }
     sheet = nil
     if !controller.isBeingDismissed, controller.presentingViewController != nil { controller.dismiss(animated: true) }
     view.isHidden = true

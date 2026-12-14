@@ -25,7 +25,7 @@ export function Table<T>({ columns, rows, getRowId, compact, caption, maxHeight 
       style={{ cornerRadius: 8, borderColor: colors.border }}
     >
       {caption && (
-        <Text layout={{ padding: 12 }} fontSize={scale(14)} color={colors.mutedForeground}>
+        <Text iosRenderer="label" layout={{ padding: 12 }} fontSize={scale(14)} color={colors.mutedForeground}>
           {caption}
         </Text>
       )}
@@ -34,6 +34,7 @@ export function Table<T>({ columns, rows, getRowId, compact, caption, maxHeight 
           <Row layout={{ padding: 10 }} style={{ background: colors.muted }}>
             {columns.map((col) => (
               <Text
+                iosRenderer="label"
                 key={col.id}
                 layout={{ flex: col.weight ?? 1 }}
                 fontWeight="medium"
@@ -49,6 +50,7 @@ export function Table<T>({ columns, rows, getRowId, compact, caption, maxHeight 
           <Stack key={getRowId(row)} layout={{ flexDirection: narrow ? "column" : "row", padding: 10 }}>
             {columns.map((col) => (
               <Text
+                iosRenderer="label"
                 key={col.id}
                 layout={narrow ? {} : { flex: col.weight ?? 1 }}
                 fontSize={scale(14)}
@@ -60,7 +62,7 @@ export function Table<T>({ columns, rows, getRowId, compact, caption, maxHeight 
           </Stack>
         ))}
         {!rows.length && (
-          <Text layout={{ padding: 12 }} fontSize={scale(14)} color={colors.mutedForeground}>
+          <Text iosRenderer="label" layout={{ padding: 12 }} fontSize={scale(14)} color={colors.mutedForeground}>
             No results
           </Text>
         )}

@@ -33,7 +33,7 @@ export function InputGroup({ label, invalid, prefix, suffix, clearable, ...props
   const scaled = useScaledFontSize();
   const addon = (text?: string) =>
     text ? (
-      <Text fontSize={scaled(14)} color={colors.mutedForeground}>
+      <Text iosRenderer="label" fontSize={scaled(14)} color={colors.mutedForeground}>
         {text}
       </Text>
     ) : null;

@@ -130,6 +130,7 @@ export function SelectValue({ placeholder = "Select…" }: { placeholder?: strin
   const scale = useScaledFontSize();
   return (
     <Text
+      iosRenderer="core-text"
       layout={{ flexShrink: 1 }}
       numberOfLines={1}
       fontSize={scale(14)}
@@ -169,7 +170,12 @@ export function SelectLabel({ children }: { children: string }) {
   const colors = useColors();
   const scale = useScaledFontSize();
   return (
-    <Text layout={{ paddingHorizontal: 8, paddingVertical: 6 }} fontSize={scale(12)} color={colors.mutedForeground}>
+    <Text
+      iosRenderer="label"
+      layout={{ paddingHorizontal: 8, paddingVertical: 6 }}
+      fontSize={scale(12)}
+      color={colors.mutedForeground}
+    >
       {children}
     </Text>
   );
@@ -194,6 +200,7 @@ export function SelectItem({ value, children, disabled }: ItemProps) {
       style={{ cornerRadius: 6, background: selected ? colors.accent : "#00000000" }}
     >
       <Text
+        iosRenderer="label"
         layout={{ flexShrink: 1 }}
         fontSize={scale(14)}
         color={selected ? colors.accentForeground : colors.popoverForeground}

@@ -98,6 +98,7 @@ export function PopoverContent({ children, width = 288, hint = false }: ContentP
   const body =
     typeof children === "string" ? (
       <Text
+        iosRenderer="label"
         color={hint && !screenReader ? colors.primaryForeground : colors.popoverForeground}
         fontSize={scale(hint ? 12 : 14)}
       >

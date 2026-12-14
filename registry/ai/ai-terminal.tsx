@@ -52,7 +52,7 @@ export function Terminal({
         keyExtractor={(line) => line.id}
         extraData={presentation}
         renderItem={({ item }) => (
-          <Text key={item.id} fontSize={fontSize} lineHeight={lineHeight} color={colors.foreground}>
+          <Text iosRenderer="label" key={item.id} fontSize={fontSize} lineHeight={lineHeight} color={colors.foreground}>
             {plainLine(item.text)}
           </Text>
         )}

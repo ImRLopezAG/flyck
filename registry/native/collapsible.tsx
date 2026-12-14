@@ -50,6 +50,7 @@ export function CollapsibleTrigger({ children }: { children: string }) {
       accessibilityLabel={`${children}, ${open ? "expanded" : "collapsed"}`}
     >
       <Text
+        iosRenderer="label"
         layout={{ flex: 1 }}
         fontSize={scale(14)}
         lineHeight={scale(20)}
@@ -74,7 +75,7 @@ export function CollapsibleContent({ children }: { children: ReactNode }) {
   return (
     <Motion.View {...motionPresets.fade} present={open} layout={{ flexDirection: "column", paddingBottom: 16 }}>
       {typeof children === "string" ? (
-        <Text fontSize={scale(14)} lineHeight={scale(20)} color={colors.foreground}>
+        <Text iosRenderer="label" fontSize={scale(14)} lineHeight={scale(20)} color={colors.foreground}>
           {children}
         </Text>
       ) : (
