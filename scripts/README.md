@@ -73,12 +73,9 @@ or generic header. Unrelated upstream DOM/native declaration errors remain under
 the ordinary typecheck's `skipLibCheck` policy. Conflicting fixture packages prove
 that the compiler rejects different types for the same route option.
 
-Publishing remains disabled: the manual release workflow has an unconditional
-failing prerequisite. Enabling trusted publishing and the first alpha requires
-explicit authorization. No npm token is used by the workflow.
+The release workflow publishes packed tarballs through npm trusted publishing.
+It requires a matching version tag, a changelog entry and successful push CI on
+the tagged commit on main. See [Releasing](../README.md#releasing).
 
-The database package still needs a publication fix: stock Turso 0.8.4 does not
-export `setHttpImpl`. The packed database native bridge imports that name, so
-opening a database can fail while linking that module, even for a local database,
-before sync starts. The workspace patch supplies it; packed packages ship no
-patch. Capability gating or a development warning needs a separate change.
+Stock Turso 0.8.4 lacks `setHttpImpl`. Local databases work without it.
+The database bridge checks for the hook at runtime and warns when sync needs it.

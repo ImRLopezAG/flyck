@@ -66,7 +66,7 @@ my-app/
 ## Get started
 
 ```bash
-bun create flyck my-app
+bunx create-flyck@alpha my-app
 cd my-app
 bun run ios      # or: bun run android
 ```
@@ -154,7 +154,7 @@ Vercel deploys the docs site (`apps/docs`), but only for pushes that can change 
 Releases go to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers): GitHub Actions proves its identity with OIDC, so no npm token is stored anywhere, and npm adds provenance to every package.
 
 1. Add changesets as you work (`bun changeset`). The packages are one fixed group in `alpha` prerelease mode.
-2. On `main`, run `bun changeset version`, commit, and wait for CI to pass on that commit.
+2. For a new version, run `bun changeset version` and commit the result on `main`. The first alpha is already versioned as `0.0.1-alpha.0`. Wait for CI to pass on the exact release commit.
 3. Push the tag `v<version>`, for example `v0.0.1-alpha.0`. `release.yml` checks that CI passed on the tagged commit, packs and checks every tarball, publishes each one under the prerelease's dist-tag (`alpha`), and creates a GitHub prerelease from the changelog.
 
 ### One-time npm setup
@@ -164,6 +164,7 @@ For each published package (`flyck`, every `@flyck/*` package and `create-flyck`
 - **Repository:** `ImRLopezAG/flyck`
 - **Workflow:** `release.yml`
 - **Environment:** `npm`
+- Enable **Allow npm publish**. Leave **Allow npm dist-tag** unchecked. The workflow sets the tag during publication.
 
 Then set the package to disallow token publishing. In the GitHub repository, create the `npm` environment, and optionally require a reviewer.
 

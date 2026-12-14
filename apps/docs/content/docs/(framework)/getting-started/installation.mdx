@@ -5,13 +5,13 @@ description: Create a Flyck app with bun create flyck, or add Flyck to an existi
 ---
 
 <Status kind="partial">
-  The alpha packages aren't published to npm yet. `create flyck` and the install commands below work once they are. Until then, use the workspace route in [Add Flyck to an existing app](#add-flyck-to-an-existing-app).
+  Use the `alpha` tag for the starter and all Flyck packages. Check availability with `npm view flyck@alpha version` before installing. The untagged `flyck` package resolves to an older placeholder.
 </Status>
 
 ## Create an app
 
 ```npm
-npm create flyck my-app
+npm create flyck@alpha my-app
 ```
 
 `create flyck` runs the `create-flyck` package, with whichever package manager you use. It copies a starter, installs the dependencies, runs `flyck setup`, and generates the route tree, so the editor and `tsc` see it. The starter installs its dependencies with the manager that launched it.
@@ -60,7 +60,7 @@ npm i flyck@alpha @flyck/ui@alpha @flyck/style@alpha
 
 Add the pinned packages at the exact versions above, without `^` or `~`, because Flyck's native code is built against them. React, `@react-navigation/core` and the Nitro UI runtime packages are exact peer dependencies of `flyck`, so the package manager warns when one drifts.
 
-Before the first npm release, add your app to the Flyck repository's Bun workspace (as `packages/examples/chat-bench` is), depend on Flyck's packages with `workspace:*`, and run `bun install` at the repository root.
+For local development against unpublished changes, add your app to the Flyck repository's Bun workspace (as `packages/examples/chat-bench` is), depend on Flyck's packages with `workspace:*`, and run `bun install` at the repository root.
 
 </Step>
 <Step>
