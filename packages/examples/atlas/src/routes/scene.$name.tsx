@@ -1,5 +1,5 @@
 import { View, useSafeAreaInsets } from "nitro-ui-renderer";
-import { createFileRoute } from "flyck";
+import { createFileRoute, useIsFocused } from "flyck";
 import { Fixture, samples, Sample, scenes } from "../generated/registry-lab/lab";
 import { Copy } from "../generated/registry-lab/ai-common";
 import { useResolvedTheme } from "../generated/registry-lab/theme";
@@ -9,12 +9,14 @@ export const Route = createFileRoute("/scene/$name")({
   component: Scene,
 });
 
-function Scene(): React.JSX.Element {
+function Scene(): React.JSX.Element | null {
   const { name } = Route.useParams();
   const { mode, palette } = useResolvedTheme();
   const sample = samples.find((item) => item === name);
   const scene = scenes.find((item) => item === name);
   const safe = useSafeAreaInsets();
+  // A native picker must not cover a different scene opened by deep link.
+  if (!useIsFocused()) return null;
   return (
     <View layout={{ flex: 1, paddingTop: safe.top, paddingBottom: safe.bottom }}>
       {sample ? (

@@ -12,6 +12,7 @@ lint=()
 tests=()
 registry_changed=false
 atlas_provider_changed=false
+atlas_changed=false
 while IFS= read -r -d '' file; do
   [[ -f "$file" && ! -L "$file" ]] || continue
   case "$file" in
@@ -21,6 +22,7 @@ while IFS= read -r -d '' file; do
     *) continue ;;
   esac
   format+=("./$file")
+  if [[ "$file" == packages/examples/atlas/* ]]; then atlas_changed=true; fi
   case "$file" in
     registry.json|registry/ai/*|registry/native/*|registry/tailwind/*|registry/stylex/*|registry/tests/*|registry/tsconfig.json) registry_changed=true ;;
     packages/examples/atlas/src/provider.ts|packages/examples/atlas/provider.test.ts) atlas_provider_changed=true ;;
@@ -29,6 +31,7 @@ while IFS= read -r -d '' file; do
   esac
 done < "$files"
 
+if [[ "$atlas_changed" == true && ! -f packages/examples/atlas/src/generated/registry-lab/engine.ts ]]; then bun registry/tests/stage-lab.mjs tailwind; fi
 echo "Formatting ${#format[@]} paths, linting ${#lint[@]} paths."
 if (( ${#format[@]} )); then bunx vp fmt --check --no-error-on-unmatched-pattern "${format[@]}"; fi
 if (( ${#lint[@]} )); then bunx vp lint --deny-warnings --no-error-on-unmatched-pattern "${lint[@]}"; fi
