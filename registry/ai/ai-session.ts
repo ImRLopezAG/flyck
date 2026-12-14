@@ -10,6 +10,16 @@ export interface ChatRequest {
 }
 export type ChatProvider = (request: ChatRequest) => Promise<void>;
 
+function readyFile({ id, name, mediaType, sizeBytes }: AttachmentFile): AttachmentFile {
+  return {
+    id,
+    name,
+    status: "ready",
+    mediaType: typeof mediaType === "string" ? mediaType : undefined,
+    sizeBytes: typeof sizeBytes === "number" ? sizeBytes : undefined,
+  };
+}
+
 // Project protocol data before retaining it or sending history back to a provider.
 // Unknown kinds (including raw reasoning), extra fields and claimed approvals stay out.
 function publicPart(part: MessagePart): MessagePart | undefined {
@@ -21,19 +31,8 @@ function publicPart(part: MessagePart): MessagePart | undefined {
       if (typeof part.summary === "string") return { type: "public-summary", summary: part.summary };
       break;
     case "attachment": {
-      if (!part.file) break;
-      const { id, name, mediaType, sizeBytes } = part.file;
-      if (typeof id === "string" && typeof name === "string")
-        return {
-          type: "attachment",
-          file: {
-            id,
-            name,
-            status: "ready",
-            mediaType: typeof mediaType === "string" ? mediaType : undefined,
-            sizeBytes: typeof sizeBytes === "number" ? sizeBytes : undefined,
-          },
-        };
+      if (typeof part.file?.id === "string" && typeof part.file.name === "string")
+        return { type: "attachment", file: readyFile(part.file) };
       break;
     }
     case "sources":
@@ -53,7 +52,7 @@ function publicPart(part: MessagePart): MessagePart | undefined {
     case "tool": {
       if (!part.tool) break;
       const { name, status, input, output } = part.tool;
-      if (typeof name === "string" && typeof status === "string")
+      if (typeof name === "string" && ["partial", "running", "result", "failed", "cancelled"].includes(status))
         return {
           type: "tool",
           tool: {
@@ -117,7 +116,7 @@ export class ChatSession {
 
   send(provider: ChatProvider, text: string, files: readonly AttachmentFile[]) {
     if (this.current || !canSubmit(text, files)) return false;
-    const parts: MessagePart[] = files.map((file) => ({ type: "attachment", file }));
+    const parts: MessagePart[] = files.map((file) => ({ type: "attachment", file: readyFile(file) }));
     if (text.trim()) parts.push({ type: "text", text });
     void this.reply(provider, [...this.state.messages, { id: this.id(), role: "user", parts }]);
     return true;

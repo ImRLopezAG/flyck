@@ -150,3 +150,31 @@ test("only public fields reach the next request, including when a provider emits
   expect(calls[1].messages[1].parts[0]).toEqual({ type: "public-summary", summary: "public" });
   session.stop();
 });
+
+test("sent file snapshots exclude local fields and survive upload cleanup on retry", () => {
+  const session = new ChatSession();
+  const { provider, calls } = transport();
+  const upload = { ...file, uri: "file:///private", mediaType: "text/plain", sizeBytes: 42 };
+  session.send(provider, "check", [upload]);
+  upload.id = "reused";
+  upload.name = "new";
+  session.stop();
+  session.retry(provider);
+  for (const request of calls) {
+    expect(request.messages[0].parts[0].file).toEqual({ ...file, mediaType: "text/plain", sizeBytes: 42 });
+  }
+  session.stop();
+});
+
+test("unsupported tool states cannot enter the next provider request", async () => {
+  const session = new ChatSession();
+  const { provider, calls } = transport();
+  session.send(provider, "check", []);
+  calls[0].part({ type: "tool", tool: { name: "Search", status: "pending" } });
+  calls[0].text("done");
+  calls[0].resolve();
+  await Promise.resolve();
+  session.send(provider, "continue", []);
+  expect(calls[1].messages[1].parts).toEqual([{ type: "text", text: "done" }]);
+  session.stop();
+});
