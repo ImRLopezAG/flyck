@@ -127,30 +127,42 @@ export function BottomPanel({ children, onDismiss }: PanelProps) {
     onDismiss();
     setPresentation((value) => value + 1);
   }
-  const { height } = useAdaptiveLayout();
+  const { width, height } = useAdaptiveLayout();
   const keyboard = useKeyboardInset();
   const colors = useColors();
   return (
-    <BottomSheet
-      key={presentation}
-      open={mounted}
-      onDismiss={requestClose}
-      ios={{ detents: ["medium", "large"] }}
-      style={{ background: colors.background }}
+    // The native sheet moves to its own window, but Yoga still measures it
+    // inside its trigger (sometimes a narrow message bubble).
+    <View
+      layout={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: Math.min(width, 540),
+        height: Math.max(1, height - keyboard),
+      }}
     >
-      <ScrollView
-        layout={{
-          flex: 0,
-          minHeight: Math.min(120, Math.max(1, height - keyboard - 96)),
-          maxHeight: Math.max(1, height - keyboard - 96),
-        }}
-        contentInsetAdjustmentBehavior="never"
-        isNestedScrollingEnabled
-        keyboardDismissMode="onDrag"
+      <BottomSheet
+        key={presentation}
+        open={mounted}
+        onDismiss={requestClose}
+        ios={{ detents: ["medium", "large"] }}
+        style={{ background: colors.background }}
       >
-        <ScrollViewContent layout={{ flexDirection: "column", gap: 16 }}>{children}</ScrollViewContent>
-      </ScrollView>
-    </BottomSheet>
+        <ScrollView
+          layout={{
+            flex: 0,
+            height: Math.min(320, Math.max(1, (height - keyboard) / 2 - 48)),
+            maxHeight: Math.max(1, height - keyboard - 96),
+          }}
+          contentInsetAdjustmentBehavior="never"
+          isNestedScrollingEnabled
+          keyboardDismissMode="onDrag"
+        >
+          <ScrollViewContent layout={{ flexDirection: "column", gap: 16 }}>{children}</ScrollViewContent>
+        </ScrollView>
+      </BottomSheet>
+    </View>
   );
 }
 

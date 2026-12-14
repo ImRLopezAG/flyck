@@ -44,7 +44,7 @@ mock.module("@flyck/ui", () => ({
   Icon: "icon",
   ScrollView: "scroll",
   toast: { custom },
-  useAdaptiveLayout: () => ({ expanded: false, height: 800 }),
+  useAdaptiveLayout: () => ({ expanded: false, width: 390, height: 800 }),
 }));
 mock.module("nitro-ui-renderer", () => ({
   Text: "text",
@@ -111,6 +111,10 @@ test("native dismissal requests a controlled sheet change without overriding the
       <SheetContent side="bottom">Body</SheetContent>
     </Sheet>,
   );
+  // A sheet launched from a small trigger must still have a usable viewport.
+  const host = tree.root.findByType("sheet").parent.parent;
+  expect(host.props.layout).toMatchObject({ position: "absolute", width: 390, height: 540 });
+  expect(tree.root.findByType("scroll").props.layout.height).toBe(222);
   act(() => tree.root.findByType("sheet").props.onDismiss());
   expect(changed).toHaveBeenCalledWith(false);
   expect(tree.root.findByType("sheet").props.open).toBe(true);
