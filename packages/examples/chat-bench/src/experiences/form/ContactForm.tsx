@@ -1,3 +1,4 @@
+import { Motion, motionPresets } from "flyck/motion";
 import { Alert, Button, Form, Picker, ScrollView, Section, Switch, TextField, type TextFieldHandle } from "@flyck/ui";
 import { useScaledFontSize } from "flyck/kit";
 import { ScrollViewContent, Text, useColorScheme, useSafeAreaInsets } from "nitro-ui-renderer";
@@ -108,9 +109,11 @@ export function ContactForm({ Frame }: { Frame: ComponentType<FrameProps> }) {
           </Section>
           <Frame actions>
             {failed && (
-              <Text fontSize={scaled(15)} color={dark ? "#fda4af" : "#9f1239"}>
-                Couldn’t open confirmation. Try again.
-              </Text>
+              <Motion.View {...motionPresets.fade}>
+                <Text fontSize={scaled(15)} color={dark ? "#fda4af" : "#9f1239"}>
+                  Couldn’t open confirmation. Try again.
+                </Text>
+              </Motion.View>
             )}
             <Button title={saved ? "Review changes" : "Review contact"} onPress={() => void review()} />
             {saved && (

@@ -1,4 +1,4 @@
-export { Motion, type MotionViewProps } from "./view";
+export { Motion, type MotionViewProps, type MotionGradientProps } from "./view";
 export {
   animate,
   animateLayout,

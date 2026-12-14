@@ -1,5 +1,5 @@
 import { getAccessibility } from "../a11y/state";
-import { AnimationCurve, type ViewRef } from "nitro-ui-renderer";
+import { AnimationCurve, processColor, type ColorValue, type ViewRef } from "nitro-ui-renderer";
 
 export interface MotionTarget {
   opacity?: number;
@@ -10,9 +10,9 @@ export interface MotionTarget {
   scaleY?: number;
   rotate?: number;
   cornerRadius?: number;
-  /** Packed 0xRRGGBBAA. */
-  backgroundColor?: number;
-  borderColor?: number;
+  /** Packed 0xRRGGBBAA or a renderer color string. */
+  backgroundColor?: ColorValue;
+  borderColor?: ColorValue;
 }
 
 /** Duration and delay in seconds, as in NitroUI. */
@@ -62,8 +62,8 @@ export function apply(view: ViewRef, target: MotionTarget) {
     view.setScale(scaleX ?? scale ?? 1, scaleY ?? scale ?? 1, 1);
   if (rotate !== undefined) view.setRotation(rotate);
   if (cornerRadius !== undefined) view.cornerRadius = cornerRadius;
-  if (backgroundColor !== undefined) view.setBackgroundColor(backgroundColor);
-  if (borderColor !== undefined) view.setBorderColor(borderColor);
+  if (backgroundColor !== undefined) view.setBackgroundColor(processColor(backgroundColor));
+  if (borderColor !== undefined) view.setBorderColor(processColor(borderColor));
 }
 
 const curves = {

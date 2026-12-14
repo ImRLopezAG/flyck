@@ -102,3 +102,46 @@ it("snaps on a live reduced motion change and skips delayed exits", () => {
   expect(start).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
+
+it("drops an obsolete delayed native write and preserves immediate reduced press feedback", () => {
+  const { node, view, stop } = host();
+  let delayed!: () => void;
+  node.animate.mockImplementationOnce((_duration, _ease, write) => {
+    delayed = write;
+    return { startAnimation: vi.fn(), stopAnimation: stop };
+  });
+  const cancel = animate(view, { opacity: 0 }, { delay: 0.4 });
+  cancel();
+  delayed();
+  expect(node.opacity).toBe(1);
+  accessibility(true);
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(<Motion.View animate={{ x: 12 }} pressedStyle={{ scale: 0.9, opacity: 0.8, duration: 0.2 }} />, {
+      createNodeMock: () => node,
+    });
+  });
+  expect(tree.toJSON()).toMatchObject({ props: { pressedStyle: { scale: undefined, opacity: 0.8, duration: 0 } } });
+  expect(node.setTranslation).toHaveBeenCalledWith(12, 0, 0);
+  act(() => tree.unmount());
+});
+
+it("crossfades two gradient layers with one native opacity change", () => {
+  const { node, start } = host();
+  const gradient = (active: boolean) => (
+    <Motion.Gradient
+      active={active}
+      from={{ type: "linear-gradient", colors: ["#fff", "#000"] }}
+      to={{ type: "linear-gradient", colors: ["#000", "#fff"] }}
+    />
+  );
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(gradient(false), { createNodeMock: () => node });
+  });
+  expect(node.opacity).toBe(0);
+  act(() => tree.update(gradient(true)));
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(node.opacity).toBe(1);
+  act(() => tree.unmount());
+});

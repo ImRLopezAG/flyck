@@ -1,4 +1,4 @@
-import { View, type ViewProps, type ViewRef } from "nitro-ui-renderer";
+import { View, type LinearGradientBackground, type ViewProps, type ViewRef } from "nitro-ui-renderer";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useAccessibility } from "../a11y/state";
 import { animate as start, apply, seconds, type MotionTarget, type Transition } from "./native";
@@ -36,6 +36,7 @@ function MountedView({
   transition = {},
   present = true,
   onExitComplete,
+  pressedStyle,
   ...props
 }: MotionViewProps) {
   const { reduceMotion } = useAccessibility();
@@ -94,7 +95,37 @@ function MountedView({
     target?.borderColor,
   ]);
 
-  return <View {...props} ref={ref} isUserInteractionEnabled={present ? props.isUserInteractionEnabled : false} />;
+  return (
+    <View
+      {...props}
+      ref={ref}
+      pressedStyle={reduceMotion && pressedStyle ? { ...pressedStyle, scale: undefined, duration: 0 } : pressedStyle}
+      isUserInteractionEnabled={present ? props.isUserInteractionEnabled : false}
+    />
+  );
 }
 
-export const Motion = { View: MotionView };
+export interface MotionGradientProps {
+  from: LinearGradientBackground;
+  to: LinearGradientBackground;
+  active: boolean;
+  transition?: Transition;
+}
+
+const fill = { position: "absolute", top: 0, left: 0, bottom: 0, right: 0 } as const;
+
+/** A decorative background. Fade an opaque gradient over another without sampling stops in JS. */
+function Gradient({ from, to, active, transition }: MotionGradientProps) {
+  return (
+    <View layout={fill} isUserInteractionEnabled={false} style={{ background: from }}>
+      <MotionView
+        layout={fill}
+        style={{ background: to }}
+        animate={{ opacity: active ? 1 : 0 }}
+        transition={transition}
+      />
+    </View>
+  );
+}
+
+export const Motion = { View: MotionView, Gradient };
