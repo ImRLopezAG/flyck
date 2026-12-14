@@ -5,6 +5,7 @@
     "packages",
     "---UI and styling---",
     "styling",
+    "motion",
     "theme",
     "forms",
     "accessibility",

@@ -28,6 +28,7 @@
 #include <Flyck/private/JHybridScreenSecuritySpec.hpp>
 #include <Flyck/private/JCallback_void_CaptureEvent.hpp>
 #include <Flyck/private/JHybridSecureRandomSpec.hpp>
+#include <Flyck/private/JHybridSharedSnapshotSpec.hpp>
 #include <Flyck/private/JHybridViewInspectorSpec.hpp>
 #include <Flyck/private/JCallback_void_TapPoint.hpp>
 
@@ -54,6 +55,7 @@ namespace margelo::nitro::flyck {
     margelo::nitro::flyck::JHybridScreenSecuritySpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_CaptureEvent::registerNatives();
     margelo::nitro::flyck::JHybridSecureRandomSpec::CxxPart::registerNatives();
+    margelo::nitro::flyck::JHybridSharedSnapshotSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JHybridViewInspectorSpec::CxxPart::registerNatives();
     margelo::nitro::flyck::JCallback_void_TapPoint::registerNatives();
 
@@ -68,6 +70,7 @@ namespace margelo::nitro::flyck {
     HybridClassRegistry::registerHybridClass("flyck.RouterTheme", JHybridRouterThemeSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ScreenSecurity", JHybridScreenSecuritySpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.SecureRandom", JHybridSecureRandomSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("flyck.SharedSnapshot", JHybridSharedSnapshotSpec::Class::get());
     HybridClassRegistry::registerHybridClass("flyck.ViewInspector", JHybridViewInspectorSpec::Class::get());
   }
 }
