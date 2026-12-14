@@ -1,6 +1,7 @@
 // Copy beside the installed files to capture one scene at a time from a full-screen route.
 import { useState } from "react";
 import { View } from "nitro-ui-renderer";
+import { Separator } from "./separator";
 import { Button } from "./button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./card";
 import { Field, FieldError, FieldLabel } from "./field";
@@ -298,6 +299,7 @@ function Content({ scene }: { scene: Scene }) {
               {variant}
             </Button>
           ))}
+          <Separator />
           <Row>
             <Button size="xs">Tiny</Button>
             <Button size="sm">Small</Button>

@@ -16,7 +16,7 @@ Choose Atlas in the development server picker. To compare StyleX, stop the bundl
 
 - **Try offline chat** streams scripted Markdown. Plan a weekend, show code or attach sample palette metadata. No files are read or uploaded.
 - **Chat with Qwen** streams real replies from the development machine. See below. Chat sessions are in memory and end on leaving the conversation.
-- **Browse components** opens 16 interface and eight AI scenes. The examples demonstrate UI state. Approvals, sample commands and file previews never execute tools.
+- **Browse components** indexes all 88 families across 16 interface scenes, eight AI scenes and the offline chat. Search for “code block” and open Workspace to try the file tree and code block. The examples demonstrate UI state. Approvals, sample commands and file previews never execute tools.
 - Use the theme and animation controls on the home screen to compare Zinc themes and pause or resume the native Lottie pulse.
 
 ## Local model

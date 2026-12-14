@@ -68,7 +68,7 @@ export function Chat({
       layout={{
         flex: 1,
         paddingHorizontal: 12,
-        paddingBottom: inset > 0 ? (keyboard === "self" ? inset : 0) : safe.bottom,
+        paddingBottom: keyboard === "route" && inset > 0 ? 0 : safe.bottom + inset,
       }}
       style={{ background: colors.background }}
     >

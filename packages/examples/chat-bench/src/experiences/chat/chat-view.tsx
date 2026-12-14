@@ -498,7 +498,7 @@ export function ChatView({
   };
 
   // Above the keyboard when it is up, above the home indicator when it is not.
-  const lift = keyboardInset > 0 ? (keyboard === "self" ? keyboardInset : 0) : insets.bottom;
+  const lift = keyboard === "route" && keyboardInset > 0 ? 0 : insets.bottom + keyboardInset;
   const canSend = session.canSend(draft);
   return (
     <skin.Screen>

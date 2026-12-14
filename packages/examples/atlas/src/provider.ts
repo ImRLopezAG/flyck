@@ -75,5 +75,16 @@ export const offline: ChatProvider = async ({ messages, signal, text, part }) =>
     if (signal.aborted) return;
     text(chunk);
   }
+  if (code)
+    part({
+      type: "sources",
+      sources: [
+        {
+          id: "typescript",
+          title: "TypeScript Handbook",
+          url: "https://www.typescriptlang.org/docs/handbook/2/functions.html",
+        },
+      ],
+    });
   part({ type: "public-summary", summary: "This is a scripted example. No network request was made." });
 };

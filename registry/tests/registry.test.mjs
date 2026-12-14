@@ -86,3 +86,18 @@ void test("the native lab imports every registry family for both styling engines
     for (const path of paths.values()) assert.ok(seen.has(path), "Missing lab import: " + path);
   }
 });
+
+void test("Atlas maps each family in both registries to exactly one gallery destination", () => {
+  const catalog = JSON.parse(read("packages/examples/atlas/src/catalog.json"));
+  const families = Object.values(catalog).flat();
+  assert.equal(new Set(families).size, families.length);
+  for (const engine of ["tailwind", "stylex"]) {
+    assert.deepEqual(
+      families.map((name) => name + "-" + engine).sort(),
+      items
+        .filter((item) => item.name.endsWith("-" + engine))
+        .map((item) => item.name)
+        .sort(),
+    );
+  }
+});

@@ -109,7 +109,7 @@ test("native composer keeps the next draft, failed replies can retry, and unmoun
   });
   const button = (label) => tree.root.findAllByType("button").find((node) => node.props.children === label).props;
   const input = () => tree.root.findByType("input").props;
-  expect(tree.root.findAllByType("stack")[0].props.layout.paddingBottom).toBe(240);
+  expect(tree.root.findAllByType("stack")[0].props.layout.paddingBottom).toBe(264);
   expect(input().onSubmit).toBeUndefined();
   expect(input().multiline.maxLines).toBe(6);
   act(button("Send").onPress);
