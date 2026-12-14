@@ -1,3 +1,4 @@
+import { tabPath, type NativeLayout } from "./reconciler";
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import type { OutletEntry, OutletTreeSnapshot } from "../history/outletHistory";
 
@@ -37,11 +38,15 @@ export function createEntryFinder() {
   };
 }
 
-/** The matches the screen hosting the tabs renders: the focused tab's, or any tab's that has loaded. */
-export function hostMatches(snapshot: OutletTreeSnapshot) {
+/** The matches the screen hosting the tabs renders: the focused tab's, or a loaded sibling in the same layout. */
+export function hostMatches(snapshot: OutletTreeSnapshot, siblings: readonly string[] = []) {
   const focused = snapshot.outlets[snapshot.focused]?.at(-1);
-  const candidates = [focused, ...Object.values(snapshot.outlets).flat()];
-  return candidates.find((entry) => entry?.host !== true && entry?.matches !== undefined)?.matches;
+  if (focused?.matches !== undefined) return focused.matches;
+  for (const id of siblings) {
+    const loaded = snapshot.outlets[id]?.findLast((entry) => entry.matches !== undefined);
+    if (loaded) return loaded.matches;
+  }
+  return undefined;
 }
 
 /**
@@ -70,16 +75,31 @@ export interface ScreenView {
  * fields a screen uses, and returns the previous view while none of them changed or once the
  * entry is gone.
  */
-export function createScreenViewReader(tree: { snapshot(): OutletTreeSnapshot }, nativeKey: string | undefined) {
+export function createScreenViewReader(
+  tree: { snapshot(): OutletTreeSnapshot },
+  nativeKey: string | undefined,
+  groups: readonly string[][] = [],
+  layout?: NativeLayout,
+) {
   let last: ScreenView | undefined;
   return (): ScreenView => {
     const snapshot = tree.snapshot();
     const entry = findEntry(snapshot, nativeKey);
     // A screen the router popped stays on screen until native pops it, so it keeps what it showed.
     if (entry === undefined && last?.entry !== undefined) return last;
-    const matches = (entry?.host === true ? hostMatches(snapshot) : entry?.matches) as
-      | readonly AnyRouteMatch[]
-      | undefined;
+    // The enclosing tab renders the nested layout from its focused descendant's matches.
+    const nestedHost =
+      entry &&
+      layout?.parentsByTab &&
+      tabPath(layout, snapshot.focused).some((id) => id !== snapshot.focused && snapshot.outlets[id]?.at(-1) === entry);
+    const matches = (
+      entry?.host === true || nestedHost
+        ? hostMatches(
+            snapshot,
+            groups.find((tabs) => tabs.includes(snapshot.focused)),
+          )
+        : entry?.matches
+    ) as readonly AnyRouteMatch[] | undefined;
     if (last !== undefined && last.entry === entry && last.status === entry?.status && last.matches === matches) {
       return last;
     }

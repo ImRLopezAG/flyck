@@ -34,6 +34,20 @@ describe("capability warnings", () => {
     expect(warn.mock.calls[0]![0]).toContain("https://github.com/margelo/nitro-ui/pull/1254");
   });
 
+  it("preserves a text header and dot badge using stock options without mutating the route", () => {
+    overrideCapability("headerItems", false);
+    overrideCapability("tabBarOptions", false);
+    const options = Object.freeze({ title: "Inbox", headerTitle: "Unread", tabBarBadge: true, tabHidden: true });
+    expect(gateScreenOptions(options)).toEqual({ title: "Unread", tabBarBadge: "" });
+    expect(gateScreenOptions({ title: "Inbox", headerTitle: () => null, tabBarBadge: 0 })).toEqual({
+      title: "Inbox",
+      tabBarBadge: 0,
+    });
+    overrideCapability("headerItems", true);
+    overrideCapability("tabBarOptions", true);
+    expect(gateScreenOptions(options)).toBe(options);
+  });
+
   it("shows a fullScreen route as a modal when fullScreen is unsupported", () => {
     overrideCapability("fullScreen", false);
     expect(gateScreenOptions({ presentation: "fullScreen" })).toEqual({ presentation: "modal" });

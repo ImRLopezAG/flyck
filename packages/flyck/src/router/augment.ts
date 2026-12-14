@@ -7,12 +7,14 @@ import type {
   UseNavigateResult,
 } from "@tanstack/router-core";
 import type { SplitNavigationOptions, StackNavigationOptions, TabNavigationOptions } from "nitro-ui-navigation";
+import type { ColorValue } from "nitro-ui-renderer";
 import type { ComponentType, ReactNode } from "react";
 import type { AppState } from "../state/appState";
 // offline — begin
 import type { OfflineMode } from "../state/offline";
 // offline — end
 import type { AnyMiddleware } from "../middleware/createMiddleware";
+import type { TabBarLabelVisibility, TabBarMinimizeBehavior } from "../native/tabBarTypes";
 import type { BarItemScreenOptions, SystemBarScreenOptions } from "../native/screenOptions";
 // sheet-search — begin
 import type { HeaderSearchScreenOptions } from "../native/headerSearch";
@@ -60,11 +62,40 @@ export type Presentation =
 /** Screen option values, named as in React Navigation. Typed per navigator by the generated route map. */
 export type ScreenOptions = Record<string, unknown>;
 
+// These options belong to Flyck's public API even when the installed Nitro interfaces lack them.
+type HeaderProps = { tintColor?: ColorValue };
+interface StackAppearance {
+  presentation?: Exclude<Presentation, "sheet">;
+  headerLeft?: (props: HeaderProps) => ReactNode;
+  headerRight?: (props: HeaderProps) => ReactNode;
+  headerTitle?: string | ((props: HeaderProps & { children: string }) => ReactNode);
+  headerBackgroundColor?: ColorValue;
+  headerTitleColor?: ColorValue;
+  headerLargeTitle?: boolean;
+  contentBackgroundColor?: ColorValue;
+  tintColor?: ColorValue;
+  tabBarHidden?: boolean;
+  sheetLargestUndimmedDetentIndex?: number;
+  sheetDismissible?: boolean;
+}
+
+interface TabAppearance {
+  tabBarBadge?: number | string | true;
+  tabBarActiveTintColor?: ColorValue;
+  tabBarBackgroundColor?: ColorValue;
+  tabBarSeedColor?: ColorValue;
+  tabBarMinimizeBehavior?: TabBarMinimizeBehavior;
+  tabBarLabelVisibility?: TabBarLabelVisibility;
+  tabRole?: "search";
+  tabHidden?: boolean;
+}
+
 /** The screen options each navigator accepts for its screens. */
 export interface NavigatorScreenOptions {
   // The router fills the navigator's own bar button data from `headerRightItems` and `toolbarItems`.
   stack: Omit<
     StackNavigationOptions,
+    | keyof StackAppearance
     | "headerRightBarItems"
     // native-ui — begin
     // The router fills the leading bar buttons from `headerLeftItems`.
@@ -83,12 +114,13 @@ export interface NavigatorScreenOptions {
     | "onSheetDetentChange"
     // sheet-search — end
   > &
+    StackAppearance &
     SystemBarScreenOptions &
     BarItemScreenOptions &
     // sheet-search — begin
     HeaderSearchScreenOptions;
   // sheet-search — end
-  tabs: TabNavigationOptions;
+  tabs: Omit<TabNavigationOptions, keyof TabAppearance> & TabAppearance;
   split: SplitNavigationOptions;
   /** A drawer's screens show in the stack above it, so they take its options. */
   drawer: NavigatorScreenOptions["stack"];

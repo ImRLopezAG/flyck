@@ -5,7 +5,7 @@ description: The navigationFixes opt-in for behaviour that needs the patched nit
 
 <Status kind="implemented" />
 
-Some behaviour depends on fixes to nitro-ui-navigation 0.6.0 that Nitro UI has not released: #932 (iOS reset or quick push-pop-push loses routes) and #933 (native back ignores `usePreventRemove`). Flyck builds these features behind a router option that defaults to off:
+Nitro UI 0.6.0 can lose routes during an iOS stack reset (#932). Flyck makes full stack resets and deep-link ancestor reconstruction opt-in.
 
 ```tsx
 export function getRouter() {
@@ -24,15 +24,10 @@ Turn it on only if your app applies `patches/nitro-ui-navigation@0.6.0.patch`. A
 | Feature | With `navigationFixes` | Without |
 | --- | --- | --- |
 | Redirects | Reset stacks and tabs | Replace only the current screen |
-| Deep links (`router.openUrl`, cold-start URLs) | Build the target's stack beneath it | Open only the target |
-| `onBeforeRemove`, `usePreventRemove` | Block native removal | Warn once in development; removal goes ahead |
+| Deep links | Build the target’s ancestor stack | Keep the start screen beneath a cold root-stack link |
 
-The default flips once a Nitro UI release contains the fixes. See [Upstream patches](/docs/upstream-patches).
+Native removal prevention is detected separately. Without the hook (#933), Flyck can block router navigation but cannot stop native back gestures. See [Upstream patches](/docs/upstream-patches).
 
 ## Without the patch
 
-Even with the option off, apps on stock nitro-ui-navigation 0.6.0 lose rapid router pushes: UIKit reports spurious pops and the stack returns to the list. Router and native agree afterwards, but the navigation is lost. This is a known alpha issue; the patch is the workaround.
-
-<Callout type="warn">
-  `navigationFixes` covers redirects, deep-link stacks and removal blocking. Everything else works the same with it off.
-</Callout>
+Flyck reuses the controller when replacing a lone root screen. It also reconciles skipped state reports. UIKit can still report an unsolicited pop during overlapping transitions. Stock 0.6.0 provides no signal to distinguish that report from a user gesture.

@@ -230,3 +230,19 @@ describe("devtools catalog", () => {
     });
   });
 });
+
+test("root tabs and nested tabs keep their own generated navigator types", async () => {
+  writeFileSync(
+    routes("__root.tsx"),
+    'import { createRootRoute } from "flyck";\nexport const Route = createRootRoute({ navigator: "tabs" });\n',
+  );
+  writeFileSync(
+    routes("account.{-$locale}.tsx"),
+    'import { createFileRoute } from "flyck";\nexport const Route = createFileRoute("/account/{-$locale}")({});\n',
+  );
+  await withFeatures(defaultOptions).run();
+  expect(tree()).toContain("__root__: 'tabs'");
+  expect(tree()).toContain("'/account/{-$locale}': 'stack'");
+  expect(tree()).toContain("'/_tabs': 'tabs'");
+  expect(tree()).toContain("'/_tabs/': 'stack'");
+});

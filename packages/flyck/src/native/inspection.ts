@@ -1,5 +1,5 @@
 import type { OutletTree } from "../history/outletHistory";
-import { nativeKeyOf, visibleNativeKeys, type NativeLayout, type NativeState } from "./reconciler";
+import { readTabs, nativeKeyOf, visibleNativeKeys, type NativeLayout, type NativeState } from "./reconciler";
 
 /** The parts of an outlet entry the panel shows; JSON-safe. */
 export interface DevtoolsEntry {
@@ -71,11 +71,6 @@ export interface SnapshotDiff {
 }
 
 const keysOf = (stack: NativeState) => stack.routes.map((route) => nativeKeyOf(route.params) ?? "");
-
-function readTabs(state: NativeState, stacks: Record<string, string[]>) {
-  for (const route of state.routes) if (route.state !== undefined) stacks[route.name] = keysOf(route.state);
-  return state.routes[state.index]?.name;
-}
 
 function readNative(layout: NativeLayout, state: NativeState | undefined) {
   const stacks: Record<string, string[]> = {};

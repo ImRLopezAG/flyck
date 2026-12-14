@@ -3,6 +3,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { RouterContext } from "../router/context";
+import { useCanGoBack } from "../router/hooks";
 import { Matches } from "../router/Matches";
 import { createMiddleware } from "../middleware/createMiddleware";
 import { redirect } from "../middleware/redirect";
@@ -287,13 +288,65 @@ describe("cold start from a shortcut", () => {
 
 describe("cold start", () => {
   // followups — begin
-  it("with the fixes off, a cold deep link opens only the target screen", async () => {
+  it("with the fixes off, a cold deep link opens the target over the start screen, and back returns to it", async () => {
     setIncomingUrlSource(nativeSource("myapp://notes/42").source);
-    const { router, hrefs } = stackApp();
+    const { router, hrefs, notesLoader } = stackApp();
+    const start = router.outlets.snapshot().outlets.main![0]!.nativeKey;
     await router.launched;
     await settle();
     expect(router.state.location.pathname).toBe("/notes/42");
-    expect(hrefs()).toEqual(["/notes/42"]);
+    // The list is not built beneath; the start screen keeps its native key, so native only pushes.
+    expect(hrefs()).toEqual(["/", "/notes/42"]);
+    expect(router.outlets.snapshot().outlets.main![0]!.nativeKey).toBe(start);
+    expect(router.history.canGoBack()).toBe(true);
+    const Back = () => (useCanGoBack() ? "back" : "root");
+    const render = () => renderToString(createElement(RouterContext.Provider, { value: router }, createElement(Back)));
+    expect(render()).toBe("back");
+    router.history.back();
+    await settle();
+    expect(router.state.location.pathname).toBe("/");
+    expect(render()).toBe("root");
+    expect(notesLoader).not.toHaveBeenCalled();
+  });
+
+  it("a cold deep link to a missing route keeps the way back to the start screen", async () => {
+    setIncomingUrlSource(nativeSource("myapp://nowhere").source);
+    const { router, hrefs } = stackApp();
+    await router.launched;
+    await settle();
+    expect(hrefs()).toEqual(["/", "/nowhere"]);
+    router.history.back();
+    await settle();
+    expect(router.state.location.pathname).toBe("/");
+  });
+
+  it("a cold deep link to the start screen's own href keeps its native key and has no way back", async () => {
+    setIncomingUrlSource(nativeSource("myapp://").source);
+    const { router, hrefs } = stackApp();
+    const start = router.outlets.snapshot().outlets.main![0]!.nativeKey;
+    await router.launched;
+    await settle();
+    expect(hrefs()).toEqual(["/"]);
+    expect(router.outlets.snapshot().outlets.main![0]!.nativeKey).toBe(start);
+    expect(router.history.canGoBack()).toBe(false);
+  });
+
+  it("a cold deep link to a root stack screen keeps the tabs beneath it", async () => {
+    const root = createRootRoute({} as never);
+    const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+    const home = createRoute({ getParentRoute: () => tabs, path: "home" } as never);
+    const homeIndex = createRoute({ getParentRoute: () => home, path: "/" } as never);
+    const about = createRoute({ getParentRoute: () => root, path: "about" } as never);
+    const routeTree = root.addChildren([tabs.addChildren([home.addChildren([homeIndex])]), about]);
+    setIncomingUrlSource(nativeSource("myapp://about").source);
+    const router = createRouter({ routeTree, initialHref: "/home", linking: { prefixes: ["myapp://"] } } as never);
+    await router.launched;
+    await settle();
+    const main = router.outlets.snapshot().outlets.main!;
+    expect(main.map((entry) => (entry.host === true ? "tabs" : entry.href))).toEqual(["tabs", "/about"]);
+    router.history.back();
+    await settle();
+    expect(router.state.location.pathname).toBe("/home");
   });
 
   it("with the fixes off, a running deep link on the root stack does not put the list beneath the detail", async () => {

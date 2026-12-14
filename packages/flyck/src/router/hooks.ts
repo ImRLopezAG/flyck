@@ -19,7 +19,8 @@ import type {
   UseRouteContextResult,
   UseSearchResult,
 } from "@tanstack/router-core";
-import { useContext } from "react";
+import { useContext, useSyncExternalStore } from "react";
+import type { AnyFlyck } from "./createRouter";
 import { RouterContext, useMatchScope } from "./context";
 import type { SlotNavigate } from "./augment";
 import { shallowEqual, useSelector, type SubscribableStore } from "./useSelector";
@@ -226,7 +227,9 @@ export function useNavigate<
 
 /** Whether the router has a screen to go back to in the focused stack. */
 export function useCanGoBack(): boolean {
-  return useRouterState({ select: (state) => state.location.state.__TSR_index !== 0 });
+  // Hydration can add a parent beneath a committed deep link without changing its location.
+  const router = useRouter<AnyFlyck>();
+  return useSyncExternalStore(router.outlets.subscribe, router.history.canGoBack, router.history.canGoBack);
 }
 
 // Route-bound variants, read from `Route.useParams()` and friends.

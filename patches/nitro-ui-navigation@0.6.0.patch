@@ -1966,16 +1966,18 @@ index f2fab0fa433ac06558c9e2175076af0968e84b94..97892686ed3f1f3394421c8cc750500b
 +  }
  }
 diff --git a/Sources/NitroUINavigation/NavigationControllerDelegate.swift b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-index 82709f769c271c43722ffd8314903b335d21bef2..ced671446d07d8356b9420e2edaf45e5705da89e 100644
+index 82709f769c271c43722ffd8314903b335d21bef2..0da5c847beb37e33c63c48ab3e76b95a57b6d63e 100644
 --- a/Sources/NitroUINavigation/NavigationControllerDelegate.swift
 +++ b/Sources/NitroUINavigation/NavigationControllerDelegate.swift
-@@ -7,9 +7,50 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -7,9 +7,68 @@
    private weak var navigationController: UINavigationController?
    private weak var systemEdgeDelegate: (any UIGestureRecognizerDelegate)?
    private weak var systemContentDelegate: (any UIGestureRecognizerDelegate)?
 +  private weak var attachedController: UINavigationController?
 +  private var reduceMotionObserver: (any NSObjectProtocol)?
 +  private var needsDelegateRefresh = false
++  private var fadeEdge: UIScreenEdgePanGestureRecognizer?
++  private var interaction: UIPercentDrivenInteractiveTransition?
 +
 +  private static let animatorSelector =
 +    #selector(UINavigationControllerDelegate.navigationController(_:animationControllerFor:from:to:))
@@ -2004,12 +2006,17 @@ index 82709f769c271c43722ffd8314903b335d21bef2..ced671446d07d8356b9420e2edaf45e5
 +    needsDelegateRefresh = false
 +    controller.delegate = nil
 +    controller.delegate = self
++    updatePopGestures(in: controller)
++    PopGestures.refresh(from: controller)
 +  }
 +
 +  /// A delegate that has the animator method turns off UIKit's own back swipe, even when it
 +  /// returns nil. So the method exists only while Reduce Motion is on.
 +  override func responds(to aSelector: Selector!) -> Bool {
 +    if aSelector == Self.animatorSelector { return UIAccessibility.isReduceMotionEnabled }
++    if aSelector == #selector(UINavigationControllerDelegate.navigationController(_:interactionControllerFor:)) {
++      return UIAccessibility.isReduceMotionEnabled
++    }
 +    return super.responds(to: aSelector)
 +  }
  
@@ -2017,23 +2024,49 @@ index 82709f769c271c43722ffd8314903b335d21bef2..ced671446d07d8356b9420e2edaf45e5
 -    guard controller.isNavigationBarHidden else {
 +    // UIKit's own delegate starts the swipe only while the bar shows a back button, and never asks before it pops.
 +    let hidesBack = controller.topViewController?.navigationItem.hidesBackButton == true
-+    guard controller.isNavigationBarHidden || hidesBack || Self.visibleScreenPrevents(controller) else {
++    if UIAccessibility.isReduceMotionEnabled {
++      if fadeEdge == nil {
++        let edge = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(driveFade(_:)))
++        edge.delegate = self
++        controller.view.addGestureRecognizer(edge)
++        fadeEdge = edge
++      }
++      fadeEdge?.edges = controller.view.effectiveUserInterfaceLayoutDirection == .rightToLeft ? .right : .left
++    } else {
++      removeFadeEdge()
++    }
++    guard controller.isNavigationBarHidden || hidesBack || Self.visibleScreenPrevents(controller) || fadeEdge != nil else {
        restorePopGestures()
        return
      }
-@@ -40,8 +81,37 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -28,4 +87,5 @@
+   func restorePopGestures() {
++    removeFadeEdge()
+     guard let controller = navigationController else { return }
+     if let edge = controller.interactivePopGestureRecognizer, edge.delegate === self {
+       edge.delegate = systemEdgeDelegate
+@@ -40,8 +100,75 @@
    }
  
    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
 -    guard let controller = navigationController else { return false }
 -    return controller.viewControllers.count > 1 && controller.transitionCoordinator == nil
 +    guard let controller = navigationController, controller.transitionCoordinator == nil else { return false }
++    // Only one recognizer can start the pop. Keep the nested stack and accessory arbitration.
++    if let fadeEdge {
++      guard gestureRecognizer === fadeEdge, controller.interactivePopGestureRecognizer?.isEnabled != false else { return false }
++    }
 +    // A screen that prevents removal is asked, as with its back button, and the swipe never starts.
 +    if let screen = (controller as? ScreenNavigationController)?.visibleScreen, screen.preventNativeDismiss {
 +      reportSwipeAttempt(on: screen)
 +      return false
 +    }
 +    return controller.viewControllers.count > 1
++  }
++
++  private func removeFadeEdge() {
++    if let fadeEdge { fadeEdge.view?.removeGestureRecognizer(fadeEdge) }
++    fadeEdge = nil
 +  }
 +
 +  private var lastSwipeAttempt = Date.distantPast
@@ -2050,8 +2083,37 @@ index 82709f769c271c43722ffd8314903b335d21bef2..ced671446d07d8356b9420e2edaf45e5
 +    (controller as? ScreenNavigationController)?.visibleScreen?.preventNativeDismiss == true
 +  }
 +
-+  /// With Reduce Motion on, pushes and pops cross-fade instead of sliding. UIKit turns its back
-+  /// swipe off while this method exists, so screens then close with the back button.
++  /// UIKit disables its interactive transition for a custom animator. Drive the same fade as a
++  /// button pop, starting it only after the edge recognizer passes the normal removal checks.
++  @objc private func driveFade(_ edge: UIScreenEdgePanGestureRecognizer) {
++    guard let controller = navigationController else { return }
++    let view = controller.view!
++    let direction: CGFloat = edge.edges == .right ? -1 : 1
++    let width = max(view.bounds.width, 1)
++    let progress = min(1, max(0, direction * edge.translation(in: view).x / width))
++    switch edge.state {
++    case .began:
++      interaction = UIPercentDrivenInteractiveTransition()
++      if controller.popViewController(animated: true) == nil { interaction = nil }
++    case .changed:
++      interaction?.update(progress)
++    case .ended:
++      let projected = progress + direction * edge.velocity(in: view).x * 0.2 / width
++      if projected >= 0.5 { interaction?.finish() } else { interaction?.cancel() }
++      interaction = nil
++    case .cancelled, .failed:
++      interaction?.cancel()
++      interaction = nil
++    default: break
++    }
++  }
++
++  func navigationController(_ navigationController: UINavigationController,
++                            interactionControllerFor animationController: any UIViewControllerAnimatedTransitioning)
++    -> (any UIViewControllerInteractiveTransitioning)? {
++    interaction
++  }
++
 +  func navigationController(_ navigationController: UINavigationController,
 +                            animationControllerFor operation: UINavigationController.Operation,
 +                            from fromVC: UIViewController,
@@ -2061,7 +2123,7 @@ index 82709f769c271c43722ffd8314903b335d21bef2..ced671446d07d8356b9420e2edaf45e5
    }
  
    func navigationController(_ navigationController: UINavigationController,
-@@ -54,6 +124,10 @@ final class NavigationControllerDelegate: NSObject, UINavigationControllerDelega
+@@ -54,6 +181,10 @@
                              didShow viewController: UIViewController,
                              animated: Bool) {
      updatePopGestures(in: navigationController)
