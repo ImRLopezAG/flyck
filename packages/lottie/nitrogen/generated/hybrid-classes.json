@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "FlyckLottieView": {
+      "android": {
+        "implementation": {
+          "className": "HybridFlyckLottieView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridFlyckLottieView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}
