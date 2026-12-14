@@ -58,6 +58,8 @@ import { NATIVE_KEY_PARAM } from "flyck/kit";
 import { createRouter, type AnyFlyck } from "flyck";
 import { createRootRoute, createRoute } from "flyck";
 import { firstLoadSettled } from "flyck/kit";
+import { databaseFromClient } from "../../db/src/database";
+import { rawFixture } from "../../db/test/fixtures/turso";
 import { connectDevtools, DEFAULT_DEVTOOLS_PORT } from "./client";
 import { deviceFeed } from "./deviceFeed";
 import { overlayVisible, setOverlayVisible } from "./overlayState";
@@ -108,6 +110,59 @@ describe("connectDevtools", () => {
     }
     expect(deviceFeed(router).read().snapshot).toBeUndefined();
   });
+  it("limits live tools to browser sessions and unwinds fetch interception before the profiler", () => {
+    const original = globalThis.fetch;
+    const router = createRouter({ routeTree: createRootRoute() }) as unknown as AnyFlyck;
+    const client = connectDevtools({
+      windowId: "main",
+      router,
+      tree: createTree(),
+      layout: { kind: "stack", outlet: "a" },
+    });
+    const socket = FakeSocket.last!;
+    const profiled = globalThis.fetch;
+    const presence = (connected: boolean) => socket.receive(JSON.stringify({ type: "panels", connected }));
+    try {
+      socket.open();
+      expect(socket.snapshots().at(-1)?.network).toBeUndefined();
+      presence(true);
+      expect(socket.snapshots().at(-1)?.network).toBeDefined();
+      expect(socket.snapshots().at(-1)?.database).toBeDefined();
+      expect(deviceFeed(router).read().snapshot?.network).toBeUndefined();
+      expect(deviceFeed(router).read().snapshot?.database).toBeUndefined();
+      expect(globalThis.fetch).not.toBe(profiled);
+      presence(false);
+      expect(socket.snapshots().at(-1)?.network).toBeUndefined();
+      expect(socket.snapshots().at(-1)?.database).toBeUndefined();
+      expect(globalThis.fetch).toBe(profiled);
+      presence(true);
+      socket.drop();
+      expect(globalThis.fetch).toBe(profiled);
+    } finally {
+      client.dispose();
+    }
+    expect(globalThis.fetch).toBe(original);
+  });
+
+  it("does not install runtime tools on slot connections", () => {
+    const router = createRouter({ routeTree: createRootRoute() }) as unknown as AnyFlyck;
+    const client = connectDevtools({
+      windowId: "main @detail",
+      router,
+      tree: createTree(),
+      layout: { kind: "stack", outlet: "a" },
+    });
+    try {
+      const socket = FakeSocket.last!;
+      socket.open();
+      socket.receive(JSON.stringify({ type: "panels", connected: true }));
+      expect(socket.snapshots().at(-1)?.network).toBeUndefined();
+      expect(socket.snapshots().at(-1)?.database).toBeUndefined();
+    } finally {
+      client.dispose();
+    }
+  });
+
   it("relays feature bus events and stops observing on dispose", () => {
     const devtools = connectDevtools({ windowId: "main", tree: createTree(), layout: { kind: "stack", outlet: "a" } });
     const socket = FakeSocket.last!;
@@ -389,6 +444,45 @@ describe("connectDevtools", () => {
       return { router, devtools, socket, sources, relaunches, command };
     }
     const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    it("routes live mock, replay and SQLite commands without returning private fields", async () => {
+      const transport = vi.fn(async () => ({ ok: true, status: 200 }));
+      vi.stubGlobal("fetch", transport);
+      const { devtools, socket, command } = await connectedApp();
+      const db = databaseFromClient(rawFixture(), "/private/development.db");
+      const latest = () => socket.snapshots().at(-1)!;
+      try {
+        await db.exec("CREATE TABLE accounts (id INTEGER, access_token TEXT)");
+        await db.run("INSERT INTO accounts VALUES (?, ?)", 7, "private-value");
+        socket.receive(JSON.stringify({ type: "panels", connected: true }));
+        const database = latest().database!.databases.find((entry) => entry.name === "development.db")!.id;
+        command({ type: "database", action: "preview", database, table: "accounts", offset: 0 });
+        await vi.waitFor(() => expect(latest().database?.preview?.rows).toEqual([[7, { redacted: "column" }]]));
+        const url = "https://example.invalid/notes";
+        command({
+          type: "network",
+          action: "mock",
+          method: "GET",
+          url,
+          status: 201,
+          contentType: "text/plain",
+          body: "fixture-body",
+        });
+        expect(await (await fetch(url)).text()).toBe("fixture-body");
+        expect(transport).not.toHaveBeenCalled();
+        await vi.waitFor(() => expect(latest().network?.captures).toHaveLength(1));
+        command({ type: "network", action: "replay", captureId: latest().network!.captures[0]!.id });
+        await vi.waitFor(() => expect(latest().network?.replay?.state).toBe("done"));
+        expect(transport).toHaveBeenCalledExactlyOnceWith(
+          url,
+          expect.objectContaining({ credentials: "omit", method: "GET" }),
+        );
+        expect(socket.sent.join("")).not.toMatch(/private-value|fixture-body|private\/development/);
+      } finally {
+        db.close();
+        devtools.dispose();
+      }
+    });
 
     it("hands a Linking-panel URL sent as a notification to openUrl with that source", async () => {
       const { router, devtools, sources, command } = await connectedApp();

@@ -1,0 +1,214 @@
+// The Network panel's wire contract, shared by the app client and the panel page. Pure: the panel
+// is bundled for the browser from source, so this module imports nothing.
+
+/** Mock rules one window holds at once. */
+export const MAX_MOCKS = 20;
+/** Characters in a mock body. */
+export const MAX_MOCK_BODY = 16 * 1024;
+/** Captured requests one window keeps; the oldest are dropped first. */
+export const MAX_CAPTURES = 50;
+/** Characters in a mock URL. */
+export const MAX_NETWORK_URL = 2048;
+/** How long a replay may take before it is aborted. */
+export const REPLAY_TIMEOUT_MS = 10_000;
+
+export const MOCK_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"] as const;
+export type MockMethod = (typeof MOCK_METHODS)[number];
+export const MOCK_CONTENT_TYPES = ["application/json", "text/plain"] as const;
+export type MockContentType = (typeof MOCK_CONTENT_TYPES)[number];
+
+/** What the panel can ask a window's network inspector to do. */
+export type NetworkCommand =
+  /** Answers every request with exactly this method and URL (fragment ignored) without touching the network. */
+  | {
+      type: "network";
+      action: "mock";
+      method: MockMethod;
+      url: string;
+      status: number;
+      contentType: MockContentType;
+      body: string;
+    }
+  | { type: "network"; action: "unmock"; id: string }
+  | { type: "network"; action: "clearMocks" }
+  | { type: "network"; action: "clearCaptures" }
+  /** Sends a captured GET again, without headers, body, cookies or other credentials. */
+  | { type: "network"; action: "replay"; captureId: string };
+
+/** One request seen by the wrapper. It holds no headers, bodies or query values. */
+export interface NetworkCapture {
+  /** Opaque; it reveals nothing about the request. */
+  id: string;
+  method: string;
+  /** Origin and path with identifier-like segments as `:id`, and query values as `•`. */
+  url: string;
+  at: number;
+  state: "pending" | "ok" | "httpError" | "failed" | "aborted";
+  status?: number;
+  durationMs?: number;
+  /** Answered by a mock rule, which never reached the network. */
+  mockId?: string;
+  /** Whether the panel may replay it, or why not. */
+  replay: "allowed" | "unsafeMethod" | "hasBody" | "sensitive" | "unsupportedUrl";
+}
+
+export interface NetworkMock {
+  id: string;
+  method: MockMethod;
+  url: string;
+  status: number;
+  contentType: MockContentType;
+  /** Body length in characters; the body itself stays in the app. */
+  bodyLength: number;
+  hits: number;
+}
+
+export interface NetworkReplay {
+  captureId: string;
+  state: "running" | "done" | "denied" | "failed";
+  status?: number;
+  durationMs?: number;
+  /** Why it was denied or failed, as a short code such as `unknownCapture` or `redirected`. */
+  reason?: string;
+}
+
+export interface NetworkState {
+  /** Why nothing is captured or mocked, such as outside development or without a global fetch. */
+  unavailable?: string;
+  captures: NetworkCapture[];
+  mocks: NetworkMock[];
+  /** Captures dropped because the list was full, since the last clear. */
+  dropped: number;
+  replay?: NetworkReplay;
+  /** The last command the window refused, such as `tooManyMocks` or `sensitiveUrl`. */
+  rejected?: string;
+}
+
+/** Query names that suggest a credential: these fragments anywhere, or these names exactly. */
+const SENSITIVE_PART =
+  /token|secret|passw|pwd|auth|session|api[_-]?key|access[_-]?key|private[_-]?key|signature|credential|jwt|bearer|otp|nonce|cookie/i;
+const SENSITIVE_NAME = /^(?:key|sig|sid|code|pass|pin|ssn)$/i;
+const isSensitiveKey = (key: string) => SENSITIVE_PART.test(key) || SENSITIVE_NAME.test(key);
+
+/** `scheme://authority path ?query`, without a fragment; undefined for anything else. */
+export function splitUrl(
+  url: string,
+): { scheme: string; authority: string; path: string; query: string | undefined } | undefined {
+  if (url.length > MAX_NETWORK_URL || /[\s\\]/.test(url)) return undefined;
+  const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)(?:\?([^#]*))?(?:#.*)?$/i.exec(url);
+  if (match === null) return undefined;
+  return { scheme: match[1]!.toLowerCase(), authority: match[2]!, path: match[3]!, query: match[4] };
+}
+
+const queryKeys = (query: string | undefined) =>
+  query === undefined || query === ""
+    ? []
+    : query.split("&").map((pair) => {
+        const key = pair.split("=")[0]!;
+        try {
+          return decodeURIComponent(key.replaceAll("+", " "));
+        } catch {
+          return key;
+        }
+      });
+
+/**
+ * Why a URL may not be mocked or replayed, or undefined when it may: only http(s), no user info in
+ * the authority, and no query parameter whose name suggests a credential.
+ */
+export function urlRisk(url: string): "unsupportedUrl" | "sensitive" | undefined {
+  const parts = splitUrl(url);
+  if (parts === undefined || (parts.scheme !== "http" && parts.scheme !== "https") || parts.authority === "")
+    return "unsupportedUrl";
+  if (parts.authority.includes("@") || privatePath(parts.path)) return "sensitive";
+  if (queryKeys(parts.query).some(isSensitiveKey)) return "sensitive";
+  return undefined;
+}
+
+/** The key mocks match on: the URL without its fragment, with scheme and host lowercased. */
+export function matchKey(method: string, url: string): string | undefined {
+  const parts = splitUrl(url);
+  if (parts === undefined) return undefined;
+  const query = parts.query === undefined ? "" : `?${parts.query}`;
+  return `${method.toUpperCase()} ${parts.scheme}://${parts.authority.toLowerCase()}${parts.path || "/"}${query}`;
+}
+
+function privatePath(path: string) {
+  try {
+    return decodeURIComponent(path)
+      .split("/")
+      .some(
+        (part) => isSensitiveKey(part) || /^(?:reset|recover|verify|invite|eyJ[\w-]+\.|[a-z0-9_-]{24,})/i.test(part),
+      );
+  } catch {
+    return true;
+  }
+}
+
+const IDENTIFIER =
+  /^(?:\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,}|[A-Za-z0-9_-]{24,}|[^@/]+@[^@/]+)$/i;
+
+/** A URL fit to show: origin and path with identifier-like segments as `:id`, and query values withheld. */
+export function displayUrl(url: string): string {
+  const parts = splitUrl(url);
+  if (parts === undefined || !["http", "https"].includes(parts.scheme)) return "(unsupported URL)";
+  const host = parts.authority.includes("@")
+    ? parts.authority.slice(parts.authority.lastIndexOf("@") + 1)
+    : parts.authority;
+  const path = privatePath(parts.path)
+    ? "/:private"
+    : parts.path
+        .split("/")
+        .map((segment) => {
+          let decoded = segment;
+          try {
+            decoded = decodeURIComponent(segment);
+          } catch {}
+          return IDENTIFIER.test(decoded) ? ":id" : segment;
+        })
+        .join("/");
+  const keys = queryKeys(parts.query);
+  const query =
+    keys.length === 0 ? "" : `?${keys.map((key) => `${/^[a-z][a-z0-9_-]{0,23}$/i.test(key) ? key : "…"}=•`).join("&")}`;
+  return `${parts.scheme}://${host.toLowerCase()}${path || "/"}${query}`.slice(0, 512);
+}
+
+const CAPTURE_ID = /^[a-z0-9]{1,32}$/;
+const MOCK_ID = /^[a-z0-9]{1,32}$/;
+const oneOf = <T extends string>(values: readonly T[], value: unknown): value is T =>
+  typeof value === "string" && (values as readonly string[]).includes(value);
+
+/**
+ * The network command in an untrusted value, or undefined when it is malformed. Mock URLs that are
+ * not http(s), carry user info or name a credential in the query are refused here.
+ */
+export function parseNetwork(value: unknown): NetworkCommand | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const command = value as Record<string, unknown>;
+  if (command.type !== "network") return undefined;
+  switch (command.action) {
+    case "mock": {
+      const { method, url, status, contentType, body } = command;
+      if (!oneOf(MOCK_METHODS, method) || !oneOf(MOCK_CONTENT_TYPES, contentType)) return undefined;
+      if (typeof url !== "string" || url.length > MAX_NETWORK_URL || urlRisk(url) !== undefined) return undefined;
+      if (typeof status !== "number" || !Number.isInteger(status) || status < 200 || status > 599) return undefined;
+      if (typeof body !== "string" || body.length > MAX_MOCK_BODY) return undefined;
+      if (method === "HEAD" && body !== "") return undefined;
+      return { type: "network", action: "mock", method, url, status, contentType, body };
+    }
+    case "unmock":
+      return typeof command.id === "string" && MOCK_ID.test(command.id)
+        ? { type: "network", action: "unmock", id: command.id }
+        : undefined;
+    case "replay":
+      return typeof command.captureId === "string" && CAPTURE_ID.test(command.captureId)
+        ? { type: "network", action: "replay", captureId: command.captureId }
+        : undefined;
+    case "clearMocks":
+      return { type: "network", action: "clearMocks" };
+    case "clearCaptures":
+      return { type: "network", action: "clearCaptures" };
+    default:
+      return undefined;
+  }
+}

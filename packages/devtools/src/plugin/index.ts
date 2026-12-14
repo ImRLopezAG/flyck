@@ -145,6 +145,13 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
     }
   }
 
+  // The app socket lives longer than the browser. Release temporary mocks and
+  // query results as soon as the last authenticated panel leaves.
+  function notifyPanelsConnected(connected: boolean) {
+    const message = JSON.stringify({ type: "panels", connected });
+    for (const app of apps) app.send(message);
+  }
+
   function broadcast(message: string) {
     for (const panel of panels) panel.send(message);
   }
@@ -219,9 +226,11 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
         if (socket.data.role !== "panel") {
           apps.add(socket);
           socket.send(catalogMessage());
+          if (panels.size) socket.send(JSON.stringify({ type: "panels", connected: true }));
           return;
         }
         panels.add(socket);
+        if (panels.size === 1) notifyPanelsConnected(true);
         socket.send(catalogMessage());
         for (const message of latest.values()) socket.send(message);
       },
@@ -268,7 +277,7 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
         broadcast(message);
       },
       close(socket) {
-        panels.delete(socket);
+        if (panels.delete(socket) && !panels.size) notifyPanelsConnected(false);
         apps.delete(socket);
         if (socket.data.role !== "app") return;
         for (const windowId of socket.data.windowIds ?? []) {

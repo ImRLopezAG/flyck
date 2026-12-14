@@ -8,6 +8,7 @@ export function rawFixture() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, title TEXT NOT NULL)");
   return {
+    close: () => sqlite.close(),
     pull: async () => true,
     exec: async (sql: string) => {
       sqlite.exec(sql);
