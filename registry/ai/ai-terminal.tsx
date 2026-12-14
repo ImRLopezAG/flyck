@@ -38,6 +38,11 @@ export function Terminal({
   const count = Number.isFinite(maxLines) ? Math.max(1, Math.min(2000, Math.floor(maxLines))) : 500;
   const history = useMemo(() => lines.slice(-count), [lines, count]);
   const fontSize = scaled(14);
+  const lineHeight = scaled(20);
+  const presentation = useMemo(
+    () => [fontSize, lineHeight, colors.foreground],
+    [fontSize, lineHeight, colors.foreground],
+  );
   return (
     <Stack layout={{ padding: 12 }} style={{ background: colors.muted, cornerRadius: 10 }}>
       <Copy muted>{`Output · last ${history.length} of ${lines.length} lines`}</Copy>
@@ -45,9 +50,9 @@ export function Terminal({
         layout={{ height }}
         data={history}
         keyExtractor={(line) => line.id}
-        extraData={[fontSize, colors.foreground]}
+        extraData={presentation}
         renderItem={({ item }) => (
-          <Text key={item.id} fontSize={fontSize} lineHeight={scaled(20)} color={colors.foreground}>
+          <Text key={item.id} fontSize={fontSize} lineHeight={lineHeight} color={colors.foreground}>
             {plainLine(item.text)}
           </Text>
         )}

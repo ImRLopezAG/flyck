@@ -78,11 +78,13 @@ type Snapshot = { messages: ChatMessage[]; busy: boolean; retryable: boolean };
 
 export class ChatSession {
   private current?: AbortController;
+  private readonly restored: Set<string>;
   private serial = 0;
   private state: Snapshot;
   private listeners = new Set<() => void>();
 
   constructor(initial: readonly ChatMessage[] = []) {
+    this.restored = new Set(initial.map((row) => row.id));
     this.state = {
       messages: initial.map((message) =>
         message.status === "streaming" ? { ...message, status: "stopped" } : message,
@@ -109,7 +111,7 @@ export class ChatSession {
     let id: string;
     do {
       id = "turn-" + ++this.serial;
-    } while (this.state.messages.some((row) => row.id === id));
+    } while (this.restored.has(id));
     return id;
   }
 
@@ -165,12 +167,11 @@ export class ChatSession {
       const part = publicPart(incoming);
       if (!part) return;
       const parts = this.state.messages.at(-1)!.parts.slice();
+      if (part.type === "confirmation" && parts.some((p) => p.type === "confirmation" && p.call.id === part.call.id))
+        return;
       const last = parts.at(-1);
       if (part.type === "text" && last?.type === "text") {
         parts[parts.length - 1] = { type: "text", text: last.text + part.text };
-      } else if (part.type === "confirmation") {
-        if (parts.some((p) => p.type === "confirmation" && p.call.id === part.call.id)) return;
-        parts.push(part);
       } else parts.push(part);
       this.update({ parts });
     };

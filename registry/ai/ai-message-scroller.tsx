@@ -5,6 +5,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { Row } from "./layout";
 
+const bottomThreshold = 0.05;
+
 /** Supply immutable rows in reading order. Keep IDs stable when prepending history. */
 export function MessageScroller<T>({
   messages,
@@ -60,7 +62,7 @@ export function MessageScroller<T>({
         )}
         initialScrollAtEnd
         maintainScrollAtEnd
-        maintainScrollAtEndThreshold={0.05}
+        maintainScrollAtEndThreshold={bottomThreshold}
         onScroll={scrolled}
         onStartReached={onLoadEarlier}
         layout={{ flex: 1 }}
@@ -87,5 +89,5 @@ export function MessageScroller<T>({
 }
 
 function atBottom({ contentOffset, layoutMeasurement, contentSize }: ListScrollEvent) {
-  return contentSize.height - contentOffset.y - layoutMeasurement.height <= layoutMeasurement.height * 0.05;
+  return contentSize.height - contentOffset.y - layoutMeasurement.height <= layoutMeasurement.height * bottomThreshold;
 }

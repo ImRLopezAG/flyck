@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useKeyboardInset, useSafeAreaInsets } from "nitro-ui-renderer";
 import { AIMessage, type ChatMessage, type MessageOptions } from "./ai-message";
 import { Copy } from "./ai-common";
@@ -30,7 +30,9 @@ export function Chat({
   suggestions,
   keyboard = "self",
   onDecision,
-  ...options
+  markdown,
+  onOpen,
+  actions,
 }: ChatProps) {
   const colors = useColors();
   const inset = useKeyboardInset();
@@ -39,6 +41,20 @@ export function Chat({
   const [session] = useState(() => new ChatSession(initialMessages));
   const { messages, busy, retryable } = useSyncExternalStore(session.subscribe, session.snapshot);
   useLayoutEffect(() => session.stop, [session]);
+
+  const renderMessage = useCallback(
+    (message: ChatMessage) => (
+      <AIMessage
+        key={message.id}
+        markdown={markdown}
+        onOpen={onOpen}
+        actions={actions}
+        message={message}
+        onDecision={onDecision ? (id, approved) => session.decide(message.id, id, approved, onDecision) : undefined}
+      />
+    ),
+    [session, markdown, onOpen, actions, onDecision],
+  );
 
   function send() {
     const files = attachments?.files ?? [];
@@ -57,20 +73,7 @@ export function Chat({
       style={{ background: colors.background }}
     >
       {messages.length ? (
-        <MessageScroller
-          messages={messages}
-          getId={messageId}
-          renderMessage={(message) => (
-            <AIMessage
-              key={message.id}
-              {...options}
-              message={message}
-              onDecision={
-                onDecision ? (id, approved) => session.decide(message.id, id, approved, onDecision) : undefined
-              }
-            />
-          )}
-        />
+        <MessageScroller messages={messages} getId={messageId} renderMessage={renderMessage} />
       ) : (
         <Stack layout={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <Copy muted>Start a conversation</Copy>

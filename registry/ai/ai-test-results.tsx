@@ -16,8 +16,10 @@ export interface TestResult {
 type Row = { suite: string; id: string; test?: TestResult };
 
 function groupedRows(results: readonly TestResult[], failuresOnly: boolean) {
+  let failures = 0;
   const groups = new Map<string, TestResult[]>();
   for (const result of results) {
+    if (result.status === "failed") failures++;
     if (failuresOnly && result.status !== "failed") continue;
     const group = groups.get(result.suite) ?? [];
     group.push(result);
@@ -28,14 +30,14 @@ function groupedRows(results: readonly TestResult[], failuresOnly: boolean) {
     rows.push({ suite, id: "suite:" + suite });
     for (const test of tests) rows.push({ suite, id: "test:" + test.id, test });
   }
-  return rows;
+  return { rows, failures };
 }
 
 export function TestResults({ results, height = 320 }: { results: readonly TestResult[]; height?: number }) {
   const [failuresOnly, setFailuresOnly] = useState(false);
   const [expanded, setExpanded] = useState<string>();
-  const rows = useMemo(() => groupedRows(results, failuresOnly), [results, failuresOnly]);
-  const failures = results.filter((test) => test.status === "failed").length;
+  const { rows, failures } = useMemo(() => groupedRows(results, failuresOnly), [results, failuresOnly]);
+
   return (
     <Stack>
       <Copy>{`${results.length} tests · ${failures} failed`}</Copy>
