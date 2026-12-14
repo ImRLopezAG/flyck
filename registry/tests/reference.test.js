@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
+import { motionHosts } from "./motion";
 import { compile } from "./compile";
 import { colorsFor, palettes } from "../native/palette";
 
@@ -53,6 +54,7 @@ function recorder(code, width) {
   }
   const modules = {
     flyck: { usePreventRemove() {} },
+    "flyck/motion": motionHosts(createElement, host("view")),
     "flyck/kit": { useScaledFontSize: () => (n) => n, useAccessibility: () => ({}) },
     "nitro-ui-renderer": {
       Text: host("text"),
@@ -121,9 +123,10 @@ for (const platform of ["ios", "android"]) {
           }),
         );
         expect(controls.find((n) => n.layout?.height === 18.4)).toMatchObject({
-          layout: { width: 32, justifyContent: "flex-end" },
-          style: { background: colors.primary },
+          layout: { width: 32, justifyContent: "flex-start" },
+          animate: { backgroundColor: colors.primary },
         });
+        expect(controls.some((n) => n.animate?.x === 14)).toBe(true);
         expect(controls.find((n) => n.layout?.top === 4)).toMatchObject({
           layout: { bottom: 4, borderWidth: 1 },
           style: { cornerRadius: 8, borderColor: colors.destructive },

@@ -1,5 +1,6 @@
 /** @jsxRuntime classic */
 /** @jsx react.createElement */
+import { motionHosts } from "./motion";
 import { expect, mock, test } from "bun:test";
 import { createRequire } from "node:module";
 
@@ -12,6 +13,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("react", () => react);
 mock.module("react/jsx-runtime", () => jsx);
 mock.module("react/jsx-dev-runtime", () => dev);
+mock.module("flyck/motion", () => motionHosts(react.createElement, "view"));
 mock.module("flyck/kit", () => ({
   useScaledFontSize: () => (size) => size,
   useAccessibility: () => ({ screenReader: true }),
@@ -46,6 +48,7 @@ test("buttons reserve their hit area and suppress disabled and loading actions",
     </Button>,
   );
   const row = () => tree.root.findByType("row").props;
+  expect(row().pressedStyle).toEqual({ opacity: 0.82, scale: 0.97, duration: 0.09 });
   expect(row().layout.minHeight).toBe(44);
   expect(tree.root.findByType("face").props.layout.minHeight).toBe(24);
   expect(row().accessibilityLabel).toBe("Save");
@@ -58,6 +61,7 @@ test("buttons reserve their hit area and suppress disabled and loading actions",
       </Button>,
     ),
   );
+  expect(row().pressedStyle).toBeUndefined();
   expect(row().onPress).toBeUndefined();
   act(() =>
     tree.update(
@@ -75,8 +79,12 @@ test("a switch reports changes and respects controlled and disabled values", () 
   const change = mock();
   const tree = render(<Switch accessibilityLabel="Updates" defaultChecked onCheckedChange={change} />);
   const row = () => tree.root.findByType("row").props;
+  const thumb = () => tree.root.findAllByType("view").find((node) => node.props.animate?.x !== undefined).props;
+  expect(thumb().animate.x).toBe(14);
+  expect(thumb().transition.type).toBe("spring");
   expect(row().accessibilityState).toBe("checked");
   act(() => row().onPress());
+  expect(thumb().animate.x).toBe(0);
   expect(change).toHaveBeenCalledWith(false);
   expect(row().accessibilityState).toBe("unchecked");
   act(() => tree.update(<Switch accessibilityLabel="Updates" checked onCheckedChange={change} />));

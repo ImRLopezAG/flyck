@@ -1,6 +1,6 @@
 import { createContext, useContext, type RefObject } from "react";
 import { ListItem, type TextFieldHandle } from "@flyck/ui";
-import { useScaledFontSize } from "flyck/kit";
+import { useScaledFontSize, useAccessibility } from "flyck/kit";
 import { Text } from "nitro-ui-renderer";
 import { useColors } from "./theme";
 
@@ -16,6 +16,7 @@ export const FieldContext = createContext<{
 export function Label({ children, onPress }: { children: string; onPress?: () => void }) {
   const field = useContext(FieldContext);
   const scaled = useScaledFontSize();
+  const { reduceMotion } = useAccessibility();
   const label = (
     <Text
       color={useColors().foreground}
@@ -32,6 +33,7 @@ export function Label({ children, onPress }: { children: string; onPress?: () =>
     <ListItem
       title=""
       field={label}
+      pressedStyle={{ opacity: 0.75, duration: reduceMotion ? 0 : 0.09 }}
       accessibilityLabel={children}
       onPress={onPress ?? (() => field?.input.current?.focus())}
       layout={{ minHeight: 0, paddingHorizontal: 0, paddingVertical: 0 }}

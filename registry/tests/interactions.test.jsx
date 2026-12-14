@@ -1,5 +1,6 @@
 /** @jsxRuntime classic */
 /** @jsx react.createElement */
+import { motionHosts } from "./motion";
 import { expect, mock, test } from "bun:test";
 import { createRequire } from "node:module";
 
@@ -14,6 +15,7 @@ mock.module("react/jsx-dev-runtime", () => dev);
 const { create, act } = fromUI("react-test-renderer");
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 mock.module("flyck", () => ({ usePreventRemove: () => {} }));
+mock.module("flyck/motion", () => motionHosts(react.createElement, "view"));
 mock.module("flyck/kit", () => ({
   useAccessibility: () => ({ screenReader: false }),
   useScaledFontSize: () => (size) => size,

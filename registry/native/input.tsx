@@ -1,7 +1,8 @@
+import { Motion } from "flyck/motion";
 import { useCallback, useContext, useState } from "react";
 import { TextField, useAdaptiveLayout, type TextFieldHandle, type TextFieldProps } from "@flyck/ui";
 import { useAccessibility } from "flyck/kit";
-import { View, type ViewProps } from "nitro-ui-renderer";
+import type { ViewProps } from "nitro-ui-renderer";
 import { InputFrame } from "./layout";
 import { FieldContext } from "./label";
 import { useColors } from "./theme";
@@ -75,9 +76,10 @@ export function Input({
 
   // iOS reserves 44pt for a native editable line. Inset the outline without clipping the caret.
   return (
-    <View
+    <Motion.View
+      animate={{ opacity: inactive ? 0.5 : 1 }}
+      transition={{ duration: 0.12 }}
       layout={{ minWidth: 0, minHeight: 44, justifyContent: "center", paddingHorizontal: 12, ...layout }}
-      style={{ opacity: inactive ? 0.5 : 1 }}
     >
       <InputFrame
         isUserInteractionEnabled={false}
@@ -112,6 +114,6 @@ export function Input({
           onChangeText?.(next);
         }}
       />
-    </View>
+    </Motion.View>
   );
 }

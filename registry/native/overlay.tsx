@@ -1,3 +1,4 @@
+import { Motion, motionPresets } from "flyck/motion";
 import { BottomSheet, Icon, ScrollView, useAdaptiveLayout } from "@flyck/ui";
 import { usePreventRemove } from "flyck";
 import { useAccessibility, useScaledFontSize } from "flyck/kit";
@@ -81,7 +82,7 @@ export function Content({ children, side, showCloseButton = true }: ContentProps
   const colors = useColors();
   const { screenReader } = useAccessibility();
   const dismiss = useCallback(() => setOpen(false), [setOpen]);
-  if (!open) return null;
+  if (!open && (side === "bottom" || screenReader)) return null;
   const body = (
     <>
       {children}
@@ -98,7 +99,7 @@ export function Content({ children, side, showCloseButton = true }: ContentProps
   return side === "bottom" || screenReader ? (
     <BottomPanel onDismiss={dismiss}>{body}</BottomPanel>
   ) : (
-    <ScreenPanel side={side} onDismiss={dismiss}>
+    <ScreenPanel open={open} side={side} onDismiss={dismiss}>
       {body}
     </ScreenPanel>
   );
@@ -139,11 +140,11 @@ export function BottomPanel({ children, onDismiss }: PanelProps) {
 
 // Mount under the full-screen route, after its other children. The backdrop and panel
 // are siblings so an action inside the panel cannot also dismiss via the backdrop.
-function ScreenPanel({ children, onDismiss, side }: PanelProps & { side?: Side }) {
+function ScreenPanel({ children, onDismiss, side, open }: PanelProps & { side?: Side; open: boolean }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardInset();
-  usePreventRemove(true, onDismiss);
+  usePreventRemove(open, onDismiss);
   const gestures = useMemo(() => {
     const tap = new TapGestureRecognizer();
     tap.onTap = onDismiss;
@@ -151,9 +152,13 @@ function ScreenPanel({ children, onDismiss, side }: PanelProps & { side?: Side }
   }, [onDismiss]);
   const drawer = side === "left" || side === "right";
   const margin = side ? 0 : 16;
+  const offset =
+    side === "left" ? { x: -24 } : side === "right" ? { x: 24 } : side === "top" ? { y: -24 } : { scale: 0.96 };
   const fill = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 } as const;
   return (
-    <View
+    <Motion.View
+      {...motionPresets.fade}
+      present={open}
       layout={{
         ...fill,
         flexDirection: "column",
@@ -166,7 +171,10 @@ function ScreenPanel({ children, onDismiss, side }: PanelProps & { side?: Side }
       }}
     >
       <View layout={fill} gestureRecognizers={gestures} style={{ background: "#00000080" }} />
-      <View
+      <Motion.View
+        initial={offset}
+        animate={open ? { x: 0, y: 0, scale: 1 } : offset}
+        transition={{ duration: 0.14 }}
         layout={{
           width: drawer ? "75%" : "100%",
           maxWidth: drawer ? 384 : side ? "100%" : 512,
@@ -194,8 +202,8 @@ function ScreenPanel({ children, onDismiss, side }: PanelProps & { side?: Side }
             {children}
           </ScrollViewContent>
         </ScrollView>
-      </View>
-    </View>
+      </Motion.View>
+    </Motion.View>
   );
 }
 

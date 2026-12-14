@@ -65,6 +65,21 @@ export function Preferences({ save }: { save: () => void }) {
 
 Omit the provider for Neutral and system appearance. Set mode to light or dark for a subtree. Edit palette.ts for colors, layout.tsx for engine-specific styles and the component for its states and dimensions. Shared code uses native layout and style overrides where values depend on props. Flyck's Tailwind scanner may report unsupported CSS for the literal variant name `outline` and the native overflow value `hidden`. The components set borders and overflow through native props. Keep versions aligned because the components use Flyck kit hooks.
 
+## Motion coverage
+
+Install a Flyck version exporting `flyck/motion` before adding these files. No extra animation package, Babel plugin or native rebuild is needed on an aligned NitroUI 0.6 host. The same behavior ships in both Tailwind and StyleX items. Keep native press and motion targets on separate views when both need scale.
+
+| Items | What moves |
+| --- | --- |
+| Button, Label | Native press and release with cancellation. Reduced motion keeps immediate opacity feedback. Disabled and loading buttons suppress presses. |
+| Calendar, Data Table | Shared button feedback on navigation, dates and sortable headers. The month heading fades on change. Sorted and recycled rows remain stable. |
+| Switch | Native track color timing and a spring for the thumb. The row retains its hit area and accessible checked state. |
+| Field, Input | Validation text fades in and disabled opacity changes on the existing frame. Editing, focus and the caret stay native. |
+| Dialog, Sheet, Sidebar | Backdrop fade, dialog scale, directional panel travel and rail presence. Bottom sheets and screen reader modals use the system presenter. |
+| Select | Trigger chevron rotates. Options and triggers inherit button feedback. The picker stays in the native sheet. |
+| Toast | The existing presenter owns appearance, swipe and dismissal. Actions inherit button feedback. |
+| Avatar, Badge, Card, Separator | Static layout and content. No animation on recycled mounts or image requests. |
+
 ## Reference and verification
 
 Reference snapshot taken 2026-12-14 from [New York v4](https://ui.shadcn.com/r/styles/new-york-v4/button.json). Substitute card, input, switch, dialog, select, sheet, calendar, sidebar, badge or table for button. Toast follows the [legacy New York item](https://ui.shadcn.com/r/styles/new-york/toast.json). The editable implementation is independent of the web DOM. The [official Neutral roles](https://ui.shadcn.com/r/colors/neutral.json) use OKLCH mapped to sRGB. Zinc, Slate, Gray and Stone apply the same role mapping to Tailwind v4 scales. The reference tests pin representative values independently of the editable palette. One rem maps to 16 logical units. Rounded md, lg and xl map to 8, 10 and 14. The visible default button height is 36 with a 44-unit outer target. Calendar cells use denser targets.

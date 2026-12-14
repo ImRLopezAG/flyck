@@ -1,3 +1,4 @@
+import { Motion, motionPresets } from "flyck/motion";
 import { Children, isValidElement, useRef } from "react";
 import type { TextFieldHandle } from "@flyck/ui";
 import { useScaledFontSize } from "flyck/kit";
@@ -50,8 +51,10 @@ export function FieldError({ children }: { children: string }) {
   const scaled = useScaledFontSize();
   const c = useColors();
   return children ? (
-    <Text fontSize={scaled(14)} lineHeight={scaled(20)} color={c.destructive}>
-      {children}
-    </Text>
+    <Motion.View {...motionPresets.fade}>
+      <Text fontSize={scaled(14)} lineHeight={scaled(20)} color={c.destructive}>
+        {children}
+      </Text>
+    </Motion.View>
   ) : null;
 }

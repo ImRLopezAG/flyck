@@ -1,3 +1,4 @@
+import { Motion, motionPresets } from "flyck/motion";
 import {
   Children,
   createContext,
@@ -77,9 +78,15 @@ export function Sidebar({ children }: { children: ReactNode }) {
         </SheetContent>
       </Sheet>
     );
-  if (!open) return null;
   return (
-    <>
+    <Motion.View
+      {...motionPresets.fade}
+      present={open}
+      initial={{ x: -12, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      exit={{ x: -12, opacity: 0 }}
+      layout={{ flexDirection: "row" }}
+    >
       <Stack
         layout={{
           width: 256 + insets.left,
@@ -93,7 +100,7 @@ export function Sidebar({ children }: { children: ReactNode }) {
         {children}
       </Stack>
       <View layout={{ width: 1 }} style={{ background: colors.sidebarBorder }} />
-    </>
+    </Motion.View>
   );
 }
 
