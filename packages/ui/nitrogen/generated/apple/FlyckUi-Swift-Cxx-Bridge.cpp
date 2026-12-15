@@ -6,8 +6,19 @@
 ///
 #include <FlyckUi/private/FlyckUi-Swift-Cxx-Umbrella.hpp>
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
-#include <FlyckUi/private/HybridControlButtonSpecSwift.hpp>
+#include <FlyckUi/private/HybridAdaptiveNavigationSpecSwift.hpp>
+#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+#include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <NitroModules/Callback.hpp>
+#include <NitroModules/SwiftResult.hpp>
+#include <FlyckUi/private/HybridWindowPostureSpecSwift.hpp>
+
+#include <FlyckUi/private/FoldOrientation-Swift.hpp>
+#include <FlyckUi/private/FoldState-Swift.hpp>
+#include <FlyckUi/private/WindowFold-Swift.hpp>
+#include <NitroModules/JSIConverter+SwiftArray.hpp>
+#include <FlyckUi/private/SwiftContainer_swift__Array___FlyckUi__WindowFold_-Swift.hpp>
+#include <FlyckUi/private/HybridControlButtonSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlContextMenuSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlSegmentedSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlSwitchSpecSwift.hpp>
@@ -16,9 +27,6 @@
 #include <FlyckUi/private/HybridControlDatePickerSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlProgressSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlTextFieldSpecSwift.hpp>
-#include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
-#include <NitroModules/JSIConverter+SwiftString.hpp>
-#include <NitroModules/SwiftResult.hpp>
 #include <FlyckUi/private/HybridControlRowSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlSwipeActionsSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlSearchBarSpecSwift.hpp>
@@ -28,6 +36,7 @@
 #include <FlyckUi/private/HybridControlPagerSpecSwift.hpp>
 #include <FlyckUi/private/HybridControlRefreshSpecSwift.hpp>
 #include <FlyckUi/private/HybridHostingProbeSpecSwift.hpp>
+#include <FlyckUi/private/HybridControlInputRegionSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosColorPickerSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosGaugeSpecSwift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpecSwift.hpp>
@@ -58,6 +67,86 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
 
   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(const std::shared_ptr<HybridObject>& value) {
     return margelo::nitro::renderer::swift_bridge::get_std__shared_ptr_margelo__nitro__renderer__HybridGestureRecognizerSpec_(value);
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridAdaptiveNavigationSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridAdaptiveNavigationSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridAdaptiveNavigationSpecSwift>(::FlyckUi::HybridAdaptiveNavigationSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridAdaptiveNavigationSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridAdaptiveNavigationSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridAdaptiveNavigationSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_AdaptiveNavigation_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridAdaptiveNavigationSpec_& value) {
+    return value;
+  }
+
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
+  }
+
+  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
+  }
+
+  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridWindowPostureSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridWindowPostureSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridWindowPostureSpecSwift>(::FlyckUi::HybridWindowPostureSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridWindowPostureSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridWindowPostureSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridWindowPostureSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_(const Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckUi::SwiftContainer_swift__Array___FlyckUi__WindowFold_>(param0));
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_(const Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckUi::SwiftContainer_swift__Array___FlyckUi__WindowFold_>(param0));
+  }
+
+  void callAndForget_Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_(const Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckUi::SwiftContainer_swift__Array___FlyckUi__WindowFold_>(param0));
+  }
+
+  Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_ create_Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void___FlyckUi__SwiftContainer_swift__Array___FlyckUi__WindowFold_::make([closure = std::move(closure)](const ::FlyckUi::SwiftContainer_swift__Array___FlyckUi__WindowFold_& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 
   std__shared_ptr_margelo__nitro__flyck_ui__HybridControlButtonSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlButtonSpec_(void* NON_NULL pointer) {
@@ -240,34 +329,6 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
     return value;
   }
 
-  Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
-    try {
-      callback.callSync(NitroModules::copySwiftValue<swift::String>(param0));
-      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withValue();
-    } catch (...) {
-      return Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>::withError(std::current_exception());
-    }
-  }
-
-  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    return callback.callAsync(NitroModules::copySwiftValue<swift::String>(param0));
-  }
-
-  void callAndForget_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) {
-    callback.callAndForget(NitroModules::copySwiftValue<swift::String>(param0));
-  }
-
-  Callback_void_swift__String create_Callback_void_swift__String(std::function<Result<void, margelo::nitro::flyck_ui::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
-    return Callback_void_swift__String::make([closure = std::move(closure)](const swift::String& param0) -> void {
-      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
-        return closure(param0);
-      });
-      if (__result.hasError()) [[unlikely]] {
-        std::rethrow_exception(__result.error());
-      }
-    });
-  }
-
   std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRowSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlRowSpec_(void* NON_NULL pointer) {
     return std::make_shared<margelo::nitro::flyck_ui::HybridControlRowSpecSwift>(::FlyckUi::HybridControlRowSpec_cxx::fromUnsafe(pointer));
   }
@@ -415,6 +476,20 @@ namespace margelo::nitro::flyck_ui::swift_bridge {
   }
 
   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_HostingProbe_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridHostingProbeSpec_& value) {
+    return value;
+  }
+
+  std__shared_ptr_margelo__nitro__flyck_ui__HybridControlInputRegionSpec_ create_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlInputRegionSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::flyck_ui::HybridControlInputRegionSpecSwift>(::FlyckUi::HybridControlInputRegionSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_margelo__nitro__flyck_ui__HybridControlInputRegionSpec_(const std::shared_ptr<HybridObject>& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::flyck_ui::HybridControlInputRegionSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridControlInputRegionSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ControlInputRegion_to_View(const std__shared_ptr_margelo__nitro__flyck_ui__HybridControlInputRegionSpec_& value) {
     return value;
   }
 

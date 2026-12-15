@@ -13,9 +13,36 @@ import { /* ... */ } from "@flyck/ui";
 
 ## Components
 
+### AdaptiveNavigation
+
+<ApiMeta kind="component" path="packages/ui/src/AdaptiveNavigation.tsx" line={102} />
+
+Top-level navigation that adapts to the window: a sidebar on iPad, a navigation rail or list on
+Android tablets and foldables, and a bottom bar in compact windows. The chrome is native; the
+content is the children. The selection is controlled by a stable key, so it survives resizes,
+rotation and posture changes, and any router or local state can drive it.
+
+```ts
+function AdaptiveNavigation({
+  destinations,
+  selectedKey,
+  onSelect,
+  children,
+  title,
+  presentation = "auto",
+  minContentWidth,
+  layout,
+  ...props
+}: AdaptiveNavigationProps): ReactNode
+```
+
+<ApiTable id="adaptivenavigation-props" title="Props" rows={[{"name":"destinations","type":"readonly NavigationDestination[]","required":true},{"name":"selectedKey","type":"string","description":"The selected destination's stable key; the chrome shows what this says.","required":true},{"name":"onSelect","type":"(key: string) => void","description":"Called with a destination's key when the user picks another one. Leave `selectedKey` to reject it.","required":true},{"name":"children","type":"ReactNode","description":"The selected destination's content. It stays mounted when the chrome changes.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"Shown above the sidebar's list.","required":false},{"name":"presentation","type":"\"auto\" | NavigationPresentation","fullType":"\"auto\" | NavigationPresentation | undefined","description":"Forces a presentation; `auto` (the default) picks one from the window.","required":false},{"name":"minContentWidth","type":"number","fullType":"number | undefined","description":"The narrowest the content may get before the chrome moves to a compact bar. Default 360.","required":false}]} />
+
+Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
+
 ### AdaptivePanes
 
-<ApiMeta kind="component" path="packages/ui/src/AdaptivePanes.tsx" line={40} />
+<ApiMeta kind="component" path="packages/ui/src/AdaptivePanes.tsx" line={97} />
 
 A full-window pair. Only mount the active pane in compact windows.
 
@@ -27,12 +54,13 @@ function AdaptivePanes({
   focused,
   focusTargets,
   minPaneWidth,
+  keepMounted,
   layout,
   ...props
 }: AdaptivePanesProps): JSX.Element
 ```
 
-<ApiTable id="adaptivepanes-props" title="Props" rows={[{"name":"primary","type":"ReactNode","required":true},{"name":"detail","type":"ReactNode","required":true},{"name":"active","type":"Pane","required":true},{"name":"minPaneWidth","type":"number","fullType":"number | undefined","required":false},{"name":"focused","type":"Pane","fullType":"Pane | undefined","description":"Track focus via the fields' focus and blur callbacks.","required":false},{"name":"focusTargets","type":"Partial<Record<Pane, object>>","fullType":"Partial<Record<Pane, { readonly current: Focusable | null; }>> | undefined","required":false}]} />
+<ApiTable id="adaptivepanes-props" title="Props" rows={[{"name":"primary","type":"ReactNode","required":true},{"name":"detail","type":"ReactNode","required":true},{"name":"active","type":"Pane","required":true},{"name":"minPaneWidth","type":"number","fullType":"number | undefined","required":false},{"name":"focused","type":"Pane","fullType":"Pane | undefined","description":"Track focus via the fields' focus and blur callbacks.","required":false},{"name":"focusTargets","type":"Partial<Record<Pane, object>>","fullType":"Partial<Record<Pane, { readonly current: Focusable | null; }>> | undefined","required":false},{"name":"keepMounted","type":"boolean","fullType":"boolean | undefined","description":"Keeps the inactive pane mounted, collapsed and untouchable, in compact windows, so its state\n(scroll position, a half-typed field) survives a resize or a fold. Off by default.","required":false}]} />
 
 Also takes `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
@@ -501,6 +529,20 @@ function IconButton<
 <ApiTable id="iconbutton-props" title="Props" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"onPressIn","type":"() => void","fullType":"(() => void) | undefined","description":"Called on touch-down, before the press is released.","required":false},{"name":"to","type":"string","fullType":"string | undefined","description":"The internal route path to navigate to. This should be a relative or absolute path within your application.\nFor external URLs, use the `href` property instead.","required":false},{"name":"hash","type":"true | Updater<string>","fullType":"true | Updater<string> | undefined","required":false},{"name":"state","type":"union","fullType":"true | NonNullableUpdater<ParsedHistoryState, HistoryState> | undefined","required":false},{"name":"from","type":"string","fullType":"string | undefined","required":false},{"name":"unsafeRelative","type":"\"path\"","fullType":"\"path\" | undefined","required":false},{"name":"search","type":"any","required":false},{"name":"params","type":"union","fullType":"true | ParamsReducerFn<AnyRouter, \"PATH\", \"/\", string | undefined> | { [x: string]: any; [x: number]: any; [x: symbol]: any; } | undefined","required":false},{"name":"mask","type":"ToMaskOptions<AnyRouter, \"/\", \".\">","fullType":"ToMaskOptions<AnyRouter, \"/\", \".\"> | undefined","required":false},{"name":"onPress","type":"() => boolean | void","fullType":"(() => boolean | void) | undefined","description":"Runs before navigating; navigation is skipped when it returns `false`.","required":false},{"name":"ios","type":"IosButtonOptions","fullType":"IosButtonOptions | undefined","required":false},{"name":"android","type":"AndroidButtonOptions","fullType":"AndroidButtonOptions | undefined","required":false}]} />
 
 Also takes `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### InputRegion
+
+<ApiMeta kind="component" path="packages/ui/src/InputRegion.tsx" line={48} />
+
+A plain-text drag source and drop target with hover and focus-scoped keyboard shortcuts.
+
+```ts
+function InputRegion(props: InputRegionProps): ReactNode
+```
+
+<ApiTable id="inputregion-props" title="Props" rows={[{"name":"children","type":"ReactNode","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","description":"Disables this region's input features while leaving its children interactive.","required":false},{"name":"dragText","type":"string","fullType":"string | undefined","description":"Plain text to share on a long press. Other apps may receive it.","required":false},{"name":"onDropText","type":"(text: string) => void","fullType":"((text: string) => void) | undefined","description":"Receives the first supported text item. Treat it as untrusted input.","required":false},{"name":"onHoverChange","type":"(hovered: boolean) => void","fullType":"((hovered: boolean) => void) | undefined","required":false},{"name":"shortcuts","type":"readonly InputShortcut[]","fullType":"readonly InputShortcut[] | undefined","required":false}]} />
+
+Also takes `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `layout`, `style` from `nitro-ui-renderer`.
 
 ### Label
 
@@ -1009,7 +1051,7 @@ function ZStack({ children, ...props }: ViewProps): JSX.Element
 
 ### useAdaptiveLayout
 
-<ApiMeta kind="hook" path="packages/ui/src/AdaptivePanes.tsx" line={13} />
+<ApiMeta kind="hook" path="packages/ui/src/AdaptivePanes.tsx" line={39} />
 
 Usable points in this root, with enough room for two scaled panes.
 
@@ -1137,25 +1179,51 @@ const ConfirmationDialog: { show: <Action extends DialogAction>(options: DialogO
 
 ## Types
 
+### AdaptiveHinge
+
+<ApiMeta kind="interface" path="packages/ui/src/AdaptivePanes.tsx" line={14} />
+
+The hinge in this root's safe area, in points.
+
+```ts
+interface AdaptiveHinge { … }
+```
+
+<ApiTable id="adaptivehinge-properties" title="Properties" rows={[{"name":"x","type":"number","required":true},{"name":"y","type":"number","required":true},{"name":"width","type":"number","required":true},{"name":"height","type":"number","required":true}]} />
+
 ### AdaptiveLayout
 
-<ApiMeta kind="interface" path="packages/ui/src/AdaptivePanes.tsx" line={5} />
+<ApiMeta kind="interface" path="packages/ui/src/AdaptivePanes.tsx" line={21} />
 
 ```ts
 interface AdaptiveLayout { … }
 ```
 
-<ApiTable id="adaptivelayout-properties" title="Properties" rows={[{"name":"width","type":"number","required":true},{"name":"height","type":"number","required":true},{"name":"landscape","type":"boolean","required":true},{"name":"expanded","type":"boolean","required":true}]} />
+<ApiTable id="adaptivelayout-properties" title="Properties" rows={[{"name":"width","type":"number","required":true},{"name":"height","type":"number","required":true},{"name":"landscape","type":"boolean","required":true},{"name":"expanded","type":"boolean","description":"Whether two panes fit side by side, or a hinge splits the window into two.","required":true},{"name":"posture","type":"WindowPostureKind","description":"The window's posture on Android foldables; always `flat` on iOS.","required":true},{"name":"hinge","type":"AdaptiveHinge","fullType":"AdaptiveHinge | undefined","description":"The hinge that splits the window in `book` and `tabletop`; undefined when `flat`.","required":false},{"name":"fontScale","type":"number","description":"The user's font scale, at least 1, that pane widths are multiplied by.","required":true}]} />
+
+### AdaptiveNavigationProps
+
+<ApiMeta kind="interface" path="packages/ui/src/AdaptiveNavigation.tsx" line={80} />
+
+Props for an AdaptiveNavigation.
+
+```ts
+interface AdaptiveNavigationProps extends Omit<ViewProps, "children"> { … }
+```
+
+<ApiTable id="adaptivenavigationprops-properties" title="Properties" rows={[{"name":"destinations","type":"readonly NavigationDestination[]","required":true},{"name":"selectedKey","type":"string","description":"The selected destination's stable key; the chrome shows what this says.","required":true},{"name":"onSelect","type":"(key: string) => void","description":"Called with a destination's key when the user picks another one. Leave `selectedKey` to reject it.","required":true},{"name":"children","type":"ReactNode","description":"The selected destination's content. It stays mounted when the chrome changes.","required":false},{"name":"title","type":"string","fullType":"string | undefined","description":"Shown above the sidebar's list.","required":false},{"name":"presentation","type":"\"auto\" | NavigationPresentation","fullType":"\"auto\" | NavigationPresentation | undefined","description":"Forces a presentation; `auto` (the default) picks one from the window.","required":false},{"name":"minContentWidth","type":"number","fullType":"number | undefined","description":"The narrowest the content may get before the chrome moves to a compact bar. Default 360.","required":false}]} />
+
+Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
 ### AdaptivePanesProps
 
-<ApiMeta kind="interface" path="packages/ui/src/AdaptivePanes.tsx" line={29} />
+<ApiMeta kind="interface" path="packages/ui/src/AdaptivePanes.tsx" line={81} />
 
 ```ts
 interface AdaptivePanesProps extends Omit<ViewProps, "children"> { … }
 ```
 
-<ApiTable id="adaptivepanesprops-properties" title="Properties" rows={[{"name":"primary","type":"ReactNode","required":true},{"name":"detail","type":"ReactNode","required":true},{"name":"active","type":"Pane","required":true},{"name":"minPaneWidth","type":"number","fullType":"number | undefined","required":false},{"name":"focused","type":"Pane","fullType":"Pane | undefined","description":"Track focus via the fields' focus and blur callbacks.","required":false},{"name":"focusTargets","type":"Partial<Record<Pane, object>>","fullType":"Partial<Record<Pane, { readonly current: Focusable | null; }>> | undefined","required":false}]} />
+<ApiTable id="adaptivepanesprops-properties" title="Properties" rows={[{"name":"primary","type":"ReactNode","required":true},{"name":"detail","type":"ReactNode","required":true},{"name":"active","type":"Pane","required":true},{"name":"minPaneWidth","type":"number","fullType":"number | undefined","required":false},{"name":"focused","type":"Pane","fullType":"Pane | undefined","description":"Track focus via the fields' focus and blur callbacks.","required":false},{"name":"focusTargets","type":"Partial<Record<Pane, object>>","fullType":"Partial<Record<Pane, { readonly current: Focusable | null; }>> | undefined","required":false},{"name":"keepMounted","type":"boolean","fullType":"boolean | undefined","description":"Keeps the inactive pane mounted, collapsed and untouchable, in compact windows, so its state\n(scroll position, a half-typed field) survives a resize or a fold. Off by default.","required":false}]} />
 
 Also has `layout`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `style` from `nitro-ui-renderer`.
 
@@ -1705,6 +1773,32 @@ type IconProps = Omit<SharedViewProps, "children"> & {
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
 
+### InputRegionProps
+
+<ApiMeta kind="interface" path="packages/ui/src/InputRegion.tsx" line={19} />
+
+Optional native interactions for a subtree.
+
+```ts
+interface InputRegionProps extends SharedViewProps { … }
+```
+
+<ApiTable id="inputregionprops-properties" title="Properties" rows={[{"name":"children","type":"ReactNode","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","description":"Disables this region's input features while leaving its children interactive.","required":false},{"name":"dragText","type":"string","fullType":"string | undefined","description":"Plain text to share on a long press. Other apps may receive it.","required":false},{"name":"onDropText","type":"(text: string) => void","fullType":"((text: string) => void) | undefined","description":"Receives the first supported text item. Treat it as untrusted input.","required":false},{"name":"onHoverChange","type":"(hovered: boolean) => void","fullType":"((hovered: boolean) => void) | undefined","required":false},{"name":"shortcuts","type":"readonly InputShortcut[]","fullType":"readonly InputShortcut[] | undefined","required":false}]} />
+
+Also has `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle`, `layout`, `style` from `nitro-ui-renderer`.
+
+### InputShortcut
+
+<ApiMeta kind="interface" path="packages/ui/src/InputRegion.tsx" line={8} />
+
+A hardware keyboard command available while this region has focus.
+
+```ts
+interface InputShortcut { … }
+```
+
+<ApiTable id="inputshortcut-properties" title="Properties" rows={[{"name":"key","type":"string","description":"One ASCII letter or digit. The first matching shortcut wins.","required":true},{"name":"primary","type":"boolean","fullType":"boolean | undefined","description":"Require Command on iOS or Ctrl on Android. Defaults to true.","required":false},{"name":"shift","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"alt","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"onPress","type":"() => void","required":true}]} />
+
 ### IosButtonOptions
 
 <ApiMeta kind="interface" path="packages/ui/src/Button.tsx" line={31} />
@@ -1959,6 +2053,30 @@ type MenuProps<
 <ApiTable id="menuprops-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","description":"The label; an icon-only button reads it to accessibility.","required":false},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol name on iOS, a drawable resource name on Android.","required":false},{"name":"iconOnly","type":"boolean","fullType":"boolean | undefined","description":"Shows the icon alone.","required":false},{"name":"role","type":"\"cancel\" | \"destructive\" | \"normal\"","fullType":"\"cancel\" | \"destructive\" | \"normal\" | undefined","description":"`destructive` draws it in the error color; `cancel` gives it the platform's quiet style.","required":false},{"name":"size","type":"\"large\" | \"medium\" | \"small\"","fullType":"\"large\" | \"medium\" | \"small\" | undefined","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false},{"name":"loading","type":"boolean","fullType":"boolean | undefined","description":"Shows a spinner and ignores presses.","required":false},{"name":"items","type":"tuple","fullType":"readonly [...{ [K in keyof TTos]: MenuItem<TRouter, TTos[K]>; }]","required":true},{"name":"ios","type":"Omit<IosButtonOptions, \"onPressIn\">","fullType":"Omit<IosButtonOptions, \"onPressIn\"> | undefined","required":false},{"name":"android","type":"Omit<AndroidButtonOptions, \"onPressIn\">","fullType":"Omit<AndroidButtonOptions, \"onPressIn\"> | undefined","required":false}]} />
 
 Also has `layout`, `style`, `gestureRecognizers`, `isUserInteractionEnabled`, `pressedStyle` from `nitro-ui-renderer`.
+
+### NavigationDestination
+
+<ApiMeta kind="interface" path="packages/ui/src/specs/AdaptiveNavigation.nitro.ts" line={15} />
+
+One destination. `key` is the stable identity the selection is reported by.
+
+```ts
+interface NavigationDestination { … }
+```
+
+<ApiTable id="navigationdestination-properties" title="Properties" rows={[{"name":"key","type":"string","required":true},{"name":"title","type":"string","required":true},{"name":"icon","type":"string","fullType":"string | undefined","description":"An SF Symbol on iOS, a drawable resource name on Android.","required":false},{"name":"badge","type":"string","fullType":"string | undefined","description":"A short badge; empty or absent for none.","required":false},{"name":"disabled","type":"boolean","fullType":"boolean | undefined","required":false}]} />
+
+### NavigationPresentation
+
+<ApiMeta kind="type" path="packages/ui/src/specs/AdaptiveNavigation.nitro.ts" line={12} />
+
+How the navigation chrome is drawn. `sidebar` is a UICollectionView sidebar list on iPad and a
+NavigationView-style list on Android; `rail` is a Material NavigationRailView (iOS draws its
+sidebar instead); `bar` is a UITabBar or a Material BottomNavigationView for compact windows.
+
+```ts
+type NavigationPresentation = "sidebar" | "rail" | "bar"
+```
 
 ### OverlayAlignment
 
@@ -2594,6 +2712,18 @@ interface ViewToken<T> { … }
 ```
 
 <ApiTable id="viewtoken-properties" title="Properties" rows={[{"name":"item","type":"T","required":true},{"name":"key","type":"string","required":true},{"name":"index","type":"number","required":true},{"name":"isViewable","type":"boolean","required":true}]} />
+
+### WindowPostureKind
+
+<ApiMeta kind="type" path="packages/ui/src/AdaptivePanes.tsx" line={11} />
+
+How a foldable is held. `book` has a vertical hinge between left and right halves; `tabletop` a
+horizontal one between top and bottom. Both also cover dual screens laid flat with a separating
+hinge. `flat` is every other window.
+
+```ts
+type WindowPostureKind = "flat" | "book" | "tabletop"
+```
 
 ## Re-exports
 

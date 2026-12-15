@@ -1,6 +1,20 @@
 {
   "version": 2,
   "classes": {
+    "AdaptiveNavigation": {
+      "android": {
+        "implementation": {
+          "className": "HybridAdaptiveNavigation"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridAdaptiveNavigation"
+        },
+        "language": "swift"
+      }
+    },
     "AndroidBadge": {
       "android": {
         "implementation": {
@@ -169,6 +183,20 @@
       "apple": {
         "implementation": {
           "className": "HybridControlIcon"
+        },
+        "language": "swift"
+      }
+    },
+    "ControlInputRegion": {
+      "android": {
+        "implementation": {
+          "className": "HybridControlInputRegion"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridControlInputRegion"
         },
         "language": "swift"
       }
@@ -391,6 +419,20 @@
       "apple": {
         "implementation": {
           "className": "HybridToastOverlay"
+        },
+        "language": "swift"
+      }
+    },
+    "WindowPosture": {
+      "android": {
+        "implementation": {
+          "className": "HybridWindowPosture"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridWindowPosture"
         },
         "language": "swift"
       }
