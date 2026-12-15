@@ -140,7 +140,7 @@ function useBlocker(options: {
 
 ### useCanGoBack
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={228} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={229} />
 
 Whether the router has a screen to go back to in the focused stack.
 
@@ -183,7 +183,7 @@ function useIsFocused(): boolean
 
 ### useLoaderData
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={179} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={180} />
 
 ```ts
 function useLoaderData<
@@ -202,7 +202,7 @@ function useLoaderData<
 
 ### useLoaderDeps
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={192} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={193} />
 
 ```ts
 function useLoaderDeps<
@@ -218,7 +218,7 @@ function useLoaderDeps<
 
 ### useMatch
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={112} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={113} />
 
 ```ts
 function useMatch<
@@ -236,7 +236,7 @@ function useMatch<
 
 ### useNavigate
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={216} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={217} />
 
 Navigates the app, or with `slot`, only that named slot, typed against the slot's routes.
 
@@ -251,7 +251,7 @@ function useNavigate<
 
 ### useParams
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={141} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={142} />
 
 ```ts
 function useParams<
@@ -294,7 +294,7 @@ function usePreventRemove(prevent: boolean, onPreventRemove: (data: PreventRemov
 
 ### useRouteContext
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={202} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={203} />
 
 ```ts
 function useRouteContext<
@@ -311,7 +311,7 @@ function useRouteContext<
 
 ### useRouter
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={27} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={28} />
 
 ```ts
 function useRouter<TRouter extends AnyRouter = RegisteredRouter>(): TRouter
@@ -319,7 +319,7 @@ function useRouter<TRouter extends AnyRouter = RegisteredRouter>(): TRouter
 
 ### useRouterState
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={51} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={52} />
 
 ```ts
 function useRouterState<TRouter extends AnyRouter = RegisteredRouter, TSelected = unknown>(options?: {
@@ -373,7 +373,7 @@ function useScreenOptions(options: ScreenOptions): void
 
 ### useSearch
 
-<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={160} />
+<ApiMeta kind="hook" path="packages/flyck/src/router/hooks.ts" line={161} />
 
 ```ts
 function useSearch<
@@ -469,7 +469,7 @@ const closeDrawer: () => void | undefined
 
 ### createFileRoute
 
-<ApiMeta kind="function" path="packages/flyck/src/router/fileRoute.ts" line={30} />
+<ApiMeta kind="function" path="packages/flyck/src/router/fileRoute.ts" line={34} />
 
 Creates the route of one file under the routes folder. The generator keeps the `path`
 argument in step with the file's location.
@@ -533,7 +533,7 @@ function createReadPool<T>(load: (request: SafeRead, signal: AbortSignal) => Pro
 
 ### createRootRoute
 
-<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={253} />
+<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={259} />
 
 ```ts
 function createRootRoute<
@@ -581,7 +581,7 @@ function createRootRoute<
 
 ### createRootRouteWithContext
 
-<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={320} />
+<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={326} />
 
 A root route whose router `context` must satisfy `TRouterContext`.
 
@@ -591,7 +591,7 @@ function createRootRouteWithContext<TRouterContext extends {}>(): <TRegister = R
 
 ### createRoute
 
-<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={140} />
+<ApiMeta kind="function" path="packages/flyck/src/router/route.ts" line={145} />
 
 ```ts
 function createRoute<
@@ -635,7 +635,7 @@ function createRoute<
 
 ### createRouter
 
-<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={537} />
+<ApiMeta kind="function" path="packages/flyck/src/router/createRouter.ts" line={546} />
 
 ```ts
 function createRouter<
@@ -646,7 +646,7 @@ function createRouter<
 >(options: FlyckOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>): Router<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>
 ```
 
-<ApiTable id="createrouter-options" title="`options`" rows={[{"name":"stringifySearch","type":"SearchSerializer","fullType":"SearchSerializer | undefined","description":"A function that will be used to stringify search params when generating links.","default":"defaultStringifySearch","required":false},{"name":"parseSearch","type":"SearchParser","fullType":"SearchParser | undefined","description":"A function that will be used to parse search params when parsing the current location.","default":"defaultParseSearch","required":false},{"name":"defaultPreload","type":"\"intent\" | \"render\" | \"viewport\" | false","fullType":"\"intent\" | \"render\" | \"viewport\" | false | undefined","description":"If `false`, routes will not be preloaded by default in any way.\n\nIf `'intent'`, routes will be preloaded by default when the user hovers over a link or a `touchstart` event is detected on a `<Link>`.\n\nIf `'viewport'`, routes will be preloaded by default when they are within the viewport.","default":"false","required":false},{"name":"defaultPreloadDelay","type":"number","fullType":"number | undefined","description":"The delay in milliseconds before intent focus/hover and viewport preloading.\nTouch intent preloads immediately.","default":"50","required":false},{"name":"defaultPendingMs","type":"number","fullType":"number | undefined","description":"The default `pendingMs` a route should use if no pendingMs is provided.","default":"1000","required":false},{"name":"defaultPendingMinMs","type":"number","fullType":"number | undefined","description":"The default `pendingMinMs` a route should use if no pendingMinMs is provided.","default":"500","required":false},{"name":"defaultStaleTime","type":"number","fullType":"number | undefined","description":"The default `staleTime` a route should use if no staleTime is provided. This is the time in milliseconds that a route will be considered fresh.","default":"0","required":false},{"name":"defaultStaleReloadMode","type":"LoaderStaleReloadMode","fullType":"LoaderStaleReloadMode | undefined","description":"The default stale reload mode a route loader should use if no `loader.staleReloadMode` is provided.\n\n`'background'` preserves the current stale-while-revalidate behavior.\n`'blocking'` waits for stale loader reloads to complete before resolving navigation.","default":"'background'","required":false},{"name":"defaultPreloadStaleTime","type":"number","fullType":"number | undefined","description":"The default `preloadStaleTime` a route should use if no preloadStaleTime is provided.","default":"30_000 `(30 seconds)`","required":false},{"name":"defaultPreloadGcTime","type":"number","fullType":"number | undefined","description":"The default `preloadGcTime` a route should use if none is provided.","default":"300_000 `(5 minutes)`","required":false},{"name":"defaultViewTransition","type":"boolean | ViewTransitionOptions","fullType":"boolean | ViewTransitionOptions | undefined","description":"If `true`, route navigations will called using `document.startViewTransition()`.\n\nIf the browser does not support this api, this option will be ignored.\n\nSee [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) for more information on how this function works.","required":false},{"name":"defaultHashScrollIntoView","type":"any","description":"The default `hashScrollIntoView` a route should use if no hashScrollIntoView is provided while navigating\n\nSee [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView) for more information on `ScrollIntoViewOptions`.","required":false},{"name":"notFoundMode","type":"\"fuzzy\" | \"root\"","fullType":"\"fuzzy\" | \"root\" | undefined","default":"'fuzzy'","required":false},{"name":"defaultGcTime","type":"number","fullType":"number | undefined","description":"The default `gcTime` a route should use if no gcTime is provided.","default":"300_000 `(5 minutes)`","required":false},{"name":"caseSensitive","type":"boolean","fullType":"boolean | undefined","description":"If `true`, all routes will be matched as case-sensitive.","default":"false","required":false},{"name":"routeTree","type":"AnyRoute","fullType":"AnyRoute | undefined","description":"The route tree that will be used to configure the router instance.","required":false},{"name":"basepath","type":"string","fullType":"string | undefined","description":"The basepath for then entire router. This is useful for mounting a router instance at a subpath.\n```\n@default '/'\n@link [API Docs](https://tanstack.com/router/latest/docs/framework/react/api/router/RouterOptionsType#basepath-property)","required":false},{"name":"additionalContext","type":"any","required":false},{"name":"dehydrate","type":"function","fullType":"(() => Awaitable<Constrain<Record<string, any>, ValidateSerializableMapped<Record<string, any>, RegisteredSerializableInput<Register>>>>) | undefined","description":"A function that will be called when the router is dehydrated.\n\nThe return value of this function will be serialized and stored in the router's dehydrated state.","required":false},{"name":"hydrate","type":"function","fullType":"((dehydrated: Record<string, any>) => Awaitable<void>) | undefined","description":"A function that will be called when the router is hydrated.","required":false},{"name":"routeMasks","type":"RouteMask<AnyRoute>[]","fullType":"RouteMask<AnyRoute>[] | undefined","description":"An array of route masks that will be used to mask routes in the route tree.\n\nRoute masking is when you display a route at a different path than the one it is configured to match, like a modal popup that when shared will unmask to the modal's content instead of the modal's context.","required":false},{"name":"unmaskOnReload","type":"boolean","fullType":"boolean | undefined","description":"If `true`, route masks will, by default, be removed when the page is reloaded.\n\nThis can be overridden on a per-mask basis by setting the `unmaskOnReload` option on the mask, or on a per-navigation basis by setting the `unmaskOnReload` option in the `Navigate` options.","default":"false","required":false},{"name":"notFoundRoute","type":"AnyRoute","fullType":"AnyRoute | undefined","description":"Use `notFoundComponent` instead.","required":false,"deprecated":true},{"name":"trailingSlash","type":"TrailingSlashOption","fullType":"TrailingSlashOption | undefined","description":"Configures how trailing slashes are treated.\n\n- `'always'` will add a trailing slash if not present\n- `'never'` will remove the trailing slash if present\n- `'preserve'` will not modify the trailing slash.","default":"'never'","required":false},{"name":"isShell","type":"boolean","fullType":"boolean | undefined","default":"false","required":false},{"name":"isPrerendering","type":"boolean","fullType":"boolean | undefined","default":"false","required":false},{"name":"search","type":"{ strict?: boolean; }","fullType":"{ strict?: boolean; } | undefined","required":false},{"name":"defaultStructuralSharing","type":"boolean","fullType":"boolean | undefined","description":"Configures whether structural sharing is enabled by default for fine-grained selectors.","required":false},{"name":"pathParamsAllowedCharacters","type":"array","fullType":"readonly (\"$\" | \"&\" | \"+\" | \",\" | \":\" | \";\" | \"=\" | \"@\")[] | undefined","description":"Configures which URI characters are allowed in path params that would ordinarily be escaped by encodeURIComponent.\nThis is read only during initialization. Create a new router to change it.","required":false},{"name":"defaultRemountDeps","type":"DefaultRemountDepsFn<AnyRoute>","fullType":"DefaultRemountDepsFn<AnyRoute> | undefined","required":false},{"name":"scrollRestoration","type":"union","fullType":"boolean | ((opts: { location: ParsedLocation; }) => boolean) | undefined","description":"If `true`, scroll restoration will be enabled","default":"false","required":false},{"name":"getScrollRestorationKey","type":"(location: ParsedLocation) => string","fullType":"((location: ParsedLocation) => string) | undefined","description":"A function that will be called to get the key for the scroll restoration cache.","default":"(location) => location.href","required":false},{"name":"scrollRestorationBehavior","type":"any","description":"The default behavior for scroll restoration.","default":"'auto'","required":false},{"name":"scrollToTopSelectors","type":"(string | (() => Element | null | undefined))[]","fullType":"(string | (() => Element | null | undefined))[] | undefined","description":"An array of selectors that will be used to scroll to the top of the page in addition to `window`","default":"['window']","required":false},{"name":"disableGlobalCatchBoundary","type":"boolean","fullType":"boolean | undefined","description":"When `true`, disables the global catch boundary that normally wraps all route matches.\nThis allows unhandled errors to bubble up to top-level error handlers in the browser.\n\nUseful for testing tools (like Storybook Test Runner), error reporting services,\nand debugging scenarios where you want errors to reach the browser's global error handlers.","default":"false","required":false},{"name":"protocolAllowlist","type":"string[]","fullType":"string[] | undefined","description":"An array of URL protocols to allow in links, redirects, and navigation.\nAbsolute URLs with protocols not in this list will be rejected.","default":"DEFAULT_PROTOCOL_ALLOWLIST (http:, https:, mailto:, tel:)","required":false},{"name":"rewrite","type":"LocationRewrite","fullType":"LocationRewrite | undefined","description":"Configures how the router will rewrite the location between the actual href and the internal href of the router.","default":"undefined","required":false},{"name":"ssr","type":"{ nonce?: string; }","fullType":"{ nonce?: string; } | undefined","required":false},{"name":"context","type":"any","required":false},{"name":"defaultComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"defaultErrorComponent","type":"ErrorRouteComponent","fullType":"ErrorRouteComponent | undefined","required":false},{"name":"defaultNotFoundComponent","type":"NotFoundRouteComponent","fullType":"NotFoundRouteComponent | undefined","required":false},{"name":"defaultPendingComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"defaultOfflineComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"outlets","type":"OutletTree | OutletTreeOptions","fullType":"OutletTree | OutletTreeOptions | undefined","description":"The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to the\noutlets of the route tree's navigator layouts, starting at `initialHref`. Pass an existing\ntree to create a slot's router on it.","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"With an existing outlet tree, the slot whose stack this router drives.","required":false},{"name":"initialHref","type":"string","fullType":"string | undefined","description":"Where a default single-stack history starts.","required":false},{"name":"navigationFixes","type":"boolean","fullType":"boolean | undefined","description":"Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset\nstacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the\nnitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current\nscreen. `onBeforeRemove` and `usePreventRemove` do not depend on it.","required":false},{"name":"linking","type":"RouterLinkingOptions","fullType":"RouterLinkingOptions | undefined","description":"The runtime half of deep linking: extra URL prefixes, a launch URL the operating system\ndoes not supply, and URLs that must not route. Every URL enters through `router.openUrl`.","required":false},{"name":"windowId","type":"string","fullType":"string | undefined","description":"The window whose app state the router follows. flyck/entry sets it for each window;\na slot's router shares its app's window.","required":false},{"name":"restoreState","type":"RestoreStateOptions","fullType":"RestoreStateOptions | undefined","description":"Reopens the app where the user left it when the operating system closed it, with every\nstack, tab and slot rebuilt through the normal navigation pipeline, so guards still apply.\nA user who closes the app starts fresh, and a launch URL wins over saved state. Routes that\nset `restore: false` are left out, together with the screens above them.","required":false},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"(Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>) | undefined","description":"Stack screen options every screen starts from, beneath its layout's `screenOptions` and its\nown `screen`: for example `{ orientation: \"portrait\" }` for an app that only some screens\nrotate. `orientation` is a request, not a lock. Android 16 ignores orientation locks on\nscreens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.","required":false},{"name":"warmRoutes","type":"false | WarmLimits","fullType":"false | WarmLimits | undefined","description":"Bounds on evaluating `.lazy` screen code before a route is opened, as a link's touch-down or\n`warmRoute` predicts it. Warming loads code only, never loaders or guards. `false` turns it off.","required":false}]} />
+<ApiTable id="createrouter-options" title="`options`" rows={[{"name":"stringifySearch","type":"SearchSerializer","fullType":"SearchSerializer | undefined","description":"A function that will be used to stringify search params when generating links.","default":"defaultStringifySearch","required":false},{"name":"parseSearch","type":"SearchParser","fullType":"SearchParser | undefined","description":"A function that will be used to parse search params when parsing the current location.","default":"defaultParseSearch","required":false},{"name":"defaultPreload","type":"\"intent\" | \"render\" | \"viewport\" | false","fullType":"\"intent\" | \"render\" | \"viewport\" | false | undefined","description":"If `false`, routes will not be preloaded by default in any way.\n\nIf `'intent'`, routes will be preloaded by default when the user hovers over a link or a `touchstart` event is detected on a `<Link>`.\n\nIf `'viewport'`, routes will be preloaded by default when they are within the viewport.","default":"false","required":false},{"name":"defaultPreloadDelay","type":"number","fullType":"number | undefined","description":"The delay in milliseconds before intent focus/hover and viewport preloading.\nTouch intent preloads immediately.","default":"50","required":false},{"name":"defaultPendingMs","type":"number","fullType":"number | undefined","description":"The default `pendingMs` a route should use if no pendingMs is provided.","default":"1000","required":false},{"name":"defaultPendingMinMs","type":"number","fullType":"number | undefined","description":"The default `pendingMinMs` a route should use if no pendingMinMs is provided.","default":"500","required":false},{"name":"defaultStaleTime","type":"number","fullType":"number | undefined","description":"The default `staleTime` a route should use if no staleTime is provided. This is the time in milliseconds that a route will be considered fresh.","default":"0","required":false},{"name":"defaultStaleReloadMode","type":"LoaderStaleReloadMode","fullType":"LoaderStaleReloadMode | undefined","description":"The default stale reload mode a route loader should use if no `loader.staleReloadMode` is provided.\n\n`'background'` preserves the current stale-while-revalidate behavior.\n`'blocking'` waits for stale loader reloads to complete before resolving navigation.","default":"'background'","required":false},{"name":"defaultPreloadStaleTime","type":"number","fullType":"number | undefined","description":"The default `preloadStaleTime` a route should use if no preloadStaleTime is provided.","default":"30_000 `(30 seconds)`","required":false},{"name":"defaultPreloadGcTime","type":"number","fullType":"number | undefined","description":"The default `preloadGcTime` a route should use if none is provided.","default":"300_000 `(5 minutes)`","required":false},{"name":"defaultViewTransition","type":"boolean | ViewTransitionOptions","fullType":"boolean | ViewTransitionOptions | undefined","description":"If `true`, route navigations will called using `document.startViewTransition()`.\n\nIf the browser does not support this api, this option will be ignored.\n\nSee [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Document/startViewTransition) for more information on how this function works.","required":false},{"name":"defaultHashScrollIntoView","type":"any","description":"The default `hashScrollIntoView` a route should use if no hashScrollIntoView is provided while navigating\n\nSee [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollIntoView) for more information on `ScrollIntoViewOptions`.","required":false},{"name":"notFoundMode","type":"\"fuzzy\" | \"root\"","fullType":"\"fuzzy\" | \"root\" | undefined","default":"'fuzzy'","required":false},{"name":"defaultGcTime","type":"number","fullType":"number | undefined","description":"The default `gcTime` a route should use if no gcTime is provided.","default":"300_000 `(5 minutes)`","required":false},{"name":"caseSensitive","type":"boolean","fullType":"boolean | undefined","description":"If `true`, all routes will be matched as case-sensitive.","default":"false","required":false},{"name":"routeTree","type":"AnyRoute","fullType":"AnyRoute | undefined","description":"The route tree that will be used to configure the router instance.","required":false},{"name":"basepath","type":"string","fullType":"string | undefined","description":"The basepath for then entire router. This is useful for mounting a router instance at a subpath.\n```\n@default '/'\n@link [API Docs](https://tanstack.com/router/latest/docs/framework/react/api/router/RouterOptionsType#basepath-property)","required":false},{"name":"additionalContext","type":"any","required":false},{"name":"dehydrate","type":"function","fullType":"(() => Awaitable<Constrain<Record<string, any>, ValidateSerializableMapped<Record<string, any>, RegisteredSerializableInput<Register>>>>) | undefined","description":"A function that will be called when the router is dehydrated.\n\nThe return value of this function will be serialized and stored in the router's dehydrated state.","required":false},{"name":"hydrate","type":"function","fullType":"((dehydrated: Record<string, any>) => Awaitable<void>) | undefined","description":"A function that will be called when the router is hydrated.","required":false},{"name":"routeMasks","type":"RouteMask<AnyRoute>[]","fullType":"RouteMask<AnyRoute>[] | undefined","description":"An array of route masks that will be used to mask routes in the route tree.\n\nRoute masking is when you display a route at a different path than the one it is configured to match, like a modal popup that when shared will unmask to the modal's content instead of the modal's context.","required":false},{"name":"unmaskOnReload","type":"boolean","fullType":"boolean | undefined","description":"If `true`, route masks will, by default, be removed when the page is reloaded.\n\nThis can be overridden on a per-mask basis by setting the `unmaskOnReload` option on the mask, or on a per-navigation basis by setting the `unmaskOnReload` option in the `Navigate` options.","default":"false","required":false},{"name":"notFoundRoute","type":"AnyRoute","fullType":"AnyRoute | undefined","description":"Use `notFoundComponent` instead.","required":false,"deprecated":true},{"name":"trailingSlash","type":"TrailingSlashOption","fullType":"TrailingSlashOption | undefined","description":"Configures how trailing slashes are treated.\n\n- `'always'` will add a trailing slash if not present\n- `'never'` will remove the trailing slash if present\n- `'preserve'` will not modify the trailing slash.","default":"'never'","required":false},{"name":"isShell","type":"boolean","fullType":"boolean | undefined","default":"false","required":false},{"name":"isPrerendering","type":"boolean","fullType":"boolean | undefined","default":"false","required":false},{"name":"search","type":"{ strict?: boolean; }","fullType":"{ strict?: boolean; } | undefined","required":false},{"name":"defaultStructuralSharing","type":"boolean","fullType":"boolean | undefined","description":"Configures whether structural sharing is enabled by default for fine-grained selectors.","required":false},{"name":"pathParamsAllowedCharacters","type":"array","fullType":"readonly (\"$\" | \"&\" | \"+\" | \",\" | \":\" | \";\" | \"=\" | \"@\")[] | undefined","description":"Configures which URI characters are allowed in path params that would ordinarily be escaped by encodeURIComponent.\nThis is read only during initialization. Create a new router to change it.","required":false},{"name":"defaultRemountDeps","type":"DefaultRemountDepsFn<AnyRoute>","fullType":"DefaultRemountDepsFn<AnyRoute> | undefined","required":false},{"name":"scrollRestoration","type":"union","fullType":"boolean | ((opts: { location: ParsedLocation; }) => boolean) | undefined","description":"If `true`, scroll restoration will be enabled","default":"false","required":false},{"name":"getScrollRestorationKey","type":"(location: ParsedLocation) => string","fullType":"((location: ParsedLocation) => string) | undefined","description":"A function that will be called to get the key for the scroll restoration cache.","default":"(location) => location.href","required":false},{"name":"scrollRestorationBehavior","type":"any","description":"The default behavior for scroll restoration.","default":"'auto'","required":false},{"name":"scrollToTopSelectors","type":"(string | (() => Element | null | undefined))[]","fullType":"(string | (() => Element | null | undefined))[] | undefined","description":"An array of selectors that will be used to scroll to the top of the page in addition to `window`","default":"['window']","required":false},{"name":"disableGlobalCatchBoundary","type":"boolean","fullType":"boolean | undefined","description":"When `true`, disables the global catch boundary that normally wraps all route matches.\nThis allows unhandled errors to bubble up to top-level error handlers in the browser.\n\nUseful for testing tools (like Storybook Test Runner), error reporting services,\nand debugging scenarios where you want errors to reach the browser's global error handlers.","default":"false","required":false},{"name":"protocolAllowlist","type":"string[]","fullType":"string[] | undefined","description":"An array of URL protocols to allow in links, redirects, and navigation.\nAbsolute URLs with protocols not in this list will be rejected.","default":"DEFAULT_PROTOCOL_ALLOWLIST (http:, https:, mailto:, tel:)","required":false},{"name":"rewrite","type":"LocationRewrite","fullType":"LocationRewrite | undefined","description":"Configures how the router will rewrite the location between the actual href and the internal href of the router.","default":"undefined","required":false},{"name":"ssr","type":"{ nonce?: string; }","fullType":"{ nonce?: string; } | undefined","required":false},{"name":"context","type":"any","required":false},{"name":"defaultComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"defaultErrorComponent","type":"ErrorRouteComponent","fullType":"ErrorRouteComponent | undefined","required":false},{"name":"defaultNotFoundComponent","type":"NotFoundRouteComponent","fullType":"NotFoundRouteComponent | undefined","required":false},{"name":"defaultPendingComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"defaultOfflineComponent","type":"RouteComponent","fullType":"RouteComponent | undefined","required":false},{"name":"outlets","type":"OutletTree | OutletTreeOptions","fullType":"OutletTree | OutletTreeOptions | undefined","description":"The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to the\noutlets of the route tree's navigator layouts, starting at `initialHref`. Pass an existing\ntree to create a slot's router on it.","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"With an existing outlet tree, the slot whose stack this router drives.","required":false},{"name":"initialHref","type":"string","fullType":"string | undefined","description":"Where a default single-stack history starts.","required":false},{"name":"navigationFixes","type":"boolean","fullType":"boolean | undefined","description":"Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset\nstacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the\nnitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current\nscreen. `onBeforeRemove` and `usePreventRemove` do not depend on it.","required":false},{"name":"linking","type":"RouterLinkingOptions","fullType":"RouterLinkingOptions | undefined","description":"The runtime half of deep linking: extra URL prefixes, a launch URL the operating system\ndoes not supply, and URLs that must not route. Every URL enters through `router.openUrl`.","required":false},{"name":"windowId","type":"string","fullType":"string | undefined","description":"The window whose app state the router follows. flyck/entry sets it for each window;\na slot's router shares its app's window.","required":false},{"name":"restoreState","type":"RestoreStateOptions","fullType":"RestoreStateOptions | undefined","description":"Reopens the app where the user left it when the operating system closed it, with every\nstack, tab and slot rebuilt through the normal navigation pipeline, so guards still apply.\nA user who closes the app starts fresh, and a launch URL wins over saved state. Routes that\nset `restore: false` are left out, together with the screens above them.","required":false},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"(Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>) | undefined","description":"Stack screen options every screen starts from, beneath its layout's `screenOptions` and its\nown `screen`: for example `{ orientation: \"portrait\" }` for an app that only some screens\nrotate. `orientation` is a request, not a lock. Android 16 ignores orientation locks on\nscreens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.","required":false},{"name":"warmRoutes","type":"false | WarmLimits","fullType":"false | WarmLimits | undefined","description":"Bounds on evaluating `.lazy` screen code before a route is opened, as a link's touch-down or\n`warmRoute` predicts it. Warming loads code only, never loaders or guards. `false` turns it off.","required":false}]} />
 
 ### declareExtensionOptions
 
@@ -804,7 +804,7 @@ class Lifetime { … }
 
 ### RootRoute
 
-<ApiMeta kind="class" path="packages/flyck/src/router/route.ts" line={196} />
+<ApiMeta kind="class" path="packages/flyck/src/router/route.ts" line={201} />
 
 ```ts
 class RootRoute<
@@ -842,7 +842,7 @@ Also has 18 members from [TanStack Router](https://tanstack.com/router) (`@tanst
 
 ### Route
 
-<ApiMeta kind="class" path="packages/flyck/src/router/route.ts" line={65} />
+<ApiMeta kind="class" path="packages/flyck/src/router/route.ts" line={69} />
 
 ```ts
 class Route<
@@ -892,7 +892,7 @@ Also has 18 members from [TanStack Router](https://tanstack.com/router) (`@tanst
 
 ### Router
 
-<ApiMeta kind="class" path="packages/flyck/src/router/createRouter.ts" line={168} />
+<ApiMeta kind="class" path="packages/flyck/src/router/createRouter.ts" line={172} />
 
 ```ts
 class Router<
@@ -903,7 +903,7 @@ class Router<
 > extends RouterCore<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated> { … }
 ```
 
-<ApiTable id="router-members" title="Members" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"warmer","type":"union","fullType":"{ readonly queued: number; readonly warmed: number; warm(navigation: object | string): number; cancel: () => void; dispose(): void; } | undefined","description":"Warms `.lazy` screen code ahead of navigation; undefined when `warmRoutes` is `false`.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
+<ApiTable id="router-members" title="Members" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"warmer","type":"union","fullType":"{ readonly queued: number; readonly warmed: number; warm(navigation: object | string): number; cancel: () => void; dispose(): void; } | undefined","description":"Warms `.lazy` screen code ahead of navigation; undefined when `warmRoutes` is `false`.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
 
 Also has 50 members from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
@@ -947,13 +947,13 @@ interface AccessibilityState { … }
 
 ### AnyFlyck
 
-<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={549} />
+<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={558} />
 
 ```ts
 type AnyFlyck = Router<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>
 ```
 
-<ApiTable id="anyflyck-properties" title="Properties" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"warmer","type":"union","fullType":"{ readonly queued: number; readonly warmed: number; warm(navigation: object | string): number; cancel: () => void; dispose(): void; } | undefined","description":"Warms `.lazy` screen code ahead of navigation; undefined when `warmRoutes` is `false`.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
+<ApiTable id="anyflyck-properties" title="Properties" rows={[{"name":"outlets","type":"OutletTree","description":"The outlet tree this router's history reads and writes.","required":true},{"name":"nativeLayout","type":"NativeLayout","description":"What the root native container shows.","required":true},{"name":"navigators","type":"Readonly<Record<string, NavigatorInfo>>","description":"The native container of `__root` and of each tabs layout and tab, by route id.","required":true},{"name":"slots","type":"Record<string, AttachedSlot>","description":"Each named slot's router, by slot name; filled in by the app root from the generated slots.","required":true},{"name":"isFocused","type":"(nativeKey: string) => boolean","description":"Whether the screen of a native key is a visible top screen.","required":true},{"name":"navigationFixes","type":"boolean","description":"Whether features that need nitro-ui-navigation's #932 and #933 fixes are on.","required":true},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"Stack screen options beneath every screen's layout and route options.","required":true},{"name":"disconnect","type":"() => void","description":"Stops loading on history changes and committing matches to the outlet tree.","required":true},{"name":"linkingPrefixes","type":"string[]","description":"URL prefixes `openUrl` accepts: `linking.prefixes` and those of the plugin's `linking`.","required":true},{"name":"launched","type":"Promise<void>","description":"Settles once a cold start has its launch URL, or knows it has none, and started loading.","required":true},{"name":"windowId","type":"string","description":"The window whose app state this router follows.","required":true},{"name":"subscribeAppState","type":"(listener: AppStateListener) => () => void","description":"Calls `listener` on each change of the window's app state; returns a function that stops it.","required":true},{"name":"navigate","type":"function & NavigateFn","fullType":"NavigateFn & (<TRouter extends RegisteredRouter = AnyRouter, TTo extends string | undefined = undefined, TFrom extends string = string, TMaskFrom extends string = TFrom, TMaskTo extends string = \"\">(options: NavigateOptions<TRouter, TFrom, TTo, TMaskFrom, TMaskTo> & { toast?: ToastOptions<AnyRouter, string | undefined>; }) => Promise<void>)","description":"Navigates; with `toast`, shows it once the navigation lands.","required":true},{"name":"lifetime","type":"Lifetime","required":true},{"name":"predictions","type":"object","fullType":"{ readonly pending: number; release: () => void; dispose(): void; start(navigation: object, intent?: boolean, target?: string): void; }","required":true},{"name":"warmer","type":"union","fullType":"{ readonly queued: number; readonly warmed: number; warm(navigation: object | string): number; cancel: () => void; dispose(): void; } | undefined","description":"Warms `.lazy` screen code ahead of navigation; undefined when `warmRoutes` is `false`.","required":true},{"name":"appState","type":"AppState","required":true},{"name":"openUrl","type":"function","fullType":"(url: string, options?: OpenUrlOptions) => Promise<boolean>","description":"The one way in for deep links, notification taps, shortcuts, widgets, Live Activities and\nHandoff. A URL outside the linking prefixes, or one `linking.filter` rejects, is ignored and\nresolves to false. Otherwise it passes through `rewrite`, is matched, and, with\n`navigationFixes` on, builds the target's full stack (only the target opens with it off); `source` reaches middleware and `onEnter` as `location.state.source`.","required":true},{"name":"resolveIncomingUrl","type":"(url: string) => string | undefined","description":"The app href `openUrl` would open for `url`, after the linking prefixes, `linking.filter`,\n`rewrite` and the target route's `linking`; undefined when it would refuse the URL. It opens\nnothing and leaves a pending sign-in alone.","required":true}]} />
 
 Also has 50 props from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
@@ -1072,7 +1072,7 @@ interface DrawerSection { … }
 
 ### ErrorRouteComponent
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={173} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={205} />
 
 ```ts
 type ErrorRouteComponent = ComponentType<{ error: unknown; reset: () => void }>
@@ -1100,7 +1100,7 @@ interface ExtensionOverlay { … }
 
 ### FlyckOptions
 
-<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={86} />
+<ApiMeta kind="type" path="packages/flyck/src/router/createRouter.ts" line={90} />
 
 ```ts
 type FlyckOptions<
@@ -1130,7 +1130,7 @@ type FlyckOptions<
 }
 ```
 
-<ApiTable id="flyckoptions-properties" title="Properties" rows={[{"name":"defaultComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultComponent\"] | undefined","required":false},{"name":"defaultErrorComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultErrorComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultErrorComponent\"] | undefined","required":false},{"name":"defaultNotFoundComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultNotFoundComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultNotFoundComponent\"] | undefined","required":false},{"name":"defaultPendingComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultPendingComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultPendingComponent\"] | undefined","required":false},{"name":"defaultOfflineComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultOfflineComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultOfflineComponent\"] | undefined","required":false},{"name":"outlets","type":"OutletTree | OutletTreeOptions","fullType":"OutletTree | OutletTreeOptions | undefined","description":"The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to the\noutlets of the route tree's navigator layouts, starting at `initialHref`. Pass an existing\ntree to create a slot's router on it.","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"With an existing outlet tree, the slot whose stack this router drives.","required":false},{"name":"initialHref","type":"string","fullType":"string | undefined","description":"Where a default single-stack history starts.","required":false},{"name":"navigationFixes","type":"boolean","fullType":"boolean | undefined","description":"Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset\nstacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the\nnitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current\nscreen. `onBeforeRemove` and `usePreventRemove` do not depend on it.","required":false},{"name":"linking","type":"RouterLinkingOptions","fullType":"RouterLinkingOptions | undefined","description":"The runtime half of deep linking: extra URL prefixes, a launch URL the operating system\ndoes not supply, and URLs that must not route. Every URL enters through `router.openUrl`.","required":false},{"name":"windowId","type":"string","fullType":"string | undefined","description":"The window whose app state the router follows. flyck/entry sets it for each window;\na slot's router shares its app's window.","required":false},{"name":"restoreState","type":"RestoreStateOptions","fullType":"RestoreStateOptions | undefined","description":"Reopens the app where the user left it when the operating system closed it, with every\nstack, tab and slot rebuilt through the normal navigation pipeline, so guards still apply.\nA user who closes the app starts fresh, and a launch URL wins over saved state. Routes that\nset `restore: false` are left out, together with the screens above them.","required":false},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"(Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>) | undefined","description":"Stack screen options every screen starts from, beneath its layout's `screenOptions` and its\nown `screen`: for example `{ orientation: \"portrait\" }` for an app that only some screens\nrotate. `orientation` is a request, not a lock. Android 16 ignores orientation locks on\nscreens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.","required":false},{"name":"warmRoutes","type":"false | WarmLimits","fullType":"false | WarmLimits | undefined","description":"Bounds on evaluating `.lazy` screen code before a route is opened, as a link's touch-down or\n`warmRoute` predicts it. Warming loads code only, never loaders or guards. `false` turns it off.","required":false}]} />
+<ApiTable id="flyckoptions-properties" title="Properties" rows={[{"name":"defaultComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultComponent\"] | undefined","required":false},{"name":"defaultErrorComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultErrorComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultErrorComponent\"] | undefined","required":false},{"name":"defaultNotFoundComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultNotFoundComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultNotFoundComponent\"] | undefined","required":false},{"name":"defaultPendingComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultPendingComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultPendingComponent\"] | undefined","required":false},{"name":"defaultOfflineComponent","type":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultOfflineComponent\"]","fullType":"RouterConstructorOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, RouterHistory, TDehydrated>[\"defaultOfflineComponent\"] | undefined","required":false},{"name":"outlets","type":"OutletTree | OutletTreeOptions","fullType":"OutletTree | OutletTreeOptions | undefined","description":"The navigation history: a tree of outlets, one per stack, tab and slot. Defaults to the\noutlets of the route tree's navigator layouts, starting at `initialHref`. Pass an existing\ntree to create a slot's router on it.","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"With an existing outlet tree, the slot whose stack this router drives.","required":false},{"name":"initialHref","type":"string","fullType":"string | undefined","description":"Where a default single-stack history starts.","required":false},{"name":"navigationFixes","type":"boolean","fullType":"boolean | undefined","description":"Turns on what needs the #932 fix in nitro-ui-navigation: redirects that reset\nstacks and tabs. Off by default until a Nitro UI release contains them; apps that apply the\nnitro-ui-navigation patch can turn it on. With it off, a redirect replaces only the current\nscreen. `onBeforeRemove` and `usePreventRemove` do not depend on it.","required":false},{"name":"linking","type":"RouterLinkingOptions","fullType":"RouterLinkingOptions | undefined","description":"The runtime half of deep linking: extra URL prefixes, a launch URL the operating system\ndoes not supply, and URLs that must not route. Every URL enters through `router.openUrl`.","required":false},{"name":"windowId","type":"string","fullType":"string | undefined","description":"The window whose app state the router follows. flyck/entry sets it for each window;\na slot's router shares its app's window.","required":false},{"name":"restoreState","type":"RestoreStateOptions","fullType":"RestoreStateOptions | undefined","description":"Reopens the app where the user left it when the operating system closed it, with every\nstack, tab and slot rebuilt through the normal navigation pipeline, so guards still apply.\nA user who closes the app starts fresh, and a launch URL wins over saved state. Routes that\nset `restore: false` are left out, together with the screens above them.","required":false},{"name":"defaultScreenOptions","type":"object & Omit<object, union>","fullType":"(Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>) | undefined","description":"Stack screen options every screen starts from, beneath its layout's `screenOptions` and its\nown `screen`: for example `{ orientation: \"portrait\" }` for an app that only some screens\nrotate. `orientation` is a request, not a lock. Android 16 ignores orientation locks on\nscreens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.","required":false},{"name":"warmRoutes","type":"false | WarmLimits","fullType":"false | WarmLimits | undefined","description":"Bounds on evaluating `.lazy` screen code before a route is opened, as a link's touch-down or\n`warmRoute` predicts it. Warming loads code only, never loaders or guards. `false` turns it off.","required":false}]} />
 
 Also has 39 props from [TanStack Router](https://tanstack.com/router) (`@tanstack/router-core`).
 
@@ -1192,7 +1192,7 @@ type InitialUrl = string | { url: string; source?: UrlSource } | null | undefine
 
 ### LayoutScreenOptions
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={151} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={183} />
 
 A layout's `screenOptions`: an object, or a function of the theme.
 
@@ -1256,7 +1256,7 @@ interface MiddlewareOptions<TContext> { … }
 
 ### NativeRouteEvents
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={215} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={247} />
 
 Native screen events, alongside TanStack's `onEnter`, `onStay` and `onLeave`.
 
@@ -1268,7 +1268,7 @@ interface NativeRouteEvents { … }
 
 ### NavigatorKind
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={46} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={48} />
 
 The native container a layout route renders its children in. A `drawer` wraps its child
 routes in a native drawer inside the screens of the navigator above it.
@@ -1279,7 +1279,7 @@ type NavigatorKind = "stack" | "tabs" | "split" | "drawer"
 
 ### NavigatorScreenOptions
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={64} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={94} />
 
 The screen options each navigator accepts for its screens.
 
@@ -1287,7 +1287,7 @@ The screen options each navigator accepts for its screens.
 interface NavigatorScreenOptions { … }
 ```
 
-<ApiTable id="navigatorscreenoptions-properties" title="Properties" rows={[{"name":"stack","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","required":true},{"name":"tabs","type":"TabNavigationOptions","required":true},{"name":"split","type":"SplitNavigationOptions","required":true},{"name":"drawer","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\"> & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"A drawer's screens show in the stack above it, so they take its options.","required":true}]} />
+<ApiTable id="navigatorscreenoptions-properties" title="Properties" rows={[{"name":"stack","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","required":true},{"name":"tabs","type":"object & Omit<object, union>","fullType":"Omit<TabNavigationOptions, keyof TabAppearance> & TabAppearance","required":true},{"name":"split","type":"SplitNavigationOptions","required":true},{"name":"drawer","type":"object & Omit<object, union>","fullType":"Omit<StackNavigationOptions, \"headerLeftBarItems\" | \"headerRightBarItems\" | \"headerSearch\" | \"headerSearchScopeIndex\" | \"headerSearchText\" | \"onBarItemPress\" | \"onHeaderSearchScopeChange\" | \"onHeaderSearchTextChange\" | \"onSheetDetentChange\" | \"sheetSelectedDetentIndex\" | \"toolbarItems\" | keyof StackAppearance> & StackAppearance & SystemBarScreenOptions & BarItemScreenOptions & HeaderSearchScreenOptions<any>","description":"A drawer's screens show in the stack above it, so they take its options.","required":true}]} />
 
 ### NitroRedirectOptions
 
@@ -1311,7 +1311,7 @@ Also has 20 props from [TanStack Router](https://tanstack.com/router) (`@tanstac
 
 ### NotFoundRouteComponent
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={174} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={206} />
 
 ```ts
 type NotFoundRouteComponent = ComponentType<{ data?: unknown }>
@@ -1359,7 +1359,7 @@ interface PlatformVariants { … }
 
 ### Presentation
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={52} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={54} />
 
 How a leaf route's screen is shown. `modal`, `sheet` and `fullScreen` present over the nearest
 root stack. `fullScreen` covers the whole screen and can't be swiped away, so give it a Close item.
@@ -1409,7 +1409,7 @@ interface RestoreStateOptions { … }
 
 ### RouteComponent
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={172} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={204} />
 
 ```ts
 type RouteComponent = ComponentType
@@ -1417,7 +1417,7 @@ type RouteComponent = ComponentType
 
 ### RouteNavigators
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={180} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={212} />
 
 Route id → the navigator that layout route renders. The generated route tree fills it in,
 and screen options are typed from it.
@@ -1440,7 +1440,7 @@ interface RouterLinkingOptions { … }
 
 ### RouteSlots
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={186} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={218} />
 
 Layout route id → its named slots → the paths each slot's routes take. The generated route
 tree fills it in from `@name` folders.
@@ -1481,7 +1481,7 @@ type ScreenCaptureEvent = CaptureEvent
 
 ### ScreenOptions
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={61} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={63} />
 
 Screen option values, named as in React Navigation. Typed per navigator by the generated route map.
 
@@ -1558,7 +1558,7 @@ interface SheetOptions<TSearch = any> { … }
 
 ### SlotElements
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={200} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={232} />
 
 A layout's slots, as `Route.useSlots()` returns them.
 
@@ -1568,7 +1568,7 @@ type SlotElements<TId> = TId extends keyof RouteSlots ? { [K in keyof RouteSlots
 
 ### SlotNavigate
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={212} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={244} />
 
 `navigate({ to, slot })`: navigates inside a named slot only.
 
@@ -1578,7 +1578,7 @@ type SlotNavigate = <TSlot extends keyof SlotPaths>(options: SlotNavigateOptions
 
 ### SlotNavigateOptions
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={203} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={235} />
 
 A navigation inside a named slot, typed against that slot's routes.
 
@@ -1590,7 +1590,7 @@ interface SlotNavigateOptions<TSlot extends keyof SlotPaths> { … }
 
 ### SlotPaths
 
-<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={193} />
+<ApiMeta kind="type" path="packages/flyck/src/router/augment.ts" line={225} />
 
 Every slot name → the paths its routes take.
 
@@ -1692,7 +1692,7 @@ interface ThemeDefinition<TTokens = {}> { … }
 
 ### ThemeOptionsArgs
 
-<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={141} />
+<ApiMeta kind="interface" path="packages/flyck/src/router/augment.ts" line={173} />
 
 What every route option function receives: the theme for the colour scheme shown now.
 

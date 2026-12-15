@@ -142,7 +142,7 @@ function mmkvMutationStorage(id = "flyck.offline"): MutationStorage
 
 ### open
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={249} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -192,7 +192,7 @@ async function syncDatabase(db: SyncDatabase, options: { signal?: AbortSignal } 
 
 ### turso
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={249} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -245,7 +245,7 @@ interface BundledMigration { … }
 
 ### Database
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={70} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={73} />
 
 Use the callback's database for every operation inside a transaction.
 
@@ -257,7 +257,7 @@ interface Database { … }
 
 ### DatabaseOptions
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={54} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={57} />
 
 ```ts
 interface DatabaseOptions { … }
@@ -267,7 +267,7 @@ interface DatabaseOptions { … }
 
 ### DatabaseSyncStatus
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={63} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={66} />
 
 ```ts
 interface DatabaseSyncStatus { … }
@@ -297,7 +297,7 @@ interface OutboxContext { … }
 
 ### Row
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={53} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={56} />
 
 ```ts
 type Row = Record<string, SQLValue>
@@ -305,7 +305,7 @@ type Row = Record<string, SQLValue>
 
 ### RunResult
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={59} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={62} />
 
 ```ts
 interface RunResult { … }
@@ -315,7 +315,7 @@ interface RunResult { … }
 
 ### SQLValue
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={52} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={55} />
 
 ```ts
 type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array

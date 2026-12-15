@@ -51,7 +51,7 @@ function contributeLinking(context: BuildContext, packageName: string, contribut
 
 ### currentCatalog
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={46} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={48} />
 
 ```ts
 const currentCatalog: () => DevtoolsCatalog
@@ -71,7 +71,7 @@ function declareOptionKeys(context: BuildContext, packageName: string, keys: Opt
 
 ### default
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/index.ts" line={106} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/index.ts" line={107} />
 
 The `flyck/plugin` bundler plugin, listed in app.json's `bundler.plugins`.
 
@@ -207,7 +207,7 @@ function publicAsset(root: string, path: string, label: string): string
 
 ### publishCatalog
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={40} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={42} />
 
 Replaces the parts of the catalog in `part`, and tells the devtools server.
 
@@ -313,7 +313,7 @@ function standaloneError(kind: SuffixKind, chain: readonly string[], root: strin
 
 ### subscribeCatalog
 
-<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={48} />
+<ApiMeta kind="function" path="packages/flyck/src/plugin/catalog.ts" line={50} />
 
 ```ts
 function subscribeCatalog(listener: (catalog: DevtoolsCatalog) => void): () => undefined
@@ -446,7 +446,7 @@ interface BuildContext { … }
 
 ### CatalogEnv
 
-<ApiMeta kind="interface" path="packages/flyck/src/plugin/catalog.ts" line={11} />
+<ApiMeta kind="interface" path="packages/flyck/src/plugin/catalog.ts" line={13} />
 
 A public env value and the file it came from, or `process` for the process environment.
 
@@ -466,7 +466,7 @@ A route as the Routes panel lists it, from the plugin's scan.
 interface CatalogRoute { … }
 ```
 
-<ApiTable id="catalogroute-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"files","type":"object","fullType":"{ shared?: string; ios?: string; android?: string; }","required":true},{"name":"navigator","type":"string","fullType":"string | undefined","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"The slot the route belongs to, if any.","required":false}]} />
+<ApiTable id="catalogroute-properties" title="Properties" rows={[{"name":"id","type":"string","required":true},{"name":"files","type":"object","fullType":"{ shared?: string; ios?: string; android?: string; }","required":true},{"name":"lazyFiles","type":"object","fullType":"{ shared?: string; ios?: string; android?: string; } | undefined","description":"The route's `.lazy` files, whose screen code loads on first use.","required":false},{"name":"navigator","type":"string","fullType":"string | undefined","required":false},{"name":"slot","type":"string","fullType":"string | undefined","description":"The slot the route belongs to, if any.","required":false}]} />
 
 ### ConventionOptions
 
@@ -482,7 +482,7 @@ interface ConventionOptions { … }
 
 ### DevtoolsCatalog
 
-<ApiMeta kind="interface" path="packages/flyck/src/plugin/catalog.ts" line={18} />
+<ApiMeta kind="interface" path="packages/flyck/src/plugin/catalog.ts" line={20} />
 
 What the bundler knows about the app, which the server hands to every panel.
 
