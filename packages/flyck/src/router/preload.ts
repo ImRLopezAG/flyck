@@ -1,4 +1,5 @@
 import type { AnyRouter } from "@tanstack/router-core";
+import { warmRoute } from "./warm";
 
 /** How a `Link` preloads its target: on press-in (`intent`), when it shows (`viewport`), or not. */
 export type LinkPreload = "intent" | "viewport" | "render" | false | undefined;
@@ -63,6 +64,9 @@ export function createPredictions(router: AnyRouter, active: () => boolean) {
 }
 
 export function preloadLink(router: AnyRouter, navigation: object, intent = false, href?: string) {
+  // Screen code first: it is cheap, shared with the preload below, and runs even when the
+  // prediction lanes are full.
+  warmRoute(router, navigation);
   const predictions = (router as AnyRouter & { predictions?: ReturnType<typeof createPredictions> }).predictions;
   if (predictions) predictions.start(navigation, intent, href);
   else void router.preloadRoute(navigation as never);

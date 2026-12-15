@@ -97,7 +97,10 @@ export function useOutlets() {
 /** Subscribes a screen to its own entry, so a navigation re-renders only the screens it changes. */
 function useScreenView(nativeKey: string | undefined): ScreenView {
   const router = useRouter() as AnyFlyck;
-  const read = useMemo(() => createScreenViewReader(router.outlets, nativeKey), [router, nativeKey]);
+  const read = useMemo(() => {
+    const groups = Object.values(router.navigators).flatMap((info) => (info.kind === "tabs" ? [info.tabs] : []));
+    return createScreenViewReader(router.outlets, nativeKey, groups, router.nativeLayout);
+  }, [router, nativeKey]);
   return useSyncExternalStore(router.outlets.subscribe, read);
 }
 

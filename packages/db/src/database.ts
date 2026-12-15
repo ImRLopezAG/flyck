@@ -48,6 +48,9 @@ function profiled<T>(
   );
 }
 // perf — end
+// devtools — begin
+import { registerDevtoolsDatabase } from "./devtools";
+// devtools — end
 
 export type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array;
 export type Row = Record<string, SQLValue>;
@@ -228,7 +231,18 @@ export function databaseFromClient(
       close: () => client.close(),
     };
   };
-  return scope(false);
+  const database = scope(false);
+  // devtools — begin
+  if (typeof __DEV__ !== "undefined" && __DEV__) {
+    // Shares the root scope's queue (the client), so devtools reads wait for app transactions.
+    const unregister = registerDevtoolsDatabase(client, client, path);
+    database.close = () => {
+      unregister();
+      client.close();
+    };
+  }
+  // devtools — end
+  return database;
 }
 
 /** Opens local storage; specifying a URL explicitly opts into Turso sync. */

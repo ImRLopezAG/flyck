@@ -1,0 +1,422 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { createNetwork } from "./network";
+import {
+  MAX_CAPTURES,
+  MAX_MOCK_BODY,
+  MAX_MOCKS,
+  REPLAY_TIMEOUT_MS,
+  displayUrl,
+  matchKey,
+  parseNetwork,
+  urlRisk,
+  type NetworkCommand,
+} from "./networkProtocol";
+
+type Call = { input: unknown; init: Record<string, any> | undefined };
+
+/** A fetch whose answers the test controls. */
+function fakeTarget(answer: (call: Call) => Promise<any> = () => Promise.resolve({ ok: true, status: 200 })) {
+  const calls: Call[] = [];
+  const original = vi.fn((input: unknown, init?: Record<string, any>) => {
+    calls.push({ input, init });
+    return answer({ input, init });
+  });
+  return { target: { fetch: original as (input: any, init?: any) => Promise<any> }, original, calls };
+}
+
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const mock = (overrides: Partial<Extract<NetworkCommand, { action: "mock" }>> = {}): NetworkCommand => ({
+  type: "network",
+  action: "mock",
+  method: "GET",
+  url: "https://api.example.com/notes?page=1",
+  status: 200,
+  contentType: "application/json",
+  body: '{"notes":[1]}',
+  ...overrides,
+});
+
+beforeEach(() => vi.stubGlobal("__DEV__", true));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("network inspector lifecycle", () => {
+  it("does nothing outside development", () => {
+    vi.stubGlobal("__DEV__", false);
+    const { target, original } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    expect(target.fetch).toBe(original);
+    expect(network.state().unavailable).toMatch(/development/);
+    network.run(mock());
+    expect(network.state().mocks).toEqual([]);
+  });
+
+  it("reports a runtime without fetch instead of failing", () => {
+    const network = createNetwork(() => {}, { target: {} });
+    expect(network.state().unavailable).toMatch(/no global fetch/);
+  });
+
+  it("shares one wrapper across owning windows and restores fetch when the last leaves", async () => {
+    const { target, original } = fakeTarget();
+    const first = createNetwork(() => {}, { target });
+    const wrapped = target.fetch;
+    expect(wrapped).not.toBe(original);
+    const second = createNetwork(() => {}, { target });
+    expect(target.fetch).toBe(wrapped);
+
+    await target.fetch("https://api.example.com/a");
+    expect(first.state().captures).toHaveLength(1);
+    expect(second.state().captures).toHaveLength(1);
+    expect(first.state().captures[0]!.id).toBe(second.state().captures[0]!.id);
+
+    first.run(mock());
+    second.run(mock());
+    expect(second.state()).toMatchObject({ rejected: "mockConflict", mocks: [] });
+    first.dispose();
+    first.dispose();
+    second.run(mock());
+    expect(second.state().mocks).toHaveLength(1);
+    expect(target.fetch).toBe(wrapped);
+    expect(first.state().captures).toEqual([]);
+    second.dispose();
+    expect(target.fetch).toBe(original);
+
+    const third = createNetwork(() => {}, { target });
+    expect(target.fetch).not.toBe(original);
+    third.dispose();
+    expect(target.fetch).toBe(original);
+  });
+
+  it("leaves a fetch that replaced its wrapper alone, and the orphaned wrapper passes through", async () => {
+    const { target, original, calls } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    const wrapped = target.fetch;
+    const replacement = vi.fn((input: unknown, init?: unknown) => wrapped(input, init));
+    target.fetch = replacement;
+    network.dispose();
+    expect(target.fetch).toBe(replacement);
+    await target.fetch("https://api.example.com/a");
+    expect(calls).toHaveLength(1);
+    expect(original).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops the mocks of a disposed window, so a reconnect starts clean", async () => {
+    const { target, calls } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    network.run(mock());
+    network.dispose();
+    const next = createNetwork(() => {}, { target });
+    await target.fetch("https://api.example.com/notes?page=1");
+    expect(calls).toHaveLength(1);
+    expect(next.state().mocks).toEqual([]);
+    next.dispose();
+  });
+});
+
+describe("network captures", () => {
+  it("records outcome and timing without headers, bodies, query values or identifiers", async () => {
+    let time = 100;
+    const { target } = fakeTarget(() => {
+      time += 42;
+      return Promise.resolve({ ok: false, status: 404 });
+    });
+    const publish = vi.fn();
+    const network = createNetwork(publish, { target, now: () => time });
+    await target.fetch("https://API.example.com/users/12345/notes/me@example.com?q=secret+text&page=2#frag", {
+      headers: { authorization: "Bearer abc" },
+    });
+    const [capture] = network.state().captures;
+    expect(capture).toMatchObject({
+      method: "GET",
+      url: "https://api.example.com/users/:id/notes/:id?q=•&page=•",
+      state: "httpError",
+      status: 404,
+      durationMs: 42,
+      replay: "sensitive",
+    });
+    expect(JSON.stringify(network.state())).not.toMatch(/secret|Bearer|12345|me@example/);
+    expect(publish).toHaveBeenCalled();
+    network.dispose();
+  });
+
+  it("marks failures, aborts and requests it may not replay", async () => {
+    const abort = Object.assign(new Error("stop"), { name: "AbortError" });
+    const { target } = fakeTarget(({ input }) =>
+      input === "https://x.dev/fail"
+        ? Promise.reject(new TypeError("offline"))
+        : input === "https://x.dev/abort"
+          ? Promise.reject(abort)
+          : Promise.resolve({ ok: true, status: 201 }),
+    );
+    const network = createNetwork(() => {}, { target });
+    await expect(target.fetch("https://x.dev/fail")).rejects.toThrow("offline");
+    await expect(target.fetch("https://x.dev/abort")).rejects.toBe(abort);
+    await target.fetch("https://x.dev/notes", { method: "post", body: "{}" });
+    await target.fetch({ href: "https://x.dev/search?token=abc" });
+    await target.fetch("https://user:pw@x.dev/a");
+    await target.fetch("file:///etc/passwd");
+    await target.fetch("https://x.dev/upload", { method: "GET", body: "x" });
+    expect(network.state().captures.map((capture) => [capture.state, capture.replay])).toEqual([
+      ["failed", "allowed"],
+      ["aborted", "allowed"],
+      ["ok", "unsafeMethod"],
+      ["ok", "sensitive"],
+      ["ok", "sensitive"],
+      ["ok", "unsupportedUrl"],
+      ["ok", "hasBody"],
+    ]);
+    expect(network.state().captures[4]!.url).toBe("https://x.dev/a");
+    network.dispose();
+  });
+
+  it("keeps only the latest captures and counts what it dropped", async () => {
+    const { target } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    for (let index = 0; index < MAX_CAPTURES + 5; index++) await target.fetch(`https://x.dev/${index}`);
+    expect(network.state().captures).toHaveLength(MAX_CAPTURES);
+    expect(network.state().dropped).toBe(5);
+    expect(network.state().captures[0]!.url).toBe("https://x.dev/5");
+    network.run({ type: "network", action: "clearCaptures" });
+    expect(network.state()).toMatchObject({ captures: [], dropped: 0 });
+    network.dispose();
+  });
+});
+
+describe("network mocks", () => {
+  it("answers only the exact method and URL, ignoring the fragment, without touching the network", async () => {
+    const { target, calls } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    network.run(mock());
+    const response = await target.fetch("https://API.example.com/notes?page=1#top");
+    expect(calls).toHaveLength(0);
+    expect(response).toMatchObject({ ok: true, status: 200, redirected: false, url: expect.any(String) });
+    expect(response.headers.get("content-type")).toBe("application/json");
+    const copy = response.clone();
+    expect(await response.json()).toEqual({ notes: [1] });
+    await expect(response.text()).rejects.toThrow(/consumed/);
+    expect(await copy.text()).toBe('{"notes":[1]}');
+
+    await target.fetch("https://api.example.com/notes?page=2");
+    await target.fetch("https://api.example.com/notes?page=1", { method: "POST" });
+    await target.fetch("https://api.example.com/notes");
+    expect(calls).toHaveLength(3);
+
+    const state = network.state();
+    expect(state.mocks).toEqual([expect.objectContaining({ method: "GET", status: 200, bodyLength: 13, hits: 1 })]);
+    expect(state.mocks[0]).not.toHaveProperty("body");
+    expect(state.captures[0]).toMatchObject({ mockId: state.mocks[0]!.id, state: "ok", status: 200 });
+    network.dispose();
+  });
+
+  it("reports an error status, an empty HEAD body and an aborted signal like a real fetch", async () => {
+    const { target } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    network.run(mock({ status: 503, contentType: "text/plain", body: "down" }));
+    network.run(mock({ method: "HEAD", body: "" }));
+    const error = await target.fetch("https://api.example.com/notes?page=1");
+    expect(error).toMatchObject({ ok: false, status: 503 });
+    expect(await error.text()).toBe("down");
+    const head = await target.fetch("https://api.example.com/notes?page=1", { method: "HEAD" });
+    expect(await head.text()).toBe("");
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      target.fetch("https://api.example.com/notes?page=1", { signal: controller.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(network.state().captures.map((capture) => capture.state)).toEqual(["httpError", "ok", "aborted"]);
+    network.dispose();
+  });
+
+  it("bounds the rules, replaces a rule for the same request and removes them on request", () => {
+    const { target } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    for (let index = 0; index < MAX_MOCKS; index++) network.run(mock({ url: `https://x.dev/${index}` }));
+    network.run(mock({ url: "https://x.dev/0", status: 500 }));
+    expect(network.state().mocks).toHaveLength(MAX_MOCKS);
+    expect(network.state().rejected).toBeUndefined();
+    network.run(mock({ url: "https://x.dev/extra" }));
+    expect(network.state()).toMatchObject({ rejected: "tooManyMocks" });
+    expect(network.state().mocks).toHaveLength(MAX_MOCKS);
+
+    network.run({ type: "network", action: "unmock", id: network.state().mocks[0]!.id });
+    expect(network.state().mocks).toHaveLength(MAX_MOCKS - 1);
+    network.run({ type: "network", action: "unmock", id: "gone" });
+    expect(network.state().rejected).toBe("unknownMock");
+    network.run({ type: "network", action: "clearMocks" });
+    expect(network.state().mocks).toEqual([]);
+    network.dispose();
+  });
+
+  it("refuses credentials in a mock built in code, past the parser", () => {
+    const { target } = fakeTarget();
+    const network = createNetwork(() => {}, { target });
+    network.run(mock({ url: "https://user:pw@x.dev/a" }));
+    expect(network.state()).toMatchObject({ mocks: [], rejected: "sensitiveUrl" });
+    network.run(mock({ url: "https://x.dev/a?api_key=1" }));
+    expect(network.state().rejected).toBe("sensitiveUrl");
+    network.dispose();
+  });
+});
+
+describe("network replay", () => {
+  it("replays a captured GET without headers, body or cookies, past mocks and captures", async () => {
+    const cancel = vi.fn();
+    const { target, calls } = fakeTarget(() => Promise.resolve({ ok: true, status: 200, body: { cancel } }));
+    let time = 0;
+    const network = createNetwork(() => {}, { target, now: () => time });
+    await target.fetch("https://x.dev/notes?page=2", {
+      headers: { authorization: "Bearer abc" },
+      credentials: "include",
+    });
+    const id = network.state().captures[0]!.id;
+    network.run(mock({ url: "https://x.dev/notes?page=2" }));
+    network.run({ type: "network", action: "replay", captureId: id });
+    expect(network.state().replay).toEqual({ captureId: id, state: "running" });
+    time = 30;
+    await settle();
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.input).toBe("https://x.dev/notes?page=2");
+    expect(calls[1]!.init).toMatchObject({
+      method: "GET",
+      headers: {},
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+    });
+    expect(calls[1]!.init).not.toHaveProperty("body");
+    expect(cancel).toHaveBeenCalled();
+    expect(network.state().replay).toEqual({ captureId: id, state: "done", status: 200, durationMs: 30 });
+    expect(network.state().captures).toHaveLength(1);
+    network.dispose();
+  });
+
+  it("denies unknown, unsafe, sensitive and concurrent replays without sending anything", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    const { target, calls } = fakeTarget(({ init }) =>
+      init?.credentials === "omit"
+        ? new Promise((done) => (resolve = done))
+        : Promise.resolve({ ok: true, status: 200 }),
+    );
+    const network = createNetwork(() => {}, { target });
+    await target.fetch("https://x.dev/notes", { method: "DELETE" });
+    await target.fetch("https://x.dev/search?session=1");
+    await target.fetch("https://x.dev/ok");
+    const [unsafe, sensitive, ok] = network.state().captures.map((capture) => capture.id);
+    const replay = (captureId: string) => network.run({ type: "network", action: "replay", captureId });
+
+    replay("nope");
+    expect(network.state().replay).toMatchObject({ state: "denied", reason: "unknownCapture" });
+    replay(unsafe!);
+    expect(network.state().replay).toMatchObject({ state: "denied", reason: "unsafeMethod" });
+    replay(sensitive!);
+    expect(network.state().replay).toMatchObject({ state: "denied", reason: "sensitive" });
+    expect(calls).toHaveLength(3);
+
+    replay(ok!);
+    replay(ok!);
+    replay(ok!);
+    expect(network.state()).toMatchObject({ replay: { state: "running" }, rejected: "busy" });
+    expect(calls).toHaveLength(4);
+    resolve({ ok: true, status: 204 });
+    await settle();
+    network.dispose();
+  });
+
+  it("withholds a redirected answer and times out a silent server", async () => {
+    vi.useFakeTimers();
+    const signals: { aborted: boolean }[] = [];
+    const { target } = fakeTarget(({ input, init }) => {
+      if (init?.credentials !== "omit") return Promise.resolve({ ok: true, status: 200 });
+      if (input === "https://x.dev/moved") return Promise.resolve({ ok: true, status: 200, redirected: true });
+      signals.push(init.signal);
+      return new Promise(() => {});
+    });
+    const network = createNetwork(() => {}, { target });
+    await target.fetch("https://x.dev/moved");
+    await target.fetch("https://x.dev/slow");
+    const [moved, slow] = network.state().captures.map((capture) => capture.id);
+    network.run({ type: "network", action: "replay", captureId: moved! });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(network.state().replay).toMatchObject({ state: "denied", reason: "redirected" });
+    expect(network.state().replay).not.toHaveProperty("status");
+
+    network.run({ type: "network", action: "replay", captureId: slow! });
+    await vi.advanceTimersByTimeAsync(REPLAY_TIMEOUT_MS);
+    expect(network.state().replay).toMatchObject({ state: "failed", reason: "timeout" });
+    expect(signals[0]!.aborted).toBe(true);
+    network.dispose();
+  });
+
+  it("aborts a running replay on dispose and publishes nothing after", async () => {
+    const signals: { aborted: boolean }[] = [];
+    const { target } = fakeTarget(({ init }) => {
+      if (init?.credentials !== "omit") return Promise.resolve({ ok: true, status: 200 });
+      signals.push(init.signal);
+      return new Promise(() => {});
+    });
+    const publish = vi.fn();
+    const network = createNetwork(publish, { target });
+    await target.fetch("https://x.dev/slow");
+    network.run({ type: "network", action: "replay", captureId: network.state().captures[0]!.id });
+    const before = publish.mock.calls.length;
+    network.dispose();
+    expect(signals[0]!.aborted).toBe(true);
+    network.run({ type: "network", action: "replay", captureId: "x" });
+    await settle();
+    expect(publish.mock.calls.length).toBe(before);
+    expect(network.state().replay).toBeUndefined();
+  });
+});
+
+describe("network protocol", () => {
+  it("parses well-formed commands and refuses malformed or sensitive ones", () => {
+    expect(parseNetwork(mock())).toEqual(mock());
+    expect(parseNetwork({ type: "network", action: "replay", captureId: "abc123" })).toEqual({
+      type: "network",
+      action: "replay",
+      captureId: "abc123",
+    });
+    expect(parseNetwork({ type: "network", action: "clearMocks", extra: 1 })).toEqual({
+      type: "network",
+      action: "clearMocks",
+    });
+    for (const bad of [
+      null,
+      "network",
+      { type: "network" },
+      { type: "network", action: "eval" },
+      { type: "overlay", action: "clearMocks" },
+      { type: "network", action: "replay", captureId: "../x" },
+      { type: "network", action: "replay", captureId: 1 },
+      { type: "network", action: "unmock" },
+      { ...mock(), method: "CONNECT" },
+      { ...mock(), status: 101 },
+      { ...mock(), status: 200.5 },
+      { ...mock(), contentType: "text/html" },
+      { ...mock(), body: "x".repeat(MAX_MOCK_BODY + 1) },
+      { ...mock(), method: "HEAD", body: "x" },
+      { ...mock(), url: "javascript:alert(1)" },
+      { ...mock(), url: "https://user:pw@x.dev/" },
+      { ...mock(), url: "https://x.dev/?accessToken=1" },
+      { ...mock(), url: `https://x.dev/${"a".repeat(3000)}` },
+    ])
+      expect(parseNetwork(bad)).toBeUndefined();
+  });
+
+  it("classifies URL risks and keys mocks on method and URL without fragment", () => {
+    expect(urlRisk("https://x.dev/a?page=1")).toBeUndefined();
+    expect(urlRisk("http://localhost:8080/a")).toBeUndefined();
+    expect(urlRisk("ftp://x.dev/a")).toBe("unsupportedUrl");
+    expect(urlRisk("/relative")).toBe("unsupportedUrl");
+    expect(urlRisk("https://x.dev/reset/short-secret")).toBe("sensitive");
+    expect(displayUrl("https://x.dev/reset/short-secret")).toBe("https://x.dev/:private");
+    expect(displayUrl("file:///private/path")).toBe("(unsupported URL)");
+    for (const key of ["token", "id_token", "client_secret", "password", "apiKey", "sig", "code", "X-Amz-Signature"])
+      expect(urlRisk(`https://x.dev/a?${key}=1`)).toBe("sensitive");
+    expect(matchKey("get", "HTTPS://X.dev/a?b=1#c")).toBe("GET https://x.dev/a?b=1");
+    expect(matchKey("GET", "https://x.dev")).toBe("GET https://x.dev/");
+    expect(displayUrl("https://u:p@x.dev/550e8400-e29b-41d4-a716-446655440000?a=1")).toBe("https://x.dev/:private?a=•");
+  });
+});

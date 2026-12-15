@@ -39,6 +39,14 @@ abstract class HybridFlyckCameraSpec: HybridObject() {
   @Keep
   abstract fun scanImage(path: String, types: Array<BarcodeType>): Promise<Array<ScannedBarcode>>
 
+  @DoNotStrip
+  @Keep
+  abstract fun scanDocument(): Promise<Array<String>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun recognizeText(path: String): Promise<String>
+
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
     return "[HybridObject FlyckCamera]"

@@ -1,8 +1,12 @@
+import { parseNetwork, type NetworkCommand, type NetworkState } from "./networkProtocol";
+import { parseDatabase, type DatabaseCommand, type DatabaseState } from "./databaseProtocol";
 import type { AppState } from "flyck/kit";
 import type { DevtoolsSnapshot } from "./model";
 
 /** What the panel asks an app window to do. */
 export type DevtoolsCommand =
+  | NetworkCommand
+  | DatabaseCommand
   /** Hands a URL to `router.openUrl`, as an incoming link from `source` would. */
   | { type: "openUrl"; url: string; source: string }
   /**
@@ -85,6 +89,8 @@ export interface DevtoolsAppSnapshot extends DevtoolsSnapshot {
    * panel reads it here instead of remembering its own.
    */
   overlay?: boolean;
+  network?: NetworkState;
+  database?: DatabaseState;
   // tap-inspection — begin
   /** Element picking, once the panel has asked for a pick. */
   tapInspection?: TapInspectionState;
@@ -133,6 +139,10 @@ export function parseCommand(value: unknown): DevtoolsCommand | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const command = value as Record<string, unknown>;
   switch (command.type) {
+    case "network":
+      return parseNetwork(command);
+    case "database":
+      return parseDatabase(command);
     case "openUrl":
       return isText(command.url, MAX_URL_LENGTH) && isText(command.source) && command.source !== ""
         ? { type: "openUrl", url: command.url, source: command.source }

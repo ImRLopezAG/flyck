@@ -58,6 +58,7 @@ flyck prepare: @flyck/device:   native code changed: rebuild the app (nitro-ui i
 <TypeTable
   type={{
     "modules": { type: "\"auto\" | DeviceModuleName[]", default: "\"auto\"", description: <>{"A list of "}<code>{"audio"}</code>{", "}<code>{"clipboard"}</code>{", "}<code>{"file-system"}</code>{", "}<code>{"haptics"}</code>{", "}<code>{"image-picker"}</code>{", "}<code>{"location"}</code>{", "}<code>{"review"}</code>{", or "}<code>{"\"auto\""}</code>{" to link exactly what the code imports."}</> },
+    "audio": { type: "{ backgroundPlayback?: boolean }", default: "{}", description: <>{"With "}<code>{"backgroundPlayback"}</code>{", "}<code>{"flyck setup"}</code>{" adds the iOS audio background mode and the Android media playback service, so opted-in voice players play on in the background. See "}<a href="#background-playback">{"Background playback"}</a>{"."}</> },
     "strict": { type: "boolean", default: "false", description: <>{"A module in the list that nothing imports fails "}<code>{"flyck prepare"}</code>{" (and "}<code>{"--check"}</code>{") instead of warning. The bundle never checks it (a test bundle sees only part of the app)."}</> },
   }}
 />
@@ -176,3 +177,36 @@ timer and live waveform over delete, pause and send), `VoiceLockHint`, and `Voic
 scrubbable waveform with a progress dot, the duration). Pass `colors` and `labels` to restyle it, or
 replace it entirely with your own views fed by the same hooks. The package README,
 `packages/device/README.md`, lists every option and event.
+
+### Background playback
+
+Playback stops with the app unless you opt in. Turn the host wiring on in the plugin options, run
+`flyck setup` and rebuild the app:
+
+```json title="app.json"
+["@flyck/device/plugin", { "modules": ["audio"], "audio": { "backgroundPlayback": true } }]
+```
+
+`flyck setup` adds `audio` to iOS's `UIBackgroundModes`, and on Android the
+`FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `WAKE_LOCK` permissions and a
+`mediaPlayback` foreground service, between markers it removes again when the option goes off.
+The iOS mode stays, because video Picture in Picture uses it too. Then opt each player in:
+
+```tsx
+const player = useVoicePlayer(uri, {
+  backgroundPlayback: { title: "Episode 4", artist: "Flyck", skipIntervalMs: 15_000 },
+  onRemoteCommand: (command, positionMs) => {},
+});
+player.background; // "active", or "notConfigured" / "unsupported" while it plays as before
+player.setBackgroundPlayback(false); // or new details for the controls
+```
+
+An opted-in player plays on with the screen locked or the app in the background, and the lock
+screen, Control Center, media notification, headset and car controls play, pause, seek and skip
+it. It owns those controls from when it plays until it is unloaded, disposed or turned off.
+`onRemoteCommand` runs after the player applied the command and fired `onPlay`, `onPause` or
+`onPlaybackProgress`. On iOS it uses the `playback` category, unless a recorder holds the session,
+and keeps the session through a pause so the lock screen can resume it. On Android it takes lasting
+audio focus and runs a foreground service with a media notification while it plays. Android 12 and
+later refuse to start that service from the background, so a resume from a headset while the app
+is cached plays without it. Artwork is not shown yet.

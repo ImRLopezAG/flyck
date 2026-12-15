@@ -19,7 +19,7 @@ Flyck uses TanStack Router's file routing. The plugin scans `routesDirectory` (d
 | `-helpers.tsx` | Ignored: starts with `routeFileIgnorePrefix` (default `-`) |
 | `modules/greeting.ts` | Ignored when it matches `routeFileIgnorePattern` |
 
-Every route file exports `Route`, made with `createFileRoute` and the route's id:
+Each eager route file exports `Route`, made with `createFileRoute` and the route's id:
 
 ```tsx twoslash
 import { createFileRoute } from "flyck";
@@ -33,6 +33,39 @@ export const Route = createFileRoute("/_tabs/b/$id")({
   },
 });
 ```
+
+## Defer a screen
+
+Keep the route definition in `notes/$id.tsx`. Matching, data loading and native navigation can then use it before the screen component loads.
+
+```tsx
+// src/routes/notes/$id.tsx
+import { createFileRoute } from "flyck";
+
+export const Route = createFileRoute("/notes/$id")({
+  screen: { title: "Note" },
+});
+```
+
+Put the component and its expensive imports in a sibling file with the same route id.
+
+```tsx
+// src/routes/notes/$id.lazy.tsx
+import { createLazyFileRoute } from "flyck";
+import { Route as Note } from "./$id";
+import { NoteEditor } from "../../components/NoteEditor";
+
+export const Route = createLazyFileRoute("/notes/$id")({
+  component: function Editor() {
+    const { id } = Note.useParams();
+    return <NoteEditor id={id} />;
+  },
+});
+```
+
+Nitro UI ships one script. Deferring the editor saves startup work only if no eager module imports it. The editor still contributes to the bundle size. Keep top-level code safe to run before navigation, since preloading can evaluate the module before the screen appears.
+
+Use `$id.lazy.ios.tsx` and `$id.lazy.android.tsx` for different screens. If only one platform has a lazy file, supply a regular route file for the fallback. Keep loaders, guards, params, search validation, navigators, accessories and screen options in the regular route. Escape a literal `lazy` segment with `[lazy]`.
 
 ## Platform variants
 

@@ -57,7 +57,7 @@ Pushing `/notes/42` blurs `/notes` without `onLeave`. Popping fires `onLeave` fo
 
 - `useIsFocused()`: whether this screen is a visible top screen.
 - `useFocusEffect(effect)`: runs `effect` on focus and its cleanup on blur or unmount. Keep `effect` stable with `useCallback`.
-- `usePreventRemove(prevent, onPreventRemove)`: while `prevent` is true, user removal is blocked and each attempt calls `onPreventRemove`. `data.proceed()` approves it later. Needs `navigationFixes`; without them it warns once in development and does not block.
+- `usePreventRemove(prevent, onPreventRemove)` can block router removal. Call `data.proceed()` to approve it later. Blocking native back buttons and swipes requires the navigator’s removal hook. Stock 0.6.0 warns in development and lets native removal proceed.
 - `useBlocker({ shouldBlockFn })`: blocks router navigations.
 
 ```tsx twoslash

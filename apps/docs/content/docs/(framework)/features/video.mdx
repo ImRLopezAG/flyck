@@ -76,10 +76,12 @@ Rebuild the native app and set `pictureInPicture` on the player. Keep it mounted
 
 - On iOS enable the Audio, AirPlay, and Picture in Picture background mode. Use an unmuted clip with the playback audio session. With `controls`, use the system PiP button.
 - On Android 8 or later set `android:supportsPictureInPicture="true"` on the playback activity. Include `screenSize|smallestScreenSize|screenLayout|orientation` in its configuration changes. PiP shrinks the whole activity, so hide other screen controls.
+- `onPictureInPictureChange(active)` runs when the player enters or leaves PiP, whether from `enterPictureInPicture()`, the system button or the system, and `player.current?.pictureInPictureActive` reads it. On Android it hides the controller while active and the window takes the video's shape.
+- While a player is in PiP it keeps playing even if its view leaves the window, such as when its screen is popped. Closing PiP then releases it, as leaving the window would have.
 
 ## On and off screen
 
-- **Leaving the window**, such as when the screen is popped, releases the player and its decoder. Coming back creates the player again at the same position, playing if it was.
+- **Leaving the window**, such as when the screen is popped, releases the player and its decoder, unless it is in picture in picture. Coming back creates the player again at the same position, playing if it was.
 - **Off-screen views** that never appear don't create a player.
 - **On Android**, inline playback outside PiP pauses while the app is in the background and resumes when the app returns.
 - **Audio:** an unmuted video takes audio focus on Android. On iOS it switches the audio session to playback, so it plays with the ring switch on silent; an audio category the app set for something else, such as recording, is left alone. A muted video leaves other apps' audio playing.

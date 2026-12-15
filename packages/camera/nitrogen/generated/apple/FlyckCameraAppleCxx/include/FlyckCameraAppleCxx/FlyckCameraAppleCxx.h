@@ -136,5 +136,17 @@ namespace margelo::nitro::flyck_camera::swift_bridge {
   void listenRejected_Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_(const Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_& promise, std::function<void(const std::exception_ptr&)> listener);
   void resolve_Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_(const Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_& promise, const void* NON_NULL value);
   void listen_Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_(const Promise___FlyckCamera__SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_& promise, std::function<void(const void* NON_NULL)> listener);
+  using Promise_swift__Array_swift__String_ = Promise<swift::Array<swift::String>>;
+  Promise_swift__Array_swift__String_ create_Promise_swift__Array_swift__String_();
+  void reject_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, const void* NON_NULL value);
+  void listen_Promise_swift__Array_swift__String_(const Promise_swift__Array_swift__String_& promise, std::function<void(const void* NON_NULL)> listener);
+  using Promise_swift__String = Promise<swift::String>;
+  Promise_swift__String create_Promise_swift__String();
+  void reject_Promise_swift__String(const Promise_swift__String& promise, std::exception_ptr error);
+  void listenRejected_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const std::exception_ptr&)> listener);
+  void resolve_Promise_swift__String(const Promise_swift__String& promise, const void* NON_NULL value);
+  void listen_Promise_swift__String(const Promise_swift__String& promise, std::function<void(const void* NON_NULL)> listener);
   using Result_bool = Result<bool, margelo::nitro::flyck_camera::swift_bridge::ResultTag>;
 } // namespace margelo::nitro::flyck_camera::swift_bridge

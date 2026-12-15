@@ -387,7 +387,30 @@ export const Route = createFileRoute("/chat/$id")({
 
 The nearest route that sets one wins, and `__root`'s is the default. Without any, foreground notifications show as banners.
 
-`@flyck/notifications/testing` has `simulateNotificationTap(app, url, { action, text })`, and `simulateNotificationTap(renderOptions, url)` for a cold start. It cannot simulate a notification arriving in the foreground, see [Alpha status](/docs/alpha-status). The devtools Linking panel can send a test push to the simulator or emulator.
+### Test foreground delivery
+
+Use a running app from `renderRouter`. For a chat route that asks for a toast when another conversation receives a message, check both the presentation and the tap.
+
+```ts
+import "@flyck/notifications/register";
+import { simulateForegroundNotification } from "@flyck/notifications/testing";
+
+const arrival = await simulateForegroundNotification(app, {
+  title: "New message",
+  url: "/chats/7",
+  data: { chatId: "7" },
+});
+try {
+  expect(arrival.presentation).toBe("toast");
+  expect(await arrival.tapToast()).toBe(true);
+} finally {
+  arrival.dismiss();
+}
+```
+
+The helper runs the focused route's foreground handler and returns `"none"`, `"banner"` or `"toast"` in `presentation`. A missing or throwing handler falls back to `"banner"`. The system banner itself needs a device check. A toast goes into the app's queue. `tapToast()` returns false when there is no toast URL.
+
+For notification actions and replies, use `simulateNotificationTap(app, url, { action, text })`. Use `simulateNotificationTap(renderOptions, url)` for a cold start. The devtools Linking panel can send a test push to the simulator or emulator.
 
 ## Silent pushes
 

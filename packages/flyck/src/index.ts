@@ -8,6 +8,8 @@ export type { AnyFlyck, FlyckOptions } from "./router/createRouter";
 export type { RestoreStateOptions } from "./restore/snapshot";
 export type { InitialUrl, OpenUrlOptions, RouterLinkingOptions, UrlSource } from "./linking/linking";
 export { createFileRoute } from "./router/fileRoute";
+export { createLazyFileRoute } from "./router/lazyRoute";
+export { warmRoute, type WarmLimits } from "./router/warm";
 export { createRootRoute, createRootRouteWithContext, createRoute, RootRoute, Route } from "./router/route";
 export {
   useCanGoBack,

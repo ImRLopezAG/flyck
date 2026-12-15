@@ -12,13 +12,20 @@
 #include <fbjni/fbjni.h>
 #include <stdexcept>
 #include <FlyckAudio/private/JHybridAudioPlayerSpecJavaPart.hpp>
+#include <FlyckAudio/private/JCallback_void_NativeRemoteCommand_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <FlyckAudio/private/JNativeRemoteCommand.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <FlyckAudio/private/JNativePlayerState.hpp>
+#include <FlyckAudio/private/JNativeBackgroundSupport.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <FlyckAudio/private/JNativeNowPlaying.hpp>
 #include <FlyckAudio/private/JHybridAudioPlayerSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -69,7 +76,8 @@ namespace margelo::nitro::audio {
 
   public:
     // Properties
-
+    jni::local_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>> getOnRemoteCommand();
+    void setOnRemoteCommand(const jni::local_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>>& onRemoteCommand);
 
   public:
     // Methods
@@ -81,6 +89,9 @@ namespace margelo::nitro::audio {
     jni::local_ref<JNativePlayerState> state();
     jdouble positionMs();
     jdouble durationMs();
+    jni::local_ref<JNativeBackgroundSupport> backgroundSupport();
+    jni::local_ref<JNativeBackgroundSupport> enableBackground(const jni::local_ref<JNativeNowPlaying>& nowPlaying, jdouble skipIntervalMs);
+    void disableBackground();
 
   public:
     // Constructor and static members

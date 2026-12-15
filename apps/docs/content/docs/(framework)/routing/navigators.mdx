@@ -148,11 +148,10 @@ The router keeps a tree of outlets, one per stack, tab and slot. Router navigati
 
 A stack navigator's stack starts with its layout's index route, so a deep-linked detail has its list beneath it.
 
+Each tabs layout owns its own order and stack outlets. When layouts nest, the nearest tab owns the screen. For example, both `/account/saved` and `/account/es/saved` select the saved tab under `account/{-$locale}`. A cold link to a detail keeps that locale on sibling tab roots.
+
 ## Known limits
 
-Known limits:
-
-- Each tab needs its own layout route (`_tabs/a/route.tsx`), and only one tabs layout per app is supported.
+- Each tab needs its own layout route (`_tabs/a/route.tsx`).
 - A tabs screen can briefly show another tab's content while a load is pending.
-- Optional `{-$param}` segments resolve to the wrong outlet.
-- Transition and tab-press events do not fire. See [Screen options and events](/docs/routing/screen-options-and-events).
+- Transition events are unavailable on stock Nitro UI. Tab press interception needs native support. See [Screen options and events](/docs/routing/screen-options-and-events).

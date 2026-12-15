@@ -67,12 +67,24 @@ describe("flyck/entry tree shaking", () => {
   it("drops the development profiler from a release build and keeps it in development", async () => {
     const release = await bundleEntry({ hasDrawer: false, hasQuery: true, dev: false });
     const development = await bundleEntry({ hasDrawer: false, hasQuery: true, dev: true });
-    for (const marker of ['"flyck.root"', "recordRootRender", "recordStartupMark", "profileNavigations", "js_heapSize"])
+    for (const marker of [
+      '"flyck.root"',
+      "recordRootRender",
+      "recordStartupMark",
+      "profileNavigations",
+      "js_heapSize",
+      "recordPackageRegistration",
+      "timePackageInit",
+      "beginColdStart",
+      "startJsStalls",
+    ])
       expect(release.code).not.toContain(marker);
     expect(release.rendered.some((id) => id.endsWith("kit/perf.ts"))).toBe(false);
     expect(development.rendered.some((id) => id.endsWith("kit/perf.ts"))).toBe(true);
     expect(development.code).toContain('"flyck.root"');
     expect(development.code).toContain("recordStartupMark");
+    expect(development.code).toContain("timePackageInit");
+    expect(development.code).toContain("startJsStalls");
   });
   // perf — end
 

@@ -56,6 +56,8 @@ namespace margelo::nitro::audio {
     std::string toString() override;
 
     // Properties
+    swift::Optional<Callback<void(::FlyckAudio::NativeRemoteCommand, double)>> getOnRemoteCommand();
+    void setOnRemoteCommand(const swift::Optional<Callback<void(::FlyckAudio::NativeRemoteCommand, double)>>& onRemoteCommand);
     // Methods
     Promise<double> load(const swift::String& uri);
     void play();
@@ -65,6 +67,9 @@ namespace margelo::nitro::audio {
     ::FlyckAudio::NativePlayerState state();
     double positionMs();
     double durationMs();
+    ::FlyckAudio::NativeBackgroundSupport backgroundSupport();
+    ::FlyckAudio::NativeBackgroundSupport enableBackground(const ::FlyckAudio::NativeNowPlaying& nowPlaying, double skipIntervalMs);
+    void disableBackground();
     // Constructor
     static ::FlyckAudio::HybridAudioPlayerSpec_cxx constructor();
 

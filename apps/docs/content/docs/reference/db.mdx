@@ -29,11 +29,13 @@ function useSyncStatus(): SyncStatus
 
 ### createOutbox
 
-<ApiMeta kind="function" path="packages/db/src/outbox.ts" line={33} />
+<ApiMeta kind="function" path="packages/db/src/outbox.ts" line={48} />
 
 Collection handlers enqueue JSON data and return after cache submission, without waiting
 for connectivity. Register all handlers at startup, before the queue restores. The server
-must deduplicate context.meta.offlineMutationId. This uses the router's paused-mutation
+must atomically record context.meta.offlineMutationId with the effect and return the
+original success on retries, including after a lost response. Reject changed requests
+for the same key. Acknowledged keys are forgotten locally. This uses the router's paused-mutation
 queue, storage and retry policy, including for online sends; it creates no parallel queue.
 
 ```ts
@@ -49,7 +51,7 @@ function createOutbox<THandlers extends Record<string, Handler<any>>>(options: {
         mutation: { name: string; value: unknown; context: OutboxContext },
       ) => Promise<"retain" | "resolved">);
   onError?: (error: unknown, mutation: { name: string; value: unknown }) => void;
-}): { enqueue<TName extends keyof THandlers & string>(name: TName, value: Parameters<THandlers[TName]>[0]): Promise<void>; dispose(): void; }
+}): { enqueue<TName extends keyof THandlers & string>(name: TName, value: Parameters<THandlers[TName]>[0], options?: { idempotencyKey?: string; }): Promise<void>; dispose(): void; }
 ```
 
 <ApiTable id="createoutbox-options" title="`options`" rows={[{"name":"queryClient","type":"QueryClient","required":true},{"name":"handlers","type":"Record<string, Handler<any>>","required":true},{"name":"id","type":"string","fullType":"string | undefined","required":false},{"name":"conflictPolicy","type":"union","fullType":"\"retain\" | \"server-wins\" | ((error: unknown, mutation: { name: string; value: unknown; context: OutboxContext; }) => Promise<\"retain\" | \"resolved\">) | undefined","description":"HTTP 409/412. Keep failed writes by default. A resolver must finish reconciliation before acknowledging.","required":false},{"name":"onError","type":"function","fullType":"((error: unknown, mutation: { name: string; value: unknown; }) => void) | undefined","description":"Called when a mutation fails for good (after Query's retries). Defaults to console.error.","required":false}]} />
@@ -140,7 +142,7 @@ function mmkvMutationStorage(id = "flyck.offline"): MutationStorage
 
 ### open
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={249} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -190,7 +192,7 @@ async function syncDatabase(db: SyncDatabase, options: { signal?: AbortSignal } 
 
 ### turso
 
-<ApiMeta kind="function" path="packages/db/src/database.ts" line={235} />
+<ApiMeta kind="function" path="packages/db/src/database.ts" line={249} />
 
 Opens local storage; specifying a URL explicitly opts into Turso sync.
 
@@ -243,7 +245,7 @@ interface BundledMigration { … }
 
 ### Database
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={70} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={73} />
 
 Use the callback's database for every operation inside a transaction.
 
@@ -255,7 +257,7 @@ interface Database { … }
 
 ### DatabaseOptions
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={54} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={57} />
 
 ```ts
 interface DatabaseOptions { … }
@@ -265,7 +267,7 @@ interface DatabaseOptions { … }
 
 ### DatabaseSyncStatus
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={63} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={66} />
 
 ```ts
 interface DatabaseSyncStatus { … }
@@ -285,7 +287,7 @@ type MigrationDatabase = Pick<Database, "query" | "exec" | "run" | "transaction"
 
 ### OutboxContext
 
-<ApiMeta kind="interface" path="packages/db/src/outbox.ts" line={22} />
+<ApiMeta kind="interface" path="packages/db/src/outbox.ts" line={35} />
 
 ```ts
 interface OutboxContext { … }
@@ -295,7 +297,7 @@ interface OutboxContext { … }
 
 ### Row
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={53} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={56} />
 
 ```ts
 type Row = Record<string, SQLValue>
@@ -303,7 +305,7 @@ type Row = Record<string, SQLValue>
 
 ### RunResult
 
-<ApiMeta kind="interface" path="packages/db/src/database.ts" line={59} />
+<ApiMeta kind="interface" path="packages/db/src/database.ts" line={62} />
 
 ```ts
 interface RunResult { … }
@@ -313,7 +315,7 @@ interface RunResult { … }
 
 ### SQLValue
 
-<ApiMeta kind="type" path="packages/db/src/database.ts" line={52} />
+<ApiMeta kind="type" path="packages/db/src/database.ts" line={55} />
 
 ```ts
 type SQLValue = null | string | number | bigint | ArrayBuffer | Uint8Array

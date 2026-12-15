@@ -2,7 +2,7 @@ import "../../test/register";
 import { describe, expect, it } from "vite-plus/test";
 import { createRouter, type AnyFlyck } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
-import { createEntryFinder, createScreenViewReader } from "./screenView";
+import { createEntryFinder, createScreenViewReader, hostMatches } from "./screenView";
 
 function setup() {
   const root = createRootRoute();
@@ -77,4 +77,32 @@ describe("a screen's entry for its options", () => {
     expect(keys(router)).not.toContain(popped);
     expect(find(stack(), popped)).toBe(entry);
   });
+});
+
+it("only falls back to loaded screens in the focused tabs layout", async () => {
+  const router = setup();
+  await router.load();
+  const entry = router.outlets.snapshot().outlets.main![0]!;
+  const sibling = { ...entry, matches: [{ routeId: "/account/news" }] };
+  const snapshot = { focused: "saved", outlets: { main: [entry], saved: [], news: [sibling] } };
+  expect(hostMatches(snapshot, ["saved", "news"])).toBe(sibling.matches);
+  expect(hostMatches(snapshot, ["saved"])).toBeUndefined();
+});
+
+it("renders a nested tab's matches in its enclosing tab on a direct launch", async () => {
+  const root = createRootRoute({ navigator: "tabs" } as never);
+  const home = createRoute({ getParentRoute: () => root, path: "home" });
+  const account = createRoute({ getParentRoute: () => root, path: "account" });
+  const mail = createRoute({ getParentRoute: () => account, path: "mail", navigator: "tabs" });
+  const inbox = createRoute({ getParentRoute: () => mail, path: "inbox" });
+  const sent = createRoute({ getParentRoute: () => mail, path: "sent" });
+  const routeTree = root.addChildren([home, account.addChildren([mail.addChildren([inbox, sent])])]);
+  const router = createRouter({ routeTree, initialHref: "/account/mail/sent" } as never) as AnyFlyck;
+  await router.load();
+  const snapshot = router.outlets.snapshot();
+  expect(snapshot.focused).toBe(sent.id);
+  const key = snapshot.outlets[account.id]![0]!.nativeKey;
+  const read = createScreenViewReader(router.outlets, key, [[inbox.id, sent.id]], router.nativeLayout);
+  expect(read().matches?.at(-1)?.routeId).toBe(sent.id);
+  router.disconnect();
 });

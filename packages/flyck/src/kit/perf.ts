@@ -1,6 +1,6 @@
-// Development profiling: a bounded, live-only stream of typed numeric samples with closed labels.
+// Development profiling: a bounded, in-memory stream of typed numeric samples with closed labels.
 // It never carries URLs, SQL, parameters, payloads, headers or user identifiers, never persists and
-// never reaches a telemetry vendor. Every probe is dormant until a consumer observes the stream, and
+// never reaches a telemetry vendor. Stall probes also run during cold start. All
 // call sites guard on `__DEV__` so release bundles drop them.
 import type { AnyRouteMatch } from "@tanstack/router-core";
 import { isRedirectState } from "../history/outletHistory";
@@ -27,7 +27,60 @@ export type StartupMark = "bundleLoad" | "splash" | "firstDraw" | "processToFirs
  * Measurements flyck cannot take on this host, reported instead of a made-up number. `frameTime`
  * is display callback timing, `gpuTime` GPU work and `presentTime` when a frame reached the display.
  */
-export type UnavailableMetric = "frameTime" | "gpuTime" | "presentTime" | "processMemory" | "jsHeap" | "processStart";
+export type UnavailableMetric =
+  | "frameTime"
+  | "gpuTime"
+  | "presentTime"
+  | "processMemory"
+  | "jsHeap"
+  | "processStart"
+  | "jsStall"
+  | "mainThreadStall";
+/**
+ * How a JS stall lines up with what the native watchdog measured on its own clock over the same
+ * span. Overlap is timing, not cause: either thread may have been waiting on the other.
+ * - `nativeMainOverlap`: the main thread was also observed blocked during the stall.
+ * - `nativeSchedulerOverlap`: the main thread was not, but the watchdog's own thread ran late, so
+ *   the process or device was not scheduling threads on time (CPU contention, suspension).
+ * - `noNativeStall`: the watchdog covered the whole stall and saw neither kind of delay.
+ * - `nativeUnobserved`: no native coverage for the stall, or the window it fell in dropped episodes.
+ */
+export type StallAttribution = "nativeMainOverlap" | "nativeSchedulerOverlap" | "noNativeStall" | "nativeUnobserved";
+/** When the stall was detected: before the first draw, while a navigation was pending, or otherwise. */
+export type StallPhase = "startup" | "navigation" | "steady";
+/** First-party packages whose initialization flyck times; any other extension is `(other)`. */
+export const PERF_PACKAGES = [
+  "flyck:splash",
+  "flyck:capabilities",
+  "@flyck/activity",
+  "@flyck/auth",
+  "@flyck/camera",
+  "@flyck/db",
+  "@flyck/device",
+  "@flyck/devtools",
+  "@flyck/env",
+  "@flyck/flags",
+  "@flyck/forms",
+  "@flyck/i18n",
+  "@flyck/image",
+  "@flyck/list",
+  "@flyck/notifications",
+  "@flyck/permissions",
+  "@flyck/purchases",
+  "@flyck/share",
+  "@flyck/splash",
+  "@flyck/spotlight",
+  "@flyck/style",
+  "@flyck/tasks",
+  "@flyck/telemetry",
+  "@flyck/ui",
+  "@flyck/updates",
+  "@flyck/video",
+  "(other)",
+] as const;
+export type PerfPackage = (typeof PERF_PACKAGES)[number];
+/** `register`: its extension was defined. `bootstrap` and `connect`: its synchronous hook ran. */
+export type PackageInitPhase = "register" | "bootstrap" | "connect";
 /**
  * `platformUnsupported`: the OS has no public API for it. `osTooOld`: a newer OS version has one.
  * The others: no native probe installed, its module missing, or the runtime failed to provide it.
@@ -129,6 +182,62 @@ export type PerfSample = Base &
         /** GPU time charged to the process during the window; not per frame. */
         gpuMs: number;
       }
+    | {
+        kind: "package";
+        source: "js";
+        package: PerfPackage;
+        phase: "register";
+        /** When the extension was defined, since flyck's modules evaluated. */
+        atMs: number;
+        /**
+         * Since the previous registration (or flyck's modules, for the first). It covers every
+         * module evaluated in between, which is mostly, not only, this package's own modules.
+         */
+        sincePreviousMs: number;
+      }
+    | {
+        kind: "package";
+        source: "js";
+        package: PerfPackage;
+        phase: "bootstrap" | "connect";
+        /** The synchronous hook's duration on the JS thread; work it starts asynchronously is not in it. */
+        durationMs: number;
+      }
+    | {
+        kind: "stall";
+        source: "native";
+        thread: "main";
+        /** One watchdog window that observed at least one episode; quiet windows are not reported. */
+        windowMs: number;
+        probes: number;
+        thresholdMs: number;
+        /** Main thread episodes: a probe waited at least `thresholdMs`. Lower bounds on blocking. */
+        stalls: number;
+        maxStallMs: number;
+        totalStallMs: number;
+        /** The watchdog's own thread ran at least `thresholdMs` late. */
+        schedulerDelays: number;
+        maxSchedulerDelayMs: number;
+      }
+    | {
+        kind: "stall";
+        source: "js";
+        thread: "js";
+        /** One window with at least one JS timer that ran `thresholdMs` or more late. */
+        windowMs: number;
+        thresholdMs: number;
+        stalls: number;
+        maxStallMs: number;
+        totalStallMs: number;
+        /** Stalls by how they line up with the native watchdog; they add up to `stalls`. */
+        nativeMainOverlap: number;
+        nativeSchedulerOverlap: number;
+        noNativeStall: number;
+        nativeUnobserved: number;
+        /** The longest stall's attribution and phase. */
+        longestAttribution: StallAttribution;
+        longestPhase: StallPhase;
+      }
     | { kind: "unavailable"; source: PerfSource; metric: UnavailableMetric; reason: UnavailableReason }
   );
 
@@ -164,7 +273,19 @@ const UNAVAILABLE_METRICS: readonly UnavailableMetric[] = [
   "processMemory",
   "jsHeap",
   "processStart",
+  "jsStall",
+  "mainThreadStall",
 ];
+const ATTRIBUTIONS: readonly StallAttribution[] = [
+  "nativeMainOverlap",
+  "nativeSchedulerOverlap",
+  "noNativeStall",
+  "nativeUnobserved",
+];
+const STALL_PHASES: readonly StallPhase[] = ["startup", "navigation", "steady"];
+/** A closed package label: first-party names as they are, anything else `(other)`. */
+export const perfPackage = (name: unknown): PerfPackage =>
+  oneOf(PERF_PACKAGES, name) && name !== "(other)" ? name : "(other)";
 const UNAVAILABLE_REASONS: readonly UnavailableReason[] = [
   "noNativeProbe",
   "unsupportedRuntime",
@@ -290,6 +411,79 @@ export function sanitizePerf(input: unknown): PerfInput | undefined {
         return undefined;
       return { kind: "gpu", source: "native", measure: "frameGpuDuration", windowMs, frames, meanMs, maxMs };
     }
+    case "package": {
+      if (value.source !== "js") return undefined;
+      const label = perfPackage(value.package);
+      if (value.phase === "register") {
+        const atMs = amount(value.atMs);
+        const sincePreviousMs = amount(value.sincePreviousMs);
+        if (atMs === undefined || sincePreviousMs === undefined) return undefined;
+        return { kind: "package", source: "js", package: label, phase: "register", atMs, sincePreviousMs };
+      }
+      const durationMs = amount(value.durationMs);
+      if (durationMs === undefined || !oneOf(["bootstrap", "connect"], value.phase)) return undefined;
+      return { kind: "package", source: "js", package: label, phase: value.phase, durationMs };
+    }
+    case "stall": {
+      const windowMs = amount(value.windowMs);
+      const thresholdMs = amount(value.thresholdMs);
+      const stalls = count(value.stalls);
+      const maxStallMs = amount(value.maxStallMs);
+      const totalStallMs = amount(value.totalStallMs);
+      if (windowMs === undefined || thresholdMs === undefined || stalls === undefined) return undefined;
+      if (maxStallMs === undefined || totalStallMs === undefined || totalStallMs < maxStallMs) return undefined;
+      if (value.source === "native" && value.thread === "main") {
+        const probes = count(value.probes);
+        const schedulerDelays = count(value.schedulerDelays);
+        const maxSchedulerDelayMs = amount(value.maxSchedulerDelayMs);
+        if (probes === undefined || schedulerDelays === undefined || maxSchedulerDelayMs === undefined)
+          return undefined;
+        if (stalls + schedulerDelays === 0) return undefined;
+        return {
+          kind: "stall",
+          source: "native",
+          thread: "main",
+          windowMs,
+          probes,
+          thresholdMs,
+          stalls,
+          maxStallMs,
+          totalStallMs,
+          schedulerDelays,
+          maxSchedulerDelayMs,
+        };
+      }
+      if (value.source !== "js" || value.thread !== "js" || stalls === 0) return undefined;
+      const nativeMainOverlap = count(value.nativeMainOverlap);
+      const nativeSchedulerOverlap = count(value.nativeSchedulerOverlap);
+      const noNativeStall = count(value.noNativeStall);
+      const nativeUnobserved = count(value.nativeUnobserved);
+      if (
+        nativeMainOverlap === undefined ||
+        nativeSchedulerOverlap === undefined ||
+        noNativeStall === undefined ||
+        nativeUnobserved === undefined ||
+        nativeMainOverlap + nativeSchedulerOverlap + noNativeStall + nativeUnobserved !== stalls
+      )
+        return undefined;
+      if (!oneOf(ATTRIBUTIONS, value.longestAttribution) || !oneOf(STALL_PHASES, value.longestPhase)) return undefined;
+      return {
+        kind: "stall",
+        source: "js",
+        thread: "js",
+        windowMs,
+        thresholdMs,
+        stalls,
+        maxStallMs,
+        totalStallMs,
+        nativeMainOverlap,
+        nativeSchedulerOverlap,
+        noNativeStall,
+        nativeUnobserved,
+        longestAttribution: value.longestAttribution,
+        longestPhase: value.longestPhase,
+      };
+    }
     case "unavailable":
       if (!oneOf(["js", "native"], value.source)) return undefined;
       if (!oneOf(UNAVAILABLE_METRICS, value.metric)) return undefined;
@@ -303,6 +497,9 @@ export function sanitizePerf(input: unknown): PerfInput | undefined {
 const listeners = new Set<(sample: PerfSample) => void>();
 /** Startup happens before any inspector connects; its few marks are kept and replayed to each observer. */
 const startup = new Map<string, PerfSample>();
+/** Cold start package timings and stalls, kept in order up to `PERF_EARLY_MAX` and replayed likewise. */
+const early: PerfSample[] = [];
+let earlyDropped = 0;
 let nextId = 0;
 
 // native — begin
@@ -328,6 +525,13 @@ export interface NativePerfProbe {
    * idempotent stop that releases `report`.
    */
   observeGpu?(windowMs: number, report: (window: unknown) => void): () => void;
+  /**
+   * Starts the native main thread watchdog, reporting every window as `{ startMs, endMs, probes,
+   * probeIntervalMs, thresholdMs, stalls, maxStallMs, totalStallMs, schedulerDelays,
+   * maxSchedulerDelayMs, episodes: { kind, startMs, endMs }[] }` in Unix milliseconds on the
+   * native clock. Probes without it leave JS stalls unattributed. Returns an idempotent stop.
+   */
+  observeMainThread?(windowMs: number, report: (window: unknown) => void): () => void;
 }
 type GpuCapability = { status: "supported"; measure: GpuMeasure } | { status: UnavailableReason };
 let probeLoader: (() => NativePerfProbe | undefined) | undefined;
@@ -421,8 +625,13 @@ function release(stop: (() => void) | undefined) {
   }
 }
 
-/** Display callbacks and GPU windows run only while someone observes and a probe is installed. */
+/**
+ * Display callbacks and GPU windows run only while someone observes and a probe is installed.
+ * Stall detection also runs during the bounded cold start window, so startup evidence exists
+ * before any inspector connects; it stops with the last observer once that window has closed.
+ */
 function syncDisplay() {
+  syncStalls();
   const wanted = listeners.size > 0 && isDevelopment() && probeLoader !== undefined;
   if (!wanted) {
     const stops = [stopDisplay, stopGpu];
@@ -473,6 +682,342 @@ function uninstallProbe() {
 }
 // native — end
 
+// stalls — begin
+/** How often the JS stall detector's timer is due, and how late it must run to count as a stall. */
+export const PERF_STALL_PROBE_MS = 50;
+export const PERF_STALL_THRESHOLD_MS = 50;
+/** Bounds: stalls kept per JS window, JS windows awaiting native coverage, native windows and episodes kept. */
+const STALLS_PER_WINDOW = 32;
+const PENDING_WINDOWS = 4;
+const NATIVE_WINDOWS = 16;
+const NATIVE_EPISODES = 16;
+/** How long a JS window waits for native coverage before its stalls count as unobserved. */
+const SETTLE_MS = 3 * PERF_DISPLAY_WINDOW_MS;
+
+interface Span {
+  start: number;
+  end: number;
+}
+interface JsStall extends Span {
+  phase: StallPhase;
+}
+interface JsWindow extends Span {
+  stalls: JsStall[];
+  /** Stalls past the per-window bound; counted, not attributed. */
+  dropped: number;
+}
+interface NativeWindow extends Span {
+  /** The platform kept fewer episodes than it counted, so a missing overlap proves nothing. */
+  truncated: boolean;
+  main: Span[];
+  scheduler: Span[];
+}
+
+let jsDetector: ReturnType<typeof startJsStalls>;
+let stopMainThread: (() => void) | undefined;
+const pendingWindows: JsWindow[] = [];
+const nativeWindows: NativeWindow[] = [];
+/** Routers with a navigation in flight, tracked whether or not anyone observes. */
+let pendingNavigations = 0;
+let firstDrawn = false;
+
+const stallPhase = (): StallPhase => (!firstDrawn ? "startup" : pendingNavigations > 0 ? "navigation" : "steady");
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/**
+ * Runs a chained timer on the JS thread and counts each run at least `PERF_STALL_THRESHOLD_MS`
+ * later than due. A late timer means the JS thread did not get to it: busy with other work, or
+ * waiting on something it called. Returns undefined when this runtime has no timers.
+ */
+function startJsStalls() {
+  const set = (globalThis as { setTimeout?: (run: () => void, ms: number) => unknown }).setTimeout;
+  const clear = (globalThis as { clearTimeout?: (handle: unknown) => void }).clearTimeout;
+  if (typeof set !== "function" || typeof clear !== "function") return undefined;
+  let window: JsWindow = { start: Date.now(), end: 0, stalls: [], dropped: 0 };
+  let due = window.start + PERF_STALL_PROBE_MS;
+  let live = true;
+  const flush = (at: number) => {
+    const closed = window;
+    window = { start: at, end: 0, stalls: [], dropped: 0 };
+    closeJsWindow({ ...closed, end: at });
+  };
+  const tick = () => {
+    if (!live) return;
+    const at = Date.now();
+    if (at - due >= PERF_STALL_THRESHOLD_MS) {
+      if (window.stalls.length < STALLS_PER_WINDOW) window.stalls.push({ start: due, end: at, phase: stallPhase() });
+      else window.dropped++;
+    }
+    if (at - window.start >= PERF_DISPLAY_WINDOW_MS) flush(at);
+    else settle();
+    if (!live) return;
+    due = at + PERF_STALL_PROBE_MS;
+    handle = set(tick, PERF_STALL_PROBE_MS);
+  };
+  let handle = set(tick, PERF_STALL_PROBE_MS);
+  return {
+    flush,
+    stop() {
+      if (!live) return;
+      live = false;
+      clear(handle);
+      flush(Date.now());
+    },
+  };
+}
+
+function closeJsWindow(window: JsWindow) {
+  if (window.stalls.length + window.dropped > 0) pendingWindows.push(window);
+  // Bounded: the oldest is attributed with whatever coverage has arrived.
+  while (pendingWindows.length > PENDING_WINDOWS) emitJsWindow(pendingWindows.shift()!);
+  settle();
+}
+
+/** Attributes the JS windows native coverage has caught up with, or that waited long enough. */
+function settle(force = false) {
+  const at = Date.now();
+  while (pendingWindows.length > 0) {
+    const window = pendingWindows[0]!;
+    const coveredTo = nativeWindows.at(-1)?.end ?? -Infinity;
+    const waiting = stopMainThread !== undefined && coveredTo < window.end && at - window.end < SETTLE_MS;
+    if (waiting && !force) return;
+    pendingWindows.shift();
+    emitJsWindow(window);
+  }
+}
+
+const overlaps = (a: Span, b: Span) => a.start < b.end && a.end > b.start;
+/** Whether consecutive native windows reach from the stall's start to its end. */
+function covered(stall: Span, windows: readonly NativeWindow[]): boolean {
+  let reach = stall.start;
+  for (const window of windows) {
+    if (window.end < reach) continue;
+    // Never infer quiet time before the first native observation. Allow millisecond
+    // rounding only when joining consecutive native windows.
+    if (window.start > reach + (reach === stall.start ? 0 : 1)) return false;
+    reach = window.end;
+    if (reach >= stall.end) return true;
+  }
+  return false;
+}
+function attribute(stall: Span): StallAttribution {
+  const windows = nativeWindows.filter((window) => window.end >= stall.start && window.start <= stall.end);
+  if (windows.some((window) => window.main.some((episode) => overlaps(episode, stall)))) return "nativeMainOverlap";
+  if (windows.some((window) => window.scheduler.some((episode) => overlaps(episode, stall))))
+    return "nativeSchedulerOverlap";
+  if (!covered(stall, windows) || windows.some((window) => window.truncated)) return "nativeUnobserved";
+  return "noNativeStall";
+}
+
+function emitJsWindow(window: JsWindow) {
+  const counts: Record<StallAttribution, number> = {
+    nativeMainOverlap: 0,
+    nativeSchedulerOverlap: 0,
+    noNativeStall: 0,
+    nativeUnobserved: window.dropped,
+  };
+  let longest: { stall: JsStall; attribution: StallAttribution } | undefined;
+  let total = 0;
+  for (const stall of window.stalls) {
+    const attribution = attribute(stall);
+    counts[attribution]++;
+    const duration = stall.end - stall.start;
+    total += duration;
+    if (longest === undefined || duration > longest.stall.end - longest.stall.start) longest = { stall, attribution };
+  }
+  if (longest === undefined) return;
+  recordPerf({
+    kind: "stall",
+    source: "js",
+    thread: "js",
+    windowMs: window.end - window.start,
+    thresholdMs: PERF_STALL_THRESHOLD_MS,
+    stalls: window.stalls.length + window.dropped,
+    maxStallMs: longest.stall.end - longest.stall.start,
+    totalStallMs: total,
+    ...counts,
+    longestAttribution: longest.attribution,
+    longestPhase: longest.stall.phase,
+  });
+}
+
+/** Reads a native watchdog window; anything malformed is ignored and leaves no coverage. */
+function onNativeWindow(input: unknown) {
+  if (typeof input !== "object" || input === null) return;
+  const value = input as Record<string, unknown>;
+  const { startMs, endMs, probeIntervalMs, episodes } = value;
+  const stalls = count(value.stalls);
+  const schedulerDelays = count(value.schedulerDelays);
+  if (!finite(startMs) || !finite(endMs) || endMs < startMs || !Array.isArray(episodes)) return;
+  if (stalls === undefined || schedulerDelays === undefined || !finite(probeIntervalMs) || probeIntervalMs <= 0) return;
+  const main: Span[] = [];
+  const scheduler: Span[] = [];
+  for (const episode of episodes.slice(0, NATIVE_EPISODES)) {
+    const { kind, startMs: start, endMs: end } = (episode ?? {}) as Record<string, unknown>;
+    if (!finite(start) || !finite(end) || end < start) continue;
+    if (kind === "mainThread") main.push({ start, end });
+    else if (kind === "scheduler") scheduler.push({ start, end });
+  }
+  nativeWindows.push({
+    start: startMs,
+    end: endMs,
+    truncated: main.length < stalls || scheduler.length < schedulerDelays,
+    main,
+    scheduler,
+  });
+  if (nativeWindows.length > NATIVE_WINDOWS) nativeWindows.shift();
+  recordPerf({
+    kind: "stall",
+    source: "native",
+    thread: "main",
+    windowMs: endMs - startMs,
+    probes: value.probes,
+    thresholdMs: value.thresholdMs,
+    stalls,
+    maxStallMs: value.maxStallMs,
+    totalStallMs: value.totalStallMs,
+    schedulerDelays,
+    maxSchedulerDelayMs: value.maxSchedulerDelayMs,
+  } as PerfInput);
+  settle();
+}
+
+/** Stall detection runs while observed or during cold start; the native half needs a probe with a watchdog. */
+function syncStalls() {
+  const wanted = isDevelopment() && (listeners.size > 0 || coldStart === "open");
+  if (!wanted) {
+    const stopJs = jsDetector?.stop.bind(jsDetector);
+    const stopNative = stopMainThread;
+    jsDetector = undefined;
+    stopMainThread = undefined;
+    // The JS detector flushes its partial window first, then everything pending is attributed.
+    release(stopJs);
+    release(stopNative);
+    settle(true);
+    nativeWindows.length = 0;
+    return;
+  }
+  jsDetector ??= startJsStalls();
+  if (probeLoader === undefined) {
+    const stop = stopMainThread;
+    stopMainThread = undefined;
+    release(stop);
+    return;
+  }
+  const native = loadedProbe();
+  if (stopMainThread !== undefined || native == null || typeof native.observeMainThread !== "function") return;
+  let live = true;
+  try {
+    const stop = native.observeMainThread(PERF_DISPLAY_WINDOW_MS, (window) => {
+      // The platform may deliver a window already in flight when it stops.
+      if (live) onNativeWindow(window);
+    });
+    stopMainThread = () => {
+      live = false;
+      stop?.();
+    };
+  } catch {
+    // A failing start leaves JS stalls unattributed.
+  }
+}
+
+/** Why stall detection, or its native half, is not running. */
+function stallGaps(): PerfInput[] {
+  const gaps: PerfInput[] = [];
+  if (jsDetector === undefined)
+    gaps.push({ kind: "unavailable", source: "js", metric: "jsStall", reason: "unsupportedRuntime" });
+  if (stopMainThread === undefined)
+    gaps.push({ kind: "unavailable", source: "native", metric: "mainThreadStall", reason: nativeGap() });
+  return gaps;
+}
+// stalls — end
+
+// cold start — begin
+/** The cold start window closes this long after the first draw, and never later than the cap after opening. */
+export const PERF_COLD_START_SETTLE_MS = 2_000;
+export const PERF_COLD_START_MAX_MS = 20_000;
+/** At most this many cold start samples (package timings, stalls) are kept for late observers. */
+export const PERF_EARLY_MAX = 64;
+let coldStart: "pending" | "open" | "closed" = "pending";
+let coldStartDeadline = 0;
+let coldStartTimer: unknown;
+
+function scheduleColdStartEnd(delayMs: number) {
+  const set = (globalThis as { setTimeout?: (run: () => void, ms: number) => unknown }).setTimeout;
+  const clear = (globalThis as { clearTimeout?: (handle: unknown) => void }).clearTimeout;
+  if (typeof set !== "function" || typeof clear !== "function") return;
+  if (coldStartTimer !== undefined) clear(coldStartTimer);
+  coldStartTimer = set(endColdStart, Math.max(0, delayMs));
+}
+
+/**
+ * Opens the cold start window: stall detection runs and package timings and stalls are kept, up
+ * to `PERF_EARLY_MAX`, for observers that connect later. Opens once per process; a no-op in release.
+ */
+export function beginColdStart(): void {
+  if (!isDevelopment() || coldStart !== "pending") return;
+  coldStart = "open";
+  coldStartDeadline = Date.now() + PERF_COLD_START_MAX_MS;
+  scheduleColdStartEnd(PERF_COLD_START_MAX_MS);
+  syncDisplay();
+}
+
+function endColdStart() {
+  if (coldStart !== "open") return;
+  const clear = (globalThis as { clearTimeout?: (handle: unknown) => void }).clearTimeout;
+  if (coldStartTimer !== undefined) clear?.(coldStartTimer);
+  coldStartTimer = undefined;
+  // Include the partial JS window before closing the replay buffer.
+  jsDetector?.flush(Date.now());
+  settle(true);
+  for (const gap of stallGaps()) recordPerf(gap);
+  coldStart = "closed";
+  syncDisplay();
+}
+
+function noteFirstDraw() {
+  firstDrawn = true;
+  if (coldStart === "open") scheduleColdStartEnd(Math.min(PERF_COLD_START_SETTLE_MS, coldStartDeadline - Date.now()));
+}
+
+/** Whether `input` belongs to the bounded cold start record. */
+const isEarly = (input: PerfInput) =>
+  coldStart === "open" &&
+  (input.kind === "package" ||
+    input.kind === "stall" ||
+    (input.kind === "unavailable" && (input.metric === "jsStall" || input.metric === "mainThreadStall")));
+// cold start — end
+
+// packages — begin
+let lastRegistration: number | undefined;
+/** Records that a package's extension was defined. Opens the cold start window on first use. */
+export function recordPackageRegistration(name: string): void {
+  if (!isDevelopment()) return;
+  beginColdStart();
+  const atMs = Math.max(0, now() - bundleStart);
+  recordPerf({
+    kind: "package",
+    source: "js",
+    package: perfPackage(name),
+    phase: "register",
+    atMs,
+    sincePreviousMs: Math.max(0, atMs - (lastRegistration ?? 0)),
+  });
+  lastRegistration = atMs;
+}
+
+/** Runs a package's synchronous `bootstrap` or `connect` hook and records how long it took. */
+export function timePackageInit<T>(name: string, phase: "bootstrap" | "connect", run: () => T): T {
+  if (!isDevelopment()) return run();
+  const start = now();
+  try {
+    return run();
+  } finally {
+    recordPerf({ kind: "package", source: "js", package: perfPackage(name), phase, durationMs: now() - start });
+  }
+}
+// packages — end
+
 /** Whether a consumer is observing; probes skip their timing work otherwise. */
 export const perfActive = () => listeners.size > 0 && isDevelopment();
 
@@ -480,11 +1025,14 @@ export const perfActive = () => listeners.size > 0 && isDevelopment();
 export function recordPerf(input: PerfInput): void {
   if (!isDevelopment()) return;
   const isStartup = input.kind === "startup" || (input.kind === "unavailable" && input.metric === "processStart");
-  if (!isStartup && listeners.size === 0) return;
+  const keep = !isStartup && isEarly(input);
+  if (!isStartup && !keep && listeners.size === 0) return;
   const clean = sanitizePerf(input);
   if (clean === undefined) return;
   const sample = { ...clean, id: ++nextId, at: Date.now() } as PerfSample;
   if (isStartup) startup.set(sample.kind === "startup" ? `${sample.source}:${sample.mark}` : "processStart", sample);
+  else if (keep && early.length < PERF_EARLY_MAX) early.push(sample);
+  else if (keep) earlyDropped++;
   for (const listener of listeners) {
     try {
       listener(sample);
@@ -503,7 +1051,7 @@ export function observePerf(listener: (sample: PerfSample) => void): () => void 
   const own = (sample: PerfSample) => listener(sample);
   listeners.add(own);
   syncDisplay();
-  for (const sample of startup.values()) {
+  for (const sample of [...startup.values(), ...early].sort((a, b) => a.id - b.id)) {
     try {
       own(sample);
     } catch {
@@ -516,11 +1064,25 @@ export function observePerf(listener: (sample: PerfSample) => void): () => void 
   };
 }
 
-/** Forgets the recorded startup marks, observers and native probe. For tests. */
+/** How many cold start samples were not kept because the bound was reached. */
+export const perfEarlyDropped = () => earlyDropped;
+
+/** Forgets the recorded startup marks, cold start record, observers and native probe. For tests. */
 export function resetPerf(): void {
   listeners.clear();
   startup.clear();
+  early.length = 0;
+  earlyDropped = 0;
+  const clear = (globalThis as { clearTimeout?: (handle: unknown) => void }).clearTimeout;
+  if (coldStartTimer !== undefined) clear?.(coldStartTimer);
+  coldStartTimer = undefined;
+  coldStart = "pending";
   uninstallProbe();
+  pendingWindows.length = 0;
+  nativeWindows.length = 0;
+  pendingNavigations = 0;
+  firstDrawn = false;
+  lastRegistration = undefined;
 }
 
 const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -532,6 +1094,7 @@ const bundleStart = /* @__PURE__ */ now();
 export function recordStartupMark(mark: "bundleLoad" | "splash" | "firstDraw"): void {
   if (!isDevelopment()) return;
   recordPerf({ kind: "startup", source: "js", mark, durationMs: Math.max(0, now() - bundleStart) });
+  if (mark === "firstDraw") noteFirstDraw();
 }
 // startup — end
 
@@ -563,6 +1126,13 @@ const outcomeOf = (matches: readonly NavigationMatch[], redirected: boolean): Na
 export function profileNavigations(router: NavigationRouter): () => void {
   if (!isDevelopment()) return () => {};
   let current: { start: number; redirected: boolean; routeId: string } | undefined;
+  // Stall phases need to know a navigation is in flight even while nobody observes.
+  let navigating = false;
+  const settled = () => {
+    if (!navigating) return;
+    navigating = false;
+    pendingNavigations--;
+  };
   const end = (outcome: NavigationOutcome, routeId: string) => {
     const started = current;
     current = undefined;
@@ -570,6 +1140,10 @@ export function profileNavigations(router: NavigationRouter): () => void {
       recordPerf({ kind: "navigation", source: "js", routeId, outcome, durationMs: now() - started.start });
   };
   const stopStart = router.subscribe("onBeforeNavigate", ({ toLocation }) => {
+    if (!navigating) {
+      navigating = true;
+      pendingNavigations++;
+    }
     if (!perfActive()) {
       current = undefined;
       return;
@@ -584,6 +1158,7 @@ export function profileNavigations(router: NavigationRouter): () => void {
     current = { start: now(), redirected: false, routeId: "(pending)" };
   });
   const stopEnd = router.subscribe("onResolved", () => {
+    settled();
     if (current === undefined) return;
     const matches = router.state.matches;
     end(outcomeOf(matches, current.redirected), matches.at(-1)?.routeId ?? "(unknown)");
@@ -594,6 +1169,7 @@ export function profileNavigations(router: NavigationRouter): () => void {
     stopped = true;
     stopStart();
     stopEnd();
+    settled();
     if (current !== undefined) end("cancelled", current.routeId);
   };
 }
@@ -708,6 +1284,7 @@ function sampleMetrics(
     metric: "presentTime",
     reason: native == null ? nativeGap() : "platformUnsupported",
   });
+  for (const gap of stallGaps()) recordPerf(gap);
 }
 
 /** Register the optional telemetry bridge through the kit’s existing runtime sampler. */

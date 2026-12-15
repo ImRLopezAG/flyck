@@ -52,9 +52,17 @@
 #include <NitroUIRenderer/private/AnimationCurve-Swift.hpp>
 #include <NitroModules/Callback.hpp>
 #include <NitroModules/Result.hpp>
-#include <FlyckUi/private/HybridControlButtonSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/HybridAdaptiveNavigationSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/NavigationPresentation-Swift.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
+#include <FlyckUi/private/NavigationDestination-Swift.hpp>
+#include <FlyckUi/private/HybridWindowPostureSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/FoldOrientation-Swift.hpp>
+#include <FlyckUi/private/FoldState-Swift.hpp>
+#include <FlyckUi/private/WindowFold-Swift.hpp>
+#include <FlyckUi/private/SwiftContainer_swift__Array___FlyckUi__WindowFold_-Swift.hpp>
+#include <FlyckUi/private/HybridControlButtonSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/ControlMenuAction-Swift.hpp>
 #include <FlyckUi/private/HybridControlContextMenuSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridControlSegmentedSpec_cxx-Swift.hpp>
@@ -77,6 +85,8 @@
 #include <FlyckUi/private/HybridHostingProbeSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HostingToolkit-Swift.hpp>
 #include <FlyckUi/private/HostingTimings-Swift.hpp>
+#include <FlyckUi/private/HybridControlInputRegionSpec_cxx-Swift.hpp>
+#include <FlyckUi/private/ControlInputShortcut-Swift.hpp>
 #include <FlyckUi/private/HybridIosColorPickerSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridIosGaugeSpec_cxx-Swift.hpp>
 #include <FlyckUi/private/HybridIosDisclosureSpec_cxx-Swift.hpp>

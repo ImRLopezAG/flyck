@@ -66,7 +66,7 @@ Run `flyck setup` after adding a task. It writes `BGTaskSchedulerPermittedIdenti
 
 ## Finish work after backgrounding
 
-`finishInBackground(work)` keeps work running after the user leaves the app. It uses `beginBackgroundTask` on iOS (about 30 seconds) and expedited WorkManager on Android. The signal aborts when the time runs out.
+Use `finishInBackground(work)` for a short operation already in progress when the user leaves the app. iOS grants background time with `beginBackgroundTask` (about 30 seconds). Android requests expedited WorkManager work when the Activity stops. During a configuration change it waits up to five seconds for the replacement Activity before requesting work. The worker waits up to ten minutes from its start, and the OS can stop it sooner. If the expedited quota runs out, the worker can start later as ordinary work. Pass the abort signal to the operation so it can stop when time runs out.
 
 ```ts twoslash
 import { finishInBackground } from "@flyck/tasks";
@@ -76,8 +76,10 @@ await finishInBackground(async (signal) => {
 });
 ```
 
-<Callout type="warn" title="Known issue on Android">
-  Finishing the Activity during a `finishInBackground` job still loses the job.
+On Android, keeping JavaScript running after the Activity finishes requires the [process-owned Nitro UI runtime](/docs/guides/nitro-ui-compatibility). With that patch, the job holds the runtime while its window is gone. A replacement Activity can attach to the same runtime. Stock Nitro UI can pause the work with the Activity.
+
+<Callout type="warn" title="Process death ends JavaScript work">
+  A runtime reload or process kill discards the closure. A restarted worker cannot recreate it or deliver an abort to the old runtime. Use [background transfers](#background-transfers) for files or persist an [offline mutation](/docs/features/offline#offline-mutations) to retry a write after relaunch.
 </Callout>
 
 ## Background transfers

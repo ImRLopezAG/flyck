@@ -31,7 +31,25 @@ Throw `notFound()` from a loader to show the closest `notFoundComponent`.
 
 `pendingMs` decides when the native screen appears. `pendingMs: 0` pushes first and shows `pendingComponent` while loading. `pendingMs: Infinity` always waits for the loader.
 
+## Warm a screen before navigation
+
+When a finger touches a `Link`, Flyck queues the destination's [lazy screen](/docs/routing/file-conventions#defer-a-screen) even if `preload={false}`. It evaluates the bundled module on a later turn without calling loaders, guards, search middleware or component preload hooks. Keep network requests and private data access out of module initialization.
+
+Use `warmRoute` to predict a destination from a custom gesture.
+
+```tsx
+import { warmRoute } from "flyck";
+
+warmRoute(router, "/notes/42");
+```
+
+By default a router keeps the four newest queued screens and warms up to twelve over its lifetime. Change these limits with `createRouter({ routeTree, warmRoutes: { maxQueued: 2, maxWarmed: 6 } })`, or use `warmRoutes: false` to turn off speculative code warming. Navigation and explicit preloads can still load the module.
+
+Requests for the same screen share the load across parameter values. Call `router.warmer?.cancel()` to drop queued predictions. Entering the background or disconnecting the router also drops them. Evaluation already in progress finishes, and evaluated modules stay in memory.
+
 ## Preload
+
+Preloading a route can run its data loader before navigation. Keep authorization checks in place for every request. For sensitive or expensive data, set `preload={false}` on the link to override a router-wide preload default.
 
 `Link` preloads its target with `preload`:
 

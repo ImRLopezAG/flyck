@@ -138,8 +138,8 @@ export function navigatorMap(routesByFile: Map<string, { routeId: string }>): Na
   const ids = new Set([...routesByFile.values()].map(({ routeId }) => routeId));
   for (const id of ids) {
     if (map.has(id)) continue;
-    const parent = parentOf(id, ids);
-    if (parent !== undefined && map.get(parent) === "tabs") map.set(id, "stack");
+    const parent = parentOf(id, ids) ?? "/__root";
+    if (map.get(parent) === "tabs") map.set(id, "stack");
   }
   return map;
 }

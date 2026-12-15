@@ -1,8 +1,12 @@
+import { element, whenChanged } from "./element";
 import { markUrl } from "../../mark";
 // The browser page of the devtools server. The server bundles it with Bun on first request.
 import { TanStackDevtoolsCore } from "@tanstack/devtools";
 import { diffOutlets } from "../../model";
 import { mountRouter } from "./inspector";
+import { renderNetwork } from "./network";
+import { renderDatabase } from "./database";
+import { renderAccessibility } from "./accessibility";
 import { theme } from "./theme";
 import type {
   DevtoolsAppSnapshot,
@@ -103,6 +107,9 @@ function renderPerformance(el: HTMLElement) {
         .map(([mark, ms]) => `${mark} ${ms.toFixed(0)} ms`)
         .join(", ") || "none yet"
     }`,
+    ...Object.entries(summary.packages).map(([label, ms]) => `${label} ${ms.toFixed(1)} ms`),
+    `JS stalls: ${summary.stalls.js}, longest ${summary.stalls.longestJsMs.toFixed(1)} ms${summary.stalls.attribution ? " (" + summary.stalls.attribution + ")" : ""}`,
+    `Main thread stalls: ${summary.stalls.main}, longest ${summary.stalls.longestMainMs.toFixed(1)} ms, scheduler delays: ${summary.stalls.schedulerDelays}`,
     `Native display callbacks (vsync-to-vsync intervals of main-thread callbacks, not GPU frame time): ${
       summary.display === undefined
         ? "none yet"
@@ -129,13 +136,6 @@ let socket: WebSocket | undefined;
 /** Each panel's element and how it draws itself; redrawn on every bus message. */
 const panels = new Map<string, { el: HTMLElement; draw: (el: HTMLElement) => void }>();
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, style?: string) {
-  const node = document.createElement(tag);
-  if (text !== undefined) node.textContent = text;
-  if (style !== undefined) node.style.cssText = style;
-  return node;
-}
-
 function rowOf(cells: string[], header = false) {
   const row = element("tr");
   for (const cell of cells) row.append(element(header ? "th" : "td", cell, "padding:2px 10px;text-align:left"));
@@ -148,10 +148,10 @@ function renderRouter(el: HTMLElement) {
   if (!update) {
     update = mountRouter(el, (id) => {
       inspectedWindow = id;
-      const actions = panels.get("Actions");
-      if (actions) renderActions(actions.el);
-      const styles = panels.get("Styles");
-      if (styles) renderStyles(styles.el);
+      for (const name of ["Actions", "Styles", "Network", "Database", "Accessibility"]) {
+        const panel = panels.get(name);
+        if (panel) panel.draw(panel.el);
+      }
     });
     inspectors.set(el, update);
   }
@@ -207,6 +207,11 @@ function targetWindow() {
   const owner = inspectedWindow?.split(" @")[0];
   if (owner !== undefined && windows.has(owner)) return owner;
   return [...windows.keys()].find((id) => !id.includes(" @"));
+}
+
+function targetSnapshot() {
+  const id = targetWindow();
+  return id === undefined ? undefined : windows.get(id);
 }
 
 function send(command: DevtoolsCommand) {
@@ -310,31 +315,6 @@ function renderSession(el: HTMLElement) {
   );
 }
 // auth — end
-
-// accessibility — begin
-const ISSUE_TEXT = {
-  "missing-label": "No label read to accessibility",
-  "small-target": "Tap target under the platform minimum (44 pt iOS, 48 dp Android)",
-};
-
-function renderAccessibility(el: HTMLElement) {
-  const rows: string[][] = [];
-  for (const snapshot of windows.values()) {
-    for (const issue of snapshot.a11y ?? []) {
-      const size =
-        issue.width === undefined && issue.height === undefined ? "" : `${issue.width ?? "?"} × ${issue.height ?? "?"}`;
-      rows.push([snapshot.windowId, issue.kind, ISSUE_TEXT[issue.issue], size]);
-    }
-  }
-  el.replaceChildren(
-    windows.size === 0
-      ? element("div", "No app connected.")
-      : rows.length === 0
-        ? element("div", "No accessibility problems among the controls on screen.")
-        : table(["window", "control", "problem", "declared size"], rows, "accessibility"),
-  );
-}
-// accessibility — end
 
 // styling — begin
 let selectedStyle: string | undefined;
@@ -458,8 +438,8 @@ function renderActions(el: HTMLElement) {
   );
 }
 
-function render(routerChanged = true) {
-  for (const { el, draw } of panels.values()) if (routerChanged || draw !== renderRouter) draw(el);
+function render() {
+  for (const { el, draw } of panels.values()) draw(el);
 }
 
 // The dev server writes the panel link with this run's session token; the bus refuses connections without it.
@@ -508,7 +488,10 @@ function connect() {
       timeline.push({ ...message.event, sequence: ++sequence, windowId: message.windowId });
       if (timeline.length > MAX_TIMELINE) timeline.shift();
     }
-    render(["snapshot", "closed", "event", "catalog"].includes(message.type));
+    if (message.type === "perf" || message.type === "telemetry" || message.type === "instrumentation") {
+      const panel = panels.get(message.type === "perf" ? "Performance" : "Telemetry");
+      if (panel) panel.draw(panel.el);
+    } else render();
   };
   next.onclose = () => {
     windows.clear();
@@ -529,9 +512,24 @@ const draws: Record<string, (el: HTMLElement) => void> = {
   // perf — begin
   Performance: renderPerformance,
   // perf — end
+  Network: whenChanged(
+    () => targetSnapshot()?.network,
+    (el, state) => renderNetwork(el, state, send),
+  ),
+  Database: whenChanged(
+    () => targetSnapshot()?.database,
+    (el, state) => renderDatabase(el, state, send),
+  ),
   Linking: renderLinking,
   // accessibility — begin
-  Accessibility: renderAccessibility,
+  Accessibility: whenChanged(
+    () => [
+      targetWindow(),
+      targetSnapshot()?.tapInspection,
+      ...Array.from(windows.values(), ({ windowId, a11y }) => [windowId, a11y]),
+    ],
+    (el) => renderAccessibility(el, windows, targetWindow(), send),
+  ),
   // accessibility — end
   // auth — begin
   Session: renderSession,

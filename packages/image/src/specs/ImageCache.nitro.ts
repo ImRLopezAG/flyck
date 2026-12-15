@@ -27,6 +27,8 @@ export interface CachedImageFile {
 })
 export declare class ImageCache extends HybridObject {
   public constructor();
+  /** Suggested decoded cache size in MiB, based on device capacity. */
+  cacheBudgetMiB(): number;
   /**
    * The cached file for `key`, downloading `url` first when it is not on disk yet. With
    * `persist: false` the file goes to a temporary location and is not kept for later requests.

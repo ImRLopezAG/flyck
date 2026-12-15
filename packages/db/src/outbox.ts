@@ -2,7 +2,7 @@ import type { MutationStorage } from "flyck/state";
 import type { QueryClient } from "@tanstack/query-core";
 import { NitroModules } from "nitro-core";
 import type { MMKV } from "nitro-mmkv";
-import { connectOfflineMutations, OFFLINE_SCOPE } from "flyck/kit";
+import { connectOfflineMutations, findOfflineMutation, OFFLINE_SCOPE } from "flyck/kit";
 import { emitSyncSpan } from "./syncEvents";
 import { randomId } from "flyck/kit";
 
@@ -19,6 +19,19 @@ export function mmkvMutationStorage(id = "flyck.offline"): MutationStorage {
   };
 }
 
+// Compare JSON objects independently of property order. Keep query-core an optional type-only peer.
+function operationKey(key: readonly unknown[], value: unknown) {
+  return JSON.stringify([key, value], (_, item) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.keys(item)
+            .sort()
+            .map((name) => [name, item[name]]),
+        )
+      : item,
+  );
+}
+
 export interface OutboxContext {
   meta?: Record<string, unknown>;
 }
@@ -27,7 +40,9 @@ type Handler<T> = (value: T, context: OutboxContext) => Promise<unknown>;
 /**
  * Collection handlers enqueue JSON data and return after cache submission, without waiting
  * for connectivity. Register all handlers at startup, before the queue restores. The server
- * must deduplicate context.meta.offlineMutationId. This uses the router's paused-mutation
+ * must atomically record context.meta.offlineMutationId with the effect and return the
+ * original success on retries, including after a lost response. Reject changed requests
+ * for the same key. Acknowledged keys are forgotten locally. This uses the router's paused-mutation
  * queue, storage and retry policy, including for online sends; it creates no parallel queue.
  */
 export function createOutbox<THandlers extends Record<string, Handler<any>>>(options: {
@@ -103,15 +118,35 @@ export function createOutbox<THandlers extends Record<string, Handler<any>>>(opt
   const stop = connectOfflineMutations(queryClient);
   let disposed = false;
   return {
-    async enqueue<TName extends keyof THandlers & string>(name: TName, value: Parameters<THandlers[TName]>[0]) {
+    /** Reuse a storage-wide key only for retries of the same operation. Omit for independent writes. */
+    async enqueue<TName extends keyof THandlers & string>(
+      name: TName,
+      value: Parameters<THandlers[TName]>[0],
+      options?: { idempotencyKey?: string },
+    ) {
       if (disposed) throw new Error("Outbox was disposed");
       if (!Object.hasOwn(handlers, name)) throw new Error(`Unknown outbox handler: ${name}`);
       // Reject unserializable payloads before Query can accept an optimistic local write.
       const encoded = JSON.stringify(value);
       if (encoded === undefined) throw new TypeError("Outbox values must be JSON data");
       const payload: unknown = JSON.parse(encoded);
+      const offlineMutationId = options?.idempotencyKey;
+      if (offlineMutationId !== undefined) {
+        if (typeof offlineMutationId !== "string" || !offlineMutationId.trim()) {
+          throw new TypeError("Outbox idempotencyKey must be a nonempty string");
+        }
+        const existing = findOfflineMutation(queryClient, offlineMutationId);
+        if (existing) {
+          if (operationKey(existing.mutationKey, existing.state.variables) !== operationKey(key(name), payload)) {
+            throw new Error("Outbox idempotencyKey already belongs to a different operation");
+          }
+          if (existing.state.status === "error") throw new Error("Outbox operation previously failed");
+          return;
+        }
+      }
       const mutation = queryClient.getMutationCache().build(queryClient, {
         mutationKey: key(name),
+        ...(offlineMutationId === undefined ? {} : { meta: { offlineMutationId } }),
         scope: { id: OFFLINE_SCOPE },
         networkMode: "online",
         mutationFn: measured[name],

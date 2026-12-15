@@ -1,3 +1,5 @@
+import { createNetwork } from "./network";
+import { createDatabaseInspector } from "./database";
 import { deviceFeed } from "./deviceFeed";
 // telemetry-adapters — begin
 import { observeTelemetry } from "./telemetry";
@@ -84,6 +86,16 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   let disposed = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
 
+  let session: number | undefined;
+  let network: ReturnType<typeof createNetwork> | undefined;
+  let database: ReturnType<typeof createDatabaseInspector> | undefined;
+  function stopInspectors() {
+    network?.dispose();
+    database?.dispose();
+    network = undefined;
+    database = undefined;
+  }
+
   const current = () => {
     // auth — begin
     const contribution = inspectorContributions();
@@ -117,7 +129,21 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
 
   function send(message: AppMessage) {
     feed?.publish(message);
-    if (socket?.open === true) socket.send(JSON.stringify(message));
+    if (socket?.open !== true) return;
+    if (message.type === "snapshot" && network && database) {
+      // Browser-only results stay out of the on-device feed.
+      socket.send(
+        JSON.stringify({
+          ...message,
+          session,
+          snapshot: {
+            ...message.snapshot,
+            network: network.state(),
+            database: database.state(),
+          },
+        }),
+      );
+    } else socket.send(JSON.stringify(message));
   }
 
   // A single navigation can change the tree, native state and timeline together. Read the
@@ -171,7 +197,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
   /** Runs a command the server forwarded from the panel; malformed ones are dropped. */
   function receive(text: string) {
     const router = options.router;
-    if (router === undefined) return;
+    if (router === undefined || disposed || !socket?.open) return;
     let command: DevtoolsCommand | undefined;
     try {
       const message = JSON.parse(text);
@@ -179,10 +205,25 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
         if (message.catalog && typeof message.catalog === "object") feed?.catalog(message.catalog);
         return;
       }
-      command = parseCommand(message?.command);
+      if (message?.type === "panels" && feed && typeof message.connected === "boolean") {
+        if (message.connected) {
+          session = message.session;
+          network ??= createNetwork(publish);
+          database ??= createDatabaseInspector(publish);
+        } else {
+          stopInspectors();
+          tapInspection.stop();
+        }
+        flush();
+        return;
+      }
+      if (message?.type !== "command" || message.windowId !== windowId) return;
+      command = parseCommand(message.command);
     } catch {
       return;
     }
+    if (command?.type === "network") return network?.run(command);
+    if (command?.type === "database") return database?.run(command);
     if (command !== undefined) void runCommand(router, command, options.relaunch, tapInspection);
   }
 
@@ -197,6 +238,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
       onMessage: receive,
       onClose: () => {
         if (!disposed && socket === next) {
+          stopInspectors();
           cancelPending();
           // tap-inspection — begin
           // Without a panel nobody would see the pick, and the app would keep losing taps.
@@ -255,6 +297,7 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     },
     dispose() {
       disposed = true;
+      stopInspectors();
       feed?.clear();
       clearTimeout(retry);
       cancelPending();

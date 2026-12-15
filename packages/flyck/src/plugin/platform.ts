@@ -6,7 +6,7 @@ import { posixRelative } from "./paths";
 import { expandAlias, readTsconfigPaths } from "./tsconfigPaths";
 import { readNavigator } from "./navigatorMap";
 import type { RouterPluginOptions } from "./options";
-import { missingPlatforms, PLATFORMS, routeIdOf, type Platform, type ScannedRoute } from "./scan";
+import { isLazyKey, missingPlatforms, PLATFORMS, routeIdOf, type Platform, type ScannedRoute } from "./scan";
 
 /**
  * Fails generation for what the route tree cannot express: a one-platform route under
@@ -17,9 +17,16 @@ export function checkPlatformRoutes(
   routesDirectory: string,
   platformRoutes: RouterPluginOptions["platformRoutes"],
 ) {
+  const eagerIds = new Set(routes.filter((route) => !isLazyKey(route.key)).map((route) => routeIdOf(route.key)));
   for (const route of routes) {
     const missing = missingPlatforms(route);
-    if (missing.length > 0 && platformRoutes === "error") {
+    // A generated virtual route would otherwise have no component or notFound guard on one platform.
+    if (missing.length && isLazyKey(route.key) && !eagerIds.has(routeIdOf(route.key))) {
+      throw new Error(
+        `${route.key} needs a route file or a lazy screen for ${missing.join(" and ")}. Add a shared route or both lazy variants.`,
+      );
+    }
+    if (missing.length > 0 && platformRoutes === "error" && !isLazyKey(route.key)) {
       const present = posixRelative(routesDirectory, (route.ios ?? route.android)!);
       const fixes = missing.map((platform) => `${route.key}.${platform}${route.extension}`);
       throw new Error(
@@ -53,7 +60,10 @@ function typeName(key: string) {
  * search: a disagreement is a type error at the route's line in the generated tree.
  */
 export function variantCheckLines(routes: readonly ScannedRoute[], treeDirectory: string) {
-  const paired = routes.filter((route) => route.ios !== undefined && route.android !== undefined);
+  // A `.lazy` file carries components only; its route's own variants are the ones checked.
+  const paired = routes.filter(
+    (route) => route.ios !== undefined && route.android !== undefined && !isLazyKey(route.key),
+  );
   if (paired.length === 0) return { imports: [], members: [] };
   const used = new Set<string>();
   const imports: string[] = [];
@@ -147,6 +157,14 @@ export function platformPlugin(root: string, options: RouterPluginOptions, platf
       }
       if (id.startsWith(MISSING_ROUTE)) {
         const key = id.slice(MISSING_ROUTE.length);
+        if (isLazyKey(key)) {
+          // The route's main file still applies here; only the other platform defers its screen.
+          return [
+            `import { createLazyFileRoute } from "flyck";`,
+            `// ${key} has a .${other} file only, so this platform keeps the route's own options.`,
+            `export const Route = createLazyFileRoute(${JSON.stringify(routeIdOf(key))})({});`,
+          ].join("\n");
+        }
         return [
           `import { createFileRoute, notFound } from "flyck";`,
           `// ${key} has a .${other} file only, so this platform shows the not-found screen.`,

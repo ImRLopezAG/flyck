@@ -49,7 +49,7 @@ function useVoicePlayer(
 
 <ApiTable id="usevoiceplayer-parameters" title="Parameters" rows={[{"name":"uri","type":"string","required":true},{"name":"options","type":"VoicePlayerOptions & { knownDurationMs?: number; }","default":"{}","required":false}]} />
 
-<ApiTable id="usevoiceplayer-1-options" title="`options`" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false},{"name":"knownDurationMs","type":"number","fullType":"number | undefined","required":false}]} />
+<ApiTable id="usevoiceplayer-1-options" title="`options`" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"backgroundPlayback","type":"BackgroundPlaybackOptions","fullType":"BackgroundPlaybackOptions | undefined","description":"Keep playing when the app leaves the foreground, with lock screen and notification controls.\nOff by default. It needs the `@flyck/device/plugin` option `\"audio\": { \"backgroundPlayback\": true }`\nand a native rebuild; without them `background` reads `notConfigured` and playback stops with\nthe app, as before.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onRemoteCommand","type":"function","fullType":"((command: RemoteCommand, positionMs: number) => void) | undefined","description":"The user pressed a system control. The player already applied it and called `onPlay`,\n`onPause` or `onPlaybackProgress`; this says where it came from.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false},{"name":"knownDurationMs","type":"number","fullType":"number | undefined","required":false}]} />
 
 ### useVoiceRecorder
 
@@ -82,7 +82,7 @@ function createHoldTracker(options: HoldTrackerOptions = {}): HoldTracker
 
 ### createVoicePlayer
 
-<ApiMeta kind="function" path="packages/device/audio/src/player.ts" line={68} />
+<ApiMeta kind="function" path="packages/device/audio/src/player.ts" line={106} />
 
 A headless player for one file. It draws nothing; `knownDurationMs`, such as a voice note's
 stored length, shows before the file is opened.
@@ -93,7 +93,7 @@ function createVoicePlayer(uri: string, options: VoicePlayerOptions = {}, knownD
 
 <ApiTable id="createvoiceplayer-parameters" title="Parameters" rows={[{"name":"uri","type":"string","required":true},{"name":"options","type":"VoicePlayerOptions","default":"{}","required":false},{"name":"knownDurationMs","type":"number","default":"0","required":false}]} />
 
-<ApiTable id="createvoiceplayer-1-options" title="`options`" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
+<ApiTable id="createvoiceplayer-1-options" title="`options`" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"backgroundPlayback","type":"BackgroundPlaybackOptions","fullType":"BackgroundPlaybackOptions | undefined","description":"Keep playing when the app leaves the foreground, with lock screen and notification controls.\nOff by default. It needs the `@flyck/device/plugin` option `\"audio\": { \"backgroundPlayback\": true }`\nand a native rebuild; without them `background` reads `notConfigured` and playback stops with\nthe app, as before.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onRemoteCommand","type":"function","fullType":"((command: RemoteCommand, positionMs: number) => void) | undefined","description":"The user pressed a system control. The player already applied it and called `onPlay`,\n`onPause` or `onPlaybackProgress`; this says where it came from.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
 
 ### createVoiceRecorder
 
@@ -193,9 +193,11 @@ function voiceNoteProgress(player: {
 
 ### AudioPlayer
 
-<ApiMeta kind="class" path="packages/device/audio/src/specs/Audio.nitro.ts" line={68} />
+<ApiMeta kind="class" path="packages/device/audio/src/specs/Audio.nitro.ts" line={89} />
 
-Plays an audio file with seeking: `AVAudioPlayer` on iOS and `MediaPlayer` on Android.
+Plays an audio file with seeking: `AVAudioPlayer` on iOS and `MediaPlayer` on Android. With
+`enableBackground`, it keeps playing when the app leaves the foreground and shows system
+controls: Now Playing on iOS, a media session and notification from a foreground service on Android.
 
 ```ts
 @Android({
@@ -209,7 +211,7 @@ Plays an audio file with seeking: `AVAudioPlayer` on iOS and `MediaPlayer` on An
 export declare class AudioPlayer extends HybridObject { … }
 ```
 
-<ApiTable id="audioplayer-members" title="Members" rows={[{"name":"load","type":"(uri: string) => Promise<number>","description":"Opens a `file://` URL and resolves to its duration in milliseconds.","required":true},{"name":"play","type":"() => void","required":true},{"name":"pause","type":"() => void","required":true},{"name":"seek","type":"(positionMs: number) => void","required":true},{"name":"unload","type":"() => void","description":"Stops and closes the file.","required":true},{"name":"state","type":"() => NativePlayerState","required":true},{"name":"positionMs","type":"() => number","required":true},{"name":"durationMs","type":"() => number","required":true}]} />
+<ApiTable id="audioplayer-members" title="Members" rows={[{"name":"load","type":"(uri: string) => Promise<number>","description":"Opens a `file://` URL and resolves to its duration in milliseconds.","required":true},{"name":"play","type":"() => void","required":true},{"name":"pause","type":"() => void","required":true},{"name":"seek","type":"(positionMs: number) => void","required":true},{"name":"unload","type":"() => void","description":"Stops and closes the file.","required":true},{"name":"state","type":"() => NativePlayerState","required":true},{"name":"positionMs","type":"() => number","required":true},{"name":"durationMs","type":"() => number","required":true},{"name":"backgroundSupport","type":"() => NativeBackgroundSupport","description":"Whether this app and OS can play in the background with system controls.","required":true},{"name":"enableBackground","type":"function","fullType":"(nowPlaying: NativeNowPlaying, skipIntervalMs: number) => NativeBackgroundSupport","description":"Opts this player in to background playback and system controls, or updates what they show.\nIt returns `backgroundSupport()`; anything but `available` changes nothing. Skips move by\n`skipIntervalMs`. The controls belong to the last opted-in player that played.","required":true},{"name":"disableBackground","type":"() => void","description":"Takes the system controls down and stops the background service. `unload()` does this too.","required":true},{"name":"onRemoteCommand","type":"function","fullType":"((command: NativeRemoteCommand, positionMs: number) => void) | undefined","description":"A system control changed playback; the player already applied it. `positionMs` is where it is now.","required":false}]} />
 
 Also has `toString`, `equals`, `dispose` from `nitro-core`.
 
@@ -239,7 +241,7 @@ Also has `dispose`, `toString`, `equals` from `nitro-core`.
 
 ### HoldGesture
 
-<ApiMeta kind="class" path="packages/device/audio/src/specs/Audio.nitro.ts" line={99} />
+<ApiMeta kind="class" path="packages/device/audio/src/specs/Audio.nitro.ts" line={132} />
 
 Press-and-hold with the finger's travel, for hold-to-record with slide-to-cancel and lock. A
 long press reports no position and cannot run beside a pan, so this one gesture reports both.
@@ -276,6 +278,31 @@ interface AudioNatives { … }
 
 <ApiTable id="audionatives-properties" title="Properties" rows={[{"name":"recorder","type":"() => AudioRecorder","required":true},{"name":"player","type":"() => AudioPlayer","required":true},{"name":"hold","type":"() => HoldGesture","required":true}]} />
 
+### BackgroundPlaybackOptions
+
+<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={20} />
+
+What the system controls show while the player plays in the background.
+
+```ts
+interface BackgroundPlaybackOptions { … }
+```
+
+<ApiTable id="backgroundplaybackoptions-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","required":false},{"name":"artist","type":"string","fullType":"string | undefined","required":false},{"name":"album","type":"string","fullType":"string | undefined","required":false},{"name":"skipIntervalMs","type":"number","fullType":"number | undefined","description":"How far the skip controls move, in milliseconds. Defaults to 15000.","required":false}]} />
+
+### BackgroundStatus
+
+<ApiMeta kind="type" path="packages/device/audio/src/player.ts" line={14} />
+
+Background playback for a player: `off` when not asked for (or before the file opens), `active`
+with the system controls up, `notConfigured` when the native project lacks the wiring
+`flyck setup` writes for `"audio": { "backgroundPlayback": true }`, and `unsupported` when the OS
+can't. Anything but `active` plays as before: it stops with the app.
+
+```ts
+type BackgroundStatus = "off" | "active" | "notConfigured" | "unsupported"
+```
+
 ### CancelReason
 
 <ApiMeta kind="type" path="packages/device/audio/src/recorder.ts" line={33} />
@@ -303,7 +330,7 @@ type HoldAction =
 
 ### HoldPhase
 
-<ApiMeta kind="type" path="packages/device/audio/src/specs/Audio.nitro.ts" line={91} />
+<ApiMeta kind="type" path="packages/device/audio/src/specs/Audio.nitro.ts" line={124} />
 
 A press-and-hold's phase. `cancelled` is the system taking the touch, such as for a call.
 
@@ -342,6 +369,30 @@ interface HoldTrackerOptions { … }
 ```
 
 <ApiTable id="holdtrackeroptions-properties" title="Properties" rows={[{"name":"cancelDistance","type":"number","fullType":"number | undefined","description":"Points to slide toward the leading edge to cancel. Defaults to 110.","required":false},{"name":"lockDistance","type":"number","fullType":"number | undefined","description":"Points to slide up to lock. Defaults to 80.","required":false},{"name":"rtl","type":"boolean","fullType":"boolean | undefined","description":"Right-to-left layouts cancel by sliding right.","required":false}]} />
+
+### NativeBackgroundSupport
+
+<ApiMeta kind="type" path="packages/device/audio/src/specs/Audio.nitro.ts" line={72} />
+
+Whether a player can keep playing in the background with system controls. `notConfigured` means
+the app's native project lacks the wiring `flyck setup` writes for the `@flyck/device/plugin`
+option `"audio": { "backgroundPlayback": true }`; `unsupported` means this OS can't.
+
+```ts
+type NativeBackgroundSupport = "available" | "notConfigured" | "unsupported"
+```
+
+### NativeNowPlaying
+
+<ApiMeta kind="interface" path="packages/device/audio/src/specs/Audio.nitro.ts" line={75} />
+
+What the lock screen, Control Center or the media notification shows. Empty strings are left out.
+
+```ts
+interface NativeNowPlaying { … }
+```
+
+<ApiTable id="nativenowplaying-properties" title="Properties" rows={[{"name":"title","type":"string","required":true},{"name":"artist","type":"string","required":true},{"name":"album","type":"string","required":true}]} />
 
 ### NativePlayerState
 
@@ -385,15 +436,25 @@ interface NativeRecordOptions { … }
 
 <ApiTable id="nativerecordoptions-properties" title="Properties" rows={[{"name":"sampleRate","type":"number","description":"Samples per second, such as 44100.","required":true},{"name":"bitRate","type":"number","description":"Encoder bit rate in bits per second, such as 64000.","required":true},{"name":"channels","type":"number","description":"1 for mono, 2 for stereo.","required":true}]} />
 
+### NativeRemoteCommand
+
+<ApiMeta kind="type" path="packages/device/audio/src/specs/Audio.nitro.ts" line={82} />
+
+A system control the user pressed: lock screen, Control Center, notification, headset or car.
+
+```ts
+type NativeRemoteCommand = "play" | "pause" | "seek" | "skipForward" | "skipBackward"
+```
+
 ### PlayerSnapshot
 
-<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={8} />
+<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={28} />
 
 ```ts
 interface PlayerSnapshot { … }
 ```
 
-<ApiTable id="playersnapshot-properties" title="Properties" rows={[{"name":"state","type":"PlayerState","required":true},{"name":"positionMs","type":"number","required":true},{"name":"durationMs","type":"number","required":true},{"name":"progress","type":"number","description":"`positionMs / durationMs`, from 0 to 1.","required":true}]} />
+<ApiTable id="playersnapshot-properties" title="Properties" rows={[{"name":"state","type":"PlayerState","required":true},{"name":"positionMs","type":"number","required":true},{"name":"durationMs","type":"number","required":true},{"name":"progress","type":"number","description":"`positionMs / durationMs`, from 0 to 1.","required":true},{"name":"background","type":"BackgroundStatus","required":true}]} />
 
 ### PlayerState
 
@@ -427,19 +488,29 @@ What the recorder is doing. `interrupted` is a pause the system made, such as fo
 type RecorderState = "idle" | "starting" | "recording" | "paused" | "interrupted" | "stopping"
 ```
 
+### RemoteCommand
+
+<ApiMeta kind="type" path="packages/device/audio/src/player.ts" line={17} />
+
+A system control: lock screen, Control Center, media notification, headset or car.
+
+```ts
+type RemoteCommand = NativeRemoteCommand
+```
+
 ### VoicePlayer
 
-<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={40} />
+<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={73} />
 
 ```ts
 interface VoicePlayer { … }
 ```
 
-<ApiTable id="voiceplayer-properties" title="Properties" rows={[{"name":"uri","type":"string","description":"The file's URL.","required":true},{"name":"load","type":"() => Promise<void>","description":"Opens the file; `play()` does this on its own when needed.","required":true},{"name":"play","type":"() => Promise<void>","required":true},{"name":"pause","type":"() => void","required":true},{"name":"toggle","type":"() => Promise<void>","required":true},{"name":"seek","type":"(positionMs: number) => Promise<void>","description":"Moves to a position in milliseconds; playing goes on from there.","required":true},{"name":"seekToFraction","type":"(fraction: number) => Promise<void>","description":"Moves to a fraction of the way through, from 0 to 1.","required":true},{"name":"getSnapshot","type":"() => PlayerSnapshot","required":true},{"name":"subscribe","type":"(listener: () => void) => () => void","required":true},{"name":"store","type":"Readable<PlayerSnapshot>","description":"The snapshot as a `@tanstack/store` store, for `useSelector` from `flyck/store`.","required":true},{"name":"setEvents","type":"(events: VoicePlayerEvents) => void","required":true},{"name":"dispose","type":"() => void","description":"Stops and closes the file.","required":true}]} />
+<ApiTable id="voiceplayer-properties" title="Properties" rows={[{"name":"uri","type":"string","description":"The file's URL.","required":true},{"name":"load","type":"() => Promise<void>","description":"Opens the file; `play()` does this on its own when needed.","required":true},{"name":"play","type":"() => Promise<void>","required":true},{"name":"pause","type":"() => void","required":true},{"name":"toggle","type":"() => Promise<void>","required":true},{"name":"seek","type":"(positionMs: number) => Promise<void>","description":"Moves to a position in milliseconds; playing goes on from there.","required":true},{"name":"seekToFraction","type":"(fraction: number) => Promise<void>","description":"Moves to a fraction of the way through, from 0 to 1.","required":true},{"name":"getSnapshot","type":"() => PlayerSnapshot","required":true},{"name":"subscribe","type":"(listener: () => void) => () => void","required":true},{"name":"store","type":"Readable<PlayerSnapshot>","description":"The snapshot as a `@tanstack/store` store, for `useSelector` from `flyck/store`.","required":true},{"name":"setEvents","type":"(events: VoicePlayerEvents) => void","required":true},{"name":"setBackgroundPlayback","type":"function","fullType":"(options: BackgroundPlaybackOptions | false) => BackgroundStatus","description":"Turns background playback on, updates what the system controls show, or turns it off with\n`false`. Before the file opens it applies once it does. Returns the new `background` status.","required":true},{"name":"dispose","type":"() => void","description":"Stops and closes the file, and takes any system controls down.","required":true}]} />
 
 ### VoicePlayerEvents
 
-<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={17} />
+<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={38} />
 
 Hooks into playback, so a custom bubble can follow it. Each one is optional.
 
@@ -447,17 +518,17 @@ Hooks into playback, so a custom bubble can follow it. Each one is optional.
 interface VoicePlayerEvents { … }
 ```
 
-<ApiTable id="voiceplayerevents-properties" title="Properties" rows={[{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
+<ApiTable id="voiceplayerevents-properties" title="Properties" rows={[{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onRemoteCommand","type":"function","fullType":"((command: RemoteCommand, positionMs: number) => void) | undefined","description":"The user pressed a system control. The player already applied it and called `onPlay`,\n`onPause` or `onPlaybackProgress`; this says where it came from.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
 
 ### VoicePlayerOptions
 
-<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={31} />
+<ApiMeta kind="interface" path="packages/device/audio/src/player.ts" line={57} />
 
 ```ts
 interface VoicePlayerOptions extends VoicePlayerEvents { … }
 ```
 
-<ApiTable id="voiceplayeroptions-properties" title="Properties" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
+<ApiTable id="voiceplayeroptions-properties" title="Properties" rows={[{"name":"tickMs","type":"number","fullType":"number | undefined","description":"How often the position is read while playing, in milliseconds. Defaults to 50.","required":false},{"name":"exclusive","type":"boolean","fullType":"boolean | undefined","description":"Pause any other voice player when this one plays, as a messenger does. Defaults to true.","required":false},{"name":"backgroundPlayback","type":"BackgroundPlaybackOptions","fullType":"BackgroundPlaybackOptions | undefined","description":"Keep playing when the app leaves the foreground, with lock screen and notification controls.\nOff by default. It needs the `@flyck/device/plugin` option `\"audio\": { \"backgroundPlayback\": true }`\nand a native rebuild; without them `background` reads `notConfigured` and playback stops with\nthe app, as before.","required":false},{"name":"onLoad","type":"(durationMs: number) => void","fullType":"((durationMs: number) => void) | undefined","description":"The file is open; its duration is known.","required":false},{"name":"onPlay","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPause","type":"() => void","fullType":"(() => void) | undefined","required":false},{"name":"onPlaybackProgress","type":"(positionMs: number, durationMs: number) => void","fullType":"((positionMs: number, durationMs: number) => void) | undefined","description":"The position moved, about every `tickMs` while playing, and after each seek.","required":false},{"name":"onEnd","type":"() => void","fullType":"(() => void) | undefined","description":"Played to the end. Playing again starts over.","required":false},{"name":"onInterrupt","type":"() => void","fullType":"(() => void) | undefined","description":"The system paused playback, such as for a phone call.","required":false},{"name":"onRemoteCommand","type":"function","fullType":"((command: RemoteCommand, positionMs: number) => void) | undefined","description":"The user pressed a system control. The player already applied it and called `onPlay`,\n`onPause` or `onPlaybackProgress`; this says where it came from.","required":false},{"name":"onError","type":"(error: unknown) => void","fullType":"((error: unknown) => void) | undefined","required":false}]} />
 
 ### VoiceRecorder
 

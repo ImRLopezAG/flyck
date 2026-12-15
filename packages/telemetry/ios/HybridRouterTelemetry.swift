@@ -11,6 +11,8 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
   // perf — begin
   private var displayCallbacks: TelemetryDisplayCallbacks?
   private var gpu: TelemetryProcessGpu?
+  private var watchdog: TelemetryMainThreadWatchdog?
+  private let watchdogLock = NSLock()
   // perf — end
   private static var drawn = false
 
@@ -90,6 +92,25 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
       self.gpu = nil
     }
   }
+
+  func observeMainThread(windowMs: Double, callback: any Callback<(MainThreadWindow), Void>) throws {
+    let window = min(10_000, max(250, windowMs.isFinite ? windowMs : 1000)) / 1000
+    // Not on the main thread: the watchdog must start even while the main thread is busy.
+    let next = TelemetryMainThreadWatchdog(window: window) { callback.callAndForget($0) }
+    watchdogLock.lock()
+    let previous = watchdog
+    watchdog = next
+    watchdogLock.unlock()
+    previous?.stop()
+  }
+
+  func stopMainThread() throws {
+    watchdogLock.lock()
+    let current = watchdog
+    watchdog = nil
+    watchdogLock.unlock()
+    current?.stop()
+  }
   // perf — end
 
   deinit {
@@ -98,6 +119,7 @@ final class HybridRouterTelemetry: HybridRouterTelemetrySpec {
     // The display link retains its target, not this object; stop it on the main thread it runs on.
     if let callbacks = displayCallbacks { DispatchQueue.main.async { callbacks.stop() } }
     gpu?.stop()
+    watchdog?.stop()
     // perf — end
   }
 }
@@ -214,6 +236,147 @@ private final class TelemetryProcessGpu {
   func stop() { timer.cancel() }
 
   deinit { timer.cancel() }
+}
+
+/// Development watchdog. A timer on its own utility queue posts one probe at a time to the main
+/// queue and records how long it waited; it also records when its own timer fires late. Times are
+/// measured on this queue, so they do not depend on when JS receives the window. A probe's wait is
+/// a lower bound on how long the main thread was busy, to within one probe interval. Queue only.
+private final class TelemetryMainThreadWatchdog {
+  static let probeInterval: UInt64 = 50_000_000
+  static let threshold: UInt64 = 50_000_000
+  static let maxEpisodes = 8
+
+  private let queue = DispatchQueue(label: "flyck.telemetry.watchdog", qos: .utility)
+  private let timer: DispatchSourceTimer
+  private let window: UInt64
+  private let report: (MainThreadWindow) -> Void
+  private var stopped = false
+  /// Window start on both clocks; wall milliseconds are derived from uptime within a window.
+  private var windowUptime: UInt64 = 0
+  private var windowWall: Double = 0
+  private var lastFire: UInt64 = 0
+  /// The probe on the main queue now. `continued` probes already reported part of their wait.
+  private var outstanding: (sent: UInt64, continued: Bool)?
+  private var probes = 0
+  private var stalls = 0
+  private var totalStall: UInt64 = 0
+  private var maxStall: UInt64 = 0
+  private var delays = 0
+  private var maxDelay: UInt64 = 0
+  private var stallEpisodes: [(start: UInt64, end: UInt64)] = []
+  private var delayEpisodes: [(start: UInt64, end: UInt64)] = []
+
+  init(window: TimeInterval, report: @escaping (MainThreadWindow) -> Void) {
+    self.window = UInt64(window * 1e9)
+    self.report = report
+    timer = DispatchSource.makeTimerSource(queue: queue)
+    timer.schedule(deadline: .now() + .nanoseconds(Int(Self.probeInterval)),
+                   repeating: .nanoseconds(Int(Self.probeInterval)), leeway: .milliseconds(5))
+    queue.async { [weak self] in
+      guard let self else { return }
+      let now = DispatchTime.now().uptimeNanoseconds
+      self.begin(now)
+      self.lastFire = now
+    }
+    timer.setEventHandler { [weak self] in self?.fire() }
+    timer.resume()
+  }
+
+  /// Idempotent; a probe still on the main queue is ignored when it runs.
+  func stop() {
+    timer.cancel()
+    queue.async { [weak self] in self?.stopped = true }
+  }
+
+  deinit { timer.cancel() }
+
+  private func wall(_ uptime: UInt64) -> Double {
+    windowWall + (Double(uptime) - Double(windowUptime)) / 1e6
+  }
+
+  private func begin(_ now: UInt64) {
+    windowUptime = now
+    windowWall = Date().timeIntervalSince1970 * 1000
+    probes = 0
+    stalls = 0
+    totalStall = 0
+    maxStall = 0
+    delays = 0
+    maxDelay = 0
+    stallEpisodes = []
+    delayEpisodes = []
+  }
+
+  private static func keep(_ episodes: inout [(start: UInt64, end: UInt64)], _ episode: (start: UInt64, end: UInt64)) {
+    episodes.append(episode)
+    guard episodes.count > maxEpisodes else { return }
+    // Bounded: drop the shortest.
+    if let shortest = episodes.indices.min(by: { episodes[$0].end - episodes[$0].start < episodes[$1].end - episodes[$1].start }) {
+      episodes.remove(at: shortest)
+    }
+  }
+
+  private func stall(from start: UInt64, to end: UInt64, always: Bool) {
+    let wait = end > start ? end - start : 0
+    guard always || wait >= Self.threshold else { return }
+    stalls += 1
+    totalStall += wait
+    maxStall = max(maxStall, wait)
+    Self.keep(&stallEpisodes, (start, end))
+  }
+
+  private func fire() {
+    guard !stopped else { return }
+    let now = DispatchTime.now().uptimeNanoseconds
+    // This thread was not scheduled on time either: the process or device was busy or suspended.
+    let due = lastFire + Self.probeInterval
+    if lastFire > 0, now > due, now - due >= Self.threshold {
+      delays += 1
+      maxDelay = max(maxDelay, now - due)
+      Self.keep(&delayEpisodes, (due, now))
+    }
+    lastFire = now
+    if outstanding == nil {
+      outstanding = (now, false)
+      DispatchQueue.main.async { [weak self] in
+        let answered = DispatchTime.now().uptimeNanoseconds
+        self?.queue.async { self?.answer(sent: now, at: answered) }
+      }
+    }
+    guard now - windowUptime >= window else { return }
+    // A probe still waiting past the threshold is reported up to now, so this window never looks
+    // quiet while the main thread is blocked; the rest of its wait goes to the next window.
+    if let pending = outstanding, now > pending.sent, pending.continued || now - pending.sent >= Self.threshold {
+      stall(from: pending.sent, to: now, always: true)
+      outstanding = (now, true)
+    }
+    let episodes =
+      stallEpisodes.map { MainThreadEpisode(kind: .mainthread, startMs: wall($0.start), endMs: wall($0.end)) } +
+      delayEpisodes.map { MainThreadEpisode(kind: .scheduler, startMs: wall($0.start), endMs: wall($0.end)) }
+    report(MainThreadWindow(
+      startMs: windowWall,
+      endMs: wall(now),
+      probes: Double(probes),
+      probeIntervalMs: Double(Self.probeInterval) / 1e6,
+      thresholdMs: Double(Self.threshold) / 1e6,
+      stalls: Double(stalls),
+      maxStallMs: Double(maxStall) / 1e6,
+      totalStallMs: Double(totalStall) / 1e6,
+      schedulerDelays: Double(delays),
+      maxSchedulerDelayMs: Double(maxDelay) / 1e6,
+      episodes: episodes))
+    begin(now)
+  }
+
+  private func answer(sent: UInt64, at answered: UInt64) {
+    guard !stopped, let pending = outstanding else { return }
+    // A continued probe was re-based to the window start; its original send time is `sent`.
+    guard pending.continued || pending.sent == sent else { return }
+    outstanding = nil
+    probes += 1
+    stall(from: pending.sent, to: max(answered, pending.sent), always: pending.continued)
+  }
 }
 
 private final class TelemetryWeakTarget: NSObject {

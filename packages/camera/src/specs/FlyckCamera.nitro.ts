@@ -89,4 +89,6 @@ export declare class FlyckCamera extends HybridObject {
   isAvailable(facing: CameraFacing): boolean;
   /** The barcodes of the given formats in an image file (JPEG, PNG or HEIC), read off the main thread. */
   scanImage(path: string, types: BarcodeType[]): Promise<ScannedBarcode[]>;
+  scanDocument(): Promise<string[]>;
+  recognizeText(path: string): Promise<string>;
 }

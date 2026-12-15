@@ -22,6 +22,8 @@ describe("devtools client in builds", () => {
     const code = await bundle(true);
     expect(code).toContain("__flyck/bus");
     expect(code).toContain("WebSocket");
+    expect(code).toContain("createNetwork");
+    expect(code).toContain("createDatabaseInspector");
     // perf — begin
     expect(code).toContain("observePerf");
     // perf — end
@@ -34,6 +36,15 @@ describe("devtools client in builds", () => {
     const code = await bundle(false);
     expect(code).not.toContain("__flyck");
     expect(code).not.toContain("WebSocket");
+    for (const marker of [
+      "createNetwork",
+      "createDatabaseInspector",
+      "parseNetwork",
+      "parseDatabase",
+      "flyck.db.devtools",
+      "sensitiveColumn",
+    ])
+      expect(code).not.toContain(marker);
     // perf — begin
     for (const marker of ["observePerf", "installFetchProfiler", "sampleRuntimeMetrics", "createPerfBuffer"])
       expect(code).not.toContain(marker);

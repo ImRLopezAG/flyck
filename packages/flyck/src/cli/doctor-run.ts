@@ -1,3 +1,4 @@
+import { doctorUpgrade } from "./upgrade";
 import { compatibility } from "./developer";
 import { homedir } from "node:os";
 import { doctorCapabilities } from "./capabilities";
@@ -126,6 +127,7 @@ export async function runDoctorChecks(
   if (args.deep)
     checks.push(...guarded("native.compatibility", "native build", () => compatibility(root, args.platforms)));
   checks.push(...guarded("versions.flyck", "versions", () => doctorLockstep(root)));
+  checks.push(...guarded("versions.upgrade", "versions", () => doctorUpgrade(root)));
   checks.push(...guarded("versions.nitro-ui", "versions", () => doctorNitroVersions(root)));
   checks.push(...guarded("versions.patches", "versions", () => doctorPatches(root)));
   const unsupported = doctorCapabilities(root);

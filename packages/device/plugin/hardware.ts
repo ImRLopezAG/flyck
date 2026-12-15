@@ -56,7 +56,8 @@ export function hardwareChecks(
     ["bluetooth", "Bluetooth"],
     ["nfc", "NFC"],
   ] as const) {
-    if (!target.includes(module) || typeof permissions?.[module] === "string") continue;
+    const usage = permissions?.[module];
+    if (!target.includes(module) || (typeof usage === "string" && usage.trim() !== "")) continue;
     errors.push(
       `"${module}" is linked, but ${PERMISSIONS} has no "${module}" usage string. Add one saying why the app uses ${what}; ` +
         `iOS ends an app that uses ${what} without it, and flyck setup declares the Android permissions from it.`,

@@ -68,6 +68,8 @@ namespace margelo::nitro::flyck_telemetry {
     ::FlyckTelemetry::GpuSupport gpuSupport();
     void observeGpu(double windowMs, const Callback<void(const ::FlyckTelemetry::GpuWindow&)>& callback);
     void stopGpu();
+    void observeMainThread(double windowMs, const Callback<void(const ::FlyckTelemetry::MainThreadWindow&)>& callback);
+    void stopMainThread();
     // Constructor
     static ::FlyckTelemetry::HybridRouterTelemetrySpec_cxx constructor();
 

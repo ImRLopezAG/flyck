@@ -10,6 +10,8 @@ describe("devtools page panels", () => {
       expect.arrayContaining([
         "Router",
         "Telemetry",
+        "Network",
+        "Database",
         "Linking",
         "Accessibility",
         "Session",

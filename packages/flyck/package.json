@@ -69,6 +69,10 @@
       "types": "./dist/extensions/index.d.ts",
       "import": "./dist/extensions/index.js"
     },
+    "./mcp": {
+      "types": "./dist/mcp/index.d.ts",
+      "import": "./dist/mcp/index.js"
+    },
     "./motion": {
       "types": "./dist/motion/index.d.ts",
       "import": "./dist/motion/index.js"
@@ -96,6 +100,10 @@
     "./kit/inspection": {
       "types": "./dist/kit/inspection.d.ts",
       "import": "./dist/kit/inspection.js"
+    },
+    "./hot": {
+      "types": "./dist/router/hot.d.ts",
+      "import": "./dist/router/hot.js"
     }
   },
   "publishConfig": {
@@ -103,7 +111,7 @@
     "provenance": true
   },
   "scripts": {
-    "build": "vp pack",
+    "build": "vp pack && bun scripts/bundle-docs.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun scripts/check-import-graph.mjs && vp test run",
     "codegen": "nitrogen"

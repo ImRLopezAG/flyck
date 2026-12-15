@@ -48,20 +48,29 @@ For a branch, run [device tests](/docs/cli/performance#test-named-devices) local
 
 ### Native visual checks
 
-The `native-runtime` matrix renders Chat’s `native-visual.harness.tsx` with Flyck styles on an iPhone 17 Pro (1206 × 2622) and a Pixel 6 (1080 × 2400, API 35). The host requires a fresh screenshot while the view is mounted. A skipped harness, missing image, wrong size or mismatched pixel fails the job.
+On pushes to main, each `native-runtime` job renders Chat’s `native-visual.harness.tsx` with Flyck styles and requires a fresh screenshot while the view is mounted. A skipped harness, unknown profile, missing image, wrong size or mismatched pixel fails the job.
 
-To reproduce on a matching portrait device after installing dependencies and building Chat’s workspace dependencies, run from the repository root with the simulator UDID or emulator serial.
+| Platform | Profile | Portrait pixels |
+| --- | --- | --- |
+| iOS | `iphone-17-pro` | 1206 × 2622 |
+| iOS | `iphone-17-pro-max` | 1320 × 2868 |
+| Android API 35 | `pixel_6` | 1080 × 2400 |
+| Android API 35 | `pixel_4` | 1080 × 2280 |
+
+After installing dependencies and building Chat’s workspace dependencies, run one matching profile at a time from the repository root. Omitting the profile selects iPhone 17 Pro or Pixel 6.
 
 ```bash
-bun scripts/native-visual.ts ios "$UDID"
+bun scripts/native-visual.ts ios "$UDID" iphone-17-pro-max
 adb -s "$SERIAL" reverse tcp:9878 tcp:9878
-bun scripts/native-visual.ts android "$SERIAL"
+bun scripts/native-visual.ts android "$SERIAL" pixel_4
 adb -s "$SERIAL" reverse --remove tcp:9878
 ```
 
 The baseline in `scripts/native-visual.ts` specifies red and blue outer quarters and a white-over-black center. It checks exact decoded RGBA values away from system chrome, rounded edges, column rounding and the center’s safe-area offset. It does not cover text, animations or pixels in those margins.
 
-On failure, inspect the platform’s `native-visual` artifact within seven days. Compare `actual.png` and the first mismatch in `failure.txt` with the intended layout. For an intentional change, review both device captures and update the affected coordinates or colors and comparator tests together. Never promote the failing screenshot automatically. Capture failures before a PNG exists may leave only logs.
+Inspect `native-visual/<platform>/<profile>/flex-columns/` locally or download the failing profile’s artifact within seven days. For pixel mismatches, compare `actual.png` with `expected.png` (transparent margins are ignored) and `diff.png` (magenta marks changed pixels). `failure.txt` reports the mismatch count and first coordinate. Capture or dimension failures may only have logs or the original capture.
+
+For intentional changes, review fresh device captures, edit the baseline and CI matrix together, and run `bunx vp test run scripts/native-visual.test.ts scripts/workflow-pins.test.ts`. Those tests use synthetic inputs. The runner never creates or approves a baseline from a screenshot.
 
 ## `renderRouter`
 
@@ -184,6 +193,7 @@ app.setNetwork({ isConnected: true });
 
 The feature packages ship their own helpers:
 
+- [`simulateForegroundNotification(app, payload)`](/docs/features/notifications#test-foreground-delivery) from `@flyck/notifications/testing` runs the focused route's foreground handler. Import `@flyck/notifications/register` first. Call `dismiss()` on the result to clean up an in-app toast.
 - `simulateNotificationTap(app, url, { action, text })` from `@flyck/notifications/testing`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
 - `mockBiometrics()` from `@flyck/auth/testing`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
 - `withI18n(config)` from `@flyck/i18n/testing`: sets the locale for a test and returns a function that restores the previous one.

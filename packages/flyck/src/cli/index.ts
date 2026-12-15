@@ -10,6 +10,7 @@ import { discoverModules, type DiscoveredModule } from "./discover";
 import { inTreeModules } from "./in-tree";
 import { developer, developerHelp } from "./developer";
 import { doctor, doctorUsage, parseDoctorArgs } from "./doctor-run";
+import { upgrade } from "./upgrade";
 import { release } from "./release";
 import { size } from "./size";
 import { parsePrepareArgs, runPrepare } from "./prepare";
@@ -47,6 +48,7 @@ async function setup(root: string) {
 async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
   const root = process.cwd();
+  if (command === "upgrade") return upgrade(root, argv.slice(1));
   if (command && Object.hasOwn(developerHelp, command))
     return developer(root, command as keyof typeof developerHelp, argv.slice(1));
   if (command === "doctor") {
@@ -90,7 +92,16 @@ async function main(argv: readonly string[]): Promise<number> {
     .flatMap(({ module }) => module.generators ?? [])
     .map((entry) => `  add ${entry.name} ${entry.argument}    ${entry.description}\n`)
     .join("");
-  const names = new Set(["add", "setup", "prepare", "doctor", "release", "size", ...Object.keys(developerHelp)]);
+  const names = new Set([
+    "add",
+    "setup",
+    "prepare",
+    "doctor",
+    "upgrade",
+    "release",
+    "size",
+    ...Object.keys(developerHelp),
+  ]);
   for (const contribution of commands) {
     if (names.has(contribution.name)) throw new Error(`Duplicate CLI command: ${contribution.name}`);
     names.add(contribution.name);
@@ -98,7 +109,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const contribution = commands.find((entry) => entry.name === command);
   if (contribution !== undefined) return contribution.run(root, argv.slice(1));
   console.log(
-    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${Object.entries(
+    `Usage: flyck <command>\n\nCommands:\n  add <name>    Install a feature, register its plugin and run setup.\n${generators}  setup [--routes <dir>]    Write native settings and generated subscribers. Commit the result.\n  prepare [--check] [--skip-native]    Sync app.json native modules from package options and imports, then run nitro-ui prepare.\n  upgrade --to <version> [--apply] | --rollback    Preview, apply or undo framework pins.\n  doctor [--deep] [--json] [--platform ios|android] [--skip-toolchain]    Check the toolchain, native build, versions, app config and native files.\n  release ios|android    Build a signed .ipa, .aab or .apk into dist/release/<platform>/.\n  size [artifact]    Break down a release build: JS bundle, native libraries, resources, fonts.\n${Object.entries(
       developerHelp,
     )
       .map(([name, help]) => `  ${name} ${help} [--json]\n`)

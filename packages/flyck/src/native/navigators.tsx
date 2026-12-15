@@ -1,4 +1,5 @@
 import type { AnyRoute, AnyRouteMatch } from "@tanstack/router-core";
+import { tabPath } from "./reconciler";
 import * as navigationModule from "nitro-ui-navigation";
 import { createBottomTabNavigator } from "nitro-ui-navigation";
 // capabilities — begin
@@ -70,7 +71,9 @@ function TabsNavigator({ layoutId, tabs, depth }: { layoutId: string; tabs: read
   useSyncExternalStore(router.outlets.subscribe, readInputs);
   const snapshot = router.outlets.snapshot();
   // The tab navigator mounts on the tab the router focuses; later switches go through the reconciler.
-  const [initial] = useState(() => (tabs.includes(snapshot.focused) ? snapshot.focused : tabs[0]));
+  const [initial] = useState(
+    () => tabPath(router.nativeLayout, snapshot.focused).find((tab) => tabs.includes(tab)) ?? tabs[0],
+  );
   const routes = router.routesById as Record<string, AnyRoute>;
   const theme = useOptionalTheme();
   const renderSlot = useContext(SlotOutletContext);
@@ -161,7 +164,7 @@ const RootNavigator = memo(function RootNavigator() {
   const root = router.navigators.__root__;
   let content: ReactNode;
   if (layout.kind === "tabs") {
-    content = <TabsNavigator layoutId="__root__" tabs={layout.tabs} depth={1} />;
+    content = <TabsNavigator layoutId="__root__" tabs={root?.kind === "tabs" ? root.tabs : layout.tabs} depth={1} />;
   } else {
     content = <OutletStack outlet={layout.outlet} depth={1} layoutId="__root__" split={root?.kind === "split"} />;
   }
@@ -204,6 +207,6 @@ export function createRenderNavigator(router: AnyFlyck): RenderNavigator {
     }
     const info = router.navigators[match.routeId];
     if (info?.kind !== "tabs") return undefined;
-    return <TabsNavigator layoutId={match.routeId} tabs={info.tabs} depth={depth + 1} />;
+    return <TabsNavigator key={match.routeId} layoutId={match.routeId} tabs={info.tabs} depth={depth + 1} />;
   };
 }

@@ -85,8 +85,17 @@ export function isolatedConsumerCheck(packs = join(repoRoot, "dist/packs")) {
         include: ["index.ts"],
       }),
     );
+    // These must remain typed even when the consumer has no workspace navigation patches.
+    if (versions.has("flyck")) {
+      imports.push(`import type { NavigatorScreenOptions } from "flyck";
+const stack: NavigatorScreenOptions["stack"] = {
+  presentation: "fullScreen", headerTitle: ({ children }) => children, headerLargeTitle: true, sheetDismissible: false,
+};
+const tabs: NavigatorScreenOptions["tabs"] = { tabBarBadge: true, tabHidden: true, tabRole: "search" };`);
+    }
     writeFileSync(join(root, "index.ts"), imports.join("\n") + "\n");
     run("pnpm", ["install", "--ignore-scripts"], root);
+    if (versions.has("flyck")) run("bun", [join(repoRoot, "scripts/stock-navigation-consumer.mjs")], root);
     run("pnpm", ["exec", "tsc", "--noEmit"], root);
     // Flyck's own declarations must also pass a full library check.
     const strict = spawnSync("pnpm", ["exec", "tsc", "--noEmit", "--skipLibCheck", "false"], {

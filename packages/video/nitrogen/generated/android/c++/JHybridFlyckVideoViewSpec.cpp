@@ -20,6 +20,7 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <FlyckVideo/private/JCallback_void_double_double.hpp>
 #include <FlyckVideo/private/JCallback_void.hpp>
+#include <FlyckVideo/private/JCallback_void_bool.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <memory>
@@ -49,6 +50,8 @@ namespace margelo::nitro::flyck_video {
       clazz.registerHybridProperty("onProgress", &JHybridFlyckVideoViewSpec::getOnProgress, &JHybridFlyckVideoViewSpec::setOnProgress);
       clazz.registerHybridProperty("onEnd", &JHybridFlyckVideoViewSpec::getOnEnd, &JHybridFlyckVideoViewSpec::setOnEnd);
       clazz.registerHybridProperty("pictureInPictureSupported", &JHybridFlyckVideoViewSpec::getPictureInPictureSupported);
+      clazz.registerHybridProperty("pictureInPictureActive", &JHybridFlyckVideoViewSpec::getPictureInPictureActive);
+      clazz.registerHybridProperty("onPictureInPicture", &JHybridFlyckVideoViewSpec::getOnPictureInPicture, &JHybridFlyckVideoViewSpec::setOnPictureInPicture);
       clazz.registerHybridProperty("currentTime", &JHybridFlyckVideoViewSpec::getCurrentTime);
       clazz.registerHybridProperty("duration", &JHybridFlyckVideoViewSpec::getDuration);
       clazz.registerHybridMethod("play", &JHybridFlyckVideoViewSpec::play);
@@ -197,6 +200,20 @@ namespace margelo::nitro::flyck_video {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPictureInPictureSupported");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
+  }
+  jboolean JHybridFlyckVideoViewSpec::getPictureInPictureActive() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPictureInPictureActive");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>> JHybridFlyckVideoViewSpec::getOnPictureInPicture() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>>()>("getOnPictureInPicture");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridFlyckVideoViewSpec::setOnPictureInPicture(const jni::local_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>>& onPictureInPicture) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::flyck_video::JCallback_void_bool::JavaPart>>> /* onPictureInPicture */)>("setOnPictureInPicture");
+    __method(_javaPart, CxxPart::getClass(), onPictureInPicture);
   }
   jdouble JHybridFlyckVideoViewSpec::getCurrentTime() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getCurrentTime");

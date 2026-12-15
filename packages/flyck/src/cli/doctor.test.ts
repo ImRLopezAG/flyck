@@ -64,3 +64,12 @@ describe("doctorPackages in isolated layouts", () => {
     });
   }
 });
+
+it("allows missing optional modules while still diagnosing missing required ones", () => {
+  const root = isolated(".bun", "same");
+  const dependencies = { flyck: "1.0.0", "@flyck/ui": "1.0.0", "@flyck/style": "1.0.0" };
+  json(join(root, "package.json"), { dependencies, optionalDependencies: { "@flyck/camera": "1.0.0" } });
+  expect(doctorPackages(root)).toEqual([]);
+  json(join(root, "package.json"), { dependencies: { ...dependencies, "@flyck/camera": "1.0.0" } });
+  expect(doctorPackages(root).join("\n")).toContain("@flyck/camera is declared but not installed");
+});

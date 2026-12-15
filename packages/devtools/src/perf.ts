@@ -75,6 +75,15 @@ export interface PerfSummary {
   query: PerfStat;
   /** Latest startup marks: `js:` since the bundle evaluated, `native:` from process start. */
   startup: Record<string, number>;
+  packages: Record<string, number>;
+  stalls: {
+    js: number;
+    main: number;
+    schedulerDelays: number;
+    longestJsMs: number;
+    longestMainMs: number;
+    attribution?: string;
+  };
   /** The latest Hermes JS heap size, when the runtime reports it. Not process memory. */
   jsHeapBytes: number | undefined;
   /** The latest native process memory and what the platform measured. */
@@ -124,11 +133,27 @@ function stat(entries: readonly { durationMs: number; outcome: string }[]): Perf
   };
 }
 
-type PanelFields<T> = T extends PerfSample
-  ? T extends { kind: "gpu" }
-    ? T
-    : Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows" | "windowMs">
-  : never;
+type PanelFields<T> = T extends { kind: "stall" }
+  ? Pick<
+      T,
+      Extract<
+        keyof T,
+        | "kind"
+        | "source"
+        | "id"
+        | "at"
+        | "stalls"
+        | "maxStallMs"
+        | "schedulerDelays"
+        | "longestPhase"
+        | "longestAttribution"
+      >
+    >
+  : T extends PerfSample
+    ? T extends { kind: "gpu" }
+      ? T
+      : Omit<T, "routeId" | "method" | "status" | "label" | "baseMs" | "operation" | "waitMs" | "rows" | "windowMs">
+    : never;
 export type PanelSample = PanelFields<PerfSample>;
 
 /** Typed numeric summaries of a window's samples, for the Performance panel. */
@@ -138,6 +163,8 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
   const network: { durationMs: number; outcome: string }[] = [];
   const queries: { durationMs: number; outcome: string }[] = [];
   const startup: Record<string, number> = {};
+  const packages: Record<string, number> = {};
+  const stalls: PerfSummary["stalls"] = { js: 0, main: 0, schedulerDelays: 0, longestJsMs: 0, longestMainMs: 0 };
   const unavailable = new Set<string>();
   let jsHeapBytes: number | undefined;
   let processMemory: PerfSummary["processMemory"];
@@ -147,6 +174,23 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
   let gpuTotal = 0;
   for (const sample of samples) {
     switch (sample.kind) {
+      case "package":
+        packages[`${sample.package} ${sample.phase === "register" ? "registered at" : sample.phase}`] =
+          sample.phase === "register" ? sample.atMs : sample.durationMs;
+        break;
+      case "stall":
+        if (sample.source === "native") {
+          stalls.main += sample.stalls;
+          stalls.schedulerDelays += sample.schedulerDelays;
+          stalls.longestMainMs = Math.max(stalls.longestMainMs, sample.maxStallMs);
+        } else {
+          stalls.js += sample.stalls;
+          if (sample.maxStallMs >= stalls.longestJsMs) {
+            stalls.longestJsMs = sample.maxStallMs;
+            stalls.attribution = `${sample.longestPhase}, ${sample.longestAttribution}`;
+          }
+        }
+        break;
       case "render":
         renders.push({ durationMs: sample.actualMs, outcome: sample.phase });
         break;
@@ -204,6 +248,8 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
     network: stat(network),
     query: stat(queries),
     startup,
+    packages,
+    stalls,
     jsHeapBytes,
     processMemory,
     display: display === undefined ? undefined : { ...display, meanIntervalMs: intervalTotal / display.intervals },
@@ -212,6 +258,40 @@ export function summarizePerf(samples: readonly PanelSample[], dropped = 0): Per
     dropped,
   };
 }
+
+// Keep the browser allowlist exhaustive without loading native code.
+type PackageName = Extract<PerfSample, { kind: "package" }>["package"];
+const knownPackages = {
+  "flyck:splash": true,
+  "flyck:capabilities": true,
+  "@flyck/activity": true,
+  "@flyck/auth": true,
+  "@flyck/camera": true,
+  "@flyck/db": true,
+  "@flyck/device": true,
+  "@flyck/devtools": true,
+  "@flyck/env": true,
+  "@flyck/flags": true,
+  "@flyck/forms": true,
+  "@flyck/i18n": true,
+  "@flyck/image": true,
+  "@flyck/list": true,
+  "@flyck/notifications": true,
+  "@flyck/permissions": true,
+  "@flyck/purchases": true,
+  "@flyck/share": true,
+  "@flyck/splash": true,
+  "@flyck/spotlight": true,
+  "@flyck/style": true,
+  "@flyck/tasks": true,
+  "@flyck/telemetry": true,
+  "@flyck/ui": true,
+  "@flyck/updates": true,
+  "@flyck/video": true,
+  "(other)": true,
+} satisfies Record<PackageName, true>;
+const stallPhases = new Set(["startup", "navigation", "steady"]);
+const attributions = new Set(["nativeMainOverlap", "nativeSchedulerOverlap", "noNativeStall", "nativeUnobserved"]);
 
 // The bus receives untyped JSON. Only relay fields used by the panel, with closed labels.
 // The plugin runs in Bun, so it cannot import the app's native flyck/kit runtime.
@@ -224,6 +304,32 @@ export function panelSample(input: unknown) {
   if (!valid(id) || !valid(at) || (source !== "js" && source !== "native")) return;
   const base = { id, at, kind, source };
   switch (kind) {
+    case "package": {
+      const { atMs, sincePreviousMs } = value;
+      if (source !== "js" || typeof value.package !== "string" || !Object.hasOwn(knownPackages, value.package)) break;
+      if (phase === "register" && valid(atMs) && valid(sincePreviousMs))
+        return { ...base, package: value.package, phase, atMs, sincePreviousMs };
+      if ((phase === "bootstrap" || phase === "connect") && valid(durationMs))
+        return { ...base, package: value.package, phase, durationMs };
+      break;
+    }
+    case "stall": {
+      const { thread, stalls, maxStallMs, schedulerDelays, longestPhase, longestAttribution } = value;
+      if (!whole(stalls) || !valid(maxStallMs)) break;
+      if (source === "native" && thread === "main" && whole(schedulerDelays) && stalls + schedulerDelays > 0)
+        return { ...base, stalls, maxStallMs, schedulerDelays };
+      if (
+        source === "js" &&
+        thread === "js" &&
+        stalls > 0 &&
+        typeof longestPhase === "string" &&
+        stallPhases.has(longestPhase) &&
+        typeof longestAttribution === "string" &&
+        attributions.has(longestAttribution)
+      )
+        return { ...base, stalls, maxStallMs, longestPhase, longestAttribution };
+      break;
+    }
     case "render":
       if (valid(actualMs) && (phase === "mount" || phase === "update" || phase === "nested-update"))
         return { ...base, actualMs, phase };
@@ -288,7 +394,16 @@ export function panelSample(input: unknown) {
     case "unavailable":
       if (
         typeof metric === "string" &&
-        ["frameTime", "gpuTime", "presentTime", "processMemory", "jsHeap", "processStart"].includes(metric) &&
+        [
+          "frameTime",
+          "gpuTime",
+          "presentTime",
+          "processMemory",
+          "jsHeap",
+          "processStart",
+          "mainThreadStall",
+          "jsStall",
+        ].includes(metric) &&
         typeof reason === "string" &&
         ["noNativeProbe", "unsupportedRuntime", "nativeModuleMissing", "platformUnsupported", "osTooOld"].includes(
           reason,

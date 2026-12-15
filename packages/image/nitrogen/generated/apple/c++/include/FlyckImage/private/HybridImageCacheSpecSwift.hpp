@@ -57,6 +57,7 @@ namespace margelo::nitro::flyck_image {
 
     // Properties
     // Methods
+    double cacheBudgetMiB();
     Promise<::FlyckImage::CachedImageFile> fetch(const swift::String& url, const ::FlyckImage::Record_swift__String_swift__String& headers, const swift::String& key, bool persist);
     Promise<::FlyckImage::CachedImageFile> probe(const swift::String& path);
     Promise<ArrayBuffer> read(const swift::String& path);

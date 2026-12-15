@@ -1,0 +1,4 @@
+// Applied by the Nitro UI runtime alongside this module's Kotlin sources.
+dependencies {
+  implementation "androidx.window:window:1.5.1"
+}

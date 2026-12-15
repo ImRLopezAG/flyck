@@ -16,6 +16,7 @@ public protocol HybridImageCacheSpec_protocol: HybridImageCacheSpec_base, Hybrid
 
 
   // Methods
+  func cacheBudgetMiB() throws -> Double
   func fetch(url: String, headers: Dictionary<String, String>, key: String, persist: Bool) throws -> any Promise<CachedImageFile>
   func probe(path: String) throws -> any Promise<CachedImageFile>
   func read(path: String) throws -> any Promise<ArrayBuffer>

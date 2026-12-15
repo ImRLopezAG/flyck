@@ -12,6 +12,7 @@
 #include <FlyckTelemetry/private/JCallback_void_bool.hpp>
 #include <FlyckTelemetry/private/JCallback_void_DisplayCallbackWindow.hpp>
 #include <FlyckTelemetry/private/JCallback_void_GpuWindow.hpp>
+#include <FlyckTelemetry/private/JCallback_void_MainThreadWindow.hpp>
 
 namespace margelo::nitro::flyck_telemetry {
   void registerAllNatives() {
@@ -20,6 +21,7 @@ namespace margelo::nitro::flyck_telemetry {
     margelo::nitro::flyck_telemetry::JCallback_void_bool::registerNatives();
     margelo::nitro::flyck_telemetry::JCallback_void_DisplayCallbackWindow::registerNatives();
     margelo::nitro::flyck_telemetry::JCallback_void_GpuWindow::registerNatives();
+    margelo::nitro::flyck_telemetry::JCallback_void_MainThreadWindow::registerNatives();
 
     HybridClassRegistry::registerHybridClass("flyck_telemetry.RouterTelemetry", JHybridRouterTelemetrySpec::Class::get());
   }

@@ -148,6 +148,26 @@ public final class HybridFlyckCameraSpec_cxx {
     }
   }
 
+  public final func scanDocument(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.scanDocument()
+      __outResult.initializeMemory(as: margelo.nitro.flyck_camera.swift_bridge.Promise_swift__Array_swift__String_.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func recognizeText(path: String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.recognizeText(path: path)
+      __outResult.initializeMemory(as: margelo.nitro.flyck_camera.swift_bridge.Promise_swift__String.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

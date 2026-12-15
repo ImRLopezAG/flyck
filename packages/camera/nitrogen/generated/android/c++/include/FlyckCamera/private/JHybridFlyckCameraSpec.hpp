@@ -19,9 +19,9 @@
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
-#include <FlyckCamera/private/JCameraFacing.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <FlyckCamera/private/JCameraFacing.hpp>
 #include <FlyckCamera/private/JBarcodeType.hpp>
 #include <FlyckCamera/private/JHybridFlyckCameraSpec.hpp>
 #include <memory>
@@ -79,6 +79,8 @@ namespace margelo::nitro::flyck_camera {
     // Methods
     jboolean isAvailable(const jni::local_ref<JCameraFacing>& facing);
     jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<JScannedBarcode>>>> scanImage(const jni::local_ref<jni::JString>& path, const jni::local_ref<jni::JArrayClass<JBarcodeType>>& types);
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JArrayClass<jni::JString>>>> scanDocument();
+    jni::local_ref<JTypedPromise<jni::local_ref<jni::JString>>> recognizeText(const jni::local_ref<jni::JString>& path);
 
   public:
     // Constructor and static members

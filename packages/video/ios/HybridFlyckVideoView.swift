@@ -43,6 +43,56 @@ final class VideoContainerView: UIView {
   }
 }
 
+/// Follows Picture in Picture for both presentations: the layer's own controller and
+/// `AVPlayerViewController`'s, whose system button starts it with controls on. The system calls
+/// these on the main thread.
+final class PictureInPictureObserver: NSObject, AVPictureInPictureControllerDelegate, AVPlayerViewControllerDelegate {
+  var onChange: ((Bool) -> Void)?
+
+  func pictureInPictureControllerDidStartPictureInPicture(_ controller: AVPictureInPictureController) {
+    onChange?(true)
+  }
+
+  func pictureInPictureControllerDidStopPictureInPicture(_ controller: AVPictureInPictureController) {
+    onChange?(false)
+  }
+
+  func pictureInPictureController(
+    _ controller: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error
+  ) {
+    onChange?(false)
+  }
+
+  /// The player view never went away, so there is nothing to restore.
+  func pictureInPictureController(
+    _ controller: AVPictureInPictureController,
+    restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completion: @escaping (Bool) -> Void
+  ) {
+    completion(true)
+  }
+
+  func playerViewControllerDidStartPictureInPicture(_ controller: AVPlayerViewController) {
+    onChange?(true)
+  }
+
+  func playerViewControllerDidStopPictureInPicture(_ controller: AVPlayerViewController) {
+    onChange?(false)
+  }
+
+  func playerViewController(
+    _ controller: AVPlayerViewController, failedToStartPictureInPictureWithError error: Error
+  ) {
+    onChange?(false)
+  }
+
+  func playerViewController(
+    _ controller: AVPlayerViewController,
+    restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completion: @escaping (Bool) -> Void
+  ) {
+    completion(true)
+  }
+}
+
 /// A seek waiting for the video to be ready: one from JavaScript, or the position to restore after
 /// the view comes back to the window.
 private struct PendingSeek {
@@ -72,16 +122,24 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   var source = "" { didSet { if source != oldValue { needsLoad = true } } }
   var headers: [String: String] = [:] { didSet { if headers != oldValue { needsLoad = true } } }
   private var pip: AVPictureInPictureController?
+  private let pipObserver = PictureInPictureObserver()
+  /// Showing in Picture in Picture: the player then outlives the view leaving the window.
+  private var pipActive = false
   var pictureInPicture = false { didSet { configurePictureInPicture() } }
   var pictureInPictureSupported: Bool {
     pictureInPicture && AVPictureInPictureController.isPictureInPictureSupported()
       && (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("audio") == true
   }
+  var pictureInPictureActive: Bool { pipActive }
+  var onPictureInPicture: (any Callback<(Bool), Void>)?
 
   private func configurePictureInPicture() {
     view.controller.allowsPictureInPicturePlayback = controls && pictureInPictureSupported
     if !controls && pictureInPictureSupported && player != nil {
-      if pip == nil { pip = AVPictureInPictureController(playerLayer: view.playerLayer) }
+      if pip == nil {
+        pip = AVPictureInPictureController(playerLayer: view.playerLayer)
+        pip?.delegate = pipObserver
+      }
     } else {
       pip?.stopPictureInPicture()
       pip = nil
@@ -106,6 +164,8 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
 
   override init() throws {
     try super.init()
+    view.controller.delegate = pipObserver
+    pipObserver.onChange = { [weak self] active in self?.pictureInPictureChanged(active) }
     view.onWindowChange = { [weak self] inWindow in
       guard let self else { return }
       if inWindow {
@@ -117,6 +177,7 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
   }
 
   deinit {
+    pip?.stopPictureInPicture()
     pendingSeek?.promise?.resolve()
     if let timeObserver, let player { player.removeTimeObserver(timeObserver) }
     for observer in itemObservers { NotificationCenter.default.removeObserver(observer) }
@@ -243,9 +304,18 @@ final class HybridFlyckVideoView: HybridFlyckVideoViewSpec {
     configurePictureInPicture()
   }
 
+  private func pictureInPictureChanged(_ active: Bool) {
+    guard active != pipActive else { return }
+    pipActive = active
+    report { try onPictureInPicture?.callSync(active) }
+    // Closed while the view was off screen: release the player now, as leaving the window would have.
+    if !active && view.window == nil { leaveWindow() }
+  }
+
   /// Off screen: the player and its buffers go, keeping where it was to pick up from on return.
+  /// Not while in Picture in Picture, which plays on from this player.
   private func leaveWindow() {
-    guard let player else { return }
+    guard !pipActive, let player else { return }
     let position = currentTime
     let wasPlaying = player.rate > 0 || playWhenReady
     let waiting = pendingSeek

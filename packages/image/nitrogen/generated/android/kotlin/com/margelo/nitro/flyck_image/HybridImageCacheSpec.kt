@@ -34,6 +34,10 @@ abstract class HybridImageCacheSpec: HybridObject() {
   // Methods
   @DoNotStrip
   @Keep
+  abstract fun cacheBudgetMiB(): Double
+
+  @DoNotStrip
+  @Keep
   abstract fun fetch(url: String, headers: Map<String, String>, key: String, persist: Boolean): Promise<CachedImageFile>
 
   @DoNotStrip

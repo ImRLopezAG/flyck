@@ -10,7 +10,11 @@ import type {
   UpdatableRouteOptions,
 } from "@tanstack/router-core";
 import type { AnyMiddleware, MiddlewareContext } from "../middleware/createMiddleware";
+import { rememberRouteSource } from "./hot";
 import { createRoute } from "./route";
+
+// Defined by the app bundler: `false` in release builds, which drop what it guards.
+declare const __DEV__: boolean;
 
 /** The route context type a route's middleware adds, in the slot router-core reads it from. */
 export type MiddlewareContextFn<TMiddleware> = () => MiddlewareContext<TMiddleware>;
@@ -98,6 +102,8 @@ export function createFileRoute<
   > => {
     const route = createRoute(options as never);
     (route as { isRoot?: boolean }).isRoot = false;
+    // The path argument is what a hot update compares to tell a moved route from an edited one.
+    if (typeof __DEV__ !== "undefined" && __DEV__) rememberRouteSource(route as never, options, false, _path);
     return route as never;
   };
 }

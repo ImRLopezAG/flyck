@@ -79,6 +79,9 @@ namespace margelo::nitro::flyck_video {
     swift::Optional<Callback<void()>> getOnEnd();
     void setOnEnd(const swift::Optional<Callback<void()>>& onEnd);
     bool getPictureInPictureSupported();
+    bool getPictureInPictureActive();
+    swift::Optional<Callback<void(bool)>> getOnPictureInPicture();
+    void setOnPictureInPicture(const swift::Optional<Callback<void(bool)>>& onPictureInPicture);
     double getCurrentTime();
     double getDuration();
     // Methods

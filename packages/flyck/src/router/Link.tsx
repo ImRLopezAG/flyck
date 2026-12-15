@@ -4,6 +4,7 @@ import { LongPressGestureRecognizer, TapGestureRecognizer, View } from "nitro-ui
 import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import { useRouter } from "./hooks";
 import { preloadLink, preloadModeOf } from "./preload";
+import { warmRoute } from "./warm";
 
 type ViewProps = Omit<ComponentProps<typeof View>, "gestureRecognizers" | "children">;
 
@@ -85,8 +86,11 @@ export function Link<
     pressIn.minimumPressDuration = 0;
     pressIn.gestureRecognizerShouldBegin = () => {
       const current = latest.current as Record<string, unknown> & LinkProps;
-      if (current.disabled !== true && preloadModeOf(router, current.preload) === "intent") {
-        preloadLink(router, navigationOf(current), true);
+      if (current.disabled !== true) {
+        // A touch-down predicts a tap: warm the target's screen code whatever `preload` says,
+        // and run its loaders only when the link opts in.
+        if (preloadModeOf(router, current.preload) === "intent") preloadLink(router, navigationOf(current), true);
+        else warmRoute(router, navigationOf(current));
       }
       return false;
     };

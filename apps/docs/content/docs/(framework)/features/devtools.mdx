@@ -48,9 +48,33 @@ Switch between **Chats**, **Maya** and **Settings**, then tap **History** to see
 
 Use **State** in a narrow pane to switch from the route list to the router state. When several windows are connected, use the window selector to inspect them separately.
 
+### Mock and replay fetch requests
+
+Open **Network** in the browser, choose a method and enter the exact URL the app fetches. Set the response status, content type and fixture body, then choose **Add mock**. Trigger the request in the app and check the rule’s hit count. Use **Remove** to restore that endpoint. Rules match the query string and ignore the fragment. Windows sharing one JavaScript runtime share fetch interception.
+
+The panel keeps 50 recent requests and up to 20 rules per owning window. Mock bodies can contain up to 16,384 characters. Request and response bodies, headers and query values stay out of the history. Use synthetic data and public test endpoints. URL paths and database contents can still identify people.
+
+**Replay** makes a real GET from the app, bypassing mocks. Only replay a request you know is safe to repeat. Replay accepts only bodyless HTTP(S) GETs with no query or numeric `page`, `limit` and `offset` parameters. It rejects credential-like URLs. It uses a retained request ID, omits cookies, headers and body, and reports status and timing. Native networking may follow redirects. The panel withholds redirected results.
+
+### Inspect a local database
+
+With a development app using `@flyck/db`, open **Database** and choose **Refresh**. Select an open database and table, then choose **Preview**. Use **Previous** and **Next** to page through results or **Refresh** to read the current page again after an app change. **Clear** drops the preview. Closing a database invalidates its handle.
+
+The browser can request structured reads only. Each page shows up to 25 rows and 32 columns. Text is limited to 160 characters, blobs show their size and the inspector masks values in sensitive columns and recognizable secrets. Redaction is heuristic. Use a development database with test data.
+
+The Network and Database tools start when a browser panel connects. Closing the last connected panel releases temporary rules, captures and previews. Neither tool needs a telemetry adapter.
+
+### Investigate accessibility findings
+
+Open **[Accessibility](/docs/features/accessibility)** for suggested fixes by control and audit ID. The audit checks labels and declared sizes on participating mounted controls. A question mark means that dimension was unspecified. No reported issues does not establish full screen reader coverage.
+
+Choose **Pick on device** and tap the control to compare its native frame, role and label presence with the audit. The picked view is independent of the audit ID. Verify the spoken name and focus order with VoiceOver or TalkBack. A view’s measured frame may differ from its touch target.
+
 ## Performance
 
 Open **Performance** during development. The panel keeps the latest 500 samples and shows counts, median, p95, maximum and outcomes for root React renders, navigation, fetch requests and database operations. Startup marks help separate initialization from the first draw.
+
+The browser panel shows when each package registered and how long its synchronous bootstrap and connect hooks took. Registration time is relative to framework startup. The stall summary reports JavaScript delays, main-thread stalls and scheduler delays. An overlap identifies events that occurred together. It does not establish which thread caused a delay.
 
 Fetch timing ends when headers arrive. The root render duration covers the React subtree. Neither measure tells you how long the GPU took. The performance stream omits request bodies, URLs and SQL text.
 
@@ -64,7 +88,7 @@ Import `@flyck/telemetry` with its native module linked to collect display callb
   - iOS devices: `processGpuTime`, the GPU time the kernel charged to the app process in each window. This covers the app's own GPU work, such as Metal or Core Image. Core Animation composites in the system render server, so a plain UIKit app can show little or no GPU time here.
 - **Presentation time**, the moment a frame reached the display: Flyck’s window-level probes cannot observe individual drawable presentations, so they report this as unavailable. GPU durations and display callbacks do not establish presentation timestamps.
 
-When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling starts with the first performance observer and stops when the last one disconnects.
+When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Development builds retain a bounded startup sample so a panel connecting after launch can still inspect initialization. After that window, stall monitoring runs only while an observer is connected.
 
 ### Correlate activity
 
@@ -84,7 +108,6 @@ Open another tool alongside **Router** to compare two panes.
 
 - **Actions** opens or closes the device inspector, invalidates data, changes app state or relaunches with or without saved state.
 - **Linking** sends an incoming URL, cold-starts at a URL or sends a test push to a simulator or emulator.
-- **[Accessibility](/docs/features/accessibility)** flags missing labels and targets under 44 points on iOS or 48 dp on Android.
 - **Styles** shows mounted views, class names, resolved styles and color swatches.
 - **Telemetry** shows the last 200 consented records and 200 feature events when telemetry, flags or purchases are installed.
 - **Session** shows auth status, user ID and expiry when auth is installed. Tokens stay hidden.

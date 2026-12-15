@@ -12,9 +12,18 @@ import { createRequire } from "node:module";
 import { basename, dirname, extname, join, relative, sep } from "node:path";
 import type { Plugin } from "rolldown";
 import { doctorMaps, hardwareChecks, setupMaps } from "./hardware";
+import { audioChecks, audioOwnedBlocks, doctorAudio, parseAudio, setupAudio, type AudioOptions } from "./audio";
 import { moduleRequests } from "./scan";
 
 export { doctorMaps, hardwareChecks, mapsApiKey, setupMaps, withMapsKey } from "./hardware";
+export {
+  audioChecks,
+  doctorAudio,
+  setupAudio,
+  withAudioBackgroundMode,
+  withBackgroundAudio,
+  type AudioOptions,
+} from "./audio";
 
 /** The native modules `@flyck/device` ships, one folder and one subpath each. */
 export const DEVICE_MODULES = [
@@ -46,11 +55,16 @@ export type DeviceModuleName = (typeof DEVICE_MODULES)[number];
  * Hardware modules are opt-in twice: linking `bluetooth` or `nfc` also needs its usage string in the
  * `@flyck/permissions/plugin` options, and linking `maps` with an Android project needs a key.
  * `flyck prepare` fails until both are there, so no app ships hardware access without its consent text.
+ *
+ * - `audio`: `{ "backgroundPlayback": true }` lets voice players opted in with `backgroundPlayback`
+ *   play on in the background with system controls. `flyck setup` then adds iOS's `audio`
+ *   background mode and Android's media playback foreground service and its permissions.
  */
 export interface DevicePluginOptions {
   modules?: "auto" | readonly DeviceModuleName[];
   strict?: boolean;
   maps?: MapsOptions;
+  audio?: AudioOptions;
 }
 export interface MapsOptions {
   androidApiKey?: string;
@@ -60,6 +74,7 @@ export interface ResolvedOptions {
   modules: "auto" | readonly DeviceModuleName[];
   strict: boolean;
   maps?: MapsOptions;
+  audio?: AudioOptions;
 }
 
 const NAME = "@flyck/device/plugin";
@@ -110,19 +125,30 @@ export function parseOptions(options: unknown): ResolvedOptions {
   if (options === undefined || options === null) return { modules: "auto", strict: false };
   if (typeof options !== "object" || Array.isArray(options))
     throw new Error(`${NAME}: options must be an object such as { "modules": ["audio"] }.`);
-  const { modules = "auto", strict = false, maps: rawMaps, ...rest } = options as Record<string, unknown>;
+  const {
+    modules = "auto",
+    strict = false,
+    maps: rawMaps,
+    audio: rawAudio,
+    ...rest
+  } = options as Record<string, unknown>;
   const unknown = Object.keys(rest);
   if (unknown.length > 0) throw new Error(`${NAME}: unknown option ${unknown.map((key) => `"${key}"`).join(", ")}.`);
   if (typeof strict !== "boolean") throw new Error(`${NAME}: "strict" must be true or false.`);
   const maps = parseMaps(rawMaps);
-  const withMaps = <T extends object>(resolved: T) => (maps === undefined ? resolved : { ...resolved, maps });
-  if (modules === "auto") return withMaps({ modules, strict });
+  const audio = parseAudio(rawAudio);
+  const withSections = <T extends object>(resolved: T) => ({
+    ...resolved,
+    ...(maps === undefined ? {} : { maps }),
+    ...(audio === undefined ? {} : { audio }),
+  });
+  if (modules === "auto") return withSections({ modules, strict });
   if (!Array.isArray(modules))
     throw new Error(`${NAME}: "modules" must be "auto" or a list of ${DEVICE_MODULES.join(", ")}.`);
   for (const name of modules)
     if (!DEVICE_MODULES.includes(name))
       throw new Error(`${NAME}: unknown module ${JSON.stringify(name)}; use ${DEVICE_MODULES.join(", ")}.`);
-  return withMaps({ modules: sorted(modules as DeviceModuleName[]), strict });
+  return withSections({ modules: sorted(modules as DeviceModuleName[]), strict });
 }
 
 /** The app.json entry that links one device module, for an app that installs the package normally. */
@@ -414,6 +440,7 @@ export function prepareModules(root: string, { check = false }: { check?: boolea
   for (const warning of plan.warnings) lines.push(`  warning: ${warning}`);
   const hardware = hardwareChecks(root, options.maps, plan.target);
   for (const warning of hardware.warnings) lines.push(`  warning: ${warning}`);
+  for (const warning of audioChecks(options.audio, plan.target).warnings) lines.push(`  warning: ${warning}`);
   const errors = [...plan.errors, ...hardware.errors];
   const changed = plan.added.length > 0 || plan.removed.length > 0;
   const written: string[] = [];
@@ -447,6 +474,12 @@ export const defaultPlugin = NAME;
 /** The contribution `flyck prepare` runs before `nitro-ui prepare`. */
 export const prepare = [{ name: "device modules", run: prepareModules }];
 
+/** Whether app.json links the audio module, and the plugin's audio options. */
+function audioState(root: string) {
+  const options = readPluginOptions(root);
+  return { audio: options?.audio, linked: options !== undefined && linkedModules(root).has("audio") };
+}
+
 /** Whether app.json links the maps module, and the plugin's maps options. */
 function mapsState(root: string) {
   const options = readPluginOptions(root);
@@ -462,9 +495,24 @@ export const setup = [
       return setupMaps(root, maps, linked);
     },
   },
+  {
+    // Background audio playback: written while it is on and the audio module is linked, removed after.
+    name: "device audio",
+    run: (root: string) => {
+      const { audio, linked } = audioState(root);
+      return setupAudio(root, audio, linked);
+    },
+  },
 ];
 
+/** The marked blocks device setup writes, so setup removes them once `@flyck/device` is uninstalled. */
+export const generated = (_root: string) => audioOwnedBlocks();
+
 export const doctor = [
+  (root: string) => {
+    const { audio, linked } = audioState(root);
+    return doctorAudio(root, audio, linked);
+  },
   (root: string) => {
     const { maps, linked } = mapsState(root);
     return doctorMaps(root, maps, linked);

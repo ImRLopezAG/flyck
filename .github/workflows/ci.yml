@@ -163,7 +163,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ios, android]
+        include:
+          - platform: ios
+            profile: iphone-17-pro
+            device: iPhone-17-Pro
+          - platform: ios
+            profile: iphone-17-pro-max
+            device: iPhone-17-Pro-Max
+          - platform: android
+            profile: pixel_6
+          - platform: android
+            profile: pixel_4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
@@ -177,11 +187,11 @@ jobs:
       - name: Check iOS rendering
         if: matrix.platform == 'ios'
         run: |
-          device=$(xcrun simctl create FlyckVisual com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro)
+          device=$(xcrun simctl create FlyckVisual com.apple.CoreSimulator.SimDeviceType.${{ matrix.device }})
           echo "IOS_DEVICE=$device" >> "$GITHUB_ENV"
-          bun scripts/native-visual.ts ios "$device"
+          bun scripts/native-visual.ts ios "$device" ${{ matrix.profile }}
       - name: Exercise native navigation, persistence and list performance
-        if: matrix.platform == 'ios'
+        if: matrix.profile == 'iphone-17-pro'
         working-directory: packages/examples/chat-bench
         env:
           FLYCK_GRANT_DEVICES: none
@@ -204,7 +214,7 @@ jobs:
           export ANDROID_USER_HOME="$RUNNER_TEMP/android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd -n visual -k "$image" -d pixel_6 -p "$ANDROID_AVD_HOME/visual.avd"
+          echo no | avdmanager create avd -n visual -k "$image" -d ${{ matrix.profile }} -p "$ANDROID_AVD_HOME/visual.avd"
           emulator -list-avds | grep -Fx visual
           emulator -avd visual -port 5554 -no-window -no-audio -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
@@ -222,10 +232,10 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb reverse tcp:9878 tcp:9878
-          bun scripts/native-visual.ts android "$ANDROID_SERIAL"
+          bun scripts/native-visual.ts android "$ANDROID_SERIAL" ${{ matrix.profile }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: failure()
         with:
-          name: native-visual-${{ matrix.platform }}
-          path: native-visual/${{ matrix.platform }}
+          name: native-visual-${{ matrix.platform }}-${{ matrix.profile }}
+          path: native-visual/${{ matrix.platform }}/${{ matrix.profile }}
           retention-days: 7

@@ -14,6 +14,41 @@ describe("background tasks", () => {
     });
     expect(value).toBe("done");
   });
+
+  it("finishInBackground keeps concurrent finishes independent and ends a failed one", async () => {
+    const signals: AbortSignal[] = [];
+    const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const succeed = (name: string, ms: number) =>
+      finishInBackground(async (signal) => {
+        signals.push(signal);
+        await delay(ms);
+        return name;
+      });
+    const results = await Promise.allSettled([
+      succeed("first", 150),
+      finishInBackground(async (signal) => {
+        signals.push(signal);
+        await delay(50);
+        throw new Error("failed");
+      }),
+      succeed("third", 300),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+    expect(results[0]).toMatchObject({ value: "first" });
+    expect(results[2]).toMatchObject({ value: "third" });
+    // A failed finish ends its own token only; the others keep running, unaborted.
+    expect(signals.map((signal) => signal.aborted)).toEqual([false, false, false]);
+  });
+
+  it("finishInBackground starts new work after earlier finishes ended", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const value = await finishInBackground(async (signal) => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+        return signal.aborted ? "aborted" : round;
+      });
+      expect(value).toBe(round);
+    }
+  });
 });
 
 // Native keeps a result until a subscriber receives it, across launches, so a run that ended

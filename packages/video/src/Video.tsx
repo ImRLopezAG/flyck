@@ -39,6 +39,12 @@ export interface VideoProps extends Omit<SharedViewProps, "children"> {
   /** About four times a second while playing, and after each seek. */
   onProgress?: (event: VideoProgressEvent) => void;
   onEnd?: () => void;
+  /**
+   * The player entered or left Picture in Picture, from `enterPictureInPicture()`, the system
+   * controls or the system. Hide surrounding chrome while it is active. Keep the player mounted:
+   * while active it keeps playing even when its screen is off the stack.
+   */
+  onPictureInPictureChange?: (active: boolean) => void;
 }
 
 /** Controls a `Video` from a ref. */
@@ -49,6 +55,8 @@ export interface VideoRef {
   readonly pictureInPictureSupported: boolean;
   /** Returns whether the system accepted the request. */
   enterPictureInPicture(): boolean;
+  /** Whether this player is in Picture in Picture now. */
+  readonly pictureInPictureActive: boolean;
   pause(): void;
   /**
    * Seeks to `seconds`, clamped to the video, and resolves once there. Before the video is ready,
@@ -77,6 +85,7 @@ interface NativeVideoProps extends Omit<SharedViewProps, "children"> {
   onStatus?: (status: VideoStatus, duration: number, error: string) => void;
   onProgress?: (currentTime: number, duration: number) => void;
   onEnd?: () => void;
+  onPictureInPicture?: (active: boolean) => void;
 }
 
 declare module "nitro-ui-renderer" {
@@ -133,6 +142,9 @@ const NativeVideo = registerView("FlyckVideo", createView, {
   onEnd: (view, value) => {
     view.onEnd = value;
   },
+  onPictureInPicture: (view, value) => {
+    view.onPictureInPicture = value;
+  },
 });
 
 /** The URL and headers of a source, checked. */
@@ -159,6 +171,7 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
     onStatus,
     onProgress,
     onEnd,
+    onPictureInPictureChange,
     ...rest
   } = props;
   if (!CONTENT_FITS.includes(contentFit))
@@ -169,13 +182,14 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
   const native = useRef<FlyckVideoView>(null);
   // The native view keeps one callback each, set once: a new callback on every render would cost
   // a property write and could miss an event between two renders.
-  const latest = useRef({ onStatus, onProgress, onEnd });
-  latest.current = { onStatus, onProgress, onEnd };
+  const latest = useRef({ onStatus, onProgress, onEnd, onPictureInPictureChange });
+  latest.current = { onStatus, onProgress, onEnd, onPictureInPictureChange };
   const callbacks = useRef({
     onStatus: (status: VideoStatus, duration: number, error: string) =>
       latest.current.onStatus?.(status === "error" ? { status, duration, error } : { status, duration }),
     onProgress: (currentTime: number, duration: number) => latest.current.onProgress?.({ currentTime, duration }),
     onEnd: () => latest.current.onEnd?.(),
+    onPictureInPicture: (active: boolean) => latest.current.onPictureInPictureChange?.(active),
   });
 
   useImperativeHandle(
@@ -186,6 +200,9 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
         return native.current?.pictureInPictureSupported ?? false;
       },
       enterPictureInPicture: () => native.current?.enterPictureInPicture?.() ?? false,
+      get pictureInPictureActive() {
+        return native.current?.pictureInPictureActive ?? false;
+      },
       pause: () => native.current?.pause(),
       seek: async (seconds) => {
         if (!Number.isFinite(seconds) || seconds < 0)
@@ -221,6 +238,7 @@ function VideoView(props: VideoProps, ref: ForwardedRef<VideoRef>) {
       onStatus={callbacks.current.onStatus}
       onProgress={callbacks.current.onProgress}
       onEnd={callbacks.current.onEnd}
+      onPictureInPicture={callbacks.current.onPictureInPicture}
     />
   );
 }

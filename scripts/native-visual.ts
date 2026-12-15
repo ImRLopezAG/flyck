@@ -5,41 +5,74 @@ import { once } from "node:events";
 import { resolve } from "node:path";
 import { PNG } from "pngjs";
 
-const references = {
-  ios: { width: 1206, height: 2622, left: 302, right: 904, middle: 1311 },
-  android: { width: 1080, height: 2400, left: 270, right: 810, middle: 1200 },
-};
-type Platform = keyof typeof references;
+type Platform = "ios" | "android";
 
-export function assertVisual(platform: Platform, bytes: Buffer) {
+// Reviewed portrait dimensions for the nested flex columns in native-visual.harness.tsx.
+// Never infer the baseline from the captured image.
+export const profiles = {
+  ios: { "iphone-17-pro": [1206, 2622], "iphone-17-pro-max": [1320, 2868] },
+  android: { pixel_6: [1080, 2400], pixel_4: [1080, 2280] },
+} as const;
+const defaults = { ios: "iphone-17-pro", android: "pixel_6" };
+
+function baseline(platform: Platform, profile: string) {
+  const sizes: Record<string, readonly [number, number]> = profiles[platform];
+  const size = Object.hasOwn(sizes, profile) && sizes[profile];
+  if (!size) throw new Error(`Missing visual baseline for ${platform}/${profile}`);
+  const [width, height] = size;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 400 || height < 1000 || width >= height)
+    throw new Error(`Invalid visual baseline for ${platform}/${profile}`);
+  return { width, height };
+}
+
+export function assertVisual(platform: Platform, bytes: Buffer, profile = defaults[platform], out?: string) {
+  const ref = baseline(platform, profile);
   if (!bytes.length) throw new Error("Missing native screenshot");
   const { width, height, data } = PNG.sync.read(bytes);
-  const ref = references[platform];
+  const label = `${platform}/${profile}`;
   if (width !== ref.width || height !== ref.height)
-    throw new Error(`${platform}: expected ${ref.width}x${ref.height}, got ${width}x${height}`);
+    throw new Error(`${label}: expected ${ref.width}x${ref.height}, got ${width}x${height}`);
 
+  const left = Math.round(width / 4);
+  const right = Math.round((width * 3) / 4);
+  const middle = height / 2;
+  const expected = out ? new PNG({ width, height }) : undefined;
+  let diff: PNG | undefined;
+  let first = "";
+  let count = 0;
   // Leave room for OS bars, vertical safe-area offsets and fractional column rounding.
   for (let y = 300; y < height - 300; y++) {
     for (let x = 40; x < width - 40; x++) {
-      if (Math.abs(x - ref.left) <= 3 || Math.abs(x - ref.right) <= 3) continue;
-      const center = x > ref.left && x < ref.right;
-      if (center && Math.abs(y - ref.middle) <= 100) continue;
-      const expected =
-        x < ref.left ? 0xff0000ff : x > ref.right ? 0x0000ffff : y < ref.middle ? 0xffffffff : 0x000000ff;
-      const actual = data.readUInt32BE((y * width + x) * 4);
-      if (actual !== expected)
-        throw new Error(`${platform} (${x},${y}) expected RGBA ${expected.toString(16)}, got ${actual.toString(16)}`);
+      if (Math.abs(x - left) <= 3 || Math.abs(x - right) <= 3) continue;
+      if (x > left && x < right && Math.abs(y - middle) <= 100) continue;
+      const color = x < left ? 0xff0000ff : x > right ? 0x0000ffff : y < middle ? 0xffffffff : 0x000000ff;
+      const offset = (y * width + x) * 4;
+      expected?.data.writeUInt32BE(color, offset);
+      const actual = data.readUInt32BE(offset);
+      if (actual === color) continue;
+      count++;
+      if (count === 1) first = `(${x},${y}) expected RGBA ${color.toString(16)}, got ${actual.toString(16)}`;
+      if (out) {
+        diff ??= new PNG({ width, height });
+        diff.data.writeUInt32BE(0xff00ffff, offset);
+      }
     }
   }
+  if (out && diff && expected) {
+    writeFileSync(resolve(out, "expected.png"), PNG.sync.write(expected));
+    writeFileSync(resolve(out, "diff.png"), PNG.sync.write(diff));
+  }
+  if (count) throw new Error(`${label}: ${count} mismatched pixels, first ${first}`);
 }
 
-async function run(platform: Platform, device: string) {
-  const out = resolve(import.meta.dirname, "../native-visual", platform);
+async function run(platform: Platform, device: string, profile = defaults[platform]) {
+  baseline(platform, profile);
+  const out = resolve(import.meta.dirname, "../native-visual", platform, profile, "flex-columns");
   mkdirSync(out, { recursive: true });
   const file = resolve(out, "actual.png");
   const failure = resolve(out, "failure.txt");
-  rmSync(file, { force: true });
-  rmSync(failure, { force: true });
+  for (const name of ["actual.png", "expected.png", "diff.png", "failure.txt"])
+    rmSync(resolve(out, name), { force: true });
   let captured = false;
   const server = createServer((request, response) => {
     if (request.url === "/ready") return response.end("visual");
@@ -51,12 +84,12 @@ async function run(platform: Platform, device: string) {
       } else {
         writeFileSync(file, execFileSync("adb", ["-s", device, "exec-out", "screencap", "-p"], options));
       }
-      assertVisual(platform, readFileSync(file));
+      assertVisual(platform, readFileSync(file), profile, out);
       captured = true;
       response.end("ok");
     } catch (error) {
       console.error(error);
-      writeFileSync(failure, String(error));
+      writeFileSync(failure, String(error) + "\n");
       response.writeHead(500).end();
     }
   });
@@ -75,13 +108,16 @@ async function run(platform: Platform, device: string) {
     const [code] = await once(child, "exit");
     if (code !== 0 || !captured)
       throw new Error(`Native visual harness exited ${code}, screenshot verified: ${captured}`);
+  } catch (error) {
+    writeFileSync(failure, String(error) + "\n", { flag: "a" });
+    throw error;
   } finally {
     server.close();
   }
 }
 
 if (import.meta.main) {
-  const [, , platform, device] = process.argv;
+  const [, , platform, device, profile] = process.argv;
   if ((platform !== "ios" && platform !== "android") || !device) throw new Error("Expected ios|android and device ID");
-  await run(platform, device);
+  await run(platform, device, profile);
 }

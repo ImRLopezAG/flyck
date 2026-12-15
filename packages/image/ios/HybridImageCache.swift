@@ -43,6 +43,10 @@ private func describe(_ url: URL) -> CachedImageFile {
 
 /// Downloads image URLs into the caches directory with `URLSession`, and reads them back.
 final class HybridImageCache: HybridImageCacheSpec {
+  func cacheBudgetMiB() throws -> Double {
+    Double(ProcessInfo.processInfo.physicalMemory) / (48 * 1024 * 1024)
+  }
+
   func fetch(url: String, headers: [String: String], key: String, persist: Bool) throws -> any Promise<CachedImageFile> {
     guard let remote = URL(string: url), remote.scheme == "http" || remote.scheme == "https" else {
       throw RuntimeError("\(url) is not an http(s) URL.")

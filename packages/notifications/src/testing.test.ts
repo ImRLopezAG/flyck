@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vite-plus/test";
 import { defineExtension } from "flyck/kit";
-import { simulateNotificationTap } from "./testing";
+import { simulateForegroundNotification, simulateNotificationTap } from "./testing";
 
 vi.mock("@flyck/testing", () => ({ renderRouter: vi.fn(async () => ({ router: {} })) }));
 
@@ -17,4 +17,10 @@ it("sends simulated notification actions to the installed package service", asyn
     data: {},
   });
   stop();
+});
+
+it("reports a missing notification extension instead of guessing a presentation", async () => {
+  await expect(simulateForegroundNotification({ router: {} } as never)).rejects.toThrow(
+    "@flyck/notifications/register",
+  );
 });

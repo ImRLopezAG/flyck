@@ -276,11 +276,13 @@ describe("runtime metrics", () => {
       ["unavailable", "native", "frameTime"],
       ["unavailable", "native", "gpuTime"],
       ["unavailable", "native", "presentTime"],
+      ["unavailable", "native", "mainThreadStall"],
       ["unavailable", "js", "jsHeap"],
       ["unavailable", "native", "processMemory"],
       ["unavailable", "native", "frameTime"],
       ["unavailable", "native", "gpuTime"],
       ["unavailable", "native", "presentTime"],
+      ["unavailable", "native", "mainThreadStall"],
     ]);
     expect(new Set(samples.map((s) => s.kind === "unavailable" && s.source === "native" && s.reason))).toEqual(
       new Set([false, "noNativeProbe"]),
@@ -428,6 +430,8 @@ describe("native probe", () => {
       // Display callbacks are live; this probe has no GPU source and no platform reports presentation.
       ["unavailable", "native", "gpuTime"],
       ["unavailable", "native", "presentTime"],
+      // This probe predates the main thread watchdog.
+      ["unavailable", "native", "mainThreadStall"],
     ]);
     expect(samples[1]).toMatchObject({ bytes: 123_456_789 });
     stop();
@@ -453,6 +457,7 @@ describe("native probe", () => {
         ["frameTime", "nativeModuleMissing"],
         ["gpuTime", "nativeModuleMissing"],
         ["presentTime", "nativeModuleMissing"],
+        ["mainThreadStall", "nativeModuleMissing"],
       ]);
       stop();
     }
@@ -480,6 +485,7 @@ describe("native probe", () => {
       ["gpuTime", "unsupportedRuntime"],
       // Neither platform exposes when an app's frame reached the display.
       ["presentTime", "platformUnsupported"],
+      ["mainThreadStall", "unsupportedRuntime"],
     ]);
     stop();
   });
@@ -555,7 +561,10 @@ describe("native GPU probe", () => {
     ]);
     // Live GPU means only the presentation time is reported missing.
     sampleRuntimeMetrics(undefined);
-    expect(unavailableNative(samples)).toEqual([["presentTime", "platformUnsupported"]]);
+    expect(unavailableNative(samples)).toEqual([
+      ["presentTime", "platformUnsupported"],
+      ["mainThreadStall", "unsupportedRuntime"],
+    ]);
     stop();
     expect(gpu.stops).toBe(1);
     // A window the platform had already queued is dropped after the stop.

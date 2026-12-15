@@ -27,6 +27,8 @@ public protocol HybridRouterTelemetrySpec_protocol: HybridRouterTelemetrySpec_ba
   func gpuSupport() throws -> GpuSupport
   func observeGpu(windowMs: Double, callback: any Callback<(/* window */ GpuWindow), Void>) throws -> Void
   func stopGpu() throws -> Void
+  func observeMainThread(windowMs: Double, callback: any Callback<(/* window */ MainThreadWindow), Void>) throws -> Void
+  func stopMainThread() throws -> Void
 
   // Static Properties
 

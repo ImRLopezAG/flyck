@@ -160,8 +160,12 @@ const outbox = createOutbox({
   },
 });
 
-await outbox.enqueue("createNote", note);
+await outbox.enqueue("createNote", note, { idempotencyKey: `create-note:${note.id}` });
 ```
+
+If a note has a permanent, unique id, its create operation can reuse that id with a prefix. For edits, assign a new key to each edit and keep it with the local change. Omit `idempotencyKey` to generate a fresh id for every enqueue.
+
+Keys are shared across outboxes using the same storage adapter. While a write is pending, another enqueue with the same key, outbox, handler and JSON value reuses the pending write. A different operation or a retained failure rejects the enqueue. Once the queue records success it forgets the key, so resubmitting it can send another request.
 
 Register every handler at startup, before the queue restores, and pass `mmkvMutationStorage()` to `setMutationStorage` (from `flyck/state`) before constructing the router or an outbox. Values must be JSON data. Pass `onError(error, { name, value })` to `createOutbox` to handle a final delivery failure, including a write restored after restart. A failure already recorded in storage does not trigger another callback when the app starts. The outbox uses the router's paused-mutation queue and retry policy, and creates no parallel queue.
 
@@ -169,10 +173,10 @@ Register every handler at startup, before the queue restores, and pass `mmkvMuta
   Live Turso Cloud sync has not been checked on a device. See [Alpha status](/docs/alpha-status).
 </Callout>
 
-As with [offline mutations](/docs/features/offline), a replay can reach your API twice, so de-duplicate on a stable id.
+`await outbox.enqueue(...)` returns after local submission. A restart can repeat a request even after the server committed it. Follow the [server retry contract](/docs/features/offline#handling-retries-on-the-server) to return the original result for a repeated id.
 
 ## Offline conflicts
 
 Use `createSync({ db, conflictPolicy: "push-first" })` to send pending edits before a direct pull. Choose `"reject"` to require an explicit push or sync first. A new edit or failed push blocks the pull. Call `changed()` after direct SQL writes.
 
-The outbox retains HTTP 409 and 412 failures by default. Choose `"server-wins"` only when discarding the local edit is acceptable. A custom resolver can reconcile the values and return `"resolved"`, or return `"retain"` for manual recovery. Deduplicate on the server with `context.meta.offlineMutationId` in case the process stops after the server commits.
+The outbox retains HTTP 409 and 412 failures by default. Choose `"server-wins"` only when discarding the local edit is acceptable. A custom resolver can reconcile the values and return `"resolved"`, or return `"retain"` for manual recovery.

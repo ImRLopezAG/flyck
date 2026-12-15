@@ -1,3 +1,4 @@
+import { minifySync } from "rolldown/experimental";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -5,6 +6,18 @@ export default defineConfig({
     tsconfig: "tsconfig.build.json",
     outExtensions: () => ({ js: ".js", dts: ".d.ts" }),
     report: false,
+    define: { "process.env.FLYCK_PACKAGED": '"1"' },
+    // Keep Node tooling compact without changing the mobile runtime or its stack traces.
+    plugins: [
+      {
+        name: "flyck-compact-tools",
+        renderChunk(code, chunk) {
+          if (chunk.fileName.endsWith(".js") && chunk.moduleIds.some((id) => /\/src\/(?:mcp|cli)\//.test(id))) {
+            return minifySync(chunk.fileName, code).code;
+          }
+        },
+      },
+    ],
     // Keep API docs in declarations without duplicating them in executable JavaScript.
     outputOptions: { comments: { jsdoc: false, legal: true, annotation: true } },
     entry: [
@@ -23,6 +36,8 @@ export default defineConfig({
       "src/state/index.ts",
       "src/store/index.ts",
       "src/socket/index.ts",
+      // The dev server's route hot update runtime; only route files in dev bundles import it.
+      "src/router/hot.ts",
 
       // kit — begin
       "src/kit/index.ts",
@@ -30,6 +45,7 @@ export default defineConfig({
       "src/kit/inspection.ts",
       // kit — end
       "src/cli/index.ts",
+      "src/mcp/index.ts",
       // cli-discovery — begin
       "src/cli-kit/index.ts",
       // cli-discovery — end
