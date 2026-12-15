@@ -63,6 +63,7 @@ import { isNotFound } from "./context";
 import { connectLifecycle } from "./lifecycle";
 import { Lifetime } from "../kit/lifetime";
 import { createPredictions } from "./preload";
+import { createRouteWarmer, type RouteWarmer, type WarmLimits } from "./warm";
 import { connectRouter } from "./runtime";
 import { DefaultError, DefaultNotFound, DefaultPending } from "./defaults";
 import type { NavigatorScreenOptions } from "./augment";
@@ -142,6 +143,11 @@ export type FlyckOptions<
    * screens 600dp or wider for apps targeting SDK 36, and iPad multitasking windows do not lock.
    */
   defaultScreenOptions?: NavigatorScreenOptions["stack"];
+  /**
+   * Bounds on evaluating `.lazy` screen code before a route is opened, as a link's touch-down or
+   * `warmRoute` predicts it. Warming loads code only, never loaders or guards. `false` turns it off.
+   */
+  warmRoutes?: WarmLimits | false;
 };
 
 const MAIN_WINDOW = "main";
@@ -210,6 +216,8 @@ export class Router<
   // notifications-routing — end
   readonly lifetime = new Lifetime();
   readonly predictions: ReturnType<typeof createPredictions>;
+  /** Warms `.lazy` screen code ahead of navigation; undefined when `warmRoutes` is `false`. */
+  readonly warmer: RouteWarmer | undefined;
   #disconnected = false;
   #stopLaunch: (() => void) | undefined;
   readonly #linking: RouterLinkingOptions | undefined;
@@ -228,6 +236,7 @@ export class Router<
       rewrite,
       restoreState,
       defaultScreenOptions,
+      warmRoutes,
       ...routerOptions
     } = options;
     super(
@@ -289,8 +298,15 @@ export class Router<
     this.windowId = windowId ?? connectingWindow() ?? MAIN_WINDOW;
     this.subscribeAppState = (listener) => subscribeAppState(this.windowId, listener);
     this.predictions = createPredictions(this as unknown as AnyRouter, () => this.appState === "active");
+    this.warmer =
+      warmRoutes === false
+        ? undefined
+        : createRouteWarmer(this as unknown as AnyRouter, () => this.appState === "active", warmRoutes);
     const stopAppState = subscribeAppState(this.windowId, (state, previous) => {
-      if (state === "background") this.predictions.release();
+      if (state === "background") {
+        this.predictions.release();
+        this.warmer?.cancel();
+      }
       this.emit({ type: "onAppStateChange", state, previous, windowId: this.windowId } as never);
     });
     const stopQueryFocus =
@@ -406,6 +422,7 @@ export class Router<
       stopRouter();
       if (latest === (this as unknown as AnyFlyck)) latest = undefined;
       this.predictions.dispose();
+      this.warmer?.dispose();
       this.lifetime.dispose();
     };
   }

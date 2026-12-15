@@ -44,7 +44,7 @@ Also takes `key`, `ref` from `@types/react`; and `decodeSize`, `androidEnableHar
 
 ### clearDiskCache
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={378} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={456} />
 
 Deletes every image in the disk cache.
 
@@ -54,7 +54,7 @@ async function clearDiskCache(): Promise<void>
 
 ### clearMemoryCache
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={372} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={450} />
 
 Forgets the decoded images held in memory. Views showing them keep them until they redraw.
 
@@ -64,7 +64,7 @@ function clearMemoryCache(): void
 
 ### decodedBytes
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={177} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={239} />
 
 Estimated bytes of the decoded image: Nitro UI decodes at the view's pixel size, never above the
 image's own. Without a view size, the whole image; without the image's size, 256 x 256.
@@ -77,7 +77,7 @@ function decodedBytes(image: { width: number; height: number }, view?: TargetSiz
 
 ### getCachePath
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={384} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={462} />
 
 The path of an image in the disk cache, or undefined when it is not there.
 
@@ -89,7 +89,7 @@ function getCachePath(source: ImageSource): string | undefined
 
 ### getMemoryCacheStats
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={161} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={223} />
 
 What the memory cache holds now, for profiling.
 
@@ -99,7 +99,7 @@ function getMemoryCacheStats(): { entries: number; inUse: number; bytes: number;
 
 ### prefetch
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={358} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={436} />
 
 Downloads images into the disk cache ahead of time, each URL once. Resolves when all are on
 disk. At most 4 download at once (2 under moderate pressure, 1 under critical); the rest start
@@ -134,17 +134,17 @@ Replaces the native module, such as with a fake in a test. Pass nothing to resto
 function setImageCacheNative(next?: NativeImageCache): void
 ```
 
-<ApiTable id="setimagecachenative-next" title="`next`" rows={[{"name":"fetch","type":"function","fullType":"(url: string, headers: Record<string, string>, key: string, persist: boolean) => Promise<CachedImageFile>","description":"The cached file for `key`, downloading `url` first when it is not on disk yet. With\n`persist: false` the file goes to a temporary location and is not kept for later requests.\nRejects with a message starting `http <status>:` for an error status.","required":true},{"name":"probe","type":"(path: string) => Promise<CachedImageFile>","description":"The pixel size of a local file, such as one from the photo picker.","required":true},{"name":"read","type":"(path: string) => Promise<ArrayBuffer>","description":"A file's bytes.","required":true},{"name":"cachedPath","type":"(key: string) => string | undefined","description":"The cached file's path for `key`, or undefined when it is not on disk.","required":true},{"name":"clear","type":"() => Promise<void>","description":"Deletes every cached image file.","required":true}]} />
+<ApiTable id="setimagecachenative-next" title="`next`" rows={[{"name":"cacheBudgetMiB","type":"() => number","description":"Suggested decoded cache size in MiB, based on device capacity.","required":true},{"name":"fetch","type":"function","fullType":"(url: string, headers: Record<string, string>, key: string, persist: boolean) => Promise<CachedImageFile>","description":"The cached file for `key`, downloading `url` first when it is not on disk yet. With\n`persist: false` the file goes to a temporary location and is not kept for later requests.\nRejects with a message starting `http <status>:` for an error status.","required":true},{"name":"probe","type":"(path: string) => Promise<CachedImageFile>","description":"The pixel size of a local file, such as one from the photo picker.","required":true},{"name":"read","type":"(path: string) => Promise<ArrayBuffer>","description":"A file's bytes.","required":true},{"name":"cachedPath","type":"(key: string) => string | undefined","description":"The cached file's path for `key`, or undefined when it is not on disk.","required":true},{"name":"clear","type":"() => Promise<void>","description":"Deletes every cached image file.","required":true}]} />
 
 Also takes `toString`, `equals`, `dispose` from `nitro-core`.
 
 ### setMemoryCacheLimit
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={152} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={214} />
 
 Bounds the memory cache by entries and by the estimated bytes of the decoded images: width x
 height x 4 at the size of the largest view that showed each, at most the image's own size.
-Defaults: 100 entries, 96 MiB. Under the shared frame scheduler's pressure the byte limit halves
+Device defaults cap at 100 entries, 96 MiB. Under the shared frame scheduler's pressure the byte limit halves
 (moderate) or drops to the images on screen (critical), and returns once pressure clears.
 
 ```ts
@@ -155,9 +155,9 @@ function setMemoryCacheLimit(limit: { entries?: number; bytes?: number }): void
 
 ### setMemoryCacheSize
 
-<ApiMeta kind="function" path="packages/image/src/cache.ts" line={139} />
+<ApiMeta kind="function" path="packages/image/src/cache.ts" line={201} />
 
-How many decoded images the memory cache keeps loaders for. Defaults to 100.
+How many decoded images the memory cache keeps loaders for. Defaults to at most 100.
 
 ```ts
 function setMemoryCacheSize(size: number): void

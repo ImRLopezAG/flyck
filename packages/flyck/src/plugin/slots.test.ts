@@ -31,6 +31,16 @@ describe("per-platform build cache", () => {
 });
 
 describe("slot route trees", () => {
+  test("a lazy companion defers the slot screen without adding a second path", async () => {
+    writeFileSync(
+      join(root, "src/routes/@player/queue.lazy.tsx"),
+      'export const Route = createLazyFileRoute("/queue")({})',
+    );
+    await createRouteGenerator(root, defaultOptions).run();
+    expect(read(`${cache}/root@player/tree.gen.js`)).toContain("@player/queue.lazy'");
+    expect(read("src/routeTree.gen.ts")).toMatch(/player: '\/queue'\s*\}/);
+  });
+
   test("a @name folder is a slot, not a path segment of the app's tree", async () => {
     await createRouteGenerator(root, defaultOptions).run();
     const tree = read("src/routeTree.gen.ts");

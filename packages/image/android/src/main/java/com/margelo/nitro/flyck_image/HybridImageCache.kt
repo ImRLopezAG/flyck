@@ -16,6 +16,12 @@ import kotlinx.coroutines.withContext
 
 /** Downloads image URLs into the app's cache directory with `HttpURLConnection`, and reads them back. */
 class HybridImageCache : HybridImageCacheSpec() {
+  override fun cacheBudgetMiB(): Double {
+    val manager = AndroidHost.context.getSystemService(android.app.ActivityManager::class.java)
+    val heap = Runtime.getRuntime().maxMemory() / (1024.0 * 1024.0)
+    return if (manager?.isLowRamDevice == true) minOf(16.0, heap / 6) else heap / 6
+  }
+
   /** Cached images live in the app's cache directory, which the system may empty when space runs low. */
   private val folder: File
     get() = File(AndroidHost.context.cacheDir, "flyck-image")

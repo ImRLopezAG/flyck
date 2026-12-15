@@ -6,6 +6,8 @@
 ///
 
 #include <FlyckImage/private/JHybridImageCacheSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <FlyckImage/private/JCachedImageFile.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
@@ -18,8 +20,6 @@
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Map.hpp>
 #include <NitroModules/JSIConverter+JMap.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -35,6 +35,7 @@ namespace margelo::nitro::flyck_image {
 
   const std::shared_ptr<const HybridClass>& JHybridImageCacheSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("cacheBudgetMiB", &JHybridImageCacheSpec::cacheBudgetMiB);
       clazz.registerHybridMethod("fetch", &JHybridImageCacheSpec::fetch);
       clazz.registerHybridMethod("probe", &JHybridImageCacheSpec::probe);
       clazz.registerHybridMethod("read", &JHybridImageCacheSpec::read);
@@ -82,6 +83,11 @@ namespace margelo::nitro::flyck_image {
 
 
   // Methods
+  jdouble JHybridImageCacheSpec::cacheBudgetMiB() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("cacheBudgetMiB");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
   jni::local_ref<JTypedPromise<jni::local_ref<JCachedImageFile>>> JHybridImageCacheSpec::fetch(const jni::local_ref<jni::JString>& url, const jni::local_ref<jni::JMap<jni::JString, jni::JString>>& headers, const jni::local_ref<jni::JString>& key, jboolean persist) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<JCachedImageFile>>>(jni::alias_ref<jni::JString> /* url */, jni::alias_ref<jni::JMap<jni::JString, jni::JString>> /* headers */, jni::alias_ref<jni::JString> /* key */, jboolean /* persist */)>("fetch");
     auto __result = __method(_javaPart, CxxPart::getClass(), url, headers, key, persist);

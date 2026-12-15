@@ -20,13 +20,13 @@ import { Image } from "@flyck/image";
 />;
 ```
 
-The memory cache is bounded by entries and by the estimated bytes of each decoded image at the size
-of the largest view that showed it (`Image.setMemoryCacheLimit({ entries, bytes })`, 100 and 96 MiB
-by default). It never evicts an image a view shows. When a flyck `List` is mounted, the cache follows
-the List's shared frame scheduler: moderate pressure halves the byte limit, critical pressure keeps
-only shown images, prefetches run at most 4 at a time (2, then 1, under pressure) and placeholder
-hashes decode in frame slices. BlurHash targets cap the longest side at 64 px normally,
-32 px under moderate pressure and 16 px under critical pressure.
+Rebuild the native app after upgrading. Flyck uses physical memory on iOS and the app heap on
+Android to set a default cache budget of 8–96 MiB and up to 100 entries. Override either limit
+with `Image.setMemoryCacheLimit({ entries, bytes })`. Mounted images stay resident.
+
+Downloads, probes and reads share one, two or four slots. Nitro UI schedules bitmap decoding at
+the measured view size. The shared frame scheduler halves the byte budget and caps work at two
+slots under moderate pressure. Critical pressure drops idle images and admits one job at a time.
 
 It is a separate package so that apps without remote images don't ship its native code. See the
 [Images guide](https://flyck.dev/docs/features/image).

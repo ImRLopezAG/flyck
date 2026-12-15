@@ -2,6 +2,8 @@
 export interface CatalogRoute {
   id: string;
   files: { shared?: string; ios?: string; android?: string };
+  /** The route's `.lazy` files, whose screen code loads on first use. */
+  lazyFiles?: { shared?: string; ios?: string; android?: string };
   navigator?: string;
   /** The slot the route belongs to, if any. */
   slot?: string;

@@ -14,15 +14,27 @@ import { footerContributions, optionDeclarations, type BuildContext } from "./re
 import { importPreludeFirst, preludePath, preludeSource } from "./prelude";
 import { checkPlatformRoutes, variantCheckLines } from "./platform";
 import { rewriteImports } from "./rewriteImports";
-import { isScannedRouteFile, representative, routeIdOf, scanRoutes, scanSlots, type ScannedSlot } from "./scan";
+import {
+  isLazyKey,
+  isScannedRouteFile,
+  representative,
+  routeIdOf,
+  scanRoutes,
+  scanSlots,
+  type ScannedSlot,
+} from "./scan";
 import { checkSlots, generateSlots, type GeneratedSlot } from "./slots";
 
-/** The file a new, empty route file is filled with: a route importing from flyck. */
-export function routeTemplate(routeId: string): string {
+/**
+ * The file a new, empty route file is filled with: a route importing from flyck. A `.lazy` file
+ * gets the deferred half, which holds the screen's components.
+ */
+export function routeTemplate(routeId: string, lazy = false): string {
+  const create = lazy ? "createLazyFileRoute" : "createFileRoute";
   return [
-    `import { createFileRoute } from "flyck";`,
+    `import { ${create} } from "flyck";`,
     ``,
-    `export const Route = createFileRoute(${JSON.stringify(routeId)})({`,
+    `export const Route = ${create}(${JSON.stringify(routeId)})({`,
     `  component: RouteComponent,`,
     `});`,
     ``,
@@ -43,9 +55,11 @@ function checkRoutePaths(files: Iterable<[file: string, routeId: string]>) {
   for (const [file, routeId] of files) {
     if (routeId === "/__root") continue;
     const code = readFileSync(file, "utf8");
-    const path = code.match(/createFileRoute\(\s*(["'`])(.*?)\1/)?.[2];
-    if (path !== undefined && path !== routeId) {
-      console.warn(`${file}: createFileRoute("${path}") should be createFileRoute("${routeId}") for its location.`);
+    const found = code.match(/\b(create(?:Lazy)?FileRoute)\(\s*(["'`])(.*?)\2/);
+    const path = found?.[3];
+    if (found !== null && path !== undefined && path !== routeId) {
+      const create = found[1];
+      console.warn(`${file}: ${create}("${path}") should be ${create}("${routeId}") for its location.`);
     }
   }
 }
@@ -92,10 +106,13 @@ function catalogRoutes(
 ): CatalogRoute[] {
   const variantOf = (file: string): keyof CatalogRoute["files"] =>
     /\.ios\.[jt]sx?$/.test(file) ? "ios" : /\.android\.[jt]sx?$/.test(file) ? "android" : "shared";
+  const isLazyFile = (file: string) => isLazyKey(withoutExtension(posixRelative(root, file)));
   const byId = new Map<string, CatalogRoute>();
   const add = (id: string, file: string, slot?: string) => {
     const route = byId.get(`${slot ?? ""}:${id}`) ?? { id, files: {} };
-    route.files[variantOf(file)] = posixRelative(root, file);
+    // A `.lazy` file shares its route's id; it is listed beside the route's own files.
+    if (isLazyFile(file)) (route.lazyFiles ??= {})[variantOf(file)] = posixRelative(root, file);
+    else route.files[variantOf(file)] = posixRelative(root, file);
     const navigator = slot === undefined ? navigators.get(id) : undefined;
     if (navigator !== undefined) route.navigator = navigator;
     if (slot !== undefined) route.slot = slot;
@@ -189,7 +206,8 @@ export function createRouteGenerator(
     if (content === undefined || content.trim() !== "") return false;
     // The root route is created with createRootRoute, which this template does not cover.
     if (fileRouteId(routesDirectory, path) === "/__root") return false;
-    await writeFile(path, routeTemplate(fileRouteId(routesDirectory, path)));
+    const lazy = isLazyKey(withoutExtension(posixRelative(routesDirectory, path)));
+    await writeFile(path, routeTemplate(fileRouteId(routesDirectory, path), lazy));
     return true;
   }
 
@@ -227,7 +245,8 @@ export function createRouteGenerator(
       for (const [file, { routeId }] of generator.getRoutesByFileMap()) {
         const route = byMirrorFile.get(resolve(file));
         if (route === undefined) continue;
-        routeFiles.set(representative(route), { routeId });
+        // A `.lazy` file holds components only: navigators and accessories stay in the route file.
+        if (!isLazyKey(route.key)) routeFiles.set(representative(route), { routeId });
         for (const variant of [route.shared, route.ios, route.android]) {
           if (variant !== undefined) checked.push([variant, routeId]);
         }
