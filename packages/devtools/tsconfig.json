@@ -7,5 +7,5 @@
     "exactOptionalPropertyTypes": false
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "src/plugin/__fixtures__/**", "src/plugin/panel/**"]
+  "exclude": ["node_modules", "dist", "src/plugin/__fixtures__/**", "src/plugin/panel/**", "test/panel/**"]
 }

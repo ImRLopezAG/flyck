@@ -145,6 +145,23 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
     }
   }
 
+  // The app socket lives longer than the browser. Release temporary mocks and
+  // query results as soon as the last authenticated panel leaves.
+  let session = 0;
+  const presence = () => JSON.stringify({ type: "panels", connected: panels.size > 0, session });
+  function notifyPanelsConnected() {
+    if (panels.size) session++;
+    else
+      for (const [id, text] of latest) {
+        const cached = JSON.parse(text);
+        delete cached.snapshot.network;
+        delete cached.snapshot.database;
+        latest.set(id, JSON.stringify(cached));
+      }
+    const message = presence();
+    for (const app of apps) app.send(message);
+  }
+
   function broadcast(message: string) {
     for (const panel of panels) panel.send(message);
   }
@@ -219,16 +236,23 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
         if (socket.data.role !== "panel") {
           apps.add(socket);
           socket.send(catalogMessage());
+          if (panels.size) socket.send(presence());
           return;
         }
         panels.add(socket);
+        if (panels.size === 1) notifyPanelsConnected();
         socket.send(catalogMessage());
         for (const message of latest.values()) socket.send(message);
       },
       message(socket, raw) {
         const message = typeof raw === "string" ? raw : new TextDecoder().decode(raw);
         if (socket.data.role !== "app") return forward(message);
-        let parsed: { type?: unknown; windowId?: unknown; snapshot?: { windowId?: unknown } };
+        let parsed: {
+          type?: unknown;
+          windowId?: unknown;
+          session?: unknown;
+          snapshot?: { windowId?: unknown; network?: unknown; database?: unknown };
+        };
         try {
           parsed = JSON.parse(message) as typeof parsed;
         } catch {
@@ -264,11 +288,25 @@ function startServer(bun: BunRuntime, port: number, root: string, token: string)
         if (!windows.has(windowId) && (windows.size >= MAX_WINDOWS || latest.size >= MAX_WINDOWS)) return;
         windows.add(windowId);
         owners.set(windowId, socket);
-        latest.set(windowId, message);
-        broadcast(message);
+        // Never replay a previous browser session's previews. In-flight app
+        // snapshots can arrive even after a new browser has connected.
+        if (
+          parsed.snapshot &&
+          (parsed.snapshot.network !== undefined || parsed.snapshot.database !== undefined) &&
+          (!panels.size || parsed.session !== session)
+        ) {
+          delete parsed.snapshot.network;
+          delete parsed.snapshot.database;
+          const clean = JSON.stringify(parsed);
+          latest.set(windowId, clean);
+          broadcast(clean);
+        } else {
+          latest.set(windowId, message);
+          broadcast(message);
+        }
       },
       close(socket) {
-        panels.delete(socket);
+        if (panels.delete(socket) && !panels.size) notifyPanelsConnected();
         apps.delete(socket);
         if (socket.data.role !== "app") return;
         for (const windowId of socket.data.windowIds ?? []) {

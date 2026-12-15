@@ -32,12 +32,26 @@ function connect(role: string, headers?: Record<string, string>, session: string
   const socket = new WebSocket(`ws://127.0.0.1:${port}/__flyck/bus?role=${role}${query}`, { headers } as never);
   const messages: { type?: string }[] = [];
   const catalogs: unknown[] = [];
+  const presence: boolean[] = [];
+  let sessionId: number | undefined;
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data)) as { type?: string; catalog?: unknown };
     if (message.type === "catalog") catalogs.push(message.catalog);
-    else messages.push(message);
+    else if (message.type === "panels") {
+      presence.push((message as { connected: boolean }).connected);
+      sessionId = (message as { session: number }).session;
+    } else messages.push(message);
   });
-  return { socket, messages, catalogs, opened: once(socket as never, "open") };
+  return {
+    socket,
+    messages,
+    catalogs,
+    presence,
+    get sessionId() {
+      return sessionId;
+    },
+    opened: once(socket as never, "open"),
+  };
 }
 
 async function until(condition: () => boolean) {
@@ -229,6 +243,41 @@ describe("devtools server", () => {
     late.socket.close();
   });
 
+  it("keeps tools connected until the last panel leaves, including when the app joins late", async () => {
+    const first = connect("panel");
+    await first.opened;
+    const app = connect("app");
+    await app.opened;
+    await until(() => app.presence.length === 1);
+    const previous = {
+      ...snapshot("cached"),
+      session: app.sessionId,
+      snapshot: { ...snapshot("cached").snapshot, database: { preview: "private" }, network: { mocks: [] } },
+    };
+    app.socket.send(JSON.stringify(previous));
+    await until(() => first.messages.length === 1);
+    expect(first.messages[0]).toEqual(JSON.parse(JSON.stringify(previous)));
+    const second = connect("panel");
+    await second.opened;
+    first.socket.close();
+    await once(first.socket as never, "close");
+    second.socket.close();
+    await until(() => app.presence.length === 2);
+    expect(app.presence).toEqual([true, false]);
+    const reopened = connect("panel");
+    await reopened.opened;
+    await until(() => app.presence.length === 3);
+    expect(app.presence.at(-1)).toBe(true);
+    app.socket.send(JSON.stringify(previous));
+    await until(() => reopened.messages.length === 2);
+    for (const message of reopened.messages) {
+      expect(message).toMatchObject({ snapshot: { windowId: "cached" } });
+      expect(JSON.stringify(message)).not.toMatch(/database|network|private/);
+    }
+    reopened.socket.close();
+    app.socket.close();
+  });
+
   it("hands a panel command to the app that owns the window, and drops a malformed one", async () => {
     const app = connect("app");
     await app.opened;
@@ -252,6 +301,26 @@ describe("devtools server", () => {
     expect(other.messages).toEqual([]);
     app.socket.close();
     other.socket.close();
+    panel.socket.close();
+  });
+
+  it("forwards only typed inspection actions and strips arbitrary replay options and SQL", async () => {
+    const app = connect("app");
+    const panel = connect("panel");
+    await Promise.all([app.opened, panel.opened]);
+    app.socket.send(JSON.stringify(snapshot("tools")));
+    await until(() => panel.messages.length === 1);
+    const send = (command: object) =>
+      panel.socket.send(JSON.stringify({ type: "command", windowId: "tools", command }));
+    send({ type: "network", action: "replay", url: "https://example.invalid" });
+    send({ type: "database", action: "query", sql: "DELETE FROM notes" });
+    const replay = { type: "network", action: "replay", captureId: "r1" };
+    const preview = { type: "database", action: "preview", database: "db-1", table: "notes", offset: 0 };
+    send({ ...replay, url: "https://example.invalid", headers: { authorization: "test" } });
+    send({ ...preview, sql: "DELETE FROM notes" });
+    await until(() => app.messages.length === 2);
+    expect(app.messages).toEqual([replay, preview].map((command) => ({ type: "command", windowId: "tools", command })));
+    app.socket.close();
     panel.socket.close();
   });
 

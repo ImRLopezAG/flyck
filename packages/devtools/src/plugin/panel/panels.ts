@@ -32,6 +32,8 @@ export function panelNames(): string[] {
     // perf — begin
     "Performance",
     // perf — end
+    "Network",
+    "Database",
     "Linking",
     // accessibility — begin
     "Accessibility",

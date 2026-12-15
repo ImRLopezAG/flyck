@@ -15,7 +15,9 @@
     "src/mark.ts",
     "src/model.ts",
     "src/perf.ts",
-    "src/protocol.ts"
+    "src/protocol.ts",
+    "src/networkProtocol.ts",
+    "src/databaseProtocol.ts"
   ],
   "type": "module",
   "exports": {
