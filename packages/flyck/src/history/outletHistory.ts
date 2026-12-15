@@ -41,13 +41,21 @@ export interface OutletTreeOptions {
   root?: OutletDefinition;
   /** Tab outlets of the primary navigator, the first is focused initially. */
   tabs: OutletDefinition[];
+  /** Initial destination when tabs form the root navigator. */
+  initialTabHref?: string;
   /** Named slots, each with its own stack that is always visible. */
   slots?: OutletDefinition[];
   /**
    * Maps a primary-router href to its outlet and the hrefs that must sit beneath it. A modal
    * goes on the root stack; any other target dismisses the modals first.
    */
-  resolve(href: string): { outlet: string; ancestors: string[]; modal?: boolean; tab?: string | undefined };
+  resolve(href: string): {
+    outlet: string;
+    ancestors: string[];
+    modal?: boolean;
+    tab?: string | undefined;
+    tabRoots?: OutletDefinition[] | undefined;
+  };
   /**
    * A redirect resets every stack and tab to end at its target, so back cannot reach the
    * screens before it. It needs the #932 fix in nitro-ui-navigation; without it a redirect
@@ -57,7 +65,7 @@ export interface OutletTreeOptions {
   // followups — begin
   /**
    * A cold deep link puts the target's parent screens beneath it once it commits (R39). It
-   * needs the same upstream fixes; without it only the target screen opens (KTD10).
+   * requires native stack resets. Stock navigation keeps the start screen beneath a root target.
    */
   buildDeepLinkStack?: boolean;
   // followups — end
@@ -102,10 +110,11 @@ export interface OutletTree {
    */
   launch(href: string, state: HistoryState): string;
   /**
-   * Puts the screens a launch target needs beneath it, once its navigation committed without a
-   * redirect or not-found. Does nothing for any other entry, or after the first call.
+   * Settles a launch once its first navigation resolved. When the target `historyKey` committed,
+   * the screens it needs go beneath it. A redirect takes away the screen kept beneath the target,
+   * so back cannot return past it; a not-found keeps it. Does nothing after the first call.
    */
-  hydrate(historyKey: string): void;
+  hydrate(historyKey: string, outcome?: "committed" | "redirected" | "missing"): void;
   /**
    * Where a redirect inside a slot goes: the app's main router, since a slot's routes do not
    * include the redirect's target.
@@ -144,48 +153,89 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const outlets: Record<string, OutletEntry[]> = {};
   for (const outlet of options.slots ?? []) outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
   let focused = options.tabs[0]?.id ?? rootId!;
-  /** The launch target's history key and the screens that go beneath it once it commits. */
-  let hydration: { key: string; outlet: string; ancestors: string[] } | undefined;
+  /**
+   * The launch target's history key, the screens that go beneath it once it commits, and the
+   * screen kept beneath it so back has somewhere to go, which a redirect takes away again.
+   */
+  let hydration: { key: string; outlet: string; ancestors: string[]; returnPath?: OutletEntry | undefined } | undefined;
 
-  /** Starts every primary outlet over, ending at `href`; returns the target entry. */
-  function seed(href: string, state: HistoryState) {
-    for (const tab of options.tabs) outlets[tab.id] = [createEntry(tab.root, {}, "committed")];
-    focused = options.tabs[0]?.id ?? rootId!;
+  /**
+   * Starts every primary outlet over, ending at `href`; returns the target entry and the screen
+   * kept beneath it as its return path. A first screen already showing the same href keeps its
+   * native key, so the native stack only pushes the target instead of being reset, which stock
+   * Nitro UI shows as a pop and a push.
+   */
+  function seed(href: string, state: HistoryState): { target: OutletEntry; returnPath?: OutletEntry } {
+    const previous = (id: string, rootHref: string) => {
+      const first = outlets[id]?.[0];
+      return first !== undefined && first.href === rootHref && first.status === "committed" ? first : undefined;
+    };
     const resolved = options.resolve(href);
+    for (const tab of options.tabs) {
+      const root = resolved.tabRoots?.find((item) => item.id === tab.id)?.root ?? tab.root;
+      outlets[tab.id] = [previous(tab.id, root) ?? createEntry(root, {}, "committed")];
+    }
+    focused = options.tabs[0]?.id ?? rootId!;
+    const rootFirst = rootId === undefined ? undefined : outlets[rootId]?.[0];
     const target = createEntry(href, state, "committed");
-    const beneath = () => resolved.ancestors.map((ancestor) => createEntry(ancestor, {}, "committed"));
+    /** The screens beneath a target, reusing the root stack's first screen where it is one of them. */
+    const beneath = () =>
+      resolved.ancestors.map((ancestor) =>
+        rootFirst !== undefined && rootFirst.host !== true && rootFirst.href === ancestor
+          ? rootFirst
+          : createEntry(ancestor, {}, "committed"),
+      );
+    /** Puts the target in place of a first screen with the same href, keeping its native key. */
+    const asFirst = (first: OutletEntry) => ({ ...first, state: target.state, modal: undefined });
+    const host = () => (rootFirst?.host === true ? rootFirst : createHost());
     if (resolved.modal === true) target.modal = true;
     if (rootId === undefined) {
       focused = resolved.outlet;
       const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) tab[0] = { ...target, modal: undefined };
-      else tab.push(...(resolved.modal === true ? beneath() : []), target);
-      return target;
+      if (tab[0]!.href === href) {
+        tab[0] = asFirst(tab[0]!);
+        return { target: tab[0] };
+      }
+      tab.push(...(resolved.modal === true ? beneath() : []), target);
+      return { target };
     }
     if (resolved.modal === true) {
       if (resolved.tab !== undefined) {
         focused = resolved.tab;
         outlets[resolved.tab]!.push(...beneath());
-        outlets[rootId] = [createHost(), target];
+        outlets[rootId] = [host(), target];
       } else if (resolved.ancestors.length > 0) {
         outlets[rootId] = [...beneath(), target];
       } else {
         outlets[rootId] = [{ ...target, modal: undefined }];
       }
-      return target;
+      return { target };
     }
     if (tabIds.has(resolved.outlet)) {
-      outlets[rootId] = [createHost()];
+      outlets[rootId] = [host()];
       focused = resolved.outlet;
       const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) tab[0] = target;
-      else tab.push(target);
-    } else {
-      outlets[rootId] = [target];
+      if (tab[0]!.href === href) {
+        tab[0] = asFirst(tab[0]!);
+        return { target: tab[0] };
+      }
+      tab.push(target);
+      return { target };
     }
-    return target;
+    if (rootFirst !== undefined && rootFirst.href === href && rootFirst.host !== true) {
+      outlets[rootId] = [asFirst(rootFirst)];
+      return { target: outlets[rootId][0]! };
+    }
+    // The screen the app starts on stays beneath a root stack target, so back returns to it.
+    if (rootFirst !== undefined) {
+      outlets[rootId] = [rootFirst, target];
+      return { target, returnPath: rootFirst };
+    }
+    outlets[rootId] = [target];
+    return { target };
   }
   if (options.root !== undefined) seed(options.root.root, {});
+  else if (options.initialTabHref !== undefined) seed(options.initialTabHref, {});
   else for (const tab of options.tabs) outlets[tab.id] = [createEntry(tab.root, {}, "committed")];
   let snapshot: OutletTreeSnapshot | undefined;
   const listeners = new Set<() => void>();
@@ -236,6 +286,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   function pushPrimary(href: string, state: HistoryState, presentModal = false) {
     const resolved = options.resolve(href);
     const { ancestors } = resolved;
+    for (const { id, root } of resolved.tabRoots ?? []) {
+      if (outlets[id]![0]!.href !== root) outlets[id] = [createEntry(root, {}, "committed")];
+    }
     // A redirect presented as a modal goes on the root stack over everything.
     const modal = presentModal || resolved.modal === true;
     const outlet = presentModal && rootId !== undefined ? rootId : resolved.outlet;
@@ -412,6 +465,8 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const canGoBack = () =>
       stackOf(outletOf(view)).length > 1 || (view === undefined && rootId !== undefined && outlets[rootId]!.length > 1);
     const { back, go, push, replace } = history;
+    let queue: Promise<void> = Promise.resolve();
+    let waiting = 0;
     /**
      * Runs the navigation unless a blocker blocks it. TanStack's history checks blockers only for
      * push and replace in a browser, so the outlet history checks every navigation itself.
@@ -423,19 +478,30 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       run: () => void,
     ) => {
       const active = navigateOptions?.ignoreBlocker === true ? [] : [...blockers];
-      if (active.length === 0) return run();
-      const target = next();
-      void (async () => {
-        for (const blocker of active) {
-          const blocked = await blocker.blockerFn({
-            currentLocation: history.location,
-            nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
-            action: type,
-          });
-          if (blocked) return;
+      // Navigations run in the order they were made: one that a blocker holds keeps the ones
+      // after it waiting, so a rapid push, back or replace never lands before an earlier one.
+      if (active.length === 0 && waiting === 0) return run();
+      waiting++;
+      queue = queue.then(async () => {
+        try {
+          if (active.length > 0) {
+            const target = next();
+            for (const blocker of active) {
+              const blocked = await blocker.blockerFn({
+                currentLocation: history.location,
+                nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
+                action: type,
+              });
+              if (blocked) return;
+            }
+          }
+          run();
+        } catch (error) {
+          console.error("flyck: a navigation blocker failed.", error);
+        } finally {
+          waiting--;
         }
-        run();
-      })();
+      });
     };
     /** The entry `count` screens below the top, which a back of that many shows. */
     const below = (count: number) => {
@@ -444,22 +510,27 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       return { href: entry.href, state: entry.state };
     };
     history.canGoBack = canGoBack;
+    // A back that waited behind another navigation checks again that there is somewhere to go.
     history.back = (navigateOptions) => {
-      if (canGoBack())
+      if (waiting > 0 || canGoBack())
         guarded(
           "BACK",
           () => below(1),
           navigateOptions,
-          () => back({ ...navigateOptions, ignoreBlocker: true }),
+          () => {
+            if (canGoBack()) back({ ...navigateOptions, ignoreBlocker: true });
+          },
         );
     };
     history.go = (delta, navigateOptions) => {
-      if (delta < 0 && !canGoBack()) return;
+      if (delta < 0 && waiting === 0 && !canGoBack()) return;
       guarded(
         "GO",
         () => below(-delta),
         navigateOptions,
-        () => go(delta, { ...navigateOptions, ignoreBlocker: true }),
+        () => {
+          if (delta >= 0 || canGoBack()) go(delta, { ...navigateOptions, ignoreBlocker: true });
+        },
       );
     };
     history.push = (href, state, navigateOptions) =>
@@ -484,26 +555,41 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     slots: slotIds,
     launch(href, state) {
       // Nothing has rendered yet, so the target shows nothing until its first load commits.
-      const target = seed(href, state);
+      const { target, returnPath } = seed(href, state);
       const { outlet, ancestors, modal } = options.resolve(href);
       // A modal already has its screens beneath it; any other target gets them only if it commits.
+      const builds = modal !== true && ancestors.length > 0 && options.buildDeepLinkStack === true; // followups
       hydration =
-        modal === true || ancestors.length === 0 || options.buildDeepLinkStack !== true // followups
+        !builds && returnPath === undefined
           ? undefined
-          : { key: target.state.__TSR_key!, outlet, ancestors };
+          : { key: target.state.__TSR_key!, outlet, ancestors: builds ? ancestors : [], returnPath };
       changed();
       histories.get("main")?.notify({ type: "REPLACE" });
       return target.state.__TSR_key!;
     },
-    hydrate(historyKey) {
+    hydrate(historyKey, outcome = "committed") {
       const pending = hydration;
       hydration = undefined;
-      if (pending === undefined || pending.key !== historyKey) return;
+      if (pending === undefined) return;
+      if (outcome === "redirected") {
+        // A redirect, such as to sign-in, must not leave the way back to the screen the link replaced.
+        const stack = outlets[pending.outlet];
+        if (!pending.returnPath) return;
+        const index = stack?.indexOf(pending.returnPath) ?? -1;
+        if (stack !== undefined && index !== -1 && index < stack.length - 1) {
+          stack.splice(index, 1);
+          changed();
+        }
+        return;
+      }
+      if (outcome !== "committed" || pending.key !== historyKey || pending.ancestors.length === 0) return;
       const stack = stackOf(pending.outlet);
       const index = stack.findIndex((entry) => entry.state.__TSR_key === historyKey);
       if (index === -1) return;
       const present = new Set(stack.slice(0, index).map((entry) => entry.href));
       const missing = pending.ancestors.filter((ancestor) => !present.has(ancestor));
+      if (missing.length === 0) return;
+      // In route order, after the screens already beneath that come before them.
       stack.splice(index, 0, ...missing.map((ancestor) => createEntry(ancestor, {}, "committed")));
       changed();
     },
@@ -576,7 +662,13 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         const entry = stack[index]!;
         // Committing what is already committed changes nothing, so screens aren't told.
         if (entry.status === "committed" && entry.matches === matches && entry.replacing === undefined) return;
-        stack[index] = { ...entry, status: "committed", matches, replacing: undefined };
+        // Reuse a lone root controller. Replacing it via RESET can leave the old screen visible
+        // on stock UIKit. The pending entry keeps the previous content until this commit.
+        const nativeKey =
+          index === 0 && stack.length === 1 && rootId !== undefined && stack === outlets[rootId]
+            ? (entry.replacing?.nativeKey ?? entry.nativeKey)
+            : entry.nativeKey;
+        stack[index] = { ...entry, nativeKey, status: "committed", matches, replacing: undefined };
         changed();
         return;
       }

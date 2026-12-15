@@ -31,6 +31,15 @@ export function gateScreenOptions<T extends Record<string, unknown>>(options: T)
     gated ??= { ...options };
     for (const key of keys) delete gated[key];
   }
+  // Stock tabs stringify badges. An empty badge is the dot, while true would display “true”.
+  if (options.tabBarBadge === true && !isCapabilitySupported("tabBarOptions")) {
+    gated ??= { ...options };
+    gated.tabBarBadge = "";
+  }
+  if (typeof options.headerTitle === "string" && !isCapabilitySupported("headerItems")) {
+    gated ??= { ...options };
+    gated.title = options.headerTitle;
+  }
   if (options.presentation === "fullScreen" && !gateCapability("fullScreen")) {
     gated ??= { ...options };
     gated.presentation = "modal";

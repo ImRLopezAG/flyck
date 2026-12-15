@@ -488,9 +488,10 @@ export class Router<
 
   /**
    * Cold start: the outlets start at the launch URL, the native one or `getInitialUrl`'s, and
-   * the first load runs after it is known. The target's ancestors go beneath it only once it
-   * commits without a redirect or not-found. Without a launch URL, state the system saved is
-   * rebuilt over the initial route.
+   * the first load runs after it is known. The screen the app starts on stays beneath a root
+   * stack target, so back returns to it, unless the target redirects. The target's ancestors go
+   * beneath it only once it commits without a redirect or not-found. Without a launch URL,
+   * saved state is rebuilt over the initial route.
    */
   async #launch(
     native: { takeInitialUrl(windowId: string): IncomingUrl | undefined } | undefined,
@@ -519,8 +520,10 @@ export class Router<
         if (this.#disconnected) return;
         const redirected = isRedirectState(toLocation.state);
         const missing = this.state.matches.some((match) => isNotFound(match as never));
-        if (!redirected && !missing && toLocation.state.__TSR_key === key) this.outlets.hydrate(key);
-        else this.outlets.hydrate("");
+        // A not-found keeps the screen beneath the target, so the user can go back from it.
+        if (redirected) this.outlets.hydrate(key, "redirected");
+        else if (missing || toLocation.state.__TSR_key !== key) this.outlets.hydrate(key, "missing");
+        else this.outlets.hydrate(key);
       });
       // Starting over at the target notifies the history, which loads it.
       return;

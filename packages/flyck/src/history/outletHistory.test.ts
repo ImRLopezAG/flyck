@@ -232,4 +232,65 @@ describe("outlet history blockers", () => {
     expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
     stop();
   });
+
+  it("a navigation made while a blocker decides waits its turn, and a stale back finds nowhere to go", async () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    history.push("/s/demo/a/1");
+    tree.commit(history.location.state.__TSR_key!, []);
+    let decide!: (blocked: boolean) => void;
+    const stop = history.block({
+      blockerFn: ({ action }) => (action === "BACK" ? new Promise<boolean>((resolve) => (decide = resolve)) : false),
+      enableBeforeUnload: false,
+    });
+    history.back();
+    // Made while the back waits on the blocker: it runs only after the back.
+    history.push("/s/demo/a/2", undefined, { ignoreBlocker: true });
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/1"]);
+    decide(false);
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/2"]);
+    stop();
+    // Two backs queued from a stack two deep: the second finds the root and does nothing.
+    const second = tree.history({ slot: "player" });
+    second.push("/s/demo/player/queue");
+    tree.commit(second.location.state.__TSR_key!, []);
+    const hold = second.block({ blockerFn: () => Promise.resolve(false), enableBeforeUnload: false });
+    second.back();
+    hold();
+    second.back();
+    await flush();
+    expect(hrefs(tree, "player")).toEqual(["/s/demo/player"]);
+  });
+
+  it("queues a back requested at the root behind an earlier blocked push", async () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    const stop = history.block({ blockerFn: async () => false, enableBeforeUnload: false });
+    history.push("/s/demo/a/1");
+    history.back();
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a"]);
+    stop();
+  });
+
+  it("a blocker that throws lets later navigations run", async () => {
+    const tree = createOutletTree(options);
+    const history = tree.history();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const stop = history.block({
+      blockerFn: () => {
+        throw new Error("boom");
+      },
+      enableBeforeUnload: false,
+    });
+    history.push("/s/demo/a/1");
+    stop();
+    history.push("/s/demo/a/2");
+    await flush();
+    expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/2"]);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
 });

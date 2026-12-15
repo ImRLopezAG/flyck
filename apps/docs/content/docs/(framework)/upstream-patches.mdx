@@ -43,7 +43,9 @@ The harness tests for these are `stack-sync`, `prevent-remove`, `status-orientat
 
 ## Gated features
 
-Because the #932 and #933 fixes are not released, stack-reset redirects, deep-link stack building and cancellable removal sit behind the router's `navigationFixes` opt-in, which defaults off. chat-bench's harness tests turn it on. The default flips once Nitro UI releases the fixes.
+Full stack resets and deep-link ancestor reconstruction use the router’s `navigationFixes` opt-in. Native removal prevention is detected independently. On stock 0.6.0 a string `headerTitle` becomes `title`, a dot badge becomes an empty string and unsupported native header views and tab styles are omitted. Under Reduce Motion the workspace patch drives an iOS cross-fade with the leading-edge gesture. Stock apps keep UIKit’s behavior.
+
+The renderer’s default text setters are optional. Without them, the renderer supplies its own text defaults. Without the runtime host, Android cannot start headless JavaScript. Without the Nitro core error observer, Nitro keeps its own reporting. The dev overlay and CLI shutdown fixes affect local tooling only. Run `flyck doctor` to see missing capabilities.
 
 ### `presentation: "fullScreen"` on stock Nitro UI
 

@@ -211,3 +211,65 @@ describe("outlet layout from the route tree", () => {
     expect(tree.snapshot().focused).toBe("/_tabs/feed");
   });
 });
+
+describe("independent tabs layouts", () => {
+  it.each(["", "/es"])("resolves optional locale %s and orders each layout independently", (locale) => {
+    const root = createRootRoute();
+    const publicTabs = createRoute({ getParentRoute: () => root, id: "_public", navigator: "tabs" });
+    const news = createRoute({ getParentRoute: () => publicTabs, path: "news" });
+    const account = createRoute({
+      getParentRoute: () => root,
+      path: "account/{-$locale}",
+      navigator: "tabs",
+      tabOrder: ["saved"],
+    } as never);
+    const newsTab = createRoute({ getParentRoute: () => account, path: "news" });
+    const saved = createRoute({ getParentRoute: () => account, path: "saved" });
+    const item = createRoute({ getParentRoute: () => saved, path: "$id" });
+    const tree = root.addChildren([
+      publicTabs.addChildren([news]),
+      account.addChildren([newsTab, saved.addChildren([item])]),
+    ]);
+    const path = `/account${locale}/saved/7`;
+    const { options, navigators } = deriveOutletLayout(tree, path);
+    expect(options.tabs).toEqual([
+      { id: news.id, root: "/news" },
+      { id: saved.id, root: `/account${locale}/saved` },
+      { id: newsTab.id, root: `/account${locale}/news` },
+    ]);
+    expect(navigators[account.id]).toEqual({ kind: "tabs", tabs: [saved.id, newsTab.id] });
+    expect(options.resolve(path)).toMatchObject({ outlet: saved.id, ancestors: [] });
+    expect(options.resolve("/account/news").outlet).toBe(newsTab.id);
+    expect(options.resolve("/news").outlet).toBe(news.id);
+    const cold = createOutletTree(deriveOutletLayout(tree, "/news").options);
+    cold.launch(path, {});
+    expect(hrefs(cold, saved.id)).toEqual([`/account${locale}/saved`, path]);
+    expect(hrefs(cold, newsTab.id)).toEqual([`/account${locale}/news`]);
+  });
+});
+
+it("resolves the nearest nested tab even when the outer layout also owns a tab", () => {
+  const root = createRootRoute();
+  const outer = createRoute({ getParentRoute: () => root, id: "_outer", navigator: "tabs" });
+  const account = createRoute({ getParentRoute: () => outer, path: "account" });
+  const profile = createRoute({ getParentRoute: () => account, path: "profile" });
+  const inner = createRoute({ getParentRoute: () => account, path: "mail", navigator: "tabs" });
+  const inbox = createRoute({ getParentRoute: () => inner, path: "inbox" });
+  const item = createRoute({ getParentRoute: () => inbox, path: "{-$folder}/item" });
+  const tree = root.addChildren([
+    outer.addChildren([account.addChildren([profile, inner.addChildren([inbox.addChildren([item])])])]),
+  ]);
+  const { options } = deriveOutletLayout(tree, "/account/profile");
+  expect(options.resolve("/account/profile").outlet).toBe(account.id);
+  expect(options.resolve("/account/mail/inbox/item").outlet).toBe(inbox.id);
+  expect(options.resolve("/account/mail/inbox/work/item").outlet).toBe(inbox.id);
+});
+
+it("commits a lone root replacement without resetting its native controller", () => {
+  const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+  const first = tree.snapshot().outlets.main![0]!;
+  tree.history().replace("/settings");
+  expect(tree.snapshot().outlets.main![0]!.replacing).toBe(first);
+  commitTop(tree);
+  expect(tree.snapshot().outlets.main).toMatchObject([{ href: "/settings", nativeKey: first.nativeKey }]);
+});

@@ -26,7 +26,17 @@ export interface NativeState {
  * What a navigation container shows: a tab navigator whose tabs hold stacks, or a stack. A
  * stack with `tabs` has one screen, the outlet tree's host entry, that shows those tabs.
  */
-export type NativeLayout = { kind: "tabs"; tabs: string[] } | { kind: "stack"; outlet: string; tabs?: string[] };
+export type NativeLayout = ({ kind: "tabs"; tabs: string[] } | { kind: "stack"; outlet: string; tabs?: string[] }) & {
+  /** The enclosing tab of each nested tab, independent of URL path or route naming. */
+  parentsByTab?: Record<string, string>;
+};
+
+export function tabPath(layout: NativeLayout, focused: string) {
+  const path = [focused];
+  for (let parent = layout.parentsByTab?.[focused]; parent; parent = layout.parentsByTab?.[parent])
+    path.unshift(parent);
+  return path;
+}
 
 interface Snapshot {
   focused?: string | undefined;
@@ -83,6 +93,25 @@ function routeKeys(stack: NativeState) {
   return stack.routes.map((route) => nativeKeyOf(route.params) ?? "");
 }
 
+/** Follow the selected branch and remember the navigator that actually owns each mounted tab. */
+export function readTabs(
+  state: NativeState,
+  stacks: Record<string, string[]>,
+  stackKeys?: Map<string, string>,
+  navigators?: Map<string, string>,
+): string | undefined {
+  for (const route of state.routes) {
+    navigators?.set(route.name, state.key);
+    if (!route.state) continue;
+    stackKeys?.set(route.name, route.state.key);
+    stacks[route.name] = routeKeys(route.state);
+  }
+  const selected = state.routes[state.index];
+  const stack = selected?.state;
+  const nested = stack?.routes[stack.index]?.state;
+  return nested?.type === "tab" ? readTabs(nested, stacks, stackKeys, navigators) : selected?.name;
+}
+
 const screen = (nativeKey: string): ScreenRoute => ({
   name: SCREEN_ROUTE,
   params: { [NATIVE_KEY_PARAM]: nativeKey },
@@ -106,30 +135,22 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
   let actual: Snapshot | undefined;
   let expected: Snapshot[] = [];
   const stackKeys = new Map<string, string>();
-  let navigatorKey = "";
+  const navigators = new Map<string, string>();
   let isScheduled = false;
   let disposed = false;
 
-  function readTabs(state: NativeState, stacks: Record<string, string[]>) {
-    navigatorKey = state.key;
-    for (const route of state.routes) {
-      if (route.state === undefined) continue;
-      stackKeys.set(route.name, route.state.key);
-      stacks[route.name] = routeKeys(route.state);
-    }
-    return state.routes[state.index]?.name;
-  }
-
   function read(state: NativeState): Snapshot {
+    navigators.clear();
+    stackKeys.clear();
     if (layout.kind === "tabs") {
       const stacks: Record<string, string[]> = {};
-      return { focused: readTabs(state, stacks), stacks };
+      return { focused: readTabs(state, stacks, stackKeys, navigators), stacks };
     }
     stackKeys.set(layout.outlet, state.key);
     const stacks = { [layout.outlet]: routeKeys(state) };
     // The tab navigator reports in once the screen hosting it has mounted.
     const host = layout.tabs === undefined ? undefined : state.routes.find((route) => route.state !== undefined);
-    return { focused: host === undefined ? undefined : readTabs(host.state!, stacks), stacks };
+    return { focused: host === undefined ? undefined : readTabs(host.state!, stacks, stackKeys, navigators), stacks };
   }
 
   const hostKey = () =>
@@ -169,12 +190,20 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     });
   }
 
+  /**
+   * Writes a user's native change back to the tree. A pop is measured against the screens the
+   * tree shows, not the last reported state: a router push that native had not shown yet sits
+   * above the popped screen, so it goes with it rather than bringing the popped screen back.
+   */
   function writeBack(from: Snapshot, to: Snapshot) {
+    const want = desired();
     for (const id of outletIds) {
       const before = from.stacks[id];
       const after = to.stacks[id];
-      if (before === undefined || after === undefined) continue;
-      if (isPrefix(after, before)) tree.nativePopped(id, before.length - after.length);
+      const shown = want.stacks[id];
+      if (before === undefined || after === undefined || shown === undefined) continue;
+      // Only a removal from what native showed is the user's; anything else the next pass corrects.
+      if (isPrefix(after, before) && isPrefix(after, shown)) tree.nativePopped(id, shown.length - after.length);
     }
     if (to.focused !== undefined && from.focused !== undefined && to.focused !== from.focused) {
       tree.tabSelected(to.focused);
@@ -194,10 +223,12 @@ export function createReconciler(options: ReconcilerOptions): Reconciler {
     const jump = () => {
       // Without a reported focus the tab navigator is not mounted yet.
       if (want.focused === undefined || base.focused === undefined || want.focused === base.focused) return;
-      send(
-        { type: "JUMP_TO", payload: { name: want.focused }, target: navigatorKey },
-        { ...base, focused: want.focused },
-      );
+      // A sibling layout can still be unmounting. Never send it another layout's route.
+      const current = tabPath(layout, base.focused);
+      const name = tabPath(layout, want.focused).find((tab) => !current.includes(tab));
+      const target = name && navigators.get(name);
+      if (!name || !target) return;
+      send({ type: "JUMP_TO", payload: { name }, target }, { ...base, focused: name });
     };
     // A root stack goes first, so a tabs screen it pushes can mount before its tabs change.
     if (layout.kind === "tabs") jump();

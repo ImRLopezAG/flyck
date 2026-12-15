@@ -228,3 +228,53 @@ describe("reconciler for a root stack hosting tabs", () => {
     expect(tree.history().location.href).toBe("/");
   });
 });
+
+it("targets nested tab changes at their mounted navigator and ignores unrelated tab hosts", () => {
+  const ids = ["home", "account", "inbox", "sent", "other"];
+  const tree = createOutletTree({
+    tabs: ids.map((id) => ({ id, root: "/" + id })),
+    resolve: (href) => ({ outlet: href.slice(1), ancestors: [] }),
+  });
+  tree.tabSelected("inbox");
+  const screen = (id: string, state?: NativeState) => ({
+    name: "Screen",
+    key: id,
+    params: { [NATIVE_KEY_PARAM]: tree.snapshot().outlets[id]![0]!.nativeKey },
+    state,
+  });
+  const inner: NativeState = {
+    type: "tab",
+    key: "mail",
+    index: 0,
+    routes: ["inbox", "sent"].map((name) => ({ name, key: name })),
+  };
+  const outer: NativeState = {
+    type: "tab",
+    key: "outer",
+    index: 1,
+    routes: [
+      { name: "home", key: "home" },
+      {
+        name: "account",
+        key: "account",
+        state: { type: "stack", key: "account-stack", index: 0, routes: [screen("account", inner)] },
+      },
+    ],
+  };
+  const actions: NativeAction[] = [];
+  const reconciler = createReconciler({
+    tree,
+    layout: { kind: "tabs", tabs: ids, parentsByTab: { inbox: "account", sent: "account" } },
+    dispatch: (action) => actions.push(action),
+    schedule: (task) => task(),
+  });
+  reconciler.ready(outer);
+  expect(actions).toEqual([]);
+  tree.tabSelected("sent");
+  expect(actions).toEqual([{ type: "JUMP_TO", payload: { name: "sent" }, target: "mail" }]);
+  inner.index = 1;
+  reconciler.onStateChange(outer);
+  tree.tabSelected("other");
+  expect(actions).toHaveLength(1);
+  reconciler.dispose();
+});

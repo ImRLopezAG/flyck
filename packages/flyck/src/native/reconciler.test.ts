@@ -265,6 +265,50 @@ describe("reconciler", () => {
     expect(pending).toEqual([{ type: "POP", payload: { count: 1 }, target: "stack-a" }]);
   });
 
+  it("a native pop that races a router push takes the pushed screen with it instead of bringing the popped one back", () => {
+    pushCommitted("/s/demo/a/1");
+    flush(reconciler);
+    pushCommitted("/s/demo/a/2");
+    expect(pending.map((action) => action.type)).toEqual(["PUSH"]);
+    // The user swiped back from /1 before native showed /2.
+    pending.splice(0);
+    native.stacks[0]!.pop();
+    reconciler.onStateChange(native.state());
+    expect(keys("a")).toEqual([native.rootKey("a")]);
+    expect(pending).toEqual([]);
+    expect(native.stacks[0]).toEqual(keys("a"));
+  });
+
+  it("rapid pushes, backs and replaces end with native matching the tree and nothing written back", () => {
+    const nativePopped = vi.spyOn(tree, "nativePopped");
+    const history = tree.history();
+    const replaceCommitted = (href: string) => {
+      history.replace(href);
+      tree.commit(history.location.state.__TSR_key!, []);
+    };
+    const steps: (() => void)[] = [
+      () => pushCommitted("/s/demo/a/1"),
+      () => pushCommitted("/s/demo/a/2"),
+      () => history.back(),
+      () => replaceCommitted("/s/demo/a/3"),
+      () => pushCommitted("/s/demo/a/4"),
+      () => history.go(-2),
+      () => pushCommitted("/s/demo/a/5"),
+      () => replaceCommitted("/s/demo/a/5?tab=x"),
+    ];
+    // Native applies each batch, but reports only every other one, as React Navigation may.
+    steps.forEach((step, index) => {
+      step();
+      for (const action of pending.splice(0)) native.apply(action);
+      if (index % 2 === 1) reconciler.onStateChange(native.state());
+    });
+    flush(reconciler);
+    reconciler.onStateChange(native.state());
+    expect(nativePopped).not.toHaveBeenCalled();
+    expect(native.stacks[0]).toEqual(keys("a"));
+    expect(tree.snapshot().outlets.a!.map((entry) => entry.href)).toEqual(["/s/demo/a", "/s/demo/a/5?tab=x"]);
+  });
+
   it("a pending entry is not shown until it commits", () => {
     tree.history().push("/s/demo/a/1");
     expect(pending).toEqual([]);

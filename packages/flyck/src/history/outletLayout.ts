@@ -1,4 +1,4 @@
-import { trimPathRight, type AnyRoute } from "@tanstack/router-core";
+import { joinPaths, type AnyRoute } from "@tanstack/router-core";
 import type { NativeLayout } from "../native/reconciler";
 import { pathOf, type OutletTreeOptions } from "./outletHistory";
 
@@ -48,19 +48,59 @@ export function orderTabs(ids: readonly string[], order: readonly string[] | und
 
 const segmentsOf = (path: string) => path.split("/").filter((segment) => segment !== "");
 
-/** How specifically a route's full path matches a pathname, or -1. Static segments beat params. */
-function score(fullPath: string, pathname: string) {
-  const pattern = segmentsOf(fullPath);
+type Specificity = { score: number; skipped: number };
+
+function moreSpecific(match: Specificity, best: Specificity | undefined) {
+  return !best || match.score > best.score || (match.score === best.score && match.skipped < best.skipped);
+}
+
+/** Keep both possible positions after an optional segment until the suffix disambiguates them. */
+function matchPath(fullPath: string, pathname: string) {
   const actual = segmentsOf(pathname);
-  let total = 0;
-  for (const [index, segment] of pattern.entries()) {
-    if (segment === "$") return total + 1;
-    if (index >= actual.length) return -1;
-    if (segment.startsWith("$") || segment.startsWith("{")) total += 2;
-    else if (decodeURIComponent(actual[index]!) === segment) total += 3;
-    else return -1;
+  type Match = { score: number; skipped: number; params: Record<string, string> };
+  let positions = new Map<number, Match>([[0, { score: 0, skipped: 0, params: {} }]]);
+  for (const segment of segmentsOf(fullPath)) {
+    const next = new Map<number, Match>();
+    const keep = (index: number, match: Match) => {
+      if (moreSpecific(match, next.get(index))) next.set(index, match);
+    };
+    const param = /^(.*?)\{(-?)\$([^}]*)\}(.*)$/.exec(segment);
+    const name = param?.[3] ?? (segment.startsWith("$") ? segment.slice(1) : undefined);
+    const prefix = param?.[1] ?? "";
+    const suffix = param?.[4] ?? "";
+    const optional = param?.[2] === "-";
+    for (const [index, { score, skipped, params }] of positions) {
+      if (optional) keep(index, { score, skipped: skipped + 1, params });
+      if (name === "") {
+        keep(actual.length, {
+          score: score + 1,
+          skipped,
+          params: { ...params, _splat: actual.slice(index).join("/") },
+        });
+        continue;
+      }
+      if (index >= actual.length) continue;
+      let value: string;
+      try {
+        value = decodeURIComponent(actual[index]!);
+      } catch {
+        // An invalid URL escape must not crash outlet discovery before the router can reject it.
+        continue;
+      }
+      if (name === undefined) {
+        if (value === segment) keep(index + 1, { score: score + 4, skipped, params });
+      } else if (value.startsWith(prefix) && value.endsWith(suffix) && value.length > prefix.length + suffix.length) {
+        keep(index + 1, {
+          score: score + (optional ? 2 : 3),
+          skipped,
+          params: { ...params, [name]: value.slice(prefix.length, value.length - suffix.length) },
+        });
+      }
+    }
+    if (next.size === 0) return undefined;
+    positions = next;
   }
-  return pattern.length === actual.length ? total : -1;
+  return positions.get(actual.length);
 }
 
 /**
@@ -85,25 +125,22 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
 
   const navigators: Record<string, NavigatorInfo> = {};
   const tabOf = new Map<RouteLike, string>();
-  const tabs: { id: string; root: string }[] = [];
+  const tabRoutes: RouteLike[] = [];
   const rootIsTabs = root.options.navigator === "tabs";
   for (const route of routes) {
     const parent = parents.get(route);
     if (route !== root && parent?.options.navigator === "tabs") {
       tabOf.set(route, route.id);
-      tabs.push({ id: route.id, root: trimPathRight(route.fullPath) || "/" });
       navigators[route.id] = { kind: route.options.navigator === "split" ? "split" : "stack", outlet: route.id };
     }
     if (route.options.navigator === "tabs") {
-      if (Object.values(navigators).some((info) => info.kind === "tabs")) {
-        throw new Error(`Only one tabs layout is supported; "${route.id}" is a second one.`);
-      }
+      const children = childrenOf(route);
+      const byId = new Map(children.map((child) => [child.id, child]));
+      const ids = orderTabs([...byId.keys()], route.options.tabOrder);
+      tabRoutes.push(...ids.map((id) => byId.get(id)!));
       navigators[route.id] = {
         kind: "tabs",
-        tabs: orderTabs(
-          childrenOf(route).map((child) => child.id),
-          route.options.tabOrder,
-        ),
+        tabs: ids,
       };
     }
   }
@@ -114,17 +151,43 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
   /** The route a pathname shows: the most specific match, the leaf among equal paths. */
   function routeAt(pathname: string) {
     let best: RouteLike | undefined;
-    let bestScore = -1;
+    let bestMatch: Specificity | undefined;
     for (const route of routes) {
-      const value = score(route.fullPath, pathname);
+      const match = matchPath(route.fullPath, pathname);
+      if (!match) continue;
+      const tied = match.score === bestMatch?.score && match.skipped === bestMatch.skipped;
       // Among equal paths, the leaf wins over the layouts that share it.
-      if (value > bestScore || (value === bestScore && value !== -1 && childrenOf(route).length === 0)) {
+      if (moreSpecific(match, bestMatch) || (tied && childrenOf(route).length === 0)) {
         best = route;
-        bestScore = value;
+        bestMatch = match;
       }
     }
     return best;
   }
+
+  // A launch URL can arrive after the router was constructed. Resolve the enclosing layout's
+  // parameters again for that URL, including sibling tabs the user hasn't opened yet.
+  function tabRoots(path: string, route: RouteLike | undefined) {
+    const values = route && matchPath(route.fullPath, path)?.params;
+    const ancestry = new Set<RouteLike>();
+    for (let current = route; current; current = parents.get(current)) ancestry.add(current);
+    return tabRoutes.map((tab) => {
+      const params = ancestry.has(parents.get(tab)!) ? values : undefined;
+      const parts = segmentsOf(tab.fullPath).map((segment) => {
+        const optional = /\{-\$([^}]+)\}/.exec(segment);
+        if (optional && params?.[optional[1]!] === undefined) return "";
+        return segment.replace(/\{-?\$([^}]+)\}|^\$(.+)$/g, (token, braced, plain) => {
+          const value = params?.[braced ?? plain];
+          return value === undefined ? token : encodeURIComponent(value);
+        });
+      });
+      return { id: tab.id, root: joinPaths(["/", ...parts]) };
+    });
+  }
+  const initialPath = pathOf(initialHref)!;
+  const initial = routeAt(initialPath);
+  const tabs = tabRoots(initialPath, initial);
+  const dynamicTabs = tabRoutes.some((tab) => tab.fullPath.includes("$"));
 
   /** The tab a route is declared under, if any. */
   const tabAbove = (route: RouteLike | undefined) => {
@@ -146,6 +209,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
   function resolve(href: string) {
     const pathname = pathOf(href)!;
     const best = routeAt(pathname);
+    const roots = dynamicTabs ? tabRoots(pathname, best) : tabs;
     const modal = isModal(best);
     const outlet = modal && !rootIsTabs ? ROOT_OUTLET : outletOfRoute(best);
     // The screens a deep link builds beneath its target: each shorter path that is a screen of
@@ -157,25 +221,37 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
       const prefix = `/${segments.slice(0, length).join("/")}`;
       const route = routeAt(prefix);
       if (route === undefined || childrenOf(route).length > 0 || isModal(route)) continue;
-      if (outletOfRoute(route) !== home || tabs.some((tab) => tab.id === home && tab.root === prefix)) continue;
+      if (outletOfRoute(route) !== home || roots.some((tab) => tab.id === home && tab.root === prefix)) continue;
       ancestors.push(prefix);
     }
-    return { outlet, ancestors, modal, tab: modal ? tabAbove(best) : undefined };
+    const layout = dynamicTabs && tabRoutes.find((tab) => tab.id === home);
+    const resolvedRoots = layout
+      ? roots.filter((_, index) => parents.get(tabRoutes[index]!) === parents.get(layout))
+      : undefined;
+    return { outlet, ancestors, modal, tab: modal ? tabAbove(best) : undefined, tabRoots: resolvedRoots };
   }
 
-  const tabsLayout = Object.values(navigators).find((info) => info.kind === "tabs");
-  if (tabsLayout?.kind === "tabs") {
-    const position = new Map(tabsLayout.tabs.map((id, index) => [id, index]));
-    tabs.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
-  }
   const tabIds = tabs.map((tab) => tab.id);
+  const parentsByTab: Record<string, string> = {};
+  for (const tab of tabRoutes) {
+    const parentTab = tabAbove(parents.get(tab));
+    if (parentTab !== undefined) parentsByTab[tab.id] = parentTab;
+  }
+  const nested = Object.keys(parentsByTab).length ? { parentsByTab } : {};
   if (rootIsTabs) {
-    return { options: { tabs, resolve }, layout: { kind: "tabs", tabs: tabIds }, navigators };
+    const initialTabHref = tabAbove(initial) ? initialHref : undefined;
+    return {
+      options: { tabs, resolve, initialTabHref },
+      layout: { kind: "tabs", tabs: tabIds, ...nested },
+      navigators,
+    };
   }
   return {
     options: { root: { id: ROOT_OUTLET, root: initialHref }, tabs, resolve },
     layout:
-      tabs.length === 0 ? { kind: "stack", outlet: ROOT_OUTLET } : { kind: "stack", outlet: ROOT_OUTLET, tabs: tabIds },
+      tabs.length === 0
+        ? { kind: "stack", outlet: ROOT_OUTLET }
+        : { kind: "stack", outlet: ROOT_OUTLET, tabs: tabIds, ...nested },
     navigators,
   };
 }

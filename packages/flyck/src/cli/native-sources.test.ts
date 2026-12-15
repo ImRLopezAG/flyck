@@ -66,6 +66,24 @@ describe("router native sources", () => {
     expect(patch).not.toMatch(/^\+.*\.delegate = (column\.)?delegate$/m);
   });
 
+  it("drives the reduced-motion fade interactively and restores the stock swipe", () => {
+    const patch = read(join(root, "../../patches/nitro-ui-navigation@0.6.0.patch"));
+    const delegate = patch.slice(
+      patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"),
+      patch.indexOf("diff --git a/Sources/NitroUINavigation/PopGestures.swift"),
+    );
+    expect(delegate).toContain("UIScreenEdgePanGestureRecognizer(target: self");
+    expect(delegate).toContain("interaction = UIPercentDrivenInteractiveTransition()");
+    expect(delegate).toContain("interactionControllerFor animationController:");
+    expect(delegate).toContain("interaction?.update(progress)");
+    expect(delegate).toContain("interaction?.finish()");
+    expect(delegate).toContain("case .cancelled, .failed:");
+    expect(delegate).toContain("interaction?.cancel()");
+    expect(delegate).toContain("fadeEdge.view?.removeGestureRecognizer(fadeEdge)");
+    expect(delegate).toContain("gestureRecognizer === fadeEdge");
+    expect(delegate).toContain("edge.edges == .right ? -1 : 1");
+  });
+
   it("ask a screen that prevents removal on an iOS back swipe instead of turning the swipe off", () => {
     const patch = read(join(root, "../../patches/nitro-ui-navigation@0.6.0.patch"));
     const delegate = patch.slice(patch.indexOf("NitroUINavigation/NavigationControllerDelegate.swift"));

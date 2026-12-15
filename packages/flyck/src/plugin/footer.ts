@@ -43,7 +43,7 @@ export function routeTreeFooter(
     ),
     `  }`,
     `  interface RouteNavigators {`,
-    ...entries.map(([id, navigator]) => `    '${id}': '${navigator}'`),
+    ...entries.map(([id, navigator]) => `    '${id === "/__root" ? "__root__" : id}': '${navigator}'`),
     `  }`,
     ...variantLines,
     ...(slots.length === 0 ? [] : [`  interface RouteSlots {`, ...slots, `  }`]),
