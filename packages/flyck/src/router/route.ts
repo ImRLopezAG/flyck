@@ -36,6 +36,10 @@ import { withMiddleware } from "../middleware/compose";
 import "./augment";
 import { extensionRegistry } from "../extensions";
 import type { RootRouteOptionsExtensions } from "@tanstack/router-core";
+import { rememberRouteSource } from "./hot";
+
+// Defined by the app bundler: `false` in release builds, which drop what it guards.
+declare const __DEV__: boolean;
 
 function prepareOptions(options: any, root: boolean) {
   extensionRegistry.assertOptions(options, root ? "root" : "route");
@@ -134,6 +138,7 @@ export class Route<
   ) {
     super(withMiddleware(prepareOptions(options, false)));
     Object.assign(this, bindRouteApi(this as never));
+    if (typeof __DEV__ !== "undefined" && __DEV__) rememberRouteSource(this as never, options, false);
   }
 }
 
@@ -247,6 +252,7 @@ export class RootRoute<
   ) {
     super(withMiddleware(prepareOptions(options, true)) as never);
     Object.assign(this, bindRouteApi(this as never));
+    if (typeof __DEV__ !== "undefined" && __DEV__) rememberRouteSource(this as never, options, true);
   }
 }
 

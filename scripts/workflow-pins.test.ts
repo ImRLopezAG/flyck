@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
+import { profiles } from "./native-visual";
 import { repoRoot } from "./pack-all";
 
 const workflows = join(repoRoot, ".github", "workflows");
@@ -47,12 +48,22 @@ test("only pushes to main run the workspace gate, native builds and simulator", 
   }
 });
 
-test("both main-only runtime legs check native screenshots and retain failures", () => {
+test("all main-only runtime profiles check native screenshots and retain failures", () => {
   const runtime = readFileSync(join(workflows, "ci.yml"), "utf8").split("\n  native-runtime:")[1]!;
-  expect(runtime).toContain("platform: [ios, android]");
-  for (const platform of ["ios", "android"]) {
-    expect(runtime).toContain(`bun scripts/native-visual.ts ${platform} `);
-  }
+  const matrix = [...runtime.matchAll(/- platform: (\w+)\s+profile: ([\w-]+)/g)].map(([, platform, profile]) => [
+    platform,
+    profile,
+  ]);
+  expect(matrix).toEqual(
+    Object.entries(profiles).flatMap(([platform, sizes]) => {
+      expect(Object.keys(sizes).length).toBeGreaterThanOrEqual(2);
+      return Object.keys(sizes).map((profile) => [platform, profile]);
+    }),
+  );
+  expect(runtime).toContain('bun scripts/native-visual.ts ios "$device" ${{ matrix.profile }}');
+  expect(runtime).toContain('bun scripts/native-visual.ts android "$ANDROID_SERIAL" ${{ matrix.profile }}');
+  expect(runtime).toContain("name: native-visual-${{ matrix.platform }}-${{ matrix.profile }}");
+  expect(runtime).toContain("path: native-visual/${{ matrix.platform }}/${{ matrix.profile }}");
   expect(runtime).toContain("adb reverse tcp:9878 tcp:9878");
   expect(runtime).toMatch(/uses: actions\/upload-artifact@.*\n +if: failure\(\)/);
 });

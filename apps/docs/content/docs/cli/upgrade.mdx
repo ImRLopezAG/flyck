@@ -1,0 +1,32 @@
+---
+icon: ArrowUpCircle
+title: flyck upgrade
+description: Preview, apply and undo changes to Flyck dependency versions.
+package: flyck
+---
+
+<Status kind="implemented" />
+
+Run from the app root. Replace the example version with the published release you want. The CLI works offline and doesn't check registry availability.
+
+```sh
+npx flyck upgrade --to 0.0.1-alpha.1
+npx flyck upgrade --to 0.0.1-alpha.1 --apply
+npm install
+npx flyck doctor
+```
+
+The first command prints a diff without writing anything. You can also pass `--dry-run`. Review the diff before applying. Use your project's package manager for the install.
+
+`--apply` pins existing `flyck`, `@flyck/*` and `create-flyck` entries in `dependencies`, `devDependencies` and `optionalDependencies` to the exact target. Exact versions and simple caret or tilde ranges are supported as inputs. Ambiguous entries and local or workspace references stop the upgrade. The command leaves peers, lockfiles and native files alone.
+
+[Doctor](/docs/cli/doctor) reports conflicting exact framework pins and stale installs as `versions.upgrade`. Check its peer and native build advice after installing.
+
+## Undo an upgrade
+
+```sh
+npx flyck upgrade --rollback
+npm install
+```
+
+Rollback restores the original `package.json` only if the upgraded file still matches byte for byte. If you edited it, compare your changes with the original in `.flyck-upgrade.json` and reconcile them manually. The backup contains the full manifest. Keep it local and remove it after accepting the upgrade. A subsequent upgrade won't overwrite an existing backup.

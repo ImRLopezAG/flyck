@@ -96,6 +96,10 @@
     "./kit/inspection": {
       "types": "./dist/kit/inspection.d.ts",
       "import": "./dist/kit/inspection.js"
+    },
+    "./hot": {
+      "types": "./dist/router/hot.d.ts",
+      "import": "./dist/router/hot.js"
     }
   },
   "publishConfig": {

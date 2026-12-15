@@ -28,6 +28,7 @@ import {
 import { acceptsLink, linkPolicy } from "../linking/routeLinking";
 // links — end
 import { replaySnapshot } from "../restore/replay";
+import { registerHotRouter } from "./hot";
 import {
   navigationStateStore,
   readSnapshot,
@@ -51,6 +52,9 @@ import {
   type AppStateListener,
 } from "../state/appState";
 import { connectQueryFocus } from "../state/focusManager";
+
+// Defined by the app bundler: `false` in release builds, which drop what it guards.
+declare const __DEV__: boolean;
 // offline — begin
 import { connectQueryOfflineMutations, connectQueryOnline } from "../state/network";
 import { reloadOnReconnect } from "../state/offline";
@@ -369,9 +373,11 @@ export class Router<
       });
     });
     const stopExtensions = extensionRegistry.connect(this as unknown as AnyFlyck, { slot, main: isMainRouter });
+    const stopHot = typeof __DEV__ !== "undefined" && __DEV__ ? registerHotRouter(this as never) : undefined;
     this.disconnect = () => {
       if (this.#disconnected) return;
       this.#disconnected = true;
+      stopHot?.();
       this.#stopLaunch?.();
       this.#stopLaunch = undefined;
       stopExtensions();

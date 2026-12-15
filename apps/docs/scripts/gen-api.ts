@@ -132,8 +132,11 @@ function slugFor(packageName: string, subpath: string): string {
 /** Entry points that are plumbing for the build, not API a user imports. */
 const SKIPPED_SUBPATHS = new Set(["./package.json", "./register", "./cli", "./entry"]);
 
-/** Entry points that are not public API in any package: the core's private surface for its own packages. */
-const PRIVATE_SUBPATHS = new Set(["./internal"]);
+/**
+ * Entry points that are not public API in any package: the core's private surface for its own
+ * packages, and `./hot`, the dev server's route hot update runtime that only route files import.
+ */
+const PRIVATE_SUBPATHS = new Set(["./internal", "./hot"]);
 
 /** Test-only entry points (`@flyck/testing` and every `testing` subpath), listed apart from the public API. */
 const isTestingEntry = (packageName: string, subpath: string) =>

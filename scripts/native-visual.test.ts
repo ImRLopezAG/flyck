@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PNG } from "pngjs";
 import { expect, test } from "vite-plus/test";
 import { assertVisual } from "./native-visual";
@@ -32,4 +35,34 @@ test("rejects wrong dimensions, absent and broken PNGs", () => {
   expect(() => assertVisual("ios", PNG.sync.write(sample(1080, 2400)))).toThrow(/1206x2622/);
   expect(() => assertVisual("android", Buffer.alloc(0))).toThrow(/missing/i);
   expect(() => assertVisual("ios", Buffer.from("broken"))).toThrow();
+});
+
+test("uses the selected portrait baseline and never learns an unknown size or profile", () => {
+  const max = PNG.sync.write(sample(1320, 2868));
+  assertVisual("ios", max, "iphone-17-pro-max");
+  assertVisual("android", PNG.sync.write(sample(1080, 2280)), "pixel_4");
+  expect(() => assertVisual("ios", max, "iphone-17-pro")).toThrow(/1206x2622/);
+  for (const name of ["unknown", "pixel_6", "constructor", "../escape", ""])
+    expect(() => assertVisual("ios", max, name)).toThrow(/missing visual baseline/i);
+});
+
+test("saves the expected layout and highlights every mismatch, leaving masked pixels transparent", () => {
+  const out = mkdtempSync(join(tmpdir(), "flyck-visual-"));
+  try {
+    const image = sample(1080, 2280);
+    const offset = (800 * image.width + 250) * 4;
+    image.data.fill(0, offset, offset + 8);
+    expect(() => assertVisual("android", PNG.sync.write(image), "pixel_4", out)).toThrow(
+      /pixel_4: 2 mismatched pixels, first \(250,800\)/,
+    );
+    const expected = PNG.sync.read(readFileSync(join(out, "expected.png")));
+    const diff = PNG.sync.read(readFileSync(join(out, "diff.png")));
+    expect(expected.data.readUInt32BE(offset)).toBe(0xff0000ff);
+    expect(expected.data.readUInt32BE(0)).toBe(0);
+    expect(diff.data.readUInt32BE(offset)).toBe(0xff00ffff);
+    expect(diff.data.readUInt32BE(offset + 4)).toBe(0xff00ffff);
+    expect(diff.data.readUInt32BE(offset + 8)).toBe(0);
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });

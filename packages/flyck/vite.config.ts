@@ -23,6 +23,8 @@ export default defineConfig({
       "src/state/index.ts",
       "src/store/index.ts",
       "src/socket/index.ts",
+      // The dev server's route hot update runtime; only route files in dev bundles import it.
+      "src/router/hot.ts",
 
       // kit — begin
       "src/kit/index.ts",
