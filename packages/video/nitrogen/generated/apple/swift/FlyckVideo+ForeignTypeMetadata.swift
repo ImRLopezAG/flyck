@@ -26,6 +26,13 @@ public func __nitro_FlyckVideo_metadata_Callback_void___FlyckVideo__VideoStatus_
   return (unsafeBitCast(margelo.nitro.flyck_video.swift_bridge.Callback_void___FlyckVideo__VideoStatus_double_swift__String.self as Any.Type, to: UnsafeRawPointer.self), 0)
 }
 
+/// Exported copy of `$sSo7margeloO5nitroO0037CallbackCBoolVoid_HdFCfaHmaBagEgxsHbgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CBool) -> Void)>`.
+@_silgen_name("nitro_FlyckVideo_metadata_Callback_void_bool")
+public func __nitro_FlyckVideo_metadata_Callback_void_bool(_ request: UInt) -> (UnsafeRawPointer, UInt) {
+  // Imported C++ records' metadata is always complete (MetadataState::Complete).
+  return (unsafeBitCast(margelo.nitro.flyck_video.swift_bridge.Callback_void_bool.self as Any.Type, to: UnsafeRawPointer.self), 0)
+}
+
 /// Exported copy of `$sSo7margeloO5nitroO0051CallbackCDoubleCDoubleVoid_kxADjhaaHtaBcgAgAbzCbHcgVMa`, the type metadata accessor of `margelo.nitro.Callback<((CDouble, CDouble) -> Void)>`.
 @_silgen_name("nitro_FlyckVideo_metadata_Callback_void_double_double")
 public func __nitro_FlyckVideo_metadata_Callback_void_double_double(_ request: UInt) -> (UnsafeRawPointer, UInt) {

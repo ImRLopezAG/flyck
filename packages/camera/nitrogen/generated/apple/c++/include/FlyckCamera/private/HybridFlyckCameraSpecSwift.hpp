@@ -59,6 +59,8 @@ namespace margelo::nitro::flyck_camera {
     // Methods
     bool isAvailable(::FlyckCamera::CameraFacing facing);
     Promise<::FlyckCamera::SwiftContainer_swift__Array___FlyckCamera__ScannedBarcode_> scanImage(const swift::String& path, const swift::Array<::FlyckCamera::BarcodeType>& types);
+    Promise<swift::Array<swift::String>> scanDocument();
+    Promise<swift::String> recognizeText(const swift::String& path);
     // Constructor
     static ::FlyckCamera::HybridFlyckCameraSpec_cxx constructor();
 

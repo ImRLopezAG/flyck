@@ -7,7 +7,7 @@ package: "@flyck/camera"
 
 <Status kind="implemented" />
 
-`@flyck/camera` shows the camera in a view, takes photos and scans barcodes and QR codes, live from the preview or from an image file. It uses `AVFoundation` and Vision on iOS, and CameraX and ZXing on Android, so it needs no Google Play Services.
+`@flyck/camera` shows the camera in a view, takes photos and scans barcodes and QR codes, live from the preview or from an image file. It uses `AVFoundation` and Vision on iOS, and CameraX and ZXing on Android, so barcode scanning works without Google Play services. Document capture and on-device text recognition are also available.
 
 ```npm
 npx flyck add camera
@@ -107,14 +107,27 @@ Both platforms read `qr`, `aztec`, `datamatrix`, `pdf417`, `ean13`, `ean8`, `upc
 
 Bounds are approximate. On Android they enclose the points ZXing found, which for a QR code are its finder patterns rather than its outer corners.
 
+## Scan documents and read text
+
+Grant camera access as above and stop any active preview before opening the scanner. Call it from a foreground screen.
+
+```ts
+import { recognizeText, scanDocument } from "@flyck/camera";
+
+const pages = await scanDocument();
+const text: string[] = [];
+for (const path of pages) text.push(await recognizeText(path));
+```
+
+`scanDocument()` returns JPEG paths in page order. The files are temporary. Move pages you need to keep and delete sensitive copies after use. Canceling returns `[]`, as does Android activity destruction during capture. Catch `CameraError` and check its `code` for missing access (`permission`), a second simultaneous scan (`busy`), an unsupported device or missing presenter (`unavailable`), or a capture or file failure (`camera`).
+
+iOS uses VisionKit on supported devices. Android uses the ML Kit document scanner through Google Play services, which may need to download scanner components on first use. A back camera alone does not guarantee scanner availability.
+
+`recognizeText(pathOrFileURL)` accepts a local image with no camera permission. It returns text with native line breaks, or `""` if no text is recognized. Unreadable files reject with `CameraError`. OCR calls can run independently. For large documents, read one page at a time to limit memory use. Recognition runs on device with Vision on iOS and the bundled Latin script model on Android.
+
 ## Size
 
-CameraX and ZXing add to the Android download. iOS uses `AVFoundation` and Vision, which are part of the system. Measured on the hello-world example in a release build, with one `CameraView` on screen, against the same app without the package:
-
-| | Added |
-| --- | --- |
-| Android download (arm64, from the App Bundle) | 459 KB |
-| iOS app (zipped) | 106 KB |
+Android includes CameraX, ZXing, the scanner client and a bundled OCR model. iOS uses system frameworks. The earlier camera-only size measurements exclude document scanning and OCR.
 
 ## Not supported yet
 

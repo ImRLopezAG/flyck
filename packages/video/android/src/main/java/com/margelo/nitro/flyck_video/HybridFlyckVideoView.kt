@@ -3,11 +3,15 @@ package com.margelo.nitro.flyck_video
 import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.os.Build
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Rational
 import androidx.annotation.OptIn
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -93,22 +97,62 @@ class HybridFlyckVideoView private constructor(
     get() = pictureInPicture && Build.VERSION.SDK_INT >= 26 &&
       activity?.packageManager?.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) == true
 
+  /** This player asked for Picture in Picture, so the activity's next change is about it. */
+  private var pipRequested = false
+  private var pipActive = false
+  override val pictureInPictureActive: Boolean
+    get() = pipActive
+  override var onPictureInPicture: Callback<(active: Boolean) -> Unit>? = null
+
+  /** The whole activity shrinks into Picture in Picture; this follows it for the player that asked. */
+  private val pipListener =
+    Consumer<PictureInPictureModeChangedInfo> { info -> pictureInPictureChanged(info.isInPictureInPictureMode) }
+
   override fun enterPictureInPicture(): Boolean {
     val host = activity ?: return false
     if (Build.VERSION.SDK_INT < 26 || !pictureInPictureSupported || !shell.isShown ||
       player?.playbackState != Player.STATE_READY || host.isFinishing || host.isDestroyed) return false
+    if (host.isInPictureInPictureMode) return pipActive
     return try {
-      host.isInPictureInPictureMode || host.enterPictureInPictureMode(PictureInPictureParams.Builder().build())
+      pipRequested = true
+      host.enterPictureInPictureMode(pictureInPictureParams()).also { if (!it) pipRequested = false }
     } catch (_: RuntimeException) {
       // Missing activity opt-in, restricted system settings or a host no longer in the foreground.
+      pipRequested = false
       false
     }
+  }
+
+  /** The window's shape from the video's, within the range Android accepts, growing from the player. */
+  private fun pictureInPictureParams(): PictureInPictureParams {
+    val builder = PictureInPictureParams.Builder()
+    val size = player?.videoSize
+    if (size != null && size.width > 0 && size.height > 0) {
+      val ratio = (size.width * size.pixelWidthHeightRatio / size.height).coerceIn(0.42f, 2.39f)
+      builder.setAspectRatio(Rational((ratio * 10_000).toInt(), 10_000))
+    }
+    val bounds = Rect()
+    if (shell.getGlobalVisibleRect(bounds)) builder.setSourceRectHint(bounds)
+    return builder.build()
+  }
+
+  private fun pictureInPictureChanged(active: Boolean) {
+    if (closed) return
+    if (!active) pipRequested = false
+    if (active == pipActive || (active && !pipRequested)) return
+    pipActive = active
+    // The controller doesn't fit the small window; it comes back with the full screen.
+    playerView.useController = controls && !active
+    if (active) playerView.hideController()
+    report { onPictureInPicture?.callSync(active) }
+    // Closed while the view was off screen: release the player now, as leaving the window would have.
+    if (!active && !shell.isAttachedToWindow) leaveWindow()
   }
 
   override var controls: Boolean = false
     set(value) {
       field = value
-      playerView.useController = value
+      playerView.useController = value && !pipActive
       if (!value) playerView.hideController()
     }
   override var autoplay: Boolean = false
@@ -239,10 +283,12 @@ class HybridFlyckVideoView private constructor(
     onActivityDetached()
     this.activity = activity
     activity.lifecycle.addObserver(lifecycle)
+    activity.addOnPictureInPictureModeChangedListener(pipListener)
   }
 
   override fun onActivityDetached() {
     activity?.lifecycle?.removeObserver(lifecycle)
+    activity?.removeOnPictureInPictureModeChangedListener(pipListener)
     activity = null
   }
 
@@ -323,8 +369,12 @@ class HybridFlyckVideoView private constructor(
     report { onProgress?.callSync(current, total) }
   }
 
-  /** Off screen: the player and its decoder go, keeping where it was to pick up from on return. */
+  /**
+   * Off screen: the player and its decoder go, keeping where it was to pick up from on return. Not
+   * while in Picture in Picture, which plays on from this player.
+   */
   private fun leaveWindow() {
+    if (pipActive) return
     val player = player ?: return
     val position = currentTime
     val wasPlaying = player.isPlaying || playWhenReady

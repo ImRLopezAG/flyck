@@ -29,3 +29,17 @@ describe("camera native sources", () => {
     expect(kotlin).not.toContain("requestPermissions");
   });
 });
+
+it("guards scanner presentation and keeps OCR independent of camera access", () => {
+  const swift = read(join(root, "ios/Documents.swift"));
+  const kotlin = read(join(kotlinDir, "Documents.kt"));
+  expect(swift).toContain("VNDocumentCameraViewController.isSupported");
+  expect(swift).toContain("authorizationStatus(for: .video)");
+  expect(swift).not.toContain("requestAccess");
+  expect(kotlin).toContain("checkSelfPermission");
+  expect(kotlin).not.toContain("requestPermissions");
+  expect(kotlin).toContain("launcher?.unregister()");
+  expect(kotlin).toContain("recognizer.close()");
+  expect(kotlin.slice(0, kotlin.indexOf("private val scanning"))).not.toContain("checkSelfPermission");
+  expect(read(join(root, "ios/HybridFlyckCamera.swift"))).toContain("VNRecognizeTextRequest()");
+});

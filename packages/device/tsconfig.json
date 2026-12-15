@@ -6,6 +6,6 @@
     "lib": ["ES2023"],
     "exactOptionalPropertyTypes": false
   },
-  "include": ["*/src/**/*.ts", "*/src/**/*.tsx", "plugin/**/*.ts", "test/**/*.ts"],
+  "include": ["*/src/**/*.ts", "*/src/**/*.tsx", "plugin/**/*.ts", "test/**/*.ts", "test/hardware/*.tsx"],
   "exclude": ["node_modules", "*/nitrogen"]
 }

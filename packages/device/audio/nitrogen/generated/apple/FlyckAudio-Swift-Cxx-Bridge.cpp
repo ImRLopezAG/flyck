@@ -12,10 +12,11 @@
 
 #include <FlyckAudio/private/NativeRecording-Swift.hpp>
 #include <FlyckAudio/private/HybridAudioPlayerSpecSwift.hpp>
-#include <FlyckAudio/private/HybridHoldGestureSpecSwift.hpp>
-#include <FlyckAudio/private/HoldPhase-Swift.hpp>
+#include <FlyckAudio/private/NativeRemoteCommand-Swift.hpp>
 #include <NitroModules/Callback.hpp>
 #include <NitroModules/SwiftResult.hpp>
+#include <FlyckAudio/private/HybridHoldGestureSpecSwift.hpp>
+#include <FlyckAudio/private/HoldPhase-Swift.hpp>
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
 
 namespace margelo::nitro::audio::swift_bridge {
@@ -73,6 +74,34 @@ namespace margelo::nitro::audio::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::audio::HybridAudioPlayerSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridAudioPlayerSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  Result<void, margelo::nitro::audio::swift_bridge::ResultTag> callSync_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1) noexcept {
+    try {
+      callback.callSync(NitroModules::copySwiftValue<::FlyckAudio::NativeRemoteCommand>(param0), param1);
+      return Result<void, margelo::nitro::audio::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::audio::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1) {
+    return callback.callAsync(NitroModules::copySwiftValue<::FlyckAudio::NativeRemoteCommand>(param0), param1);
+  }
+
+  void callAndForget_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1) {
+    callback.callAndForget(NitroModules::copySwiftValue<::FlyckAudio::NativeRemoteCommand>(param0), param1);
+  }
+
+  Callback_void___FlyckAudio__NativeRemoteCommand_double create_Callback_void___FlyckAudio__NativeRemoteCommand_double(std::function<Result<void, margelo::nitro::audio::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1)> closure) {
+    return Callback_void___FlyckAudio__NativeRemoteCommand_double::make([closure = std::move(closure)](::FlyckAudio::NativeRemoteCommand param0, double param1) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0, param1);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 
   std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_ create_std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_(void* NON_NULL pointer) {

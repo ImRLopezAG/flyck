@@ -64,7 +64,28 @@ export declare class AudioRecorder extends HybridObject {
   discard(uri: string): void;
 }
 
-/** Plays an audio file with seeking: `AVAudioPlayer` on iOS and `MediaPlayer` on Android. */
+/**
+ * Whether a player can keep playing in the background with system controls. `notConfigured` means
+ * the app's native project lacks the wiring `flyck setup` writes for the `@flyck/device/plugin`
+ * option `"audio": { "backgroundPlayback": true }`; `unsupported` means this OS can't.
+ */
+export type NativeBackgroundSupport = "available" | "notConfigured" | "unsupported";
+
+/** What the lock screen, Control Center or the media notification shows. Empty strings are left out. */
+export interface NativeNowPlaying {
+  title: string;
+  artist: string;
+  album: string;
+}
+
+/** A system control the user pressed: lock screen, Control Center, notification, headset or car. */
+export type NativeRemoteCommand = "play" | "pause" | "seek" | "skipForward" | "skipBackward";
+
+/**
+ * Plays an audio file with seeking: `AVAudioPlayer` on iOS and `MediaPlayer` on Android. With
+ * `enableBackground`, it keeps playing when the app leaves the foreground and shows system
+ * controls: Now Playing on iOS, a media session and notification from a foreground service on Android.
+ */
 @Android({
   language: "kotlin",
   implementation: { className: "HybridAudioPlayer" },
@@ -85,6 +106,18 @@ export declare class AudioPlayer extends HybridObject {
   state(): NativePlayerState;
   positionMs(): number;
   durationMs(): number;
+  /** Whether this app and OS can play in the background with system controls. */
+  backgroundSupport(): NativeBackgroundSupport;
+  /**
+   * Opts this player in to background playback and system controls, or updates what they show.
+   * It returns `backgroundSupport()`; anything but `available` changes nothing. Skips move by
+   * `skipIntervalMs`. The controls belong to the last opted-in player that played.
+   */
+  enableBackground(nowPlaying: NativeNowPlaying, skipIntervalMs: number): NativeBackgroundSupport;
+  /** Takes the system controls down and stops the background service. `unload()` does this too. */
+  disableBackground(): void;
+  /** A system control changed playback; the player already applied it. `positionMs` is where it is now. */
+  onRemoteCommand?: (command: NativeRemoteCommand, positionMs: number) => void;
 }
 
 /** A press-and-hold's phase. `cancelled` is the system taking the touch, such as for a call. */

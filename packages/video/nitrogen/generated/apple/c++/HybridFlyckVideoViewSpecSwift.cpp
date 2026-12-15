@@ -110,6 +110,18 @@ namespace margelo::nitro::flyck_video {
     return _swiftPart.getPictureInPictureSupported();
   }
 
+  bool HybridFlyckVideoViewSpecSwift::getPictureInPictureActive() {
+    return _swiftPart.getPictureInPictureActive();
+  }
+
+  swift::Optional<Callback<void(bool)>> HybridFlyckVideoViewSpecSwift::getOnPictureInPicture() {
+    return _swiftPart.getOnPictureInPicture();
+  }
+
+  void HybridFlyckVideoViewSpecSwift::setOnPictureInPicture(const swift::Optional<Callback<void(bool)>>& onPictureInPicture) {
+    return _swiftPart.setOnPictureInPicture(onPictureInPicture);
+  }
+
   double HybridFlyckVideoViewSpecSwift::getCurrentTime() {
     return _swiftPart.getCurrentTime();
   }
@@ -176,6 +188,8 @@ namespace margelo::nitro::flyck_video {
       clazz.registerHybridProperty("onProgress", &HybridFlyckVideoViewSpecSwift::getOnProgress, &HybridFlyckVideoViewSpecSwift::setOnProgress);
       clazz.registerHybridProperty("onEnd", &HybridFlyckVideoViewSpecSwift::getOnEnd, &HybridFlyckVideoViewSpecSwift::setOnEnd);
       clazz.registerHybridProperty("pictureInPictureSupported", &HybridFlyckVideoViewSpecSwift::getPictureInPictureSupported);
+      clazz.registerHybridProperty("pictureInPictureActive", &HybridFlyckVideoViewSpecSwift::getPictureInPictureActive);
+      clazz.registerHybridProperty("onPictureInPicture", &HybridFlyckVideoViewSpecSwift::getOnPictureInPicture, &HybridFlyckVideoViewSpecSwift::setOnPictureInPicture);
       clazz.registerHybridProperty("currentTime", &HybridFlyckVideoViewSpecSwift::getCurrentTime);
       clazz.registerHybridProperty("duration", &HybridFlyckVideoViewSpecSwift::getDuration);
       clazz.registerHybridMethod("play", &HybridFlyckVideoViewSpecSwift::play);

@@ -15,6 +15,7 @@ target_sources(FlyckVideo PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/FlyckVideoOnLoad.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_VideoStatus_double_std__string.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridFlyckVideoViewSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JVideoContentFit.cpp"

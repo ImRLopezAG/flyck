@@ -15,8 +15,10 @@ import {
   positionAt,
   setAudioNatives,
   voiceNoteProgress,
+  type NativeBackgroundSupport,
   type NativePlayerState,
   type NativeRecorderState,
+  type RemoteCommand,
 } from "../audio/src/index";
 
 /** A recorder that records whatever the test says it hears. */
@@ -379,6 +381,140 @@ describe("createVoicePlayer", () => {
 
   it("shows a known length before loading", () => {
     expect(createVoicePlayer("file:///a.m4a", {}, 4200).getSnapshot().durationMs).toBe(4200);
+  });
+});
+
+/** A native player with background playback, reporting `support` and recording what it is told. */
+function backgroundPlayer(support: NativeBackgroundSupport = "available") {
+  const fake = Object.assign(fakePlayer(60_000), {
+    support,
+    enabled: [] as unknown[],
+    disabled: 0,
+    onRemoteCommand: undefined as ((command: RemoteCommand, positionMs: number) => void) | undefined,
+    backgroundSupport: () => fake.support,
+    enableBackground(nowPlaying: unknown, skipIntervalMs: number) {
+      fake.enabled.push([nowPlaying, skipIntervalMs]);
+      return fake.support;
+    },
+    disableBackground() {
+      fake.disabled += 1;
+    },
+  });
+  return fake;
+}
+
+describe("background playback", () => {
+  it("stays off unless asked for, and never touches the native background API", async () => {
+    const native = backgroundPlayer();
+    setAudioNatives({ player: () => native as never });
+    const player = createVoicePlayer("file:///a.m4a");
+    await player.play();
+    expect(player.getSnapshot().background).toBe("off");
+    expect(native.enabled).toEqual([]);
+  });
+
+  it("opts in once the file opens, with the now-playing details and skip interval", async () => {
+    const native = backgroundPlayer();
+    setAudioNatives({ player: () => native as never });
+    const player = createVoicePlayer("file:///a.m4a", {
+      backgroundPlayback: { title: "Episode 4", artist: "Flyck", skipIntervalMs: 30_000 },
+    });
+    expect(player.getSnapshot().background).toBe("off");
+    await player.load();
+    expect(native.enabled).toEqual([[{ title: "Episode 4", artist: "Flyck", album: "" }, 30_000]]);
+    expect(player.getSnapshot().background).toBe("active");
+  });
+
+  it("reports a host without the native wiring, or an OS without support, and plays as before", async () => {
+    for (const support of ["notConfigured", "unsupported"] as const) {
+      const native = backgroundPlayer(support);
+      setAudioNatives({ player: () => native as never });
+      const player = createVoicePlayer("file:///a.m4a", { backgroundPlayback: {} });
+      await player.play();
+      expect(player.getSnapshot()).toMatchObject({ state: "playing", background: support });
+      player.dispose();
+    }
+  });
+
+  it("follows system controls the native player applied, firing the usual hooks", async () => {
+    const native = backgroundPlayer();
+    setAudioNatives({ player: () => native as never });
+    const events: string[] = [];
+    const player = createVoicePlayer("file:///a.m4a", {
+      backgroundPlayback: { title: "Note" },
+      onPlay: () => events.push("play"),
+      onPause: () => events.push("pause"),
+      onPlaybackProgress: (ms) => events.push(`progress:${ms}`),
+      onRemoteCommand: (command, ms) => events.push(`remote:${command}:${ms}`),
+    });
+    await player.play();
+    native.current = "paused";
+    native.onRemoteCommand!("pause", 1200);
+    expect(player.getSnapshot()).toMatchObject({ state: "paused", positionMs: 1200 });
+    native.onRemoteCommand!("skipForward", 16_200);
+    expect(player.getSnapshot()).toMatchObject({ state: "paused", positionMs: 16_200 });
+    native.current = "playing";
+    native.position = 16_200;
+    native.onRemoteCommand!("play", 16_200);
+    expect(player.getSnapshot().state).toBe("playing");
+    native.position = 16_700;
+    vi.advanceTimersByTime(50);
+    expect(player.getSnapshot().positionMs).toBe(16_700);
+    expect(events).toEqual([
+      "play",
+      "pause",
+      "remote:pause:1200",
+      "progress:16200",
+      "remote:skipForward:16200",
+      "play",
+      "remote:play:16200",
+      "progress:16700",
+    ]);
+  });
+
+  it("pauses another exclusive player when a system control resumes this one", async () => {
+    const native = backgroundPlayer();
+    setAudioNatives({ player: () => native as never });
+    const background = createVoicePlayer("file:///a.m4a", { backgroundPlayback: {} });
+    await background.load();
+    setAudioNatives({ player: () => fakePlayer() as never });
+    const other = createVoicePlayer("file:///b.m4a");
+    await other.play();
+    native.onRemoteCommand!("play", 0);
+    expect(other.getSnapshot().state).toBe("paused");
+    expect(background.getSnapshot().state).toBe("playing");
+  });
+
+  it("updates, turns off and turns on again from setBackgroundPlayback, before and after loading", async () => {
+    const native = backgroundPlayer();
+    setAudioNatives({ player: () => native as never });
+    const player = createVoicePlayer("file:///a.m4a");
+    expect(player.setBackgroundPlayback({ title: "Later" })).toBe("off");
+    expect(native.enabled).toEqual([]);
+    await player.load();
+    expect(player.getSnapshot().background).toBe("active");
+    expect(player.setBackgroundPlayback({ title: "Renamed" })).toBe("active");
+    expect(native.enabled.at(-1)).toEqual([{ title: "Renamed", artist: "", album: "" }, 15_000]);
+    expect(player.setBackgroundPlayback(false)).toBe("off");
+    expect(native.disabled).toBe(1);
+    expect(player.setBackgroundPlayback(false)).toBe("off");
+    expect(native.disabled).toBe(1);
+  });
+
+  it("drops system controls on dispose and ignores late commands from the old native player", async () => {
+    const native = backgroundPlayer();
+    const unload = vi.spyOn(native, "unload");
+    setAudioNatives({ player: () => native as never });
+    const onPlay = vi.fn();
+    const player = createVoicePlayer("file:///a.m4a", { backgroundPlayback: {}, onPlay });
+    await player.load();
+    const late = native.onRemoteCommand!;
+    player.dispose();
+    expect(unload).toHaveBeenCalled();
+    expect(native.onRemoteCommand).toBeUndefined();
+    late("play", 0);
+    expect(onPlay).not.toHaveBeenCalled();
+    expect(player.getSnapshot()).toMatchObject({ state: "idle", background: "off" });
   });
 });
 

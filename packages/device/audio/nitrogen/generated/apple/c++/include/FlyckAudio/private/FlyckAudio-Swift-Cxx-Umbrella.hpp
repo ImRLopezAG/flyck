@@ -13,6 +13,7 @@
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
 #pragma redefine_extname $sSo7margeloO5nitroO0084CallbackFlyckAudioHoldPhaseCDoubleCDoubleCDoubleVoid_mjCAvhahhaDDbaHhgImiiJeBaJDgnfgVMa _nitro_FlyckAudio_metadata_Callback_void___FlyckAudio__HoldPhase_double_double_double
+#pragma redefine_extname $sSo7margeloO5nitroO0076CallbackFlyckAudioNativeRemoteCommandCDoubleVoid_cbCCthaaBJaaFggGmtcBaHCfefgVMa _nitro_FlyckAudio_metadata_Callback_void___FlyckAudio__NativeRemoteCommand_double
 #pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
 // Include Swift defined types. They define swift::Optional and swift::Array,
@@ -43,9 +44,12 @@
 #include <FlyckAudio/private/NativeRecordOptions-Swift.hpp>
 #include <NitroModules/Result.hpp>
 #include <FlyckAudio/private/HybridAudioPlayerSpec_cxx-Swift.hpp>
-#include <FlyckAudio/private/NativePlayerState-Swift.hpp>
-#include <FlyckAudio/private/HybridHoldGestureSpec_cxx-Swift.hpp>
-#include <FlyckAudio/private/HoldPhase-Swift.hpp>
+#include <FlyckAudio/private/NativeRemoteCommand-Swift.hpp>
 #include <NitroModules/Callback.hpp>
 #include <NitroModules/JSIConverter+SwiftOptional.hpp>
+#include <FlyckAudio/private/NativePlayerState-Swift.hpp>
+#include <FlyckAudio/private/NativeBackgroundSupport-Swift.hpp>
+#include <FlyckAudio/private/NativeNowPlaying-Swift.hpp>
+#include <FlyckAudio/private/HybridHoldGestureSpec_cxx-Swift.hpp>
+#include <FlyckAudio/private/HoldPhase-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>

@@ -9,6 +9,7 @@
 #include <NitroModules/HybridClassRegistry.hpp>
 #include <FlyckAudio/private/JHybridAudioRecorderSpec.hpp>
 #include <FlyckAudio/private/JHybridAudioPlayerSpec.hpp>
+#include <FlyckAudio/private/JCallback_void_NativeRemoteCommand_double.hpp>
 #include <FlyckAudio/private/JHybridHoldGestureSpec.hpp>
 #include <FlyckAudio/private/JCallback_void_HoldPhase_double_double_double.hpp>
 
@@ -16,6 +17,7 @@ namespace margelo::nitro::audio {
   void registerAllNatives() {
     margelo::nitro::audio::JHybridAudioRecorderSpec::CxxPart::registerNatives();
     margelo::nitro::audio::JHybridAudioPlayerSpec::CxxPart::registerNatives();
+    margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::registerNatives();
     margelo::nitro::audio::JHybridHoldGestureSpec::CxxPart::registerNatives();
     margelo::nitro::audio::JCallback_void_HoldPhase_double_double_double::registerNatives();
 

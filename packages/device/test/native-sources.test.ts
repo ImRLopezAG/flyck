@@ -80,3 +80,52 @@ describe("maps", () => {
     expect(android).toMatch(/override fun close\(\)[\s\S]*onDestroy\(\)/);
   });
 });
+
+describe("Audio background playback", () => {
+  const swift = read("audio/ios/HybridAudioPlayer.swift");
+  const session = read("audio/ios/HybridAudioRecorder.swift");
+  const nowPlaying = read("audio/ios/NowPlaying.swift");
+  const android = kotlin("audio", "HybridAudioPlayer");
+  const controls = kotlin("audio", "MediaControls");
+
+  it("stays opt-in: players use the voice category and focus unless background playback is on", () => {
+    expect(swift).toContain("try AudioSession.acquire(id, use: nowPlaying == nil ? .voice : .background)");
+    expect(session).toMatch(/if use == \.background && recorders\.subtracting\(\[owner\]\)\.isEmpty/);
+    expect(android).toContain("(if (nowPlaying != null) lastingFocus else focus).acquire()");
+  });
+
+  it("reports a host without the native wiring instead of failing", () => {
+    expect(swift).toContain("AudioSession.backgroundModeDeclared ? .available : .notconfigured");
+    expect(controls).toContain("NativeBackgroundSupport.NOTCONFIGURED");
+    expect(controls).toContain("FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK == 0");
+    expect(swift).toMatch(/guard support == \.available else \{ return support \}/);
+    expect(android).toMatch(/if \(support != NativeBackgroundSupport\.AVAILABLE\) return support/);
+  });
+
+  it("takes the system controls down and releases the session on unload and teardown", () => {
+    expect(swift).toMatch(/func unload\(\)[\s\S]*endBackground\(\)[\s\S]*AudioSession\.release\(id\)/);
+    expect(swift).toMatch(/deinit \{[\s\S]*AudioSession\.release\(id\)[\s\S]*NowPlaying\.resignIfOrphaned\(\)/);
+    expect(nowPlaying).toMatch(/static func resign[\s\S]*removeTargets\(\)[\s\S]*nowPlayingInfo = nil/);
+    expect(android).toMatch(/override fun unload\(\)[\s\S]*release\(\)[\s\S]*endBackground\(\)/);
+    expect(android).toContain("RuntimeResources.register(this)");
+    expect(android).toContain("override fun close() = unload()");
+    expect(controls).toMatch(
+      /private fun tearDown\(\)[\s\S]*stopSelf\(\)[\s\S]*cancel\(NOTIFICATION_ID\)[\s\S]*release\(\)/,
+    );
+  });
+
+  it("starts the Android service in the foreground with the media playback type at once", () => {
+    expect(controls).toMatch(/else -> \{[\s\S]*promote\(MediaControls\.notification\(this\)\)/);
+    expect(controls).toContain(
+      "startForeground(MediaControls.NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)",
+    );
+    expect(controls).toContain("class FlyckAudioPlaybackService : Service()");
+    expect(controls).toMatch(/else if \(!MediaControls.isPlaying\(\)\) \{[\s\S]*demote\(\)/);
+  });
+
+  it("declares the service the plugin writes into the manifest", async () => {
+    const { AUDIO_SERVICE } = await import("../plugin/audio");
+    expect(AUDIO_SERVICE).toBe("com.margelo.nitro.audio.FlyckAudioPlaybackService");
+    expect(controls).toMatch(/^package com\.margelo\.nitro\.audio$/m);
+  });
+});

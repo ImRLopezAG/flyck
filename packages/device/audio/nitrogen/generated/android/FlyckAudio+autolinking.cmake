@@ -14,14 +14,18 @@ target_include_directories(FlyckAudio PRIVATE
 target_sources(FlyckAudio PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/FlyckAudioOnLoad.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_HoldPhase_double_double_double.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_NativeRemoteCommand_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHoldPhase.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAudioPlayerSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridAudioRecorderSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridHoldGestureSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeBackgroundSupport.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeNowPlaying.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativePlayerState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeRecordOptions.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeRecorderState.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeRecording.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JNativeRemoteCommand.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/FlyckAudioCxxModule.cpp"
 )
 

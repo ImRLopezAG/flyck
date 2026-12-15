@@ -23,16 +23,22 @@ namespace FlyckAudio { class NativeRecordOptions; }
 #include <NitroModules/Result.hpp>
 // Forward declaration of `HybridAudioPlayerSpec_cxx` to properly resolve imports.
 namespace FlyckAudio { class HybridAudioPlayerSpec_cxx; }
-// Forward declaration of `NativePlayerState` to properly resolve imports.
-namespace FlyckAudio { class NativePlayerState; }
-// Forward declaration of `HybridHoldGestureSpec_cxx` to properly resolve imports.
-namespace FlyckAudio { class HybridHoldGestureSpec_cxx; }
-// Forward declaration of `HoldPhase` to properly resolve imports.
-namespace FlyckAudio { class HoldPhase; }
+// Forward declaration of `NativeRemoteCommand` to properly resolve imports.
+namespace FlyckAudio { class NativeRemoteCommand; }
 #include <NitroModules/Callback.hpp>
 #ifndef SWIFT_SWIFT_H
 namespace swift { template <class T> class Optional; }
 #endif
+// Forward declaration of `NativePlayerState` to properly resolve imports.
+namespace FlyckAudio { class NativePlayerState; }
+// Forward declaration of `NativeBackgroundSupport` to properly resolve imports.
+namespace FlyckAudio { class NativeBackgroundSupport; }
+// Forward declaration of `NativeNowPlaying` to properly resolve imports.
+namespace FlyckAudio { class NativeNowPlaying; }
+// Forward declaration of `HybridHoldGestureSpec_cxx` to properly resolve imports.
+namespace FlyckAudio { class HybridHoldGestureSpec_cxx; }
+// Forward declaration of `HoldPhase` to properly resolve imports.
+namespace FlyckAudio { class HoldPhase; }
 // Forward declaration of `HybridViewSpec_cxx` to properly resolve imports.
 namespace NitroUIRenderer { class HybridViewSpec_cxx; }
 #include <NitroModules/HybridObject.hpp>
@@ -78,6 +84,12 @@ namespace margelo::nitro::audio::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__audio__HybridAudioPlayerSpec_ create_std__shared_ptr_margelo__nitro__audio__HybridAudioPlayerSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__audio__HybridAudioPlayerSpec_(const std::shared_ptr<HybridObject>& value);
+  using Promise_void = Promise<void>;
+  using Callback_void___FlyckAudio__NativeRemoteCommand_double = Callback<void(::FlyckAudio::NativeRemoteCommand, double)>;
+  Result<void, margelo::nitro::audio::swift_bridge::ResultTag> callSync_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1) noexcept;
+  Promise<void> callAsync_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1);
+  void callAndForget_Callback_void___FlyckAudio__NativeRemoteCommand_double(const Callback_void___FlyckAudio__NativeRemoteCommand_double& callback, const void* NON_NULL param0, double param1);
+  Callback_void___FlyckAudio__NativeRemoteCommand_double create_Callback_void___FlyckAudio__NativeRemoteCommand_double(std::function<Result<void, margelo::nitro::audio::swift_bridge::ResultTag>(const void* NON_NULL param0, double param1)> closure);
   using Promise_double = Promise<double>;
   using std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_ = std::shared_ptr<margelo::nitro::audio::HybridHoldGestureSpecSwift>;
   using std__weak_ptr_margelo__nitro__audio__HybridHoldGestureSpec_ = std::weak_ptr<margelo::nitro::audio::HybridHoldGestureSpecSwift>;
@@ -86,7 +98,6 @@ namespace margelo::nitro::audio::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_ create_std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__audio__HybridHoldGestureSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise_void = Promise<void>;
   using Callback_void___FlyckAudio__HoldPhase_double_double_double = Callback<void(::FlyckAudio::HoldPhase, double, double, double)>;
   Result<void, margelo::nitro::audio::swift_bridge::ResultTag> callSync_Callback_void___FlyckAudio__HoldPhase_double_double_double(const Callback_void___FlyckAudio__HoldPhase_double_double_double& callback, const void* NON_NULL param0, double param1, double param2, double param3) noexcept;
   Promise<void> callAsync_Callback_void___FlyckAudio__HoldPhase_double_double_double(const Callback_void___FlyckAudio__HoldPhase_double_double_double& callback, const void* NON_NULL param0, double param1, double param2, double param3);

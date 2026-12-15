@@ -11,5 +11,5 @@
  */
 export { CameraView, createScanFilter } from "./CameraView";
 export type { CameraPhoto, CameraRef, CameraViewProps } from "./CameraView";
-export { BARCODE_TYPES, CameraError, isCameraAvailable, scanImage } from "./camera";
+export { BARCODE_TYPES, CameraError, isCameraAvailable, recognizeText, scanDocument, scanImage } from "./camera";
 export type { BarcodeType, CameraErrorCode, CameraFacing, CameraFlash, ScannedBarcode } from "./camera";

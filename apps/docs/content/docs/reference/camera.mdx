@@ -56,6 +56,31 @@ function isCameraAvailable(facing: CameraFacing = "back"): boolean
 
 <ApiTable id="iscameraavailable-parameters" title="Parameters" rows={[{"name":"facing","type":"CameraFacing","default":"\"back\"","required":false}]} />
 
+### recognizeText
+
+<ApiMeta kind="function" path="packages/camera/src/camera.ts" line={121} />
+
+Reads text on device from a local image path or file URL without camera permission.
+Returns an empty string when no text was recognized. Android uses the Latin script model.
+
+```ts
+async function recognizeText(uri: string): Promise<string>
+```
+
+<ApiTable id="recognizetext-parameters" title="Parameters" rows={[{"name":"uri","type":"string","required":true}]} />
+
+### scanDocument
+
+<ApiMeta kind="function" path="packages/camera/src/camera.ts" line={107} />
+
+Opens the system document scanner after camera access is granted. Returns ordered local JPEG
+paths in temporary storage, or an empty array on cancellation. A second scan rejects with
+`busy`. Unsupported devices reject with `unavailable` and missing access with `permission`.
+
+```ts
+async function scanDocument(): Promise<string[]>
+```
+
 ### scanImage
 
 <ApiMeta kind="function" path="packages/camera/src/camera.ts" line={83} />
@@ -133,7 +158,7 @@ type BarcodeType =
 Why the camera failed.
 
 ```ts
-type CameraErrorCode = "permission" | "unavailable" | "camera"
+type CameraErrorCode = "permission" | "unavailable" | "busy" | "camera"
 ```
 
 ### CameraFacing

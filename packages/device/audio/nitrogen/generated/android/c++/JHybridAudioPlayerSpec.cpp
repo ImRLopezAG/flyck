@@ -6,13 +6,20 @@
 ///
 
 #include <FlyckAudio/private/JHybridAudioPlayerSpec.hpp>
+#include <FlyckAudio/private/JCallback_void_NativeRemoteCommand_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <FlyckAudio/private/JNativeRemoteCommand.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroModules/JNIConverter+Promise.hpp>
 #include <NitroModules/JSIConverter+JTypedPromise.hpp>
 #include <FlyckAudio/private/JNativePlayerState.hpp>
+#include <FlyckAudio/private/JNativeBackgroundSupport.hpp>
 #include <NitroModules/JNIConverter+String.hpp>
 #include <NitroModules/JSIConverter+JString.hpp>
+#include <FlyckAudio/private/JNativeNowPlaying.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -28,6 +35,7 @@ namespace margelo::nitro::audio {
 
   const std::shared_ptr<const HybridClass>& JHybridAudioPlayerSpec::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("onRemoteCommand", &JHybridAudioPlayerSpec::getOnRemoteCommand, &JHybridAudioPlayerSpec::setOnRemoteCommand);
       clazz.registerHybridMethod("load", &JHybridAudioPlayerSpec::load);
       clazz.registerHybridMethod("play", &JHybridAudioPlayerSpec::play);
       clazz.registerHybridMethod("pause", &JHybridAudioPlayerSpec::pause);
@@ -36,6 +44,9 @@ namespace margelo::nitro::audio {
       clazz.registerHybridMethod("state", &JHybridAudioPlayerSpec::state);
       clazz.registerHybridMethod("positionMs", &JHybridAudioPlayerSpec::positionMs);
       clazz.registerHybridMethod("durationMs", &JHybridAudioPlayerSpec::durationMs);
+      clazz.registerHybridMethod("backgroundSupport", &JHybridAudioPlayerSpec::backgroundSupport);
+      clazz.registerHybridMethod("enableBackground", &JHybridAudioPlayerSpec::enableBackground);
+      clazz.registerHybridMethod("disableBackground", &JHybridAudioPlayerSpec::disableBackground);
       clazz.registerHybridConstructor(&JHybridAudioPlayerSpec::constructor);
     });
     return hybridClass;
@@ -75,7 +86,15 @@ namespace margelo::nitro::audio {
   }
 
   // Properties
-
+  jni::local_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>> JHybridAudioPlayerSpec::getOnRemoteCommand() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>>()>("getOnRemoteCommand");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridAudioPlayerSpec::setOnRemoteCommand(const jni::local_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>>& onRemoteCommand) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::audio::JCallback_void_NativeRemoteCommand_double::JavaPart>>> /* onRemoteCommand */)>("setOnRemoteCommand");
+    __method(_javaPart, CxxPart::getClass(), onRemoteCommand);
+  }
 
   // Methods
   jni::local_ref<JTypedPromise<jni::local_ref<jni::JDouble>>> JHybridAudioPlayerSpec::load(const jni::local_ref<jni::JString>& uri) {
@@ -113,6 +132,20 @@ namespace margelo::nitro::audio {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("durationMs");
     auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
+  }
+  jni::local_ref<JNativeBackgroundSupport> JHybridAudioPlayerSpec::backgroundSupport() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JNativeBackgroundSupport>()>("backgroundSupport");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JNativeBackgroundSupport> JHybridAudioPlayerSpec::enableBackground(const jni::local_ref<JNativeNowPlaying>& nowPlaying, jdouble skipIntervalMs) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JNativeBackgroundSupport>(jni::alias_ref<JNativeNowPlaying> /* nowPlaying */, jdouble /* skipIntervalMs */)>("enableBackground");
+    auto __result = __method(_javaPart, CxxPart::getClass(), nowPlaying, skipIntervalMs);
+    return __result;
+  }
+  void JHybridAudioPlayerSpec::disableBackground() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("disableBackground");
+    __method(_javaPart, CxxPart::getClass());
   }
 
 } // namespace margelo::nitro::audio
