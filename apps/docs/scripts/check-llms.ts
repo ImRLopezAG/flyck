@@ -19,6 +19,13 @@ for (const section of ["", "/docs", "/docs/cli", "/docs/ui", "/docs/reference"])
 }
 
 const pages = new Set(Array.from(full.matchAll(/^URL: (https?:\/\/\S+)$/gm), ([, url]) => new URL(url!).pathname));
+const answers: { url: string; markdown: string }[] = JSON.parse(read("/api/answers.json"));
+assert.equal(answers.length, pages.size);
+assert.equal(new Set(answers.map((page) => page.url)).size, pages.size);
+for (const { url, markdown } of answers) {
+  assert(pages.has(url), `Unknown answer citation ${url}`);
+  assert.equal(markdown, read(url + ".md"), `Stale answer passage for ${url}`);
+}
 const legacy = readdirSync(join(dist, "llms.mdx"), { recursive: true, encoding: "utf8" }).filter((file) =>
   file.endsWith(".md"),
 );

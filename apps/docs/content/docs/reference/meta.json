@@ -13,6 +13,7 @@
     "kit",
     "kit-inspection",
     "motion",
+    "mcp",
     "extensions",
     "state",
     "store",

@@ -9,6 +9,7 @@ import { size, sizeUsage } from "./size";
 
 const platformFlag = "[--platform ios|android]";
 export const developerHelp = {
+  ai: "<command>    Read-only MCP server, project context, routes, diagnostics and docs search.",
   analyze: "[artifact]    Analyze the newest release or a specified archive.",
   benchmark: `${platformFlag} [--runs 3]    Time repeated release bundles on this host.`,
   profile: `${platformFlag}    Capture a Bun CPU profile of release bundling on this host.`,
@@ -71,6 +72,7 @@ export function compatibility(root: string, platforms: readonly string[]): Check
 }
 
 export function developer(root: string, command: Command, argv: readonly string[]) {
+  if (command === "ai") return import("./ai").then(({ ai }) => ai(root, argv));
   const usage =
     command === "analyze"
       ? sizeUsage.replace("flyck size", "flyck analyze")

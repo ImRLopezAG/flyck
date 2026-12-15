@@ -21,6 +21,7 @@ npx flyck setup
 | Command | What it does |
 | --- | --- |
 | [`add <name>`](/docs/cli/add) | Installs a feature package, adds its `app.json` entry and runs setup. |
+| [`ai`](/docs/cli/ai) | Inspect a project locally, generate context and serve Flyck tools over MCP. |
 | [`setup`](/docs/cli/setup) | Writes Flyck's native settings from `app.json`. |
 | [`upgrade --to <version>`](/docs/cli/upgrade) | Preview, apply or roll back framework dependency pins. |
 | [`doctor`](/docs/cli/doctor) | Checks the toolchain, the native build, package versions, `app.json` and the native files, and prints the fix for each problem. |
@@ -35,4 +36,4 @@ npx flyck setup
 
 ## Trust
 
-Discovery imports every direct dependency that declares a `flyck` module, for every command, including `--help` and `doctor`. Installed Flyck plugins are trusted code: they run JavaScript at build and setup time and can declare native subscribers. Path containment guards against mistakes, not against a hostile plugin. Only install plugins you trust.
+`flyck ai` skips plugin discovery. Commands that run discovery, including `--help` and `doctor`, import every direct dependency that declares a `flyck` module. Installed Flyck plugins are trusted code: they run JavaScript at build and setup time and can declare native subscribers. Path containment guards against mistakes, not against a hostile plugin. Only install plugins you trust.
