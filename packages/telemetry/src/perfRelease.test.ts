@@ -24,6 +24,8 @@ const MARKERS = [
   "gpuSupport",
   "observeGpu",
   "stopGpu",
+  "observeMainThread",
+  "stopMainThread",
 ];
 
 describe("telemetry's native performance probe in builds", () => {

@@ -4,6 +4,11 @@ import "../extensions/in-tree";
 import "../splash/register";
 import { extensionRegistry } from "../extensions";
 import { startupMark } from "../router/instrumentation";
+// perf — begin
+import { timePackageInit } from "../kit/perf";
+/** Defined by the bundler: true in development, false in release builds, which drop the timing. */
+declare const __DEV__: boolean;
+// perf — end
 import { Application, renderRoot, ViewController, Window } from "nitro-ui-renderer";
 // The app's `src/router.tsx`, resolved by flyck/plugin from its `routerEntry` option.
 import { getRouter } from "virtual:flyck/router-entry";
@@ -50,12 +55,18 @@ setQueryOfflineMutations(hasQuery ? connectOfflineMutations : undefined);
 createNativeNetwork();
 // offline — end
 for (const extension of extensionRegistry.extensions()) {
-  extension.bootstrap?.({
-    authCallbacks,
-    theme,
-    platform: platform ?? Platform.OS,
-    reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
-  });
+  const bootstrap = () =>
+    extension.bootstrap?.({
+      authCallbacks,
+      theme,
+      platform: platform ?? Platform.OS,
+      reduceMotion: () => nativeLinking?.isReduceMotionEnabled() ?? false,
+    });
+  // perf — begin
+  const timed = typeof __DEV__ !== "undefined" && __DEV__ && extension.bootstrap !== undefined;
+  // perf — end
+  if (timed) timePackageInit(extension.name, "bootstrap", bootstrap);
+  else bootstrap();
 }
 
 // The splash belongs to the cold start; a window opened later shows its first screen straight away.

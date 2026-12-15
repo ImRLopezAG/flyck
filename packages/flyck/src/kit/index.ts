@@ -156,6 +156,7 @@ export {
   isDevelopment,
   observePerf,
   perfActive,
+  perfEarlyDropped,
   perfNow,
   profileFetch,
   profileNavigations,
@@ -175,6 +176,10 @@ export {
   type StartupMark,
   type UnavailableMetric,
   type UnavailableReason,
+  type PackageInitPhase,
+  type PerfPackage,
+  type StallAttribution,
+  type StallPhase,
 } from "./perf";
 // perf — end
 

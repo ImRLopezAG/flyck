@@ -465,7 +465,7 @@ function inMatchScope(
 
 ### installFetchProfiler
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={643} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1219} />
 
 Profiles the global `fetch` while at least one caller holds the returned release. Releasing the
 last restores the original, unless something replaced the wrapper since, which is left alone.
@@ -704,7 +704,7 @@ function observeMiddleware(next: (timing: MiddlewareTiming) => void): () => void
 
 ### observePerf
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={501} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1049} />
 
 Observes development samples: first the startup marks recorded so far, then live ones. Returns
 an idempotent function that stops; probes go dormant once the last observer stops.
@@ -763,7 +763,7 @@ function paletteOf(roles: readonly number[] | undefined): ControlPalette | undef
 
 ### perfActive
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={477} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1022} />
 
 Whether a consumer is observing; probes skip their timing work otherwise.
 
@@ -771,9 +771,19 @@ Whether a consumer is observing; probes skip their timing work otherwise.
 const perfActive: () => boolean
 ```
 
+### perfEarlyDropped
+
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1068} />
+
+How many cold start samples were not kept because the bound was reached.
+
+```ts
+const perfEarlyDropped: () => number
+```
+
 ### perfNow
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={526} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1088} />
 
 ```ts
 const perfNow: () => number
@@ -799,7 +809,7 @@ const primaryWindow: () => string | undefined
 
 ### profileFetch
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={612} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1188} />
 
 Wraps `fetch` so each request reports its method, outcome, status and timing, never its URL or body.
 
@@ -811,7 +821,7 @@ function profileFetch<F extends Fetch>(fetchImpl: F): F
 
 ### profileNavigations
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={563} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1126} />
 
 Times each navigation of `router` from start to resolution. A navigation replaced by a newer one
 before resolving, or still running at dispose, ends as `cancelled`; a redirect's follow-up joins
@@ -893,7 +903,7 @@ function randomId(bytes: number): string
 
 ### recordPerf
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={480} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1025} />
 
 Records a sample for the current observers. A no-op in release builds and while nobody observes.
 
@@ -952,9 +962,9 @@ function resetAppStates(): void
 
 ### resetPerf
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={520} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1071} />
 
-Forgets the recorded startup marks, observers and native probe. For tests.
+Forgets the recorded startup marks, cold start record, observers and native probe. For tests.
 
 ```ts
 function resetPerf(): void
@@ -995,7 +1005,7 @@ function safeRedirect(router: RouteMatcher, value: unknown): string
 
 ### sampleRuntimeMetrics
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={714} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={1291} />
 
 Register the optional telemetry bridge through the kit’s existing runtime sampler.
 
@@ -1007,7 +1017,7 @@ const sampleRuntimeMetrics: ((runtime?: unknown, reportUnavailable?: boolean) =>
 
 ### sanitizePerf
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={180} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={301} />
 
 Copies only the known fields of a sample, with closed labels checked and numbers clamped.
 Returns undefined for anything malformed, so a probe bug can never leak an arbitrary value.
@@ -1020,7 +1030,7 @@ function sanitizePerf(input: unknown): PerfInput | undefined
 
 ### sanitizeRouteId
 
-<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={141} />
+<ApiMeta kind="function" path="packages/flyck/src/kit/perf.ts" line={250} />
 
 ```ts
 function sanitizeRouteId(value: unknown): string
@@ -1395,7 +1405,7 @@ const DEEP_LINK_STATE: "__nitroDeepLink"
 
 ### extensionRegistry
 
-<ApiMeta kind="const" path="packages/flyck/src/extensions/registry.ts" line={114} />
+<ApiMeta kind="const" path="packages/flyck/src/extensions/registry.ts" line={126} />
 
 ```ts
 const extensionRegistry: {
@@ -1635,7 +1645,7 @@ interface FocusChain { … }
 
 ### GpuMeasure
 
-<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={45} />
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={98} />
 
 `frameGpuDuration`: Android FrameMetrics GPU time of each frame the app's window rendered.
 `processGpuTime`: GPU time iOS charged to this process; the system compositor's work is not in it.
@@ -1997,9 +2007,19 @@ interface OutletTree { … }
 
 <ApiTable id="outlettree-properties" title="Properties" rows={[{"name":"slots","type":"readonly string[]","description":"The ids of the slot outlets.","required":true},{"name":"history","type":"(view?: OutletView) => RouterHistory","description":"The router history of the primary navigator, or of one slot.","required":true},{"name":"snapshot","type":"() => OutletTreeSnapshot","required":true},{"name":"subscribe","type":"(listener: () => void) => () => void","description":"Listens to every change of the tree, including pending entries.","required":true},{"name":"nativePopped","type":"(outlet: string, count: number) => void","description":"Records that the user removed the top `count` screens of an outlet natively.","required":true},{"name":"tabSelected","type":"(tab: string) => void","description":"Records that the user selected a tab natively.","required":true},{"name":"commit","type":"function","fullType":"(historyKey: string, matches: readonly unknown[]) => void","description":"Marks the entry a router navigation created as loaded, with the matches it rendered.","required":true},{"name":"present","type":"function","fullType":"(historyKey: string, matches: readonly unknown[]) => void","description":"Shows a pending entry before it loads, with the matches the router presents while its data\nis pending. Its `commit` later swaps in the loaded matches.","required":true},{"name":"forget","type":"function","fullType":"(forget: (matches: readonly unknown[]) => boolean, keep: string) => void","description":"Drops the committed matches of entries `forget` selects, except `keep`'s. Their screens show\na pending state until the router loads them again when they regain focus.","required":true},{"name":"addSlot","type":"(id: string, root: string) => void","description":"Adds a slot's outlet, starting at `root`.","required":true},{"name":"launch","type":"(href: string, state: HistoryState) => string","description":"Starts the primary navigator over at a launch URL, before anything has loaded. A modal is\npresented over the screens it needs beneath it. Returns the target entry's history key.","required":true},{"name":"hydrate","type":"(historyKey: string) => void","description":"Puts the screens a launch target needs beneath it, once its navigation committed without a\nredirect or not-found. Does nothing for any other entry, or after the first call.","required":true},{"name":"onSlotRedirect","type":"(href: string, state: HistoryState) => void","fullType":"((href: string, state: HistoryState) => void) | undefined","description":"Where a redirect inside a slot goes: the app's main router, since a slot's routes do not\ninclude the redirect's target.","required":false}]} />
 
+### PackageInitPhase
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={83} />
+
+`register`: its extension was defined. `bootstrap` and `connect`: its synchronous hook ran.
+
+```ts
+type PackageInitPhase = "register" | "bootstrap" | "connect"
+```
+
 ### PerfInput
 
-<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={136} />
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={245} />
 
 What a probe hands to `recordPerf`; the stream assigns `id` and `at`.
 
@@ -2007,9 +2027,17 @@ What a probe hands to `recordPerf`; the stream assigns `id` and `at`.
 type PerfInput = PerfSample extends infer S ? (S extends PerfSample ? Omit<S, "id" | "at"> : never) : never
 ```
 
+### PerfPackage
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={81} />
+
+```ts
+type PerfPackage = (typeof PERF_PACKAGES)[number]
+```
+
 ### PerfSample
 
-<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={55} />
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={108} />
 
 ```ts
 type PerfSample = Base &
@@ -2222,6 +2250,32 @@ interface SnapshotDiff { … }
 ```
 
 <ApiTable id="snapshotdiff-properties" title="Properties" rows={[{"name":"inSync","type":"boolean","required":true},{"name":"focus","type":"object","fullType":"{ router: string; native: string | undefined; inSync: boolean; }","required":true},{"name":"outlets","type":"OutletDiff[]","required":true}]} />
+
+### StallAttribution
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={48} />
+
+How a JS stall lines up with what the native watchdog measured on its own clock over the same
+span. Overlap is timing, not cause: either thread may have been waiting on the other.
+- `nativeMainOverlap`: the main thread was also observed blocked during the stall.
+- `nativeSchedulerOverlap`: the main thread was not, but the watchdog's own thread ran late, so
+  the process or device was not scheduling threads on time (CPU contention, suspension).
+- `noNativeStall`: the watchdog covered the whole stall and saw neither kind of delay.
+- `nativeUnobserved`: no native coverage for the stall, or the window it fell in dropped episodes.
+
+```ts
+type StallAttribution = "nativeMainOverlap" | "nativeSchedulerOverlap" | "noNativeStall" | "nativeUnobserved"
+```
+
+### StallPhase
+
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={50} />
+
+When the stall was detected: before the first draw, while a navigation was pending, or otherwise.
+
+```ts
+type StallPhase = "startup" | "navigation" | "steady"
+```
 
 ### StartupMark
 
@@ -2502,12 +2556,20 @@ Measurements flyck cannot take on this host, reported instead of a made-up numbe
 is display callback timing, `gpuTime` GPU work and `presentTime` when a frame reached the display.
 
 ```ts
-type UnavailableMetric = "frameTime" | "gpuTime" | "presentTime" | "processMemory" | "jsHeap" | "processStart"
+type UnavailableMetric =
+| "frameTime"
+| "gpuTime"
+| "presentTime"
+| "processMemory"
+| "jsHeap"
+| "processStart"
+| "jsStall"
+| "mainThreadStall"
 ```
 
 ### UnavailableReason
 
-<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={35} />
+<ApiMeta kind="type" path="packages/flyck/src/kit/perf.ts" line={88} />
 
 `platformUnsupported`: the OS has no public API for it. `osTooOld`: a newer OS version has one.
 The others: no native probe installed, its module missing, or the runtime failed to provide it.
@@ -2523,7 +2585,7 @@ type UnavailableReason =
 
 ## Undocumented
 
-These 38 exports have no doc comment yet. Their sections show the signature and types only.
+These 39 exports have no doc comment yet. Their sections show the signature and types only.
 
 - [`createFocusChain`](#createfocuschain)
 - [`createOutletTree`](#createoutlettree)
@@ -2549,6 +2611,7 @@ These 38 exports have no doc comment yet. Their sections show the signature and 
 - [`OutletSyncStatus`](#outletsyncstatus)
 - [`OutletTree`](#outlettree)
 - [`perfNow`](#perfnow)
+- [`PerfPackage`](#perfpackage)
 - [`PerfSample`](#perfsample)
 - [`pluginPrefixes`](#pluginprefixes)
 - [`publishAuth`](#publishauth)

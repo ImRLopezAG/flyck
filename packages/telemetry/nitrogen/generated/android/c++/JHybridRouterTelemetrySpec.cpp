@@ -21,6 +21,8 @@
 #include <FlyckTelemetry/private/JDisplayCallbackWindow.hpp>
 #include <FlyckTelemetry/private/JCallback_void_GpuWindow.hpp>
 #include <FlyckTelemetry/private/JGpuWindow.hpp>
+#include <FlyckTelemetry/private/JCallback_void_MainThreadWindow.hpp>
+#include <FlyckTelemetry/private/JMainThreadWindow.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -47,6 +49,8 @@ namespace margelo::nitro::flyck_telemetry {
       clazz.registerHybridMethod("gpuSupport", &JHybridRouterTelemetrySpec::gpuSupport);
       clazz.registerHybridMethod("observeGpu", &JHybridRouterTelemetrySpec::observeGpu);
       clazz.registerHybridMethod("stopGpu", &JHybridRouterTelemetrySpec::stopGpu);
+      clazz.registerHybridMethod("observeMainThread", &JHybridRouterTelemetrySpec::observeMainThread);
+      clazz.registerHybridMethod("stopMainThread", &JHybridRouterTelemetrySpec::stopMainThread);
       clazz.registerHybridConstructor(&JHybridRouterTelemetrySpec::constructor);
     });
     return hybridClass;
@@ -133,6 +137,14 @@ namespace margelo::nitro::flyck_telemetry {
   }
   void JHybridRouterTelemetrySpec::stopGpu() {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("stopGpu");
+    __method(_javaPart, CxxPart::getClass());
+  }
+  void JHybridRouterTelemetrySpec::observeMainThread(jdouble windowMs, const jni::local_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_MainThreadWindow::JavaPart>>& callback) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* windowMs */, jni::alias_ref<JCallback<margelo::nitro::flyck_telemetry::JCallback_void_MainThreadWindow::JavaPart>> /* callback */)>("observeMainThread");
+    __method(_javaPart, CxxPart::getClass(), windowMs, callback);
+  }
+  void JHybridRouterTelemetrySpec::stopMainThread() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("stopMainThread");
     __method(_javaPart, CxxPart::getClass());
   }
 

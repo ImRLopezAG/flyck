@@ -235,6 +235,24 @@ public final class HybridRouterTelemetrySpec_cxx {
     }
   }
 
+  public final func observeMainThread(windowMs: Double, callback: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      try __implementation.observeMainThread(windowMs: windowMs, callback: callback.load(as: margelo.nitro.flyck_telemetry.swift_bridge.Callback_void___FlyckTelemetry__MainThreadWindow.self))
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
+  public final func stopMainThread() -> bridge.Result_void {
+    do {
+      try __implementation.stopMainThread()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

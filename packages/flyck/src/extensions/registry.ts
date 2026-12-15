@@ -1,5 +1,10 @@
 import type { AnyFlyck } from "../router/createRouter";
 import type { OptionDeclaration, RuntimeExtension } from "./define";
+// perf — begin
+import { recordPackageRegistration, timePackageInit } from "../kit/perf";
+/** Defined by the bundler: true in development, false in release builds, which drop the timing. */
+declare const __DEV__: boolean;
+// perf — end
 
 /**
  * Options that keep a screen from loading unprotected. The core owns this list itself, so a
@@ -56,6 +61,9 @@ export function createExtensionRegistry() {
       declare(extension);
       registered.set(extension.name, extension);
       services = undefined;
+      // perf — begin
+      if (typeof __DEV__ !== "undefined" && __DEV__) recordPackageRegistration(extension.name);
+      // perf — end
       return () => {
         if (registered.get(extension.name) === extension) {
           registered.delete(extension.name);
@@ -86,7 +94,11 @@ export function createExtensionRegistry() {
       };
       try {
         for (const extension of registered.values()) {
-          const stop = extension.connect?.(router, context);
+          const run = () => extension.connect?.(router, context);
+          // perf — begin
+          const timed = typeof __DEV__ !== "undefined" && __DEV__ && extension.connect !== undefined;
+          // perf — end
+          const stop = timed ? timePackageInit(extension.name, "connect", run) : run();
           if (stop !== undefined) stops.push(stop);
         }
       } catch (error) {

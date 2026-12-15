@@ -38,8 +38,8 @@ function tokenized<W>(
 }
 
 /**
- * The development profiler's view of the telemetry bridge: display callback windows, GPU time and
- * process memory. Independent of telemetry consent and adapters; nothing it reports reaches a vendor.
+ * The development profiler's view of the telemetry bridge: display callback windows, GPU time,
+ * process memory and the main thread watchdog. Independent of telemetry consent and adapters; nothing it reports reaches a vendor.
  * Returns undefined when the native module is missing.
  */
 export function createPerfProbe(): ReturnType<ProbeLoader> {
@@ -56,6 +56,16 @@ export function createPerfProbe(): ReturnType<ProbeLoader> {
       (windowMs, callback) => native.observeGpu(windowMs, callback),
       () => native.stopGpu(),
     ),
+    // A binary built before the watchdog existed lacks the method; the profiler then leaves JS
+    // stalls unattributed instead of failing.
+    ...(typeof native.observeMainThread === "function"
+      ? {
+          observeMainThread: tokenized(
+            (windowMs, callback) => native.observeMainThread(windowMs, callback),
+            () => native.stopMainThread(),
+          ),
+        }
+      : {}),
   };
 }
 // perf — end

@@ -143,6 +143,8 @@ sh scripts/install-git-hooks.sh
 bun run build && bun run typecheck && bun run test && bun run lint && bun run format:check
 ```
 
+To investigate slow launches or missed frames, start with [mobile diagnostics](docs/mobile-diagnostics.md). To compare releases on the same hardware, follow the [physical benchmark guide](docs/physical-benchmarks.md).
+
 The example apps apply a few Nitro UI patches from `patches/` while those changes wait upstream. Published packages never depend on them.
 
 CI runs the checks above on every pull request. Code pull requests and pushes to `main` build the packed starter on iOS and Android and exercise Chat on an iOS simulator. The simulator tests also run weekly. To build a branch natively, run `gh workflow run ci.yml --ref <branch> -f platform=ios|android|both`.

@@ -2,13 +2,21 @@
 // Controlled fixtures additionally supply metrics.redundantRenders. Exit 2 means incomparable.
 import { readFileSync } from "node:fs";
 
-interface Row {
+export interface Row {
+  physical?: { deviceKind: "physical"; osVersion: string; workload: string; release: string };
   list: string;
   platform: string;
   device: string;
   scenario: string;
   run: number;
-  environment: { renderer: string; refreshHz: number; buildMode: string; softwareRendering?: boolean; cores?: number };
+  environment: {
+    renderer: string;
+    refreshHz: number;
+    buildMode: string;
+    debuggable?: boolean;
+    softwareRendering?: boolean;
+    cores?: number;
+  };
   metrics: Record<string, number>;
 }
 
@@ -23,6 +31,27 @@ export function readRuns(file: string): Row[] {
         throw new Error(`${file} line ${i + 1}: expected a benchmark JSON object`);
       }
     });
+}
+
+export function physicalRelease(row: Row) {
+  const p = row?.physical;
+  const e = row?.environment;
+  if (
+    p?.deviceKind !== "physical" ||
+    ![p.osVersion, p.workload, p.release, row.device, row.list, row.scenario, e?.renderer].every(
+      (s) => typeof s === "string" && s === s.trim() && s && !/^(unknown|n\/a|fixture)$/i.test(s.trim()),
+    ) ||
+    e?.buildMode !== "release" ||
+    e.debuggable !== false ||
+    e.softwareRendering !== false ||
+    /swiftshader|lavapipe|llvmpipe/i.test(e.renderer) ||
+    /^(emulator-|simulator)/i.test(row.device) ||
+    ![60, 120].includes(e.refreshHz)
+  )
+    throw new Error(
+      "Require physical release evidence with device, OS version, workload, release ID, hardware renderer, non-debuggable build and 60 or 120 Hz.",
+    );
+  return p.release;
 }
 
 function group(rows: Row[]) {
@@ -53,6 +82,7 @@ function group(rows: Row[]) {
       e.buildMode,
       e.softwareRendering,
       e.cores,
+      ...(row.physical ? [row.physical.osVersion, row.physical.workload] : []),
     ]);
     const runs = groups.get(key) ?? [];
     if (!Number.isSafeInteger(row.run) || row.run < 1 || runs.some((r) => r.run === row.run) || !row.metrics)
@@ -71,7 +101,16 @@ function median(values: number[]) {
   return values.length % 2 ? values[m]! : (values[m - 1]! + values[m]!) / 2;
 }
 
-export function compare(base: Row[], next: Row[]) {
+export function compare(base: Row[], next: Row[], physical = false) {
+  physical ||= [...base, ...next].some((row) => row?.physical !== undefined);
+  const releases = physical
+    ? [base, next].map((rows) => {
+        const ids = new Set(rows.map(physicalRelease));
+        if (ids.size !== 1) throw new Error("Require exactly one physical release per report.");
+        return [...ids][0]!;
+      })
+    : undefined;
+  if (releases && releases[0] === releases[1]) throw new Error("Require distinct release IDs.");
   const before = group(base),
     after = group(next);
   const results = [];
@@ -137,11 +176,21 @@ export function compare(base: Row[], next: Row[]) {
       const reference = median(baseline),
         candidate = median(values.slice(a.length));
       const mad = median(baseline.map((v) => Math.abs(v - reference)));
+      if (physical && metric !== "nativeBlankFrames" && metric !== "redundantRenders") {
+        for (const [side, samples, center] of [
+          ["baseline", baseline, reference],
+          ["candidate", values.slice(a.length), candidate],
+        ] as const) {
+          if (samples.some((v) => Math.abs(v - center) > center * 0.1))
+            throw new Error(`${key} ${side} ${metric}: noisy runs exceed 10% deviation from median. Recollect.`);
+        }
+      }
       const higher = metric.startsWith("uiFps");
       const loss = higher ? reference - candidate : candidate - reference;
       const threshold = Math.max(reference * 0.05, 2 * mad);
       const regression = loss > threshold + Number.EPSILON * Math.max(reference, candidate);
       results.push({
+        ...(first.physical ? { osVersion: first.physical.osVersion, workload: first.physical.workload } : {}),
         platform: first.platform,
         list: first.list,
         device: first.device,
@@ -167,6 +216,7 @@ export function compare(base: Row[], next: Row[]) {
     }
   }
   return {
+    ...(releases ? { baselineRelease: releases[0], candidateRelease: releases[1] } : {}),
     status: budgetFailures.length || results.some((r) => r.regression) ? "failed" : "passed",
     budgetFailures,
     results,
@@ -175,8 +225,11 @@ export function compare(base: Row[], next: Row[]) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4) throw new Error("Usage: bun scripts/perf.ts baseline.jsonl candidate.jsonl");
-    const result = compare(readRuns(process.argv[2]!), readRuns(process.argv[3]!));
+    const args = process.argv.slice(2);
+    const physical = args[0] === "--physical";
+    if (physical) args.shift();
+    if (args.length !== 2) throw new Error("Usage: bun scripts/perf.ts [--physical] baseline.jsonl candidate.jsonl");
+    const result = compare(readRuns(args[0]!), readRuns(args[1]!), physical);
     console.log(JSON.stringify(result));
     process.exitCode = result.status === "passed" ? 0 : 1;
   } catch (error) {

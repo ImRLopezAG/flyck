@@ -51,6 +51,44 @@ export interface GpuWindow {
   maxFrameGpuMs: number;
 }
 
+/**
+ * `mainThread`: a probe posted to the main thread waited at least the threshold before it ran.
+ * `scheduler`: the watchdog's own background timer fired at least the threshold late, so the
+ * process (or the device) was not scheduling this thread either.
+ */
+export type MainThreadEpisodeKind = "mainThread" | "scheduler";
+/** One observed delay, in Unix milliseconds on the native clock. */
+export interface MainThreadEpisode {
+  kind: MainThreadEpisodeKind;
+  startMs: number;
+  endMs: number;
+}
+/**
+ * One window of a native watchdog that runs on its own background thread and posts one probe at a
+ * time to the main thread. Timestamps come from the native clock, so a late delivery to JS cannot
+ * create or hide a native episode. Each probe's wait is a lower bound on how long the main thread
+ * was busy, with the probe interval as resolution.
+ */
+export interface MainThreadWindow {
+  /** Unix milliseconds the window covered, native clock. */
+  startMs: number;
+  endMs: number;
+  /** Probes the main thread answered in the window. */
+  probes: number;
+  /** The probe interval and the wait that counts as an episode, in milliseconds. */
+  probeIntervalMs: number;
+  thresholdMs: number;
+  /** Main thread episodes in the window and their longest and total wait. */
+  stalls: number;
+  maxStallMs: number;
+  totalStallMs: number;
+  /** Late watchdog timer fires in the window and the longest delay among them. */
+  schedulerDelays: number;
+  maxSchedulerDelayMs: number;
+  /** The longest episodes, at most 8 of each kind. */
+  episodes: MainThreadEpisode[];
+}
+
 @Android({ language: "kotlin", implementation: { className: "HybridRouterTelemetry" } })
 @iOS({ language: "swift", implementation: { className: "HybridRouterTelemetry" } })
 export declare class RouterTelemetry extends HybridObject {
@@ -81,4 +119,12 @@ export declare class RouterTelemetry extends HybridObject {
   observeGpu(windowMs: number, callback: (window: GpuWindow) => void): void;
   /** Stops GPU sampling and releases the callback. Idempotent. */
   stopGpu(): void;
+  /**
+   * Development profiling: runs the main thread watchdog and reports once per `windowMs` (clamped
+   * to 250–10000) while observed, replacing any earlier observer. Every window is reported, with or
+   * without episodes, so JS can tell an observed quiet window from an unobserved one.
+   */
+  observeMainThread(windowMs: number, callback: (window: MainThreadWindow) => void): void;
+  /** Stops the watchdog thread and releases the callback. Idempotent. */
+  stopMainThread(): void;
 }
