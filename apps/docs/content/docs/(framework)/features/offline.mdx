@@ -58,8 +58,8 @@ queryClient.setMutationDefaults(["addNote"], {
 });
 ```
 
-<Callout type="warn" title="Your backend must de-duplicate">
-  A stored mutation keeps a stable id, `context.meta.offlineMutationId`, across retries and restarts, and stays stored until the server acknowledges it. If the app dies after the server commits but before the acknowledgement, the replay reaches the server twice. Send the id as an idempotency key, and have the server treat a repeated id as already applied.
+<Callout type="warn" title="A request can reach your server more than once">
+  If the server commits a note and the app closes before recording success, the queue sends the same request again. Pass `context.meta.offlineMutationId` to the server on every attempt. See [Handling retries on the server](#handling-retries-on-the-server).
 </Callout>
 
 - A replayed mutation retries 5 times, with a delay doubling from 1 second up to 30 seconds, before it counts as failed. An error with a 4xx `status` (or `response.status`) other than 408 and 429 fails at once, and the next write goes ahead.
@@ -68,6 +68,17 @@ queryClient.setMutationDefaults(["addNote"], {
 - `cancelOfflineMutation(queryClient, mutation)` takes a write (or an array of writes, or an `offlineMutationId`) out of the queue and storage for good. `replaceOfflineMutation(queryClient, mutation, variables)` swaps the last unfinished write of its queue for one with new variables, such as an edit folded into a create the server never stored, and returns undefined when another write waits behind it.
 - The router connects its context's `queryClient` itself. `connectOfflineMutations(queryClient)` connects another client and returns a function that stops it. Clients using the same storage adapter share one durable queue. Each live client sends its own writes. After a restart, the first client to connect restores the entire queue, so register defaults for every queued mutation key on that client before connecting it. Use one client when writes must run in order across features.
 - Paused mutations are stored in Flyck's native store by default. Call `setMutationStorage({ getItem, setItem, removeItem })` before the router is created to use another store, such as nitro-mmkv.
+
+### Handling retries on the server
+
+Treat the id as the identity of one write. Two intentional creates with identical text need different ids. Use the same id for every retry, including after a restart.
+
+1. Authenticate the request and scope the idempotency key to the account and operation. Enforce uniqueness in durable storage so concurrent attempts cannot both apply the write.
+2. Commit the change and its recorded result in one transaction. Store a fingerprint of the request with the result. If the transaction rolls back, allow a retry.
+3. For a repeated key with the same input, return the recorded success, including the original note id. Reject reuse with different input. A conflict response for a successful retry would leave the default outbox handler reporting a failed write.
+4. Keep the result for as long as clients can replay the write. A device can be offline longer than the retry delays. After the record expires, another delivery can apply the change again.
+
+Resolve the mutation function only after the server confirms success. Cancelling a pending mutation stops later attempts but cannot undo a request already sent. Recovery across restarts requires working persistent storage and JSON-serializable input.
 
 ### Sync status
 

@@ -112,9 +112,16 @@ const outbox = createOutbox({
 });
 // In a collection's onInsert, after its local write:
 for (const mutation of transaction.mutations) {
-  await outbox.enqueue("insert", mutation.modified);
+  await outbox.enqueue("insert", mutation.modified, { idempotencyKey: `insert:${mutation.modified.id}` });
 }
 ```
+
+Choose one key per logical operation, unique across the shared storage adapter.
+Matching pending submissions coalesce. Reusing a key with a different handler,
+outbox or payload, or after a retained failure, rejects the enqueue. Omit the key
+for independent writes. After acknowledgement the client forgets the key.
+Store the result atomically with the server change, scoped to the authenticated
+account and operation. Return that success on replay and reject changed input.
 
 `enqueue` accepts JSON data and resolves after submitting it to the shared cache;
 it does not wait for network delivery. Storage failures follow the existing

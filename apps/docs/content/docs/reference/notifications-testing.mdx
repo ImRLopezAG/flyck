@@ -15,9 +15,28 @@ import { /* ... */ } from "@flyck/notifications/testing";
 
 ## Functions
 
+### simulateForegroundNotification
+
+<ApiMeta kind="function" path="packages/notifications/src/testing.ts" line={93} />
+
+Delivers a notification to a running app as a foreground arrival, through the same route
+handling as the native one: the focused route's `notification.foreground` (the nearest route
+that sets one, else `__root`'s) decides, a missing or throwing handler falls back to `banner`,
+and `toast` shows an in-app toast whose tap opens the URL. Needs `@flyck/notifications/register`
+loaded, as the app's entry does. Dismiss a shown toast when the test ends.
+
+```ts
+async function simulateForegroundNotification(
+  app: RenderedRouter,
+  notification: SimulatedForegroundNotification = {},
+): Promise<SimulatedForegroundDelivery>
+```
+
+<ApiTable id="simulateforegroundnotification-parameters" title="Parameters" rows={[{"name":"app","type":"RenderedRouter","required":true},{"name":"notification","type":"SimulatedForegroundNotification","default":"{}","required":false}]} />
+
 ### simulateNotificationTap
 
-<ApiMeta kind="function" path="packages/notifications/src/testing.ts" line={27} />
+<ApiMeta kind="function" path="packages/notifications/src/testing.ts" line={28} />
 
 Taps a notification whose payload `url` is `url`, as the native side delivers it: it reaches
 `router.openUrl` with `source: 'notification'`, so the linking prefixes, rewrites, middleware
@@ -46,9 +65,33 @@ function simulateNotificationTap(options: RenderRouterOptions, url: string): Pro
 
 ## Types
 
+### SimulatedForegroundDelivery
+
+<ApiMeta kind="interface" path="packages/notifications/src/testing.ts" line={67} />
+
+How a simulated foreground arrival was shown.
+
+```ts
+interface SimulatedForegroundDelivery { … }
+```
+
+<ApiTable id="simulatedforegrounddelivery-properties" title="Properties" rows={[{"name":"presentation","type":"ForegroundPresentation","description":"What the focused route's `notification.foreground` chose. `banner` stands for the system\nbanner, which only the native side draws; it is also the choice when no route sets\n`foreground` or it throws.","required":true},{"name":"tapToast","type":"() => Promise<boolean>","description":"Taps the toast as the user would: its URL opens through `router.openUrl` with\n`source: 'notification'`. Resolves to whether the URL opened, and to false without a toast or\na URL. The toast stays queued; `dismiss` removes it.","required":true},{"name":"dismiss","type":"() => void","description":"Removes the toast, if one was shown. Safe to call more than once.","required":true}]} />
+
+### SimulatedForegroundNotification
+
+<ApiMeta kind="interface" path="packages/notifications/src/testing.ts" line={55} />
+
+A notification arriving while the app is in the foreground.
+
+```ts
+interface SimulatedForegroundNotification { … }
+```
+
+<ApiTable id="simulatedforegroundnotification-properties" title="Properties" rows={[{"name":"title","type":"string","fullType":"string | undefined","required":false},{"name":"body","type":"string","fullType":"string | undefined","required":false},{"name":"url","type":"string","fullType":"string | undefined","description":"The URL a tap on its toast opens.","required":false},{"name":"data","type":"Record<string, unknown>","fullType":"Record<string, unknown> | undefined","description":"The payload's custom data, which `notification.foreground` receives.","required":false},{"name":"notificationId","type":"string","fullType":"string | undefined","required":false},{"name":"conversationId","type":"string","fullType":"string | undefined","required":false}]} />
+
 ### SimulatedNotificationAction
 
-<ApiMeta kind="interface" path="packages/notifications/src/testing.ts" line={5} />
+<ApiMeta kind="interface" path="packages/notifications/src/testing.ts" line={6} />
 
 An action button or reply on the tapped notification.
 

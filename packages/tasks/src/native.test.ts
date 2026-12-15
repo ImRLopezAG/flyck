@@ -84,6 +84,20 @@ describe("finishInBackground", () => {
     void work;
   });
 
+  test("work that settles after its expiry still ends its token, once", async () => {
+    const fake = fakeTasks();
+    const finish = createFinishInBackground(fake.native);
+    const work = finish(
+      (signal) =>
+        new Promise<string>((resolve) =>
+          signal.addEventListener("abort", () => resolve((signal.reason as Error).message)),
+        ),
+    );
+    fake.expire();
+    await expect(work).resolves.toBe("The background time ran out.");
+    expect(fake.ended).toEqual(["token-1"]);
+  });
+
   test("without the native module the work simply runs", async () => {
     await expect(createFinishInBackground(undefined)(async () => "done")).resolves.toBe("done");
   });

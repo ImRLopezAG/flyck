@@ -184,6 +184,7 @@ app.setNetwork({ isConnected: true });
 
 The feature packages ship their own helpers:
 
+- [`simulateForegroundNotification(app, payload)`](/docs/features/notifications#test-foreground-delivery) from `@flyck/notifications/testing` runs the focused route's foreground handler. Import `@flyck/notifications/register` first. Call `dismiss()` on the result to clean up an in-app toast.
 - `simulateNotificationTap(app, url, { action, text })` from `@flyck/notifications/testing`: taps a notification, or answers an action or reply. Given render options instead of an app, it cold-starts the app from the tap.
 - `mockBiometrics()` from `@flyck/auth/testing`: scripted Face ID, Touch ID and BiometricPrompt results, see [Authentication](/docs/features/auth#testing).
 - `withI18n(config)` from `@flyck/i18n/testing`: sets the locale for a test and returns a function that restores the previous one.

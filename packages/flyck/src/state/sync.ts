@@ -231,11 +231,30 @@ interface SharedQueue {
   written?: string;
 }
 const queues = new WeakMap<MutationStorage, SharedQueue>();
+const clientQueues = new WeakMap<object, SharedQueue>();
+
+/** Look up an unacknowledged write across clients sharing this storage, including retained failures. */
+export function findOfflineMutation(client: object, id: string) {
+  const queue = clientQueues.get(client);
+  if (!queue) return;
+  for (const writes of queue.clients) {
+    const entry = writes.get(id);
+    if (entry) return entry;
+  }
+  return queue.detached.find((entry) => entry.meta?.offlineMutationId === id);
+}
+
 // Each Query update replaces its saved entry. Unchanged entries can reuse their JSON even
 // when another client writes the shared snapshot. Removed entries need no explicit eviction.
 const encodedWrites = new WeakMap<Saved, string>();
 
 const isOfflineMutation = (mutation: MutationLike) => mutation.options.scope?.id === OFFLINE_SCOPE;
+
+function outstandingId(mutation: MutationLike) {
+  const id = mutation.options.meta?.offlineMutationId;
+  if (!isOfflineMutation(mutation) || mutation.options.mutationKey === undefined || typeof id !== "string") return;
+  if (mutation.state.status === "pending" || mutation.state.status === "error") return id;
+}
 
 function connect(client: OfflineQueryClient, store: MutationStorage): () => void {
   const cache = client.getMutationCache();
@@ -256,6 +275,18 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     );
     if (isOfflineMutation(mutation)) {
       mutation.options.mutationFn = fence(mutation, mutation.options.mutationFn);
+      // Query captures meta before its first pending event. Reject a second owner
+      // before that event can overwrite the original row or acknowledge it early.
+      const execute = mutation.execute?.bind(mutation);
+      if (execute && mutation.options.mutationKey !== undefined) {
+        mutation.execute = (variables) => {
+          const id = mutation.options.meta?.offlineMutationId;
+          if (mutation.state.status === "idle" && typeof id === "string" && findOfflineMutation(client, id)) {
+            return Promise.reject(new Error("flyck: offlineMutationId already belongs to an outstanding write"));
+          }
+          return execute(variables);
+        };
+      }
       const setOptions = mutation.setOptions.bind(mutation);
       // Observers refresh options on render. Keep this mutation in the queue it was registered
       // in, with the same identity, even if the observer's next options were defaulted online.
@@ -304,7 +335,10 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   const track = (mutation: MutationLike) => {
     const { mutationKey, scope, meta } = mutation.options;
     if (!isOfflineMutation(mutation) || mutationKey === undefined) return;
-    const id = typeof meta?.offlineMutationId === "string" ? meta.offlineMutationId : newOfflineMutationId();
+    const id =
+      typeof meta?.offlineMutationId === "string" && meta.offlineMutationId.trim()
+        ? meta.offlineMutationId
+        : newOfflineMutationId();
     if (meta?.offlineMutationId !== id) mutation.options.meta = { ...meta, offlineMutationId: id };
     const state = mutation.state;
     if (state.status === "success") outstanding.delete(id);
@@ -363,6 +397,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
 
   const saved = restore();
   queue.clients.add(outstanding);
+  clientQueues.set(client, queue);
   // Build before subscribing. Query emits an added event for every row, which
   // would otherwise serialize the entire queue once per row on the startup path.
   // A router can reconnect to the same Query client. Its existing mutations still
@@ -414,9 +449,12 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     const durable = isOfflineMutation(mutation) && mutation.options.mutationKey !== undefined;
     if (event.type === "removed") {
       removed.add(mutation);
-      if (typeof id === "string" && cancelled.has(mutation)) outstanding.delete(id);
+      if (cancelled.has(mutation)) {
+        const owner = outstandingId(mutation);
+        if (owner !== undefined) outstanding.delete(owner);
+      }
     } else if (event.type === "updated" && event.action?.type === "success") {
-      if (typeof id === "string") outstanding.delete(id);
+      if (durable && !cancelled.has(mutation) && typeof id === "string") outstanding.delete(id);
       if (isOfflineMutation(mutation)) source.update({ lastSyncedAt: Date.now() });
     } else {
       if (removed.has(mutation) || cancelled.has(mutation)) return;
@@ -455,7 +493,8 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
         meta: { ...meta, offlineMutationId: id },
         mutationFn: unfenced(old.options.mutationFn),
       });
-      if (old.options.mutationKey !== undefined) {
+      sent = next.execute?.(variables);
+      if (!next.execute && old.options.mutationKey !== undefined) {
         outstanding.set(id, {
           mutationKey: old.options.mutationKey,
           scope: { id: OFFLINE_SCOPE },
@@ -463,7 +502,6 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
           state: { ...next.state, status: "pending", isPaused: true, variables, submittedAt: Date.now() },
         });
       }
-      sent = next.execute?.(variables);
     } finally {
       holding = false;
     }
@@ -491,8 +529,8 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
         if (typeof each === "string" && !byId) {
           byId = new Map();
           for (const candidate of cache.getAll()) {
-            const id = candidate.options.meta?.offlineMutationId;
-            if (typeof id === "string") byId.set(id, candidate);
+            const id = outstandingId(candidate);
+            if (id !== undefined) byId.set(id, candidate);
           }
         }
         const mutation = typeof each === "string" ? byId?.get(each) : each;
@@ -516,6 +554,7 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
     cancellations.delete(client);
     stopCache();
     stopNetwork();
+    clientQueues.delete(client);
     queue.clients.delete(outstanding);
     if (queue.clients.size === 0) queues.delete(store);
     else for (const entry of outstanding.values()) queue.detached.push(entry);
@@ -598,7 +637,8 @@ const connected = new WeakMap<object, { count: number; stop: () => void }>();
  * needs a `mutationKey` and a `mutationFn` set with `queryClient.setMutationDefaults`, since a
  * function cannot be stored. The mutation function receives `context.meta.offlineMutationId`,
  * stable across retries and restarts; send it as an idempotency key to a server that deduplicates
- * writes. Delivery can repeat if the app dies after the server commits but before acknowledgment.
+ * writes. Two outstanding keyed mutations cannot share an id. Delivery can repeat if the app
+ * dies after the server commits but before acknowledgment.
  * Terminal failures stay stored and are not automatically retried after restart; a 4xx refusal
  * fails without retries. `cancelOfflineMutation` takes a write out of the queue and storage. Does nothing
  * for a client that is not TanStack Query's. Returns a function that stops it.

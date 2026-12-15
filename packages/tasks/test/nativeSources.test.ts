@@ -105,6 +105,107 @@ describe("background tasks' native sources", () => {
       source.indexOf("class FinishWorker"),
     );
     expect(registry.indexOf("PatchedNitroUi.retainRuntime()")).toBeGreaterThan(registry.indexOf("fun begin"));
-    expect(registry.match(/PatchedNitroUi\.releaseRuntime\(\)/g)).toHaveLength(2);
+    // One exit path releases the hold, so ending, expiring and abandoning can't drift apart.
+    expect(registry.match(/PatchedNitroUi\.releaseRuntime\(\)/g)).toHaveLength(1);
+  });
+});
+
+describe("finishInBackground's Android lifetime", () => {
+  const source = read(join(kotlinDir, "HybridBackgroundTasks.kt"));
+  const between = (from: string, to: string) => {
+    const start = source.indexOf(from);
+    expect(start).toBeGreaterThan(-1);
+    const end = source.indexOf(to, start);
+    expect(end).toBeGreaterThan(start);
+    return source.slice(start, end);
+  };
+  const registry = between("internal object FinishRegistry", "internal object FinishLifetime");
+  const lifetime = between("internal object FinishLifetime", "class FinishWorker");
+  const worker = between("class FinishWorker", "private const val CHANNEL");
+  const fn = (body: string, name: string) => {
+    const start = body.indexOf(`fun ${name}(`);
+    expect(start).toBeGreaterThan(-1);
+    const next = body.indexOf("\n  fun ", start + 1);
+    const nextPrivate = body.indexOf("\n  private fun ", start + 1);
+    const ends = [next, nextPrivate].filter((index) => index > -1);
+    return body.slice(start, ends.length > 0 ? Math.min(...ends) : undefined);
+  };
+
+  it("ends, expires and abandons work through one exit that releases everything it holds", () => {
+    for (const exit of ["end", "expire", "abandon"]) {
+      expect(fn(registry, exit)).toContain(`close(token)`);
+    }
+    // Only an expiry reaches JavaScript: an abandoned runtime has closed and an ended one asked for it.
+    expect(fn(registry, "expire")).toContain("entry.onExpire()");
+    expect(fn(registry, "end")).not.toContain("onExpire");
+    expect(fn(registry, "abandon")).not.toContain("onExpire");
+    const close = fn(registry, "close");
+    const removed = close.indexOf("entries.remove(token)");
+    expect(removed).toBeGreaterThan(-1);
+    // Removal first makes every later exit a no-op, so the hold is released exactly once.
+    expect(close.indexOf("?: return")).toBeGreaterThan(removed);
+    for (const release of [
+      "entry.done.complete(Unit)",
+      "entry.forget?.invoke()",
+      "entry.unwatch?.invoke()",
+      "PatchedNitroUi.releaseRuntime()",
+    ]) {
+      expect(close.indexOf(release)).toBeGreaterThan(removed);
+    }
+    // The expiry callback runs before the hold goes, while the runtime still runs.
+    expect(close.indexOf("then(entry)")).toBeLessThan(close.indexOf("PatchedNitroUi.releaseRuntime()"));
+  });
+
+  it("abandons open work when its runtime closes instead of holding the process", () => {
+    const begin = between("override fun beginFinish", "override fun endFinish");
+    expect(begin).toContain("RuntimeListeners.add { FinishRegistry.abandon(token) }");
+    expect(begin).toContain("FinishRegistry.setForget(token,");
+    // Work that ended before its listener was stored forgets the listener at once.
+    expect(fn(registry, "setForget")).toContain("if (!open) forget()");
+    expect(source).toContain("override fun endFinish(token: String) = FinishRegistry.end(token)");
+  });
+
+  it("enqueues expedited work only once the app stops, and once per finish", () => {
+    expect(source).not.toContain("enqueueFinish");
+    const enqueues = source.match(/OneTimeWorkRequestBuilder<FinishWorker>/g);
+    expect(enqueues).toHaveLength(1);
+    const background = fn(registry, "background");
+    expect(background.indexOf("if (entry.backgrounded) return")).toBeLessThan(
+      background.indexOf("OneTimeWorkRequestBuilder<FinishWorker>"),
+    );
+    expect(background).toContain("PatchedNitroUi.activateRuntime()");
+    expect(background).toContain("OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST");
+    const watch = fn(lifetime, "watch");
+    expect(watch).toContain("if (!FinishRegistry.isOpen(token)) return");
+    expect(watch).toContain("isAtLeast(Lifecycle.State.STARTED)");
+  });
+
+  it("hands the wait to the Activity a configuration change starts, with a bounded fallback", () => {
+    const observe = fn(lifetime, "observe");
+    const stop = observe.slice(observe.indexOf("override fun onStop"));
+    expect(stop.indexOf("lifecycle.removeObserver(this)")).toBeLessThan(stop.indexOf("isChangingConfigurations"));
+    expect(stop).toContain("awaitReplacement(token, activity.application, activity.componentName, activity.taskId)");
+    expect(stop).toContain("else FinishRegistry.background(token)");
+    // An ended finish never starts observing, and its exit removes the observer it left.
+    expect(observe).toContain("if (!FinishRegistry.setUnwatch(token) { lifecycle.removeObserver(observer) }) return");
+    const replacement = fn(lifetime, "awaitReplacement");
+    expect(replacement).toContain("activity.componentName != component || activity.taskId != taskId");
+    expect(replacement).toContain("application.registerActivityLifecycleCallbacks(callbacks)");
+    expect(replacement).toContain("unregisterActivityLifecycleCallbacks(callbacks)");
+    expect(replacement).toContain("main.removeCallbacks(timeout)");
+    expect(replacement).toContain("main.postDelayed(timeout, REPLACEMENT_MS)");
+    expect(replacement.indexOf("if (!FinishRegistry.setUnwatch(token, unwatch)) return")).toBeLessThan(
+      replacement.indexOf("application.registerActivityLifecycleCallbacks(callbacks)"),
+    );
+    expect(lifetime).toMatch(/REPLACEMENT_MS = \d/);
+  });
+
+  it("bounds the worker even where the OS sets no deadline and expires unfinished work", () => {
+    expect(worker).toContain("withTimeoutOrNull(TimeUnit.MINUTES.toMillis(LIMIT_MINUTES)) { done.await() }");
+    expect(worker).toContain("const val LIMIT_MINUTES = 10L");
+    const run = worker.slice(worker.indexOf("override suspend fun doWork"), worker.indexOf("getForegroundInfo"));
+    expect(run.indexOf("finally")).toBeLessThan(run.indexOf("if (!done.isCompleted) FinishRegistry.expire(token)"));
+    // A rerun in a new process finds no open work and ends rather than waiting on lost JavaScript.
+    expect(run).toContain("FinishRegistry.done(token) ?: return Result.success()");
   });
 });

@@ -190,14 +190,15 @@ function configureAccessibility(next: AccessibilityHost | undefined): void
 
 ### connectOfflineMutations
 
-<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={606} />
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={646} />
 
 Persists TanStack Query mutations made offline, which Query pauses, and replays them in order
 with backoff once the network returns, also after the app was killed in between. A mutation
 needs a `mutationKey` and a `mutationFn` set with `queryClient.setMutationDefaults`, since a
 function cannot be stored. The mutation function receives `context.meta.offlineMutationId`,
 stable across retries and restarts; send it as an idempotency key to a server that deduplicates
-writes. Delivery can repeat if the app dies after the server commits but before acknowledgment.
+writes. Two outstanding keyed mutations cannot share an id. Delivery can repeat if the app
+dies after the server commits but before acknowledgment.
 Terminal failures stay stored and are not automatically retried after restart; a 4xx refusal
 fails without retries. `cancelOfflineMutation` takes a write out of the queue and storage. Does nothing
 for a client that is not TanStack Query's. Returns a function that stops it.
@@ -329,6 +330,18 @@ Installs the polyfill on `globalThis` once, when the native module is present.
 ```ts
 function ensureCrypto(): void
 ```
+
+### findOfflineMutation
+
+<ApiMeta kind="function" path="packages/flyck/src/state/sync.ts" line={237} />
+
+Look up an unacknowledged write across clients sharing this storage, including retained failures.
+
+```ts
+function findOfflineMutation(client: object, id: string): Saved | undefined
+```
+
+<ApiTable id="findofflinemutation-parameters" title="Parameters" rows={[{"name":"client","type":"object","required":true},{"name":"id","type":"string","required":true}]} />
 
 ### firstLoadSettled
 
