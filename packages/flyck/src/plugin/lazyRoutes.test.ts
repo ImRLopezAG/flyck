@@ -2,6 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:f
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { compileFunction } from "node:vm";
 import { rolldown, type OutputChunk, type OutputOptions, type Plugin } from "rolldown";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { currentCatalog } from "./catalog";
@@ -139,7 +140,7 @@ function evaluate(chunks: OutputChunk[], format: OutputOptions["format"]) {
       if (chunk === undefined) throw new Error(`Missing chunk ${id}`);
       const module = { exports: {} as Record<string, unknown> };
       cache.set(id, module);
-      new Function("require", "module", "exports", chunk.code)(require, module, module.exports);
+      compileFunction(chunk.code, ["require", "module", "exports"])(require, module, module.exports);
       return module.exports;
     };
     const entry = chunks.find((chunk) => chunk.isEntry)!;
@@ -148,8 +149,8 @@ function evaluate(chunks: OutputChunk[], format: OutputOptions["format"]) {
   }
   expect(chunks).toHaveLength(1);
   const code = chunks[0]!.code;
-  if (format === "iife") return new Function(`${code}\nreturn NitroExample;`)();
-  return new Function(code.replace(/^export \{ (\w+) as default \};?$/m, "return $1;"))();
+  if (format === "iife") return compileFunction(`${code}\nreturn NitroExample;`)();
+  return compileFunction(code.replace(/^export \{ (\w+) as default \};?$/m, "return $1;"))();
 }
 
 describe("Nitro bundle output", () => {

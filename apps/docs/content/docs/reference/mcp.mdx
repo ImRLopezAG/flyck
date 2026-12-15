@@ -92,7 +92,7 @@ function searchDocs(bundle: DocsBundle, query: string, limit = 8): SearchHit[]
 
 ### serveStdio
 
-<ApiMeta kind="function" path="packages/flyck/src/mcp/server.ts" line={292} />
+<ApiMeta kind="function" path="packages/flyck/src/mcp/server.ts" line={302} />
 
 Serves the protocol on stdin and stdout until stdin closes. While it runs, `console` output is
 sent to stderr, so nothing but JSON-RPC lines ever reaches stdout.
@@ -101,7 +101,7 @@ sent to stderr, so nothing but JSON-RPC lines ever reaches stdout.
 async function serveStdio(options: StdioOptions): Promise<void>
 ```
 
-<ApiTable id="servestdio-options" title="`options`" rows={[{"name":"input","type":"NodeJS.ReadableStream","fullType":"NodeJS.ReadableStream | undefined","required":false},{"name":"output","type":"NodeJS.WritableStream","fullType":"NodeJS.WritableStream | undefined","required":false},{"name":"log","type":"NodeJS.WritableStream","fullType":"NodeJS.WritableStream | undefined","description":"Where log lines go; never stdout, which carries only protocol messages.","required":false},{"name":"root","type":"string","description":"The project folder every tool is bound to.","required":true},{"name":"docs","type":"DocsBundle","fullType":"DocsBundle | undefined","description":"The docs to search; defaults to the docs packaged with this flyck. Tests pass their own.","required":false},{"name":"version","type":"string","fullType":"string | undefined","description":"The flyck version reported; defaults to this package's.","required":false}]} />
+<ApiTable id="servestdio-options" title="`options`" rows={[{"name":"input","type":"StdioInput","fullType":"StdioInput | undefined","required":false},{"name":"output","type":"StdioOutput","fullType":"StdioOutput | undefined","required":false},{"name":"log","type":"StdioOutput","fullType":"StdioOutput | undefined","description":"Where log lines go; never stdout, which carries only protocol messages.","required":false},{"name":"root","type":"string","description":"The project folder every tool is bound to.","required":true},{"name":"docs","type":"DocsBundle","fullType":"DocsBundle | undefined","description":"The docs to search; defaults to the docs packaged with this flyck. Tests pass their own.","required":false},{"name":"version","type":"string","fullType":"string | undefined","description":"The flyck version reported; defaults to this package's.","required":false}]} />
 
 ## Classes
 
@@ -308,13 +308,13 @@ interface ServerOptions { … }
 
 ### StdioOptions
 
-<ApiMeta kind="interface" path="packages/flyck/src/mcp/server.ts" line={281} />
+<ApiMeta kind="interface" path="packages/flyck/src/mcp/server.ts" line={291} />
 
 ```ts
 interface StdioOptions extends ServerOptions { … }
 ```
 
-<ApiTable id="stdiooptions-properties" title="Properties" rows={[{"name":"input","type":"NodeJS.ReadableStream","fullType":"NodeJS.ReadableStream | undefined","required":false},{"name":"output","type":"NodeJS.WritableStream","fullType":"NodeJS.WritableStream | undefined","required":false},{"name":"log","type":"NodeJS.WritableStream","fullType":"NodeJS.WritableStream | undefined","description":"Where log lines go; never stdout, which carries only protocol messages.","required":false},{"name":"root","type":"string","description":"The project folder every tool is bound to.","required":true},{"name":"docs","type":"DocsBundle","fullType":"DocsBundle | undefined","description":"The docs to search; defaults to the docs packaged with this flyck. Tests pass their own.","required":false},{"name":"version","type":"string","fullType":"string | undefined","description":"The flyck version reported; defaults to this package's.","required":false}]} />
+<ApiTable id="stdiooptions-properties" title="Properties" rows={[{"name":"input","type":"StdioInput","fullType":"StdioInput | undefined","required":false},{"name":"output","type":"StdioOutput","fullType":"StdioOutput | undefined","required":false},{"name":"log","type":"StdioOutput","fullType":"StdioOutput | undefined","description":"Where log lines go; never stdout, which carries only protocol messages.","required":false},{"name":"root","type":"string","description":"The project folder every tool is bound to.","required":true},{"name":"docs","type":"DocsBundle","fullType":"DocsBundle | undefined","description":"The docs to search; defaults to the docs packaged with this flyck. Tests pass their own.","required":false},{"name":"version","type":"string","fullType":"string | undefined","description":"The flyck version reported; defaults to this package's.","required":false}]} />
 
 ## Undocumented
 

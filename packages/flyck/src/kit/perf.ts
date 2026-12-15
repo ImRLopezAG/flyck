@@ -886,7 +886,7 @@ function onNativeWindow(input: unknown) {
 function syncStalls() {
   const wanted = isDevelopment() && (listeners.size > 0 || coldStart === "open");
   if (!wanted) {
-    const stopJs = jsDetector?.stop;
+    const stopJs = jsDetector?.stop.bind(jsDetector);
     const stopNative = stopMainThread;
     jsDetector = undefined;
     stopMainThread = undefined;

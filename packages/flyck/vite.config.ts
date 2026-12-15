@@ -12,10 +12,7 @@ export default defineConfig({
       {
         name: "flyck-compact-tools",
         renderChunk(code, chunk) {
-          if (
-            chunk.fileName.endsWith(".js") &&
-            chunk.moduleIds.some((id) => /\/src\/(?:mcp\/|cli\/ai\.ts$)/.test(id))
-          ) {
+          if (chunk.fileName.endsWith(".js") && chunk.moduleIds.some((id) => /\/src\/(?:mcp|cli)\//.test(id))) {
             return minifySync(chunk.fileName, code).code;
           }
         },

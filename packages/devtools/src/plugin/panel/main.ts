@@ -107,6 +107,9 @@ function renderPerformance(el: HTMLElement) {
         .map(([mark, ms]) => `${mark} ${ms.toFixed(0)} ms`)
         .join(", ") || "none yet"
     }`,
+    ...Object.entries(summary.packages).map(([label, ms]) => `${label} ${ms.toFixed(1)} ms`),
+    `JS stalls: ${summary.stalls.js}, longest ${summary.stalls.longestJsMs.toFixed(1)} ms${summary.stalls.attribution ? " (" + summary.stalls.attribution + ")" : ""}`,
+    `Main thread stalls: ${summary.stalls.main}, longest ${summary.stalls.longestMainMs.toFixed(1)} ms, scheduler delays: ${summary.stalls.schedulerDelays}`,
     `Native display callbacks (vsync-to-vsync intervals of main-thread callbacks, not GPU frame time): ${
       summary.display === undefined
         ? "none yet"

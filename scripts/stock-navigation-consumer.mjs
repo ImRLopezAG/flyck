@@ -10,8 +10,8 @@ globalThis.NitroModulesProxy = {
   version: (await Bun.file(peer("nitro-core/package.json")).json()).version,
   getHybridClass: () => class {},
 };
-mock.module(peer("nitro-ui-core"), () => ({ Platform: { OS: "ios" } }));
-mock.module(peer("nitro-ui-renderer"), () => ({
+await mock.module(peer("nitro-ui-core"), () => ({ Platform: { OS: "ios" } }));
+await mock.module(peer("nitro-ui-renderer"), () => ({
   registerView() {},
   viewPropsSetters: {},
   ViewControllerContext: {},

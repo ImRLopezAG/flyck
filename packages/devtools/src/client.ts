@@ -222,8 +222,8 @@ export function connectDevtools(options: DevtoolsClientOptions): DevtoolsClient 
     } catch {
       return;
     }
-    if (command?.type === "network") return void network?.run(command);
-    if (command?.type === "database") return void database?.run(command);
+    if (command?.type === "network") return network?.run(command);
+    if (command?.type === "database") return database?.run(command);
     if (command !== undefined) void runCommand(router, command, options.relaunch, tapInspection);
   }
 

@@ -74,6 +74,8 @@ Choose **Pick on device** and tap the control to compare its native frame, role 
 
 Open **Performance** during development. The panel keeps the latest 500 samples and shows counts, median, p95, maximum and outcomes for root React renders, navigation, fetch requests and database operations. Startup marks help separate initialization from the first draw.
 
+The browser panel shows when each package registered and how long its synchronous bootstrap and connect hooks took. Registration time is relative to framework startup. The stall summary reports JavaScript delays, main-thread stalls and scheduler delays. An overlap identifies events that occurred together. It does not establish which thread caused a delay.
+
 Fetch timing ends when headers arrive. The root render duration covers the React subtree. Neither measure tells you how long the GPU took. The performance stream omits request bodies, URLs and SQL text.
 
 Import `@flyck/telemetry` with its native module linked to collect display callback intervals and process memory. Rebuild after upgrading the bindings. Compare memory on the same platform and watch for dropped samples. A late display callback can reflect main-thread work. Confirm frame delivery with a [release benchmark](/docs/alpha-rollout#repeat-the-check).
@@ -86,7 +88,7 @@ Import `@flyck/telemetry` with its native module linked to collect display callb
   - iOS devices: `processGpuTime`, the GPU time the kernel charged to the app process in each window. This covers the app's own GPU work, such as Metal or Core Image. Core Animation composites in the system render server, so a plain UIKit app can show little or no GPU time here.
 - **Presentation time**, the moment a frame reached the display: Flyck’s window-level probes cannot observe individual drawable presentations, so they report this as unavailable. GPU durations and display callbacks do not establish presentation timestamps.
 
-When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Sampling starts with the first performance observer and stops when the last one disconnects.
+When the app can't take a measurement, the panel lists it as unavailable with the reason: `platformUnsupported` when the OS has no public API (for example, GPU time on the iOS Simulator), `osTooOld` when a newer OS version adds one (GPU time before Android 12), or `noNativeProbe` / `nativeModuleMissing` when the native module isn't installed or loaded. The panel doesn't estimate missing values. Development builds retain a bounded startup sample so a panel connecting after launch can still inspect initialization. After that window, stall monitoring runs only while an observer is connected.
 
 ### Correlate activity
 

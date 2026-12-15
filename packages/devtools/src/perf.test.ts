@@ -83,6 +83,47 @@ describe("perf buffer", () => {
 });
 
 describe("perf summaries", () => {
+  it("relays bounded package and stall labels without arbitrary metadata", () => {
+    const base = { id: 1, at: 2, source: "js", note: "private" };
+    const init = { ...base, kind: "package", package: "@flyck/db", phase: "connect", durationMs: 2 };
+    const js = {
+      ...base,
+      kind: "stall",
+      thread: "js",
+      stalls: 2,
+      maxStallMs: 80,
+      longestPhase: "startup",
+      longestAttribution: "nativeMainOverlap",
+    };
+    const main = {
+      ...base,
+      kind: "stall",
+      source: "native",
+      thread: "main",
+      stalls: 1,
+      maxStallMs: 60,
+      schedulerDelays: 3,
+    };
+    const samples = [init, js, main].map(panelSample);
+    for (const sample of samples) {
+      expect(sample).toBeDefined();
+      expect(sample).not.toHaveProperty("note");
+    }
+    expect(panelSample({ ...init, package: "private" })).toBeUndefined();
+    expect(panelSample({ ...js, longestAttribution: "private" })).toBeUndefined();
+    expect(panelSample({ ...main, stalls: -1 })).toBeUndefined();
+    expect(summarizePerf(samples as PerfSample[])).toMatchObject({
+      packages: { "@flyck/db connect": 2 },
+      stalls: {
+        js: 2,
+        main: 1,
+        schedulerDelays: 3,
+        longestJsMs: 80,
+        longestMainMs: 60,
+        attribution: "startup, nativeMainOverlap",
+      },
+    });
+  });
   it("computes nearest-rank percentiles and outcomes per measure, keeping JS and native apart", () => {
     const samples = [
       ...Array.from({ length: 20 }, (_, index) => sample(query(index + 1, index === 19 ? "error" : "ok"), index + 1)),
@@ -277,7 +318,14 @@ describe("devtools perf stream", () => {
       unavailable
         .map((s) => s.kind === "unavailable" && `${s.source}:${s.metric}`)
         .sort((a, b) => String(a).localeCompare(String(b))),
-    ).toEqual(["js:jsHeap", "native:frameTime", "native:gpuTime", "native:presentTime", "native:processMemory"]);
+    ).toEqual([
+      "js:jsHeap",
+      "native:frameTime",
+      "native:gpuTime",
+      "native:mainThreadStall",
+      "native:presentTime",
+      "native:processMemory",
+    ]);
 
     recordPerf(query(1));
     recordPerf(query(2));
@@ -329,8 +377,8 @@ describe("devtools perf stream", () => {
     await vi.advanceTimersByTimeAsync(10_000 + PERF_BATCH_MS);
     const kinds = socket.perf().flatMap((message) => message.samples.map((s) => s.kind));
     expect(kinds.filter((kind) => kind === "memory")).toHaveLength(3);
-    // Process memory, display callbacks, GPU and presentation time, once each.
-    expect(kinds.filter((kind) => kind === "unavailable")).toHaveLength(4);
+    // Process memory, display callbacks, main-thread stalls, GPU and presentation time, once each.
+    expect(kinds.filter((kind) => kind === "unavailable")).toHaveLength(5);
     devtools.dispose();
   });
 
@@ -356,10 +404,14 @@ describe("devtools perf stream", () => {
     ]);
     expect(received.filter((s) => s.kind === "memory" && s.source === "native")).toHaveLength(2);
     // Measured natively: neither frame time nor process memory is reported missing. This probe has
-    // no GPU source, and no platform reports presentation.
+    // no GPU source or main-thread watchdog, and no platform reports presentation.
     expect(
       received.flatMap((s) => (s.kind === "unavailable" && s.source === "native" ? [`${s.metric} (${s.reason})`] : [])),
-    ).toEqual(["gpuTime (unsupportedRuntime)", "presentTime (platformUnsupported)"]);
+    ).toEqual([
+      "gpuTime (unsupportedRuntime)",
+      "presentTime (platformUnsupported)",
+      "mainThreadStall (unsupportedRuntime)",
+    ]);
     expect(stopDisplay).not.toHaveBeenCalled();
     devtools.dispose();
     expect(stopDisplay).toHaveBeenCalledTimes(1);

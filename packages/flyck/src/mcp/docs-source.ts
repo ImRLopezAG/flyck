@@ -88,12 +88,10 @@ function attribute(tag: string, name: string): unknown {
   return undefined;
 }
 
-const cell = (value: unknown) =>
-  typeof value === "string"
-    ? value.replace(/\|/g, "\\|").replace(/\r?\n/g, " ")
-    : value === undefined
-      ? ""
-      : String(value);
+function cell(value: unknown): string {
+  const text = typeof value === "string" ? value : (JSON.stringify(value) ?? "");
+  return text.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+}
 
 function apiTable(tag: string): string {
   const rows = attribute(tag, "rows");

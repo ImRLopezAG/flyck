@@ -278,11 +278,21 @@ function error(id: Id, code: number, message: string): Response {
   return { jsonrpc: "2.0", id, error: { code, message } };
 }
 
+// Keep the public transport structural so mobile consumers need no Node type globals.
+interface StdioInput {
+  on(event: "data", listener: (chunk: string | Uint8Array) => void): void;
+  on(event: "end", listener: () => void): void;
+  on(event: "error", listener: (error: Error) => void): void;
+}
+interface StdioOutput {
+  write(text: string): void;
+  on(event: "error", listener: (error: Error & { code?: string }) => void): void;
+}
 export interface StdioOptions extends ServerOptions {
-  input?: NodeJS.ReadableStream | undefined;
-  output?: NodeJS.WritableStream | undefined;
+  input?: StdioInput | undefined;
+  output?: StdioOutput | undefined;
   /** Where log lines go; never stdout, which carries only protocol messages. */
-  log?: NodeJS.WritableStream | undefined;
+  log?: StdioOutput | undefined;
 }
 
 /**
@@ -351,14 +361,14 @@ export async function serveStdio(options: StdioOptions): Promise<void> {
         resolve();
       });
       input.on("error", reject);
-      output.on("error", (cause: NodeJS.ErrnoException) => (cause.code === "EPIPE" ? resolve() : reject(cause)));
+      output.on("error", (cause: Error & { code?: string }) => (cause.code === "EPIPE" ? resolve() : reject(cause)));
     });
   } finally {
     restore();
   }
 }
 
-function guardConsole(log: NodeJS.WritableStream): () => void {
+function guardConsole(log: StdioOutput): () => void {
   const methods = ["log", "info", "debug", "warn", "error", "trace", "dir", "table"] as const;
   const saved = methods.map((name) => [name, console[name]] as const);
   for (const name of methods)
