@@ -1,3 +1,4 @@
+import { guardBuild } from "./workspace";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -123,6 +124,7 @@ export function minimalAppCheck(
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (!process.argv.includes("--bundle-only")) guardBuild();
   const value = (name: string) => {
     const index = process.argv.indexOf(name);
     if (index === -1) return undefined;

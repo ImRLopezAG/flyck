@@ -13,7 +13,12 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "turbo run build",
+    "workspace:status": "bun scripts/workspace.ts status",
+    "workspace:doctor": "bun scripts/workspace.ts doctor",
+    "workspace:clean": "bun scripts/workspace.ts clean",
+    "workspace:install": "bun scripts/workspace.ts install",
+    "clean:builds": "bun scripts/workspace.ts builds",
+    "build": "bun scripts/workspace.ts guard && turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "bun run test:scripts && turbo run test",
     "test:scripts": "vp test run",
@@ -29,7 +34,7 @@
     "lint:fix": "vp lint --fix .",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
-    "check": "turbo run build typecheck test"
+    "check": "bun scripts/workspace.ts guard && turbo run build typecheck test"
   },
   "devDependencies": {
     "@changesets/cli": "2.29.7",

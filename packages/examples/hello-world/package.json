@@ -6,12 +6,16 @@
   "scripts": {
     "postinstall": "nitro-ui prepare",
     "start": "nitro-ui start",
+    "preios": "bun ../../../scripts/workspace.ts guard",
     "ios": "nitro-ui ios",
+    "preandroid": "bun ../../../scripts/workspace.ts guard",
     "android": "nitro-ui android",
     "setup": "flyck setup",
     "doctor": "flyck doctor",
     "typecheck": "tsc --noEmit",
+    "pretest:ios": "bun ../../../scripts/workspace.ts guard",
     "test:ios": "nitro-ui test --platform ios",
+    "pretest:android": "bun ../../../scripts/workspace.ts guard",
     "test:android": "nitro-ui test --platform android"
   },
   "dependencies": {

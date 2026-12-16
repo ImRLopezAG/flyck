@@ -26,6 +26,7 @@
 // first render) and `firstRowsShownMs` (from the launch) take the native probe's BENCH_FIRST_ROWS
 // instead: the first commit that puts a full viewport of rows on screen, the same for every list.
 
+import { guardBuild } from "./workspace";
 import { spawn, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:http";
@@ -387,6 +388,7 @@ function readResults(platform: Platform) {
 }
 
 if (import.meta.main) {
+  guardBuild();
   await main();
   // The log stream child can keep the process alive after it is killed.
   process.exit(0);

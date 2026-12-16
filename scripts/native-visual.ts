@@ -1,3 +1,4 @@
+import { guardBuild } from "./workspace";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -117,6 +118,7 @@ async function run(platform: Platform, device: string, profile = defaults[platfo
 }
 
 if (import.meta.main) {
+  guardBuild();
   const [, , platform, device, profile] = process.argv;
   if ((platform !== "ios" && platform !== "android") || !device) throw new Error("Expected ios|android and device ID");
   await run(platform, device, profile);
