@@ -1,6 +1,6 @@
 import { mapDeclarations } from "./map";
 import type { Condition, Declaration, Layer, NativeStyle, ResolveEnv, StyleTable, StyleWarning } from "./types";
-import { substituteVars } from "./values";
+import { isCyclicVariable, substituteVars } from "./values";
 
 export type RootTable = Pick<StyleTable, "root" | "initial" | "noInherit">;
 
@@ -53,11 +53,9 @@ export function resolveStyle(input: ResolveInput): Resolved {
   const descendants: Record<string, string> = { ...input.inherited };
   for (const [name, value] of own) {
     if (noInherit.has(name)) continue;
-    const substituted = substituteVars(value, lookup);
-    // A definition that only resolves through a fallback inside its own cycle is invalid, and
-    // stays invalid for descendants while still shadowing values from the root or ancestors.
+    // Cycles stay invalid for descendants, even if a descendant overrides one of their definitions.
     descendants[name] =
-      substituted === null ? value : substituteVars(value, lookup, name) === null ? "initial" : substituted;
+      value.includes("var(") && isCyclicVariable(name, lookup) ? "initial" : (substituteVars(value, lookup) ?? value);
   }
   return { native, warnings, vars: descendants };
 }

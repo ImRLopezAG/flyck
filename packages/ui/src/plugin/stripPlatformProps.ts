@@ -81,20 +81,45 @@ function bindingNames(node: AstNode): string[] {
 interface BindingScope {
   start: number;
   end: number;
-  functionScope: boolean;
+  varScope: boolean;
   names: Set<string>;
+}
+
+/** Whether a namespace body contributes a value binding. */
+function hasNamespaceValue(node: AstNode): boolean {
+  switch (node.type) {
+    case "TSModuleDeclaration":
+      return node.body != null && hasNamespaceValue(node.body as AstNode);
+    case "TSModuleBlock":
+      return (node.body as AstNode[]).some(hasNamespaceValue);
+    case "TSInterfaceDeclaration":
+    case "TSTypeAliasDeclaration":
+    case "TSImportEqualsDeclaration":
+      return false;
+    case "ExportNamedDeclaration":
+      return (
+        node.exportKind !== "type" &&
+        (node.declaration == null ||
+          (node.declaration as AstNode).type === "TSImportEqualsDeclaration" ||
+          hasNamespaceValue(node.declaration as AstNode))
+      );
+    default:
+      return true;
+  }
 }
 
 /** Collect declarations before checking uses, including bindings declared after the JSX. */
 function localBindings(program: AstNode): BindingScope[] {
   const scopes: BindingScope[] = [];
+  const namespaceBodies = new Map<AstNode, BindingScope>();
   walk(program, (node) => {
     const functionScope = Array.isArray(node.params);
+    const varScope = functionScope || node.type === "Program" || node.type === "TSModuleBlock";
     if (
-      functionScope ||
+      varScope ||
       [
-        "Program",
         "BlockStatement",
+        "ClassExpression",
         "CatchClause",
         "ForStatement",
         "ForInStatement",
@@ -104,13 +129,16 @@ function localBindings(program: AstNode): BindingScope[] {
     ) {
       const names = functionScope ? (node.params as AstNode[]).flatMap(bindingNames) : [];
       if (node.type === "CatchClause" && node.param) names.push(...bindingNames(node.param as AstNode));
-      if (node.type === "FunctionExpression" && node.id) names.push(...bindingNames(node.id as AstNode));
-      scopes.push({
+      if ((node.type === "FunctionExpression" || node.type === "ClassExpression") && node.id)
+        names.push(...bindingNames(node.id as AstNode));
+      const scope = {
         start: node.start,
         end: node.end,
-        functionScope: functionScope || node.type === "Program",
+        varScope,
         names: new Set(names),
-      });
+      };
+      scopes.push(scope);
+      if (node.type === "TSModuleBlock") namespaceBodies.set(node, scope);
     }
   });
   walk(program, (node) => {
@@ -119,7 +147,16 @@ function localBindings(program: AstNode): BindingScope[] {
     if (node.type === "VariableDeclaration") {
       names = (node.declarations as AstNode[]).flatMap((declaration) => bindingNames(declaration.id as AstNode));
       functionScoped = node.kind === "var";
-    } else if ((node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") && node.id) {
+    } else if (node.type === "TSModuleDeclaration" && node.id && !node.global && hasNamespaceValue(node)) {
+      let id = node.id as AstNode;
+      const body = namespaceBodies.get(node.body as AstNode);
+      // For `namespace A.B`, A binds outside the declaration and B is also visible in the body.
+      while (id.type === "TSQualifiedName") {
+        for (const name of bindingNames(id.right as AstNode)) body?.names.add(name);
+        id = id.left as AstNode;
+      }
+      names = bindingNames(id);
+    } else if (["FunctionDeclaration", "ClassDeclaration", "TSEnumDeclaration"].includes(node.type) && node.id) {
       names = bindingNames(node.id as AstNode);
     } else return;
     const scope = scopes
@@ -127,7 +164,7 @@ function localBindings(program: AstNode): BindingScope[] {
         (scope) =>
           scope.start <= node.start &&
           node.end <= scope.end &&
-          (!functionScoped || scope.functionScope) &&
+          (!functionScoped || scope.varScope) &&
           // A function declaration binds in its enclosing scope.
           !(scope.start === node.start && scope.end === node.end),
       )

@@ -1,8 +1,11 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
+import { rolldown } from "rolldown";
 import { compileClassName } from "./compile";
 import { StyleSheet } from "./css";
 import { mapDeclarations } from "./map";
+import { classNamePlugin } from "./plugin";
 import { classLayers, resolveStyle } from "./resolve";
+import type { StyleTable } from "./types";
 import { parseLength, splitTopLevel, substituteVars } from "./values";
 
 function sheet(css: string) {
@@ -69,6 +72,38 @@ describe("class names", () => {
   test("a constructor class compiles like any other class", () => {
     expect(native(sheet(".constructor { opacity: .5 }"), "constructor").native).toEqual({ style: { opacity: 0.5 } });
   });
+  test("the bundled class table registers prototype-named and ordinary classes", async () => {
+    const styles = sheet(".__proto__ { width: 4px } .constructor { width: 8px } .ordinary { width: 12px }");
+    const bundle = await rolldown({
+      input: "entry.ts",
+      plugins: [
+        {
+          name: "test-entry",
+          resolveId(id) {
+            if (id === "entry.ts" || id === "virtual:nitro-style/runtime") return id;
+          },
+          load(id) {
+            if (id === "entry.ts") return 'import "virtual:nitro-style/table";';
+            if (id === "virtual:nitro-style/runtime")
+              return "export function registerStyleTable(table) { captureStyleTable(table); }";
+          },
+        },
+        classNamePlugin({ root: import.meta.dirname, platform: "ios" }, { sheet: styles, owner: "test" }),
+      ],
+    });
+    try {
+      const { output } = await bundle.generate({ format: "esm" });
+      const captureStyleTable = vi.fn<(table: StyleTable) => void>();
+      new Function("captureStyleTable", output[0].code)(captureStyleTable);
+      expect(captureStyleTable).toHaveBeenCalledTimes(1);
+      const actual = captureStyleTable.mock.calls[0]![0];
+      for (const name of ["__proto__", "constructor", "ordinary"]) {
+        expect(classLayers(actual, [name])).toEqual(classLayers(styles.table, [name]));
+      }
+    } finally {
+      await bundle.close();
+    }
+  });
 });
 
 describe("CSS values", () => {
@@ -108,6 +143,33 @@ describe("CSS values", () => {
 
     expect(parent.native.layout).toEqual({ width: 8 });
     expect(child.native.layout).toEqual({ width: 8 });
+  });
+  test.each([
+    "--x: var(--y); --y: var(--x)",
+    "--x: var(--missing) var(--y); --y: var(--x)",
+    "--x: var(--missing) var(--value, var(--y)); --y: var(--x); --value: 6px",
+  ])("a child override does not recover an inherited cycle in %s", (definitions) => {
+    const styles = sheet(
+      `.parent { ${definitions}; width: var(--x, 9px) } .child { --y: 4px; --missing: 5px; width: var(--x, 9px) }`,
+    );
+    const input = { table: styles.table, active: () => true };
+    const parent = resolveStyle({ ...input, layers: classLayers(styles.table, ["parent"]) });
+    const child = resolveStyle({ ...input, layers: classLayers(styles.table, ["child"]), inherited: parent.vars });
+
+    expect(parent.native.layout).toEqual({ width: 9 });
+    expect(child.native.layout).toEqual({ width: 9 });
+    expect(parent.vars).toMatchObject({ "--x": "initial", "--y": "initial" });
+  });
+  test("inherited acyclic variables preserve unresolved definitions and resolved values", () => {
+    const styles = sheet(
+      ".parent { --late: var(--missing); --value: var(--base); --base: 6px } " +
+        ".child { --missing: 4px; --base: 8px; width: var(--late, 9px); height: var(--value, 9px) }",
+    );
+    const input = { table: styles.table, active: () => true };
+    const parent = resolveStyle({ ...input, layers: classLayers(styles.table, ["parent"]) });
+    const child = resolveStyle({ ...input, layers: classLayers(styles.table, ["child"]), inherited: parent.vars });
+
+    expect(child.native.layout).toEqual({ width: 4, height: 6 });
   });
   test("repeated failing fallback branches keep variable lookups bounded", () => {
     const vars = new Map(

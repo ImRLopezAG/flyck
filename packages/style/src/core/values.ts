@@ -48,16 +48,27 @@ export function varNames(value: string): string[] {
   return [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!);
 }
 
+/** Whether a custom property depends on itself, including through fallback references. */
+export function isCyclicVariable(name: string, lookup: (name: string) => string | undefined): boolean {
+  const seen = new Set<string>();
+  const pending = [name];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    for (const next of varNames(lookup(current) ?? "")) {
+      if (next === name) return true;
+      pending.push(next);
+    }
+  }
+  return false;
+}
+
 /**
  * Replaces each `var()` with its value or fallback. Returns null when a variable has neither,
- * which CSS treats as invalid at computed-value time. Pass the property's name when computing
- * its own definition so a fallback inside a cycle cannot make the definition valid.
+ * which CSS treats as invalid at computed-value time.
  */
-export function substituteVars(
-  value: string,
-  lookup: (name: string) => string | undefined,
-  definition?: string,
-): string | null {
+export function substituteVars(value: string, lookup: (name: string) => string | undefined): string | null {
   if (!value.includes("var(")) return value;
   // A fallback inside a cyclic definition cannot make that definition valid. Include fallback
   // references in the dependency graph, just as CSS custom-property cycle detection does.
@@ -65,22 +76,10 @@ export function substituteVars(
   const isCyclic = (name: string) => {
     const cached = cyclic.get(name);
     if (cached !== undefined) return cached;
-    const seen = new Set<string>();
-    const pending = [name];
-    let result = false;
-    while (pending.length > 0 && !result) {
-      const current = pending.pop()!;
-      if (seen.has(current)) continue;
-      seen.add(current);
-      for (const next of varNames(lookup(current) ?? "")) {
-        if (next === name) result = true;
-        else pending.push(next);
-      }
-    }
+    const result = isCyclicVariable(name, lookup);
     cyclic.set(name, result);
     return result;
   };
-  if (definition !== undefined && isCyclic(definition)) return null;
 
   // A substitution can fail at one depth and still fit within the limit at a shallower depth.
   const substitutions = new Map<number, Map<string, string | null>>();
