@@ -54,6 +54,34 @@ function storeOf(options: { cached?: FlagSnapshot; answer?: () => Promise<FlagSn
 }
 
 describe("flag store", () => {
+  it("treats inherited names as undeclared flags, including after an identity reset", async () => {
+    let user = "ada";
+    const { adapter } = controlled(never);
+    const store = createFlagStore({ adapter, storage: memory(), declaration: () => ({}), userId: () => user });
+    expect(store.get("toString")).toBe(false);
+    user = "grace";
+    void store.refresh();
+    expect(store.get("toString")).toBe(false);
+  });
+
+  it("fetches and saves ordinary and prototype-named values together", async () => {
+    const { store, storage } = storeOf({ answer: () => ({ ordinary: true, constructor: "green" }) });
+    await store.refresh();
+    expect(store.get("ordinary")).toBe(true);
+    expect(store.variant("constructor")).toBe("green");
+    expect(storage.saved()).toEqual({ ordinary: true, constructor: "green" });
+  });
+
+  it("uses the declared default for a prototype-named flag", () => {
+    const store = createFlagStore({
+      adapter: controlled(never).adapter,
+      storage: memory(),
+      declaration: () => ({ constructor: true }),
+      userId: () => undefined,
+    });
+    expect(store.get("constructor")).toBe(true);
+  });
+
   it("allows a retry when the provider throws before returning a promise", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     let attempts = 0;
@@ -376,6 +404,14 @@ describe("adapters", () => {
     expect(JSON.parse(init.body)).toEqual({ attributes: { plan: "pro", id: "ada" } });
   });
 
+  it.each([true, false])("growthbook preserves a __proto__ feature with value %s", async (value) => {
+    const features = JSON.parse(`{"__proto__":{"defaultValue":${value}}}`);
+    const adapter = growthbook({ clientKey: "sdk-1", fetch: async () => response({ features }) });
+    const snapshot = await adapter.fetch({ userId: undefined });
+    expect(Object.hasOwn(snapshot, "__proto__")).toBe(true);
+    expect(snapshot["__proto__"]).toBe(value);
+  });
+
   it("an adapter rejects when the provider answers with an error status", async () => {
     const adapter = posthog({ apiKey: "k", fetch: async () => response({}, false) });
     await expect(adapter.fetch({ userId: undefined })).rejects.toThrow("503");
@@ -556,6 +592,31 @@ describe("routes", () => {
       expect(renderer!.toJSON()).toBe("own");
       expect(seen).toEqual([]);
       stop();
+    });
+
+    it("falls back without exposure for a prototype-named variant with no screen", async () => {
+      configureFlagRuntime({ storage: () => memory({ checkout: "constructor" }), userId: () => undefined });
+      registerFlagDeclaration({ checkout: ["constructor"] });
+      installFlags({ adapter: controlled(never).adapter });
+      const seen: string[] = [];
+      const stop = observeInstrumentation((event) => {
+        if (event.type === "exposure") seen.push(event.variant);
+      });
+      const options = withVariant({
+        variant: { experiment: "checkout", components: {} },
+        component: () => "own",
+      });
+      let renderer: ReturnType<typeof create> | undefined;
+      try {
+        await act(async () => {
+          renderer = create(createElement(options.component));
+        });
+        expect(renderer!.toJSON()).toBe("own");
+        expect(seen).toEqual([]);
+      } finally {
+        stop();
+        await act(async () => renderer?.unmount());
+      }
     });
 
     it("ignores a variant the declaration does not list", async () => {

@@ -59,6 +59,37 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
+  it.each(["resigned revocation", "stale revocation", "expired subscription", "still owned"])(
+    "respects store ownership during a verification outage: %s",
+    async (scenario) => {
+      vi.useFakeTimers();
+      const native = store();
+      const owned = { ...transaction, productId: scenario === "expired subscription" ? "pro_yearly" : "lifetime" };
+      native.set([owned]);
+      const verify = vi.fn(async () => true);
+      const client = createPurchases({ ...config, verify }, native.adapter);
+      try {
+        await client.ready;
+        expect(client.entitled("pro")).toBe(true);
+        verify.mockRejectedValue(new Error("backend offline"));
+        if (scenario !== "resigned revocation") vi.setSystemTime(Date.now() + 60 * 60 * 1000 + 1);
+        native.adapter.current = async () => [
+          scenario === "resigned revocation"
+            ? { ...owned, revoked: true, receipt: "resigned" }
+            : scenario === "stale revocation"
+              ? { ...owned, revoked: true }
+              : scenario === "expired subscription"
+                ? { ...owned, productId: "pro_yearly", expiresAt: Date.now() - 1 }
+                : owned,
+        ];
+        await expect(client.refresh()).rejects.toThrow("backend offline");
+        expect(client.entitled("pro")).toBe(scenario === "still owned");
+      } finally {
+        client.dispose();
+        vi.useRealTimers();
+      }
+    },
+  );
   it("does not consume background purchases with verification alone or buy without delivery", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);

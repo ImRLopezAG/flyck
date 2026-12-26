@@ -15,11 +15,13 @@ export interface UsePermission {
  */
 export function usePermission(name: PermissionName, initial: PermissionStatus = "undetermined"): UsePermission {
   const [status, setStatus] = useState<PermissionStatus>(initial);
+  const revision = useRef(0);
   const current = useRef(name);
   current.current = name;
   const refresh = useCallback(async () => {
+    const mine = ++revision.current;
     const next = await permissions.check(name).catch(() => undefined);
-    if (next !== undefined && current.current === name) setStatus(next);
+    if (next !== undefined && current.current === name && mine === revision.current) setStatus(next);
   }, [name]);
   useEffect(() => {
     void refresh();
@@ -30,8 +32,12 @@ export function usePermission(name: PermissionName, initial: PermissionStatus = 
     });
   }, [refresh]);
   const request = useCallback(async () => {
+    revision.current++;
     const next = await permissions.request(name);
-    if (current.current === name) setStatus(next);
+    if (current.current === name) {
+      revision.current++;
+      setStatus(next);
+    }
     return next;
   }, [name]);
   return { status, request };

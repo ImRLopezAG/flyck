@@ -13,21 +13,21 @@ const OWNER_KEY = "owner";
 
 /** The default of an on/off flag is its declared value, and an undeclared flag is off. */
 function defaultOf(declaration: FlagDeclaration, name: string): FlagValue {
-  const declared = declaration[name];
+  const declared = Object.hasOwn(declaration, name) ? declaration[name] : undefined;
   return typeof declared === "boolean" ? declared : false;
 }
 
 /** Keeps only values of the declared kind, so a provider cannot hand a screen an unknown variant. */
 function accepted(declaration: FlagDeclaration, name: string, value: unknown): value is FlagValue {
-  const declared = declaration[name];
+  const declared = Object.hasOwn(declaration, name) ? declaration[name] : undefined;
   if (declared === undefined) return typeof value === "boolean" || typeof value === "string";
   if (typeof declared === "boolean") return typeof value === "boolean";
   return typeof value === "string" && declared.includes(value);
 }
 
 function sanitize(declaration: FlagDeclaration, input: unknown): FlagSnapshot {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) return {};
-  const values: Record<string, FlagValue> = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return Object.create(null);
+  const values: Record<string, FlagValue> = Object.create(null);
   for (const [name, value] of Object.entries(input)) if (accepted(declaration, name, value)) values[name] = value;
   return values;
 }
@@ -91,7 +91,7 @@ export function createFlagStore(options: FlagStoreOptions) {
     owner = identity;
     generation += 1;
     inflight = undefined;
-    values = {};
+    values = Object.create(null);
     pinned.clear();
     exposed.clear();
     // The saved snapshot is the previous user's; never offer it to anyone at the next start.

@@ -84,7 +84,7 @@ export function growthbook(options: GrowthBookOptions): FlagsAdapter {
         attributes: { ...options.attributes, ...(userId === undefined ? {} : { id: userId }) },
       });
       const features = isRecord(body) && isRecord(body.features) ? body.features : {};
-      const values: Record<string, FlagValue> = {};
+      const values: Record<string, FlagValue> = Object.create(null);
       for (const [name, feature] of Object.entries(features)) {
         const value = isRecord(feature) ? feature.defaultValue : undefined;
         if (typeof value === "boolean" || typeof value === "string") values[name] = value;
