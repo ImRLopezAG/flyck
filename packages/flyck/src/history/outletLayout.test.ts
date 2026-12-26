@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { createRootRoute, createRoute } from "../router/route";
-import { createOutletTree } from "./outletHistory";
+import { createOutletTree, REDIRECT_STATE } from "./outletHistory";
 import { deriveOutletLayout, orderTabs } from "./outletLayout";
 
 /** `/` and `/settings` on the root stack, a `_tabs` layout with a `feed` tab and a `notes` stack tab. */
@@ -356,6 +356,194 @@ describe("blockers across the tabs screen", () => {
   });
 });
 
+describe("a pop held by a blocker while the tree changes under it", () => {
+  const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  /** `/` beneath the tabs, `/feed/1` in the feed tab and `/notes/7` in the focused notes tab. */
+  function openTabs() {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    for (const href of ["/feed/1", "/notes/7"]) {
+      tree.history().push(href);
+      commitTop(tree);
+    }
+    return tree;
+  }
+
+  /** Registers a blocker whose answers the test gives one at a time. */
+  function hold(tree: ReturnType<typeof createOutletTree>) {
+    const asked: string[] = [];
+    const answers: ((blocked: boolean) => void)[] = [];
+    const stop = tree.history().block({
+      blockerFn: ({ currentLocation, nextLocation }) => {
+        asked.push(`${currentLocation.href} > ${nextLocation.href}`);
+        return new Promise<boolean>((resolve) => answers.push(resolve));
+      },
+      enableBeforeUnload: false,
+    });
+    const answer = async (blocked: boolean) => {
+      answers.shift()!(blocked);
+      await flush();
+    };
+    return { asked, answer, stop };
+  }
+
+  it("a tab selected before the blocker is asked is the one it is asked about", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    tree.tabSelected("/_tabs/feed");
+    await flush();
+    expect(asked).toEqual(["/feed/1 > /feed"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+  });
+
+  it.each([
+    { name: "back", pop: (tree: ReturnType<typeof createOutletTree>) => tree.history().back() },
+    { name: "go(-1)", pop: (tree: ReturnType<typeof createOutletTree>) => tree.history().go(-1) },
+  ])("a tab selected while the blocker decides on $name makes it decide again", async ({ pop }) => {
+    for (const blocked of [true, false]) {
+      const tree = openTabs();
+      const { asked, answer } = hold(tree);
+      pop(tree);
+      await flush();
+      tree.tabSelected("/_tabs/feed");
+      await answer(false);
+      expect(asked).toEqual(["/notes/7 > /notes", "/feed/1 > /feed"]);
+      expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+      await answer(blocked);
+      expect(hrefs(tree, "/_tabs/feed")).toEqual(blocked ? ["/feed", "/feed/1"] : ["/feed"]);
+      expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+      expect(asked).toHaveLength(2);
+    }
+  });
+
+  it("a tab selected after the pop landed changes nothing about it", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    await answer(false);
+    tree.tabSelected("/_tabs/feed");
+    await flush();
+    expect(asked).toEqual(["/notes/7 > /notes"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+  });
+
+  it("leaving the tab and coming back before the answer asks once", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    tree.tabSelected("/_tabs/notes");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+  });
+
+  it("a tab selected between two blockers' answers makes both decide again", async () => {
+    const tree = openTabs();
+    const first = hold(tree);
+    const second = hold(tree);
+    tree.history().back();
+    await flush();
+    await first.answer(false);
+    tree.tabSelected("/_tabs/feed");
+    await second.answer(false);
+    await first.answer(false);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+    await second.answer(false);
+    expect(first.asked).toEqual(["/notes/7 > /notes", "/feed/1 > /feed"]);
+    expect(second.asked).toEqual(["/notes/7 > /notes", "/feed/1 > /feed"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed"]);
+  });
+
+  it("the newly selected tab's own blocker is asked, and one that left is not", async () => {
+    const tree = openTabs();
+    const notes = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    notes.stop();
+    const feed = hold(tree);
+    await notes.answer(false);
+    expect(notes.asked).toEqual(["/notes/7 > /notes"]);
+    expect(feed.asked).toEqual(["/feed/1 > /feed"]);
+    await feed.answer(true);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+  });
+
+  it("a back waiting behind another navigation asks the blockers of the tab selected meanwhile", async () => {
+    const tree = openTabs();
+    const notes = hold(tree);
+    tree.history().push("/notes/9");
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    notes.stop();
+    const feed = hold(tree);
+    await notes.answer(true);
+    expect(notes.asked).toEqual(["/notes/7 > /notes/9"]);
+    expect(feed.asked).toEqual(["/feed/1 > /feed"]);
+    await feed.answer(true);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+  });
+
+  it("two tab roots with the same screen beneath them are still different screens to leave", async () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    tree.history().push("/notes");
+    commitTop(tree);
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    expect(asked).toEqual(["/notes > /", "/feed > /"]);
+    await answer(true);
+    expect(hrefs(tree, "main")).toEqual(["/", "<tabs>"]);
+  });
+
+  it("a pop that has nowhere to go from the newly selected tab is dropped without asking", async () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes/7").options);
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+  });
+
+  it("a screen removed natively while the blocker decides makes it decide on the next one", async () => {
+    const tree = openTabs();
+    tree.history().push("/notes/8");
+    commitTop(tree);
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.nativePopped("/_tabs/notes", 1);
+    await answer(false);
+    expect(asked).toEqual(["/notes/8 > /notes/7", "/notes/7 > /notes"]);
+    await answer(true);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+  });
+
+  it("a push approved while another tab is selected asks once and lands where it said", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().push("/notes/9");
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/9"]);
+    expect(tree.history().location.href).toBe("/notes/9");
+  });
+});
+
 describe("letter case", () => {
   it("an href in other letter case resolves to the same outlet and presentation", () => {
     const { options } = deriveOutletLayout(appTree(), "/");
@@ -414,5 +602,90 @@ describe("letter case", () => {
     const tree = createOutletTree(deriveOutletLayout(routeTree, "/account/FEED").options);
     expect(hrefs(tree, feed.id)).toEqual(["/account/FEED"]);
     expect(tree.history().canGoBack()).toBe(false);
+  });
+
+  /** `feed` and `notes` tabs as the root navigator, beneath `prefix` when given. */
+  function rootTabs(initialHref: string, { caseSensitive = false, prefix = "", resetOnRedirect = false } = {}) {
+    const root = createRootRoute({ navigator: "tabs" });
+    const feed = createRoute({ getParentRoute: () => root, path: `${prefix}feed` });
+    const post = createRoute({ getParentRoute: () => feed, path: "$id" });
+    const notes = createRoute({ getParentRoute: () => root, path: `${prefix}notes` });
+    const routeTree = root.addChildren([feed.addChildren([post]), notes]);
+    const { options } = deriveOutletLayout(routeTree, initialHref, { caseSensitive });
+    return { tree: createOutletTree({ ...options, resetOnRedirect }), feed: feed.id, notes: notes.id };
+  }
+
+  it("returning to a tab root in other letter case keeps one entry and its native screen", () => {
+    const { tree, feed } = rootTabs("/FeEd");
+    const { nativeKey } = tree.snapshot().outlets[feed]![0]!;
+    tree.history().push("/notes");
+    tree.history().push("/feed");
+    expect(tree.snapshot().outlets[feed]).toMatchObject([{ href: "/feed", nativeKey }]);
+    expect(tree.history().location.href).toBe("/feed");
+    expect(tree.history().canGoBack()).toBe(false);
+  });
+
+  it("going to a tab root in other letter case from its detail pops back to the root", () => {
+    const { tree, feed } = rootTabs("/feed");
+    tree.history().push("/feed/2");
+    commitTop(tree);
+    tree.history().push("/FEED");
+    expect(hrefs(tree, feed)).toEqual(["/FEED"]);
+  });
+
+  it.each(["/FEED?filter=new", "/FEED#latest", "/feed?filter=new"])("%s stays apart from the tab root", (href) => {
+    const { tree, feed } = rootTabs("/feed");
+    tree.history().push("/notes");
+    tree.history().push(href);
+    expect(hrefs(tree, feed)).toEqual(["/feed", href]);
+  });
+
+  it("a root showing a search is not the root in other letter case", () => {
+    const { tree, feed } = rootTabs("/feed");
+    tree.history().replace("/feed?filter=new");
+    commitTop(tree);
+    tree.history().push("/FEED");
+    expect(hrefs(tree, feed)).toEqual(["/feed?filter=new", "/FEED"]);
+  });
+
+  it("with caseSensitive, a tab root in other letter case is another entry", () => {
+    const { tree, feed } = rootTabs("/feed", { caseSensitive: true });
+    tree.history().push("/notes");
+    tree.history().push("/FeEd");
+    expect(hrefs(tree, feed)).toEqual(["/feed", "/FeEd"]);
+    expect(tree.history().canGoBack()).toBe(true);
+  });
+
+  it.each([
+    { caseSensitive: false, stack: ["/feed"] },
+    { caseSensitive: true, stack: ["/FeEd", "/feed"] },
+  ])("a redirect to a tab root compares it with caseSensitive=$caseSensitive", ({ caseSensitive, stack }) => {
+    const { tree, feed } = rootTabs("/feed", { caseSensitive, resetOnRedirect: true });
+    tree.history().replace("/FeEd");
+    commitTop(tree);
+    tree.history().replace("/feed", { [REDIRECT_STATE]: true } as never);
+    expect(hrefs(tree, feed)).toEqual(stack);
+  });
+
+  it("a launch keeps the native screen of a root in other letter case", () => {
+    const { tree, feed } = rootTabs("/FEED");
+    const { nativeKey } = tree.snapshot().outlets[feed]![0]!;
+    tree.launch("/feed/2", {});
+    expect(tree.snapshot().outlets[feed]).toMatchObject([{ nativeKey }, { href: "/feed/2" }]);
+  });
+
+  it("a tab whose root has a parameter keeps its stack when only fixed text changes case", () => {
+    const { tree, feed } = rootTabs("/S/demo/FEED", { prefix: "s/$space/" });
+    const { nativeKey } = tree.snapshot().outlets[feed]![0]!;
+    tree.history().push("/s/demo/feed/2");
+    commitTop(tree);
+    expect(tree.snapshot().outlets[feed]).toMatchObject([{ nativeKey }, { href: "/s/demo/feed/2" }]);
+    // Switching tabs keeps the feed's screens.
+    tree.history().push("/s/demo/notes");
+    expect(tree.snapshot().outlets[feed]).toMatchObject([{ nativeKey }, { href: "/s/demo/feed/2" }]);
+    // A parameter's value keeps its case, so another value starts the tab over.
+    tree.history().push("/s/DEMO/feed");
+    expect(hrefs(tree, feed)).toEqual(["/s/DEMO/feed"]);
+    expect(tree.snapshot().outlets[feed]![0]!.nativeKey).not.toBe(nativeKey);
   });
 });

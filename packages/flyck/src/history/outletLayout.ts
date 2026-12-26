@@ -245,8 +245,9 @@ export function deriveOutletLayout(
     const names = Object.keys(expected);
     return names.length === Object.keys(actual).length && names.every((name) => expected[name] === actual[name]);
   };
-  // Derived roots have no search or hash. A launch carrying either still has its own entry.
-  const matchesTabRoot = (tab: OutletDefinition, href: string) => href === pathOf(href) && isTabRoot(tab, href);
+  // An href with a search or hash has its own entry, and so has a first screen that carries one.
+  const matchesTabRoot = (tab: OutletDefinition, href: string) =>
+    href === pathOf(href) && tab.root === pathOf(tab.root) && isTabRoot(tab, href);
 
   function resolve(href: string) {
     const pathname = pathOf(href)!;
