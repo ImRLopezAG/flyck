@@ -43,6 +43,8 @@ export interface OutletTreeOptions {
   tabs: OutletDefinition[];
   /** Whether an href shows the same screen as a tab's root href, such as in other letter case. */
   matchesTabRoot?: (tab: OutletDefinition, href: string) => boolean;
+  /** Whether two pathnames match the same route and parameters in other letter case. */
+  matchesPath?: (a: string, b: string) => boolean;
   /** Initial destination when tabs form the root navigator. */
   initialTabHref?: string;
   /** Named slots, each with its own stack that is always visible. */
@@ -165,9 +167,16 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const outlets: Record<string, OutletEntry[]> = {};
   for (const outlet of options.slots ?? []) outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
   let focused = options.tabs[0]?.id ?? rootId!;
+  const samePath = (a: string, b: string) => a === b || options.matchesPath?.(a, b) === true;
+  function sameHref(a: string, b: string) {
+    if (a === b) return true;
+    const from = pathOf(a)!;
+    const to = pathOf(b)!;
+    return a.slice(from.length) === b.slice(to.length) && samePath(from, to);
+  }
   /** Whether `href` shows the same screen as an outlet's first screen, whose href is `first`. */
   const showsFirst = (id: string, first: string, href: string) =>
-    first === href || (tabIds.has(id) && options.matchesTabRoot?.({ id, root: first }, href) === true);
+    sameHref(first, href) || (tabIds.has(id) && options.matchesTabRoot?.({ id, root: first }, href) === true);
   /**
    * The launch target's history key, the screens that go beneath it once it commits, and the
    * screen kept beneath it so back has somewhere to go, which a redirect takes away again.
@@ -196,7 +205,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     /** The screens beneath a target, reusing the root stack's first screen where it is one of them. */
     const beneath = () =>
       resolved.ancestors.map((ancestor) =>
-        rootFirst !== undefined && rootFirst.host !== true && rootFirst.href === ancestor
+        rootFirst !== undefined && rootFirst.host !== true && sameHref(rootFirst.href, ancestor)
           ? rootFirst
           : createEntry(ancestor, {}, "committed"),
       );
@@ -233,7 +242,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       outlets[rootId] = [host()];
       return seedTab();
     }
-    if (rootFirst !== undefined && rootFirst.href === href && rootFirst.host !== true) {
+    if (rootFirst !== undefined && rootFirst.host !== true && sameHref(rootFirst.href, href)) {
       outlets[rootId] = [asFirst(rootFirst)];
       return { target: outlets[rootId][0]! };
     }
@@ -325,7 +334,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const stack = stackOf(outlet);
     dropPending(stack);
     const existing = stack.findIndex((entry, index) =>
-      index === 0 ? showsFirst(outlet, entry.href, href) : entry.href === href,
+      index === 0 ? showsFirst(outlet, entry.href, href) : sameHref(entry.href, href),
     );
     if (existing !== -1) {
       stack.splice(existing + 1);
@@ -336,13 +345,12 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     if (crossOutlet) {
       let keep = 0;
       for (const [index, entry] of stack.entries()) {
-        if (index === 0 || ancestors.includes(entry.href)) keep = index + 1;
+        if (index === 0 || ancestors.some((ancestor) => sameHref(entry.href, ancestor))) keep = index + 1;
         else break;
       }
       stack.splice(keep);
-      const present = new Set(stack.map((entry) => entry.href));
       for (const ancestor of ancestors) {
-        if (!present.has(ancestor)) stack.push(createEntry(ancestor, {}, "committed"));
+        if (!stack.some((entry) => sameHref(entry.href, ancestor))) stack.push(createEntry(ancestor, {}, "committed"));
       }
     }
     const entry = createEntry(href, state, "pending");
@@ -458,7 +466,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         const stack = stackOf(outletOf(view));
         const current = stack[stack.length - 1]!;
         const replacement = createEntry(href, state, "pending");
-        if (pathOf(current.href) === pathOf(href)) {
+        if (
+          view === undefined ? samePath(pathOf(current.href)!, pathOf(href)!) : pathOf(current.href) === pathOf(href)
+        ) {
           replacement.nativeKey = current.nativeKey;
           replacement.status = current.status;
           replacement.matches = current.matches;
@@ -646,8 +656,8 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       const stack = stackOf(pending.outlet);
       const index = stack.findIndex((entry) => entry.state.__TSR_key === historyKey);
       if (index === -1) return;
-      const present = new Set(stack.slice(0, index).map((entry) => entry.href));
-      const missing = pending.ancestors.filter((ancestor) => !present.has(ancestor));
+      const present = stack.slice(0, index);
+      const missing = pending.ancestors.filter((ancestor) => !present.some((entry) => sameHref(entry.href, ancestor)));
       if (missing.length === 0) return;
       // In route order, after the screens already beneath that come before them.
       stack.splice(index, 0, ...missing.map((ancestor) => createEntry(ancestor, {}, "committed")));

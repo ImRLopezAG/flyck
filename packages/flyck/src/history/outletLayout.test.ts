@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vite-plus/test";
+import { parseHref } from "@tanstack/history";
+import type { AnyRoute } from "@tanstack/router-core";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { createRouter } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
 import { createOutletTree, REDIRECT_STATE } from "./outletHistory";
 import { deriveOutletLayout, orderTabs } from "./outletLayout";
@@ -29,6 +32,16 @@ const hrefs = (tree: ReturnType<typeof createOutletTree>, outlet: string) =>
 
 function commitTop(tree: ReturnType<typeof createOutletTree>) {
   tree.commit(tree.history().location.state.__TSR_key!, []);
+}
+
+function matchHref(routeTree: AnyRoute, caseSensitive = false) {
+  const router = createRouter({
+    routeTree,
+    caseSensitive,
+    outlets: { root: { id: "main", root: "/" }, tabs: [], resolve: () => ({ outlet: "main", ancestors: [] }) },
+  });
+  onTestFinished(() => router.disconnect());
+  return (href: string) => router.getMatchedRoutes(router.parseLocation(parseHref(href, undefined)).pathname);
 }
 
 describe("tab order", () => {
@@ -213,6 +226,165 @@ describe("outlet layout from the route tree", () => {
 });
 
 describe("independent tabs layouts", () => {
+  it.each([
+    { name: "required prefixes", tabs: ["$id", "pre{$x}"], hrefs: ["/preX", "/other"] },
+    { name: "optional prefixes", tabs: ["{-$y}", "pre{-$x}"], hrefs: ["/preX", "/other"] },
+    { name: "required suffixes", tabs: ["$id", "{$x}.txt"], hrefs: ["/name.txt", "/other"] },
+    { name: "an empty splat", tabs: ["a", "a/$"], hrefs: ["/a", "/a/two/parts"] },
+    { name: "optional segment placement", tabs: ["{-$before}/a", "a/{-$after}"], hrefs: ["/a", "/a/x", "/x/a"] },
+    { name: "splat affixes", tabs: ["pre{$}", "$"], hrefs: ["/a", "/preX", "/preX/a"] },
+    { name: "encoded static text", tabs: ["a/b", "$x/$y", "b"], hrefs: ["/a/b", "/%61/B", "/%61/b", "/b"] },
+    { name: "static and parameter siblings", tabs: ["$id", "news"], hrefs: ["/news", "/NEWS", "/other"] },
+    { name: "an optional middle segment", tabs: ["a/{-$x}/b", "$x/$y"], hrefs: ["/a/b", "/a/x/b"] },
+  ])("chooses the router's outlet for $name", ({ tabs, hrefs }) => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const routeTree = root.addChildren(tabs.map((path) => createRoute({ getParentRoute: () => root, path })));
+    const { options } = deriveOutletLayout(routeTree, hrefs[0]!);
+    const match = matchHref(routeTree);
+
+    for (const href of hrefs) {
+      const [, , route] = match(href);
+      expect(route, href).toBeDefined();
+      expect(options.resolve(href).outlet, href).toBe(route?.id);
+    }
+  });
+
+  it("uses the same basepath for matching as the app router", () => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const literal = createRoute({ getParentRoute: () => root, path: "a/b" });
+    const dynamic = createRoute({ getParentRoute: () => root, path: "$x/$y" });
+    const tab = createRoute({ getParentRoute: () => root, path: "b" });
+    const routeTree = root.addChildren([literal, dynamic, tab]);
+    const router = createRouter({ routeTree, initialHref: "/app/b", basepath: "/app" });
+    onTestFinished(() => router.disconnect());
+    for (const href of ["/app/b", "/APP/b", "/app/%61/B", "/app/one/two", "/b"]) {
+      const location = router.parseLocation(parseHref(href, undefined));
+      const route = router.getMatchedRoutes(location.pathname)[2];
+      expect(route).toBeDefined();
+      router.history.push(href);
+      expect(router.outlets.snapshot().focused, href).toBe(route?.id);
+      router.outlets.commit(router.history.location.state.__TSR_key!, []);
+    }
+  });
+
+  it("keeps the basepath in seeded tab roots and deep-link ancestors", () => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const feed = createRoute({ getParentRoute: () => root, path: "feed" });
+    const detail = createRoute({ getParentRoute: () => feed, path: "$id" });
+    const edit = createRoute({ getParentRoute: () => feed, path: "$id/edit" });
+    const notes = createRoute({ getParentRoute: () => root, path: "notes" });
+    const routeTree = root.addChildren([feed.addChildren([detail, edit]), notes]);
+    const router = createRouter({ routeTree, initialHref: "/app/feed", basepath: "/app" });
+    onTestFinished(() => router.disconnect());
+    expect(hrefs(router.outlets, notes.id)).toEqual(["/app/notes"]);
+    router.history.push("/app/notes");
+    expect(router.outlets.snapshot().focused).toBe(notes.id);
+    router.outlets.commit(router.history.location.state.__TSR_key!, []);
+    router.history.push("/app/feed/42/edit");
+    expect(hrefs(router.outlets, feed.id)).toEqual(["/app/feed", "/app/feed/42", "/app/feed/42/edit"]);
+  });
+
+  it("matches rewritten incoming URLs using the app's basepath", () => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const dynamic = createRoute({ getParentRoute: () => root, path: "$x/$y" });
+    const inbox = createRoute({ getParentRoute: () => root, path: "inbox" });
+    const router = createRouter({
+      routeTree: root.addChildren([dynamic, inbox]),
+      basepath: "/app",
+      rewrite: {
+        input: ({ url }) => {
+          url.pathname = url.pathname === "/alias" ? "/app/inbox" : "/app/unknown/path";
+          return url;
+        },
+      },
+    });
+    onTestFinished(() => router.disconnect());
+    const href = router.resolveIncomingUrl("/alias")!;
+    const parsed = router.parseLocation(parseHref(href, undefined));
+    expect(router.getMatchedRoutes(parsed.pathname)[2]?.id).toBe(inbox.id);
+    router.history.push(href);
+    expect(router.outlets.snapshot().focused).toBe(inbox.id);
+  });
+
+  it("keeps the incoming encoding in ancestors of a deep link", () => {
+    const root = createRootRoute();
+    const detail = createRoute({ getParentRoute: () => root, path: "files/$name" });
+    const edit = createRoute({ getParentRoute: () => root, path: "files/$name/edit" });
+    const routeTree = root.addChildren([detail, edit]);
+    const { options } = deriveOutletLayout(routeTree, "/");
+    expect(options.resolve("/files/%61%20b%2Fc/edit").ancestors).toEqual(["/files/%61%20b%2Fc"]);
+  });
+
+  it("does not populate the global server cache when discovering outlets", () => {
+    vi.stubGlobal("__TSR_CACHE__", undefined);
+    try {
+      deriveOutletLayout(appTree(), "/");
+      expect(globalThis.__TSR_CACHE__ === undefined).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sends a path with segments left over past a modal or a tab screen to the root stack, not that modal or tab", () => {
+    const { options } = deriveOutletLayout(appTree(), "/");
+    for (const href of ["/notes/compose/bad", "/notes/one/bad", "/feed/one/bad"]) {
+      expect(options.resolve!(href), href).toMatchObject({ outlet: "main", modal: false, tab: undefined });
+    }
+    expect(options.resolve!("/notes/compose")).toMatchObject({ modal: true, tab: "/_tabs/notes" });
+    expect(options.resolve!("/notes/one")).toMatchObject({ outlet: "/_tabs/notes", modal: false });
+  });
+
+  it("does not throw on malformed percent escapes during outlet discovery", () => {
+    const { options } = deriveOutletLayout(appTree(), "/notes/%E0%A4");
+    expect(options.resolve("/notes/%zz").outlet).toBe("main");
+  });
+
+  it("matches the router across pathless layouts, index routes and per-route case settings", () => {
+    const root = createRootRoute();
+    const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" });
+    const folder = createRoute({ getParentRoute: () => tabs, path: "Folder/{-$lang}", caseSensitive: true });
+    const layout = createRoute({ getParentRoute: () => folder, id: "_layout" });
+    const index = createRoute({ getParentRoute: () => layout, path: "/", presentation: "modal" });
+    const detail = createRoute({ getParentRoute: () => layout, path: "Item", caseSensitive: false });
+    const fallback = createRoute({ getParentRoute: () => tabs, path: "$" });
+    const routeTree = root.addChildren([
+      tabs.addChildren([folder.addChildren([layout.addChildren([index, detail])]), fallback]),
+    ]);
+    const { options } = deriveOutletLayout(routeTree, "/Folder");
+    const match = matchHref(routeTree);
+
+    for (const href of ["/Folder", "/Folder/es", "/Folder/ITEM", "/Folder/es/ITEM", "/folder/es/ITEM"]) {
+      const [branch, , route] = match(href);
+      const modal = route?.options.presentation === "modal";
+      expect(options.resolve(href), href).toMatchObject({
+        outlet: modal ? "main" : branch[2]?.id,
+        tab: modal ? branch[2]?.id : undefined,
+        modal,
+      });
+    }
+  });
+
+  it("prefers a static match in an earlier segment over a static match after an optional locale", () => {
+    const root = createRootRoute();
+    const tabs = createRoute({ getParentRoute: () => root, path: "{-$locale}", navigator: "tabs" });
+    const feed = createRoute({ getParentRoute: () => tabs, path: "feed/{-$x}" });
+    const notes = createRoute({ getParentRoute: () => tabs, path: "notes" });
+    const routeTree = root.addChildren([tabs.addChildren([feed, notes])]);
+    const match = matchHref(routeTree);
+    const { options } = deriveOutletLayout(routeTree, "/feed/notes");
+
+    for (const [href, tab] of [
+      ["/feed/notes", feed],
+      ["/es/feed/notes", feed],
+      ["/feed", feed],
+      ["/es/notes", notes],
+      ["/notes", notes],
+    ] as const) {
+      expect(match(href)[2]?.id).toBe(tab.id);
+      expect(options.resolve(href).outlet).toBe(tab.id);
+    }
+  });
+
   it.each(["", "/es"])("resolves optional locale %s and orders each layout independently", (locale) => {
     const root = createRootRoute();
     const publicTabs = createRoute({ getParentRoute: () => root, id: "_public", navigator: "tabs" });
@@ -605,6 +777,116 @@ describe("a pop held by a blocker while the tree changes under it", () => {
 });
 
 describe("letter case", () => {
+  it("keeps separate entries for encoded paths whose matched parameters differ by case", () => {
+    const root = createRootRoute();
+    const literal = createRoute({ getParentRoute: () => root, path: "a/b" });
+    const dynamic = createRoute({ getParentRoute: () => root, path: "$x/$y" });
+    const routeTree = root.addChildren([literal, dynamic]);
+    const tree = createOutletTree(deriveOutletLayout(routeTree, "/").options);
+    const match = matchHref(routeTree);
+    const upper = "/%63/%42";
+    const lower = "/%63/%62";
+    expect(match(upper)[2]?.id).toBe(dynamic.id);
+    expect(match(lower)[2]?.id).toBe(dynamic.id);
+    expect(match(upper)[1]).toMatchObject({ y: "B" });
+    expect(match(lower)[1]).toMatchObject({ y: "b" });
+
+    tree.history().push(upper);
+    commitTop(tree);
+    tree.history().push(lower);
+    expect(hrefs(tree, "main")).toEqual(["/", upper, lower]);
+  });
+
+  it("reuses the stack entry for encoded static text in other letter case", () => {
+    const root = createRootRoute();
+    const literal = createRoute({ getParentRoute: () => root, path: "a/b" });
+    const dynamic = createRoute({ getParentRoute: () => root, path: "$x/$y" });
+    const routeTree = root.addChildren([literal, dynamic]);
+    const tree = createOutletTree(deriveOutletLayout(routeTree, "/").options);
+    const match = matchHref(routeTree);
+    const upper = "/%61/B";
+    const lower = "/a/b";
+    expect(match(upper)[2]?.id).toBe(literal.id);
+    expect(match(lower)[2]?.id).toBe(literal.id);
+
+    tree.history().push(upper);
+    commitTop(tree);
+    const { nativeKey } = tree.snapshot().outlets.main!.at(-1)!;
+    tree.history().push(lower);
+    expect(hrefs(tree, "main")).toEqual(["/", lower]);
+    expect(tree.snapshot().outlets.main!.at(-1)!.nativeKey).toBe(nativeKey);
+  });
+
+  it("reuses a dynamic tab root when the router decodes the same parameter value", () => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const team = createRoute({ getParentRoute: () => root, path: "team/$name" });
+    const routeTree = root.addChildren([team]);
+    const encoded = "/team/%41";
+    const decoded = "/team/A";
+    const tree = createOutletTree(deriveOutletLayout(routeTree, encoded).options);
+    const match = matchHref(routeTree);
+    expect(match(encoded)[1]).toEqual(match(decoded)[1]);
+    expect(hrefs(tree, team.id)).toEqual([encoded]);
+  });
+
+  it.each([false, true])("compares root stack entries with router caseSensitive=%s", (caseSensitive) => {
+    const routeTree = appTree();
+    const match = matchHref(routeTree, caseSensitive);
+    const tree = createOutletTree(deriveOutletLayout(routeTree, "/", { caseSensitive }).options);
+    const history = tree.history();
+    history.push("/settings");
+    commitTop(tree);
+    const { nativeKey } = tree.snapshot().outlets.main!.at(-1)!;
+    history.push("/SETTINGS");
+    expect(match("/SETTINGS")[2]?.id).toBe(caseSensitive ? undefined : "/settings");
+    expect(hrefs(tree, "main")).toEqual(caseSensitive ? ["/", "/settings", "/SETTINGS"] : ["/", "/SETTINGS"]);
+    if (!caseSensitive) expect(tree.snapshot().outlets.main!.at(-1)!.nativeKey).toBe(nativeKey);
+  });
+
+  it("compares static text in tab details but preserves parameter case, search, and hash", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    const history = tree.history();
+    for (const href of [
+      "/feed/Item?sort=new#top",
+      "/feed/item?sort=new#top",
+      "/FEED/Item?sort=old#top",
+      "/feed/Item?sort=new#bottom",
+    ]) {
+      history.push(href);
+      commitTop(tree);
+    }
+    expect(hrefs(tree, "/_tabs/feed")).toEqual([
+      "/feed",
+      "/feed/Item?sort=new#top",
+      "/feed/item?sort=new#top",
+      "/FEED/Item?sort=old#top",
+      "/feed/Item?sort=new#bottom",
+    ]);
+    history.push("/FEED/Item?sort=new#top");
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/FEED/Item?sort=new#top"]);
+  });
+
+  it("uses each route's case setting for a detail's static text and parameter affixes", () => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const feed = createRoute({ getParentRoute: () => root, path: "feed" });
+    const post = createRoute({ getParentRoute: () => feed, path: "Item-{$id}", caseSensitive: false });
+    const notes = createRoute({ getParentRoute: () => root, path: "notes" });
+    const routeTree = root.addChildren([feed.addChildren([post]), notes]);
+    const match = matchHref(routeTree, true);
+    const tree = createOutletTree(deriveOutletLayout(routeTree, "/feed", { caseSensitive: true }).options);
+    const history = tree.history();
+    for (const href of ["/feed/Item-Alpha", "/feed/item-alpha"]) {
+      expect(match(href)[2]?.id).toBe(post.id);
+      history.push(href);
+      commitTop(tree);
+    }
+    history.push("/feed/ITEM-Alpha");
+    expect(hrefs(tree, feed.id)).toEqual(["/feed", "/feed/ITEM-Alpha"]);
+    expect(match("/FEED/ITEM-Alpha")[2]?.id).toBeUndefined();
+    history.push("/FEED/ITEM-Alpha");
+    expect(hrefs(tree, feed.id)).toEqual(["/feed", "/feed/ITEM-Alpha", "/FEED/ITEM-Alpha"]);
+  });
+
   it("an href in other letter case resolves to the same outlet and presentation", () => {
     const { options } = deriveOutletLayout(appTree(), "/");
     expect(options.resolve("/NOTES/7")).toEqual(options.resolve("/notes/7"));

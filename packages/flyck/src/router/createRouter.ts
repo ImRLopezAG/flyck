@@ -38,7 +38,7 @@ import {
   type NavigationStateStore,
   type RestoreStateOptions,
 } from "../restore/snapshot";
-import { deriveOutletLayout, type NavigatorInfo } from "../history/outletLayout";
+import { deriveOutletLayout, type NavigatorInfo, type OutletRouterOptions } from "../history/outletLayout";
 import type { NativeLayout } from "../native/reconciler";
 import { connectFocus, focusedEntries } from "../native/events";
 import { connectPending } from "../native/pending";
@@ -155,15 +155,16 @@ const MAIN_WINDOW = "main";
 /** What the root native container shows when the outlets were not derived from the route tree. */
 const singleStack: NativeLayout = { kind: "stack", outlet: "main" };
 
-function resolveOutlets(options: FlyckOptions<AnyRoute, TrailingSlashOption, boolean, Record<string, any>>) {
+function resolveOutlets(
+  options: Pick<FlyckOptions<AnyRoute>, "outlets" | "navigationFixes" | "initialHref">,
+  routerOptions: OutletRouterOptions,
+) {
   const given = options.outlets;
   if (given !== undefined && "history" in given) return { tree: given };
   const resetOnRedirect = options.navigationFixes === true;
   const buildDeepLinkStack = resetOnRedirect; // followups
   if (given !== undefined) return { tree: createOutletTree({ resetOnRedirect, buildDeepLinkStack, ...given }) };
-  const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/", {
-    caseSensitive: options.caseSensitive,
-  });
+  const derived = deriveOutletLayout(routerOptions.routeTree!, options.initialHref ?? "/", routerOptions);
   return {
     tree: createOutletTree({ ...derived.options, resetOnRedirect, buildDeepLinkStack }),
     layout: derived.layout,
@@ -226,8 +227,6 @@ export class Router<
   readonly #rewriteInput: ((options: { url: URL }) => URL | string | undefined) | undefined;
 
   constructor(options: FlyckOptions<TRouteTree, TTrailingSlashOption, TDefaultStructuralSharingOption, TDehydrated>) {
-    const resolved = resolveOutlets(options as never);
-    const outlets = resolved.tree;
     const {
       outlets: _outlets,
       slot,
@@ -241,17 +240,21 @@ export class Router<
       warmRoutes,
       ...routerOptions
     } = options;
+    const coreOptions = {
+      defaultPendingComponent: DefaultPending,
+      defaultErrorComponent: DefaultError,
+      defaultNotFoundComponent: DefaultNotFound,
+      ...routerOptions,
+      // Nitro UI has no document or window.origin, but the app still navigates as a client.
+      isServer: false,
+      origin: APP_ORIGIN,
+    };
+    const resolved = resolveOutlets(options, coreOptions as never);
+    const outlets = resolved.tree;
     super(
       {
-        defaultPendingComponent: DefaultPending,
-        defaultErrorComponent: DefaultError,
-        defaultNotFoundComponent: DefaultNotFound,
-        ...routerOptions,
+        ...coreOptions,
         history: outlets.history(slot === undefined ? undefined : { slot }),
-        // Without a document router-core assumes a server, where `navigate` does nothing,
-        // and without an origin it reads `window.origin`.
-        isServer: false,
-        origin: APP_ORIGIN,
       } as never,
       storeConfig,
     );
