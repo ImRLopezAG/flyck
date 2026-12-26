@@ -173,3 +173,19 @@ describe("incoming shares", () => {
     expect(native.listener).toBeUndefined();
   });
 });
+
+it("delivers incoming shares to independent subscriptions until each stops", () => {
+  const sample: IncomingShare = { id: "a", text: "hello", files: [], mimeTypes: [] };
+  const seen: string[] = [];
+  const listener = (share: IncomingShare) => seen.push(share.id);
+  const first = onIncomingShare(listener);
+  const second = onIncomingShare(listener);
+  native.listener?.(sample);
+  expect(seen).toEqual(["a", "a"]);
+  first();
+  first();
+  native.listener?.(sample);
+  expect(seen).toEqual(["a", "a", "a"]);
+  second();
+  expect(native.listener).toBeUndefined();
+});

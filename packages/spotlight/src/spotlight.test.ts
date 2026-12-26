@@ -25,7 +25,7 @@ const native = {
 // Unit tests run without Nitro's native runtime.
 vi.mock("./native", () => ({ nativeSearchIndex: () => (native.available ? native : undefined) }));
 import { createRootRoute, createRoute, createRouter } from "flyck";
-import { forgetIndexed } from "./connect";
+import { forgetIndexed, indexEntries } from "./connect";
 import { toEntry } from "./entry";
 import { spotlight } from "./index";
 
@@ -246,4 +246,43 @@ describe("toEntry", () => {
     expect(entry.keywords).toEqual(["ok"]);
     expect(entry.expiresAt).toBe(2_000_000_000_000);
   });
+});
+
+it("makes duplicate indexing callers await the same failure and allows retry", async () => {
+  let fail!: (error: Error) => void;
+  const index = vi.spyOn(native, "index").mockImplementationOnce(
+    () =>
+      new Promise<void>((_, reject) => {
+        fail = reject;
+      }),
+  );
+  const entry = { href: "/pending", title: "Pending", keywords: [] };
+  const first = indexEntries([entry]);
+  const second = indexEntries([entry]);
+  const results = Promise.allSettled([first, second]);
+  fail(new Error("native write"));
+  expect((await results).map((result) => result.status)).toEqual(["rejected", "rejected"]);
+  await indexEntries([entry]);
+  expect(native.entries.get(entry.href)).toEqual(entry);
+  expect(index).toHaveBeenCalledTimes(2);
+  index.mockRestore();
+});
+
+it("keeps a newer signature cached when an older write fails", async () => {
+  let fail!: (error: Error) => void;
+  const index = vi.spyOn(native, "index").mockImplementationOnce(
+    () =>
+      new Promise<void>((_, reject) => {
+        fail = reject;
+      }),
+  );
+  const old = indexEntries([{ href: "/pending", title: "Old", keywords: [] }]);
+  const rejected = expect(old).rejects.toThrow("old write");
+  const newer = { href: "/pending", title: "New", keywords: [] };
+  await indexEntries([newer]);
+  fail(new Error("old write"));
+  await rejected;
+  await indexEntries([newer]);
+  expect(index).toHaveBeenCalledTimes(2);
+  index.mockRestore();
 });

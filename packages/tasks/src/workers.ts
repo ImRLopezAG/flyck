@@ -23,9 +23,9 @@ export type WorkerErrorCode =
   | "timeout"
   /** The worker was terminated, by `terminate()` or because its engine died. */
   | "terminated"
-  /** The job's input or output was not plain data. */
+  /** The job's input was not plain data, or its native result envelope was not JSON. */
   | "invalid-message"
-  /** The worker's source or the job handler threw. */
+  /** The worker's source, job handler or output JSON serialization threw. */
   | "failed";
 
 export class WorkerError extends Error {

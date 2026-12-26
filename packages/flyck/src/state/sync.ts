@@ -439,6 +439,8 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
   // Query's retryer may still emit updates after a removal. Only a late success
   // can affect the durable queue then. A late error must never resurrect a cancellation.
   const removed = new WeakSet<MutationLike>();
+  // Removed from the cache while its retryer still runs: still cancellable by offlineMutationId.
+  const detached = new Map<string, MutationLike>();
   const stopCache = cache.subscribe((event) => {
     if (event.type !== "added" && event.type !== "removed" && event.type !== "updated") return;
     const mutation = event.mutation;
@@ -452,12 +454,19 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
       if (cancelled.has(mutation)) {
         const owner = outstandingId(mutation);
         if (owner !== undefined) outstanding.delete(owner);
+      } else if (durable && typeof id === "string" && mutation.state.status === "pending") {
+        detached.set(id, mutation);
       }
     } else if (event.type === "updated" && event.action?.type === "success") {
+      if (typeof id === "string" && detached.get(id) === mutation) detached.delete(id);
       if (durable && !cancelled.has(mutation) && typeof id === "string") outstanding.delete(id);
       if (isOfflineMutation(mutation)) source.update({ lastSyncedAt: Date.now() });
     } else {
-      if (removed.has(mutation) || cancelled.has(mutation)) return;
+      if (removed.has(mutation) || cancelled.has(mutation)) {
+        if (typeof id === "string" && detached.get(id) === mutation && mutation.state.status !== "pending")
+          detached.delete(id);
+        return;
+      }
       if (durable) track(mutation);
     }
     if (holding) return;
@@ -533,9 +542,12 @@ function connect(client: OfflineQueryClient, store: MutationStorage): () => void
             if (id !== undefined) byId.set(id, candidate);
           }
         }
-        const mutation = typeof each === "string" ? byId?.get(each) : each;
-        // Gone from the cache: only the stored entry is left to forget.
-        if (typeof each === "string") outstanding.delete(each);
+        const mutation = typeof each === "string" ? (byId?.get(each) ?? detached.get(each)) : each;
+        // Gone from the cache: forget its stored entry and stop any retryer still running.
+        if (typeof each === "string") {
+          outstanding.delete(each);
+          detached.delete(each);
+        }
         if (mutation === undefined) continue;
         cancelled.add(mutation);
         (cache as MutationCacheLike & { remove(mutation: unknown): void }).remove(mutation);

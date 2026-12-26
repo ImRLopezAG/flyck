@@ -5,7 +5,7 @@ import { toEntry, type RouteIndex, type SearchableInfo } from "./entry";
 import { nativeSearchIndex } from "./native";
 
 /** Each indexed href's last entry, so a page visited again unchanged is not sent to the system twice. */
-const sent = new Map<string, string>();
+const sent = new Map<string, { signature: string; done: Promise<void> }>();
 
 /** Forgets what was indexed, so the next visit sends the entry again. No hrefs forgets all. */
 export function forgetIndexed(hrefs?: readonly string[]) {
@@ -17,17 +17,30 @@ export function forgetIndexed(hrefs?: readonly string[]) {
 export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro").SearchEntry[]) {
   const native = nativeSearchIndex({ quiet: true });
   if (native === undefined) return Promise.resolve();
+  const waiting: Promise<void>[] = [];
+  const selected = new Set<string>();
   const fresh = entries.filter((entry) => {
     const signature = JSON.stringify(entry);
-    if (sent.get(entry.href) === signature) return false;
-    sent.set(entry.href, signature);
+    const previous = sent.get(entry.href);
+    if (previous?.signature === signature) {
+      waiting.push(previous.done);
+      return false;
+    }
+    if (selected.has(signature)) return false;
+    selected.add(signature);
     return true;
   });
-  if (fresh.length === 0) return Promise.resolve();
-  return native.index([...fresh]).catch((error: unknown) => {
-    for (const entry of fresh) sent.delete(entry.href);
-    throw error;
-  });
+  if (fresh.length > 0) {
+    const done = native.index([...fresh]).catch((error: unknown) => {
+      for (const entry of fresh) {
+        if (sent.get(entry.href)?.done === done) sent.delete(entry.href);
+      }
+      throw error;
+    });
+    for (const entry of fresh) sent.set(entry.href, { signature: JSON.stringify(entry), done });
+    waiting.push(done);
+  }
+  return Promise.all(waiting).then(() => {});
 }
 
 function warn(error: unknown) {

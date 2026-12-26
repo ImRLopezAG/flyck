@@ -51,8 +51,15 @@ export function createTransfers(native: NativeTransfers | undefined): Background
   // Native keeps each one durably until a subscriber received it and it is acknowledged, so a
   // headless launch that never subscribes does not lose them.
   let early: TransferResult[] = [];
+  const notify = (listener: (result: TransferResult) => void, result: TransferResult) => {
+    try {
+      listener(result);
+    } catch (error) {
+      console.error("flyck: transfer completion listener failed.", error);
+    }
+  };
   const deliver = (result: TransferResult) => {
-    for (const listener of listeners) listener(result);
+    for (const listener of listeners) notify(listener, result);
     native?.acknowledge(result.id);
   };
   native?.setListener((result) => {
@@ -82,7 +89,7 @@ export function createTransfers(native: NativeTransfers | undefined): Background
       const pending = early;
       early = [];
       for (const result of pending) {
-        listener(result);
+        notify(listener, result);
         native?.acknowledge(result.id);
       }
       return () => void listeners.delete(listener);

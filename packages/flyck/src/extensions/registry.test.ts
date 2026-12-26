@@ -61,3 +61,13 @@ describe("extension registry", () => {
     expect(stops).toBe(1);
   });
 });
+
+it("allows prototype-named options without inventing a protecting owner", () => {
+  const registry = createExtensionRegistry();
+  expect(() =>
+    registry.define({ name: "example", routeOptions: ["constructor", "toString", "__proto__"] }),
+  ).not.toThrow();
+  expect(() =>
+    registry.assertOptions({ constructor: true, toString: true, ["__proto__"]: true }, "route"),
+  ).not.toThrow();
+});

@@ -47,8 +47,8 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
   const intro = options.intro;
   const playsIntro = intro !== undefined && !(intro.respectReduceMotion === true && options.reduceMotion === true);
   let loaded = false;
-  // An intro that doesn't wait for a video's end and has no minimum is done at once.
-  let introDone = !playsIntro || (intro!.until !== "ended" && intro!.minDurationMs === undefined);
+  let introDone = !playsIntro || intro!.until !== "ended";
+  let minimumElapsed = !playsIntro || intro!.minDurationMs === undefined;
   let done = false;
   const timers: ReturnType<typeof setTimeout>[] = [];
   const fade = () => {
@@ -58,14 +58,14 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
     options.onFade();
   };
   const check = () => {
-    if (loaded && introDone) fade();
+    if (loaded && introDone && minimumElapsed) fade();
   };
   const started = Date.now();
   timers.push(setTimeout(fade, intro?.maxDurationMs ?? DEFAULT_STATIC_MAX_MS));
-  if (playsIntro && intro!.until !== "ended" && intro!.minDurationMs !== undefined) {
+  if (playsIntro && intro!.minDurationMs !== undefined) {
     timers.push(
       setTimeout(() => {
-        introDone = true;
+        minimumElapsed = true;
         check();
       }, intro!.minDurationMs),
     );
@@ -85,6 +85,7 @@ export function createSplashLatch(options: SplashLatchOptions): SplashLatch {
     },
     introFailed() {
       introDone = true;
+      minimumElapsed = true;
       check();
       if (!done) timers.push(setTimeout(fade, Math.max(0, started + DEFAULT_STATIC_MAX_MS - Date.now())));
     },

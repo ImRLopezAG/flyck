@@ -533,7 +533,7 @@ it("does not rebuild a still-live paused mutation when the same client reconnect
   network(false);
   const client = new QueryClient();
   const send = vi.fn(async () => {});
-  client.setMutationDefaults(["write"], { mutationFn: send });
+  client.setMutationDefaults(["write"], { scope: { id: "flyck/offline" }, mutationFn: send });
   const stop = connectOfflineMutations(client);
   void new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch(() => {});
   await tick();
@@ -597,6 +597,32 @@ it("cancels the queued owner when an unrelated online mutation has the same meta
   expect(data.has(key)).toBe(true);
   cancelOfflineMutation(client, "shared");
   expect(client.getMutationCache().getAll()).toEqual([online]);
+  expect(data.has(key)).toBe(false);
+  stop();
+});
+
+it("cancels by ID during retry backoff after the mutation leaves the cache", async () => {
+  vi.useFakeTimers();
+  const data = memoryStorage();
+  const client = new QueryClient();
+  const send = vi.fn(async () => {
+    throw new Error("unavailable");
+  });
+  client.setMutationDefaults(["write"], { scope: { id: "flyck/offline" }, mutationFn: send });
+  const stop = connectOfflineMutations(client);
+  let settled: unknown;
+  void new MutationObserver(client, { mutationKey: ["write"] }).mutate().catch((error: unknown) => {
+    settled = error;
+  });
+  await vi.advanceTimersByTimeAsync(10);
+  expect(send).toHaveBeenCalledTimes(1);
+  const mutation = client.getMutationCache().getAll()[0]!;
+  const id = mutation.options.meta!.offlineMutationId as string;
+  client.getMutationCache().remove(mutation);
+  cancelOfflineMutation(client, id);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(settled).toMatchObject({ name: "CancelledWriteError" });
   expect(data.has(key)).toBe(false);
   stop();
 });

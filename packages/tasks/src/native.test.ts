@@ -117,6 +117,39 @@ describe("transfers", () => {
     return { native, started, acknowledged, deliver: (result: TransferResult) => listener(result) };
   }
 
+  test("delivers and acknowledges results even when the first listener throws", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fake = fakeTransfers();
+    const transfers = createTransfers(fake.native);
+    transfers.onComplete(() => {
+      throw new Error("listener");
+    });
+    const seen: string[] = [];
+    transfers.onComplete((result) => seen.push(result.id));
+    fake.deliver({ id: "a", kind: "download", ok: true, status: 200, file: "/tmp/a" });
+    expect(seen).toEqual(["a"]);
+    expect(fake.acknowledged).toEqual(["a"]);
+    warn.mockRestore();
+  });
+
+  test("replays every early result and returns unsubscribe when a listener throws", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const fake = fakeTransfers();
+    const transfers = createTransfers(fake.native);
+    for (const id of ["a", "b"]) fake.deliver({ id, kind: "download", ok: true, status: 200, file: "/tmp/a" });
+    const seen: string[] = [];
+    const stop = transfers.onComplete((result) => {
+      seen.push(result.id);
+      throw new Error("listener");
+    });
+    expect(seen).toEqual(["a", "b"]);
+    expect(fake.acknowledged).toEqual(["a", "b"]);
+    stop();
+    fake.deliver({ id: "c", kind: "download", ok: true, status: 200, file: "/tmp/c" });
+    expect(seen).toEqual(["a", "b"]);
+    warn.mockRestore();
+  });
+
   test("starts a download with its headers, and a POST upload by default", () => {
     const fake = fakeTransfers();
     const transfers = createTransfers(fake.native);

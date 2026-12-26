@@ -43,7 +43,11 @@ export function createToastQueue(options: { onShow?: (entry: QueuedToast) => voi
         entry.id,
         setTimeout(() => queue.dismiss(entry.id), duration),
       );
-    options.onShow?.(entry);
+    try {
+      options.onShow?.(entry);
+    } catch (error) {
+      console.error("flyck: toast onShow listener failed.", error);
+    }
   };
 
   const queue: ToastQueue = {
