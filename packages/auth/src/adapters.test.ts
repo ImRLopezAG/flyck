@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { generateKeyPairSync, sign } from "node:crypto";
 import { NitroModules } from "nitro-core";
 import { createOidcAdapter } from "./oidc";
-import { pkceChallenge } from "./native";
+import { pkceChallenge, setSecureItemsBackend } from "./native";
 import { createAuth } from "./createAuth";
 import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
 
@@ -576,7 +576,9 @@ describe("the Better Auth cookie jar around a sign-out", () => {
           arrived();
           await released;
         }
-        res.setHeader("set-cookie", `better-auth.session_token=${cookie}-rotated; Path=/; HttpOnly; Max-Age=3600`);
+        // As the real server does, only a request that sent a session gets it rotated.
+        if (cookie)
+          res.setHeader("set-cookie", `better-auth.session_token=${cookie}-rotated; Path=/; HttpOnly; Max-Age=3600`);
         const session = { id: "s", token: "token", expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
         return res.end(JSON.stringify({ user, session }));
       }
@@ -658,6 +660,158 @@ describe("the Better Auth cookie jar around a sign-out", () => {
       await auth.getSession();
       expect(await auth.getCookie()).toBe("better-auth.session_token=session-2-rotated");
     } finally {
+      await server.close();
+    }
+  });
+
+  /** Holds the next `op` of the jar's storage before it takes effect; a held read already has its value. */
+  const holdStorage = (op: "get" | "set" | "delete") => {
+    let reach!: () => void;
+    let release!: () => void;
+    const reached = new Promise<void>((resolve) => (reach = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    let held = false;
+    const wait = async (called: string) => {
+      if (held || called !== op) return;
+      held = true;
+      reach();
+      await released;
+    };
+    setSecureItemsBackend({
+      get: async (key) => {
+        const value = items.get(key);
+        await wait("get");
+        return value;
+      },
+      set: async (key, value) => {
+        await wait("set");
+        items.set(key, value);
+      },
+      delete: async (key) => {
+        await wait("delete");
+        items.delete(key);
+      },
+    });
+    return { reached, release };
+  };
+  const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 20));
+
+  it.each(["same", "another"])(
+    "a request of the %s client started while the jar is being cleared never brings the cookie back",
+    async (which) => {
+      const server = await betterAuthServer();
+      try {
+        const auth = await client(server.options);
+        const other = which === "same" ? auth : await client(server.options);
+        await auth.signIn.email(credentials);
+        const deleting = holdStorage("delete");
+        const clearing = auth.clearNativeSession();
+        await deleting.reached;
+        const reading = other.getSession();
+        const cookie = other.getCookie();
+        await settle();
+        deleting.release();
+        await clearing;
+        await reading;
+        expect(await cookie).toBe("");
+        expect(await auth.getCookie()).toBe("");
+        expect(items.size).toBe(0);
+      } finally {
+        setSecureItemsBackend(undefined);
+        await server.close();
+      }
+    },
+  );
+
+  it("a request whose cookie read spans the start of a clear never brings the cookie back", async () => {
+    const server = await betterAuthServer();
+    try {
+      const auth = await client(server.options);
+      await auth.signIn.email(credentials);
+      const storage = holdStorage("get");
+      const reading = auth.getSession();
+      await storage.reached;
+      const clearing = auth.clearNativeSession();
+      await settle();
+      storage.release();
+      await clearing;
+      await reading;
+      expect(await auth.getCookie()).toBe("");
+    } finally {
+      setSecureItemsBackend(undefined);
+      await server.close();
+    }
+  });
+
+  it("a request queued behind a write when the jar is cleared never brings the cookie back", async () => {
+    const server = await betterAuthServer();
+    try {
+      const auth = await client(server.options);
+      await auth.signIn.email(credentials);
+      const writing = holdStorage("set");
+      const rotating = auth.getSession();
+      await writing.reached;
+      server.holdNext();
+      // Its cookie is read after the clear was asked for and before the delete.
+      const reading = (await client(server.options)).getSession();
+      await settle();
+      const clearing = auth.clearNativeSession();
+      writing.release();
+      await rotating;
+      await clearing;
+      await server.reached;
+      server.release();
+      await reading;
+      expect(await auth.getCookie()).toBe("");
+      expect(items.size).toBe(0);
+    } finally {
+      setSecureItemsBackend(undefined);
+      await server.close();
+    }
+  });
+
+  it("a slow write of one client does not outlive another client's clear", async () => {
+    const server = await betterAuthServer();
+    try {
+      const writer = await client(server.options);
+      const clearer = await client(server.options);
+      await writer.signIn.email(credentials);
+      const writing = holdStorage("set");
+      const rotating = writer.getSession();
+      await writing.reached;
+      const clearing = clearer.clearNativeSession();
+      await settle();
+      writing.release();
+      await clearing;
+      await rotating;
+      expect(await clearer.getCookie()).toBe("");
+      expect(items.size).toBe(0);
+    } finally {
+      setSecureItemsBackend(undefined);
+      await server.close();
+    }
+  });
+
+  it("a clear that fails can be tried again, and later requests still work", async () => {
+    const server = await betterAuthServer();
+    try {
+      const auth = await client(server.options);
+      await auth.signIn.email(credentials);
+      setSecureItemsBackend({
+        get: async (key) => items.get(key),
+        set: async (key, value) => void items.set(key, value),
+        delete: async () => {
+          throw new Error("keychain delete failed");
+        },
+      });
+      await expect(auth.clearNativeSession()).rejects.toThrow("keychain delete failed");
+      setSecureItemsBackend(undefined);
+      await auth.getSession();
+      expect(await auth.getCookie()).toBe("better-auth.session_token=session-1-rotated");
+      await auth.clearNativeSession();
+      expect(await auth.getCookie()).toBe("");
+    } finally {
+      setSecureItemsBackend(undefined);
       await server.close();
     }
   });

@@ -319,3 +319,156 @@ describe("a lock on an empty vault", () => {
     expect(await vault.get("token")).toBe("a");
   });
 });
+
+describe("an unlock read that overlaps a deletion of the credentials", () => {
+  /** Holds the next call of `method` before it reaches the protected item. */
+  const holdBefore = (method: "deleteProtected" | "getProtected") => {
+    const backend = biometricsBackend();
+    let reach!: () => void;
+    let release!: () => void;
+    const reached = new Promise<void>((resolve) => (reach = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const wait = async () => {
+      setBiometricsBackend(backend);
+      reach();
+      await released;
+    };
+    setBiometricsBackend({
+      ...backend,
+      ...(method === "deleteProtected"
+        ? {
+            deleteProtected: async (key: string) => {
+              await wait();
+              await backend.deleteProtected(key);
+            },
+          }
+        : {
+            getProtected: async (key: string, prompt: string) => {
+              const read = await backend.getProtected(key, prompt);
+              await wait();
+              return read;
+            },
+          }),
+    });
+    return { reached, release };
+  };
+  const protectedVault = async () => {
+    mock = mockBiometrics();
+    const vault = createCredentialVault("vault.test", ["token"]);
+    await vault.protect({ allowDeviceCredential: false });
+    await vault.set("token", "ada");
+    vault.lock();
+    return vault;
+  };
+  const stranger = { matches: async () => false, forget: async () => {} };
+
+  it.each(["before", "during"])("never reopens another user's credentials when it started %s", async (when) => {
+    const vault = await protectedVault();
+    let read: ReturnType<typeof holdBefore> | undefined;
+    let second: Promise<string> | undefined;
+    if (when === "before") {
+      read = holdBefore("getProtected");
+      second = vault.unlock("Unlock");
+      await read.reached;
+    }
+    const deletion = holdBefore("deleteProtected");
+    const first = vault.unlock("Unlock", stranger);
+    await deletion.reached;
+    if (when === "during") {
+      read = holdBefore("getProtected");
+      second = vault.unlock("Unlock");
+      await read.reached;
+    }
+    deletion.release();
+    expect(await first).toBe("invalidated");
+    vault.lock();
+    read!.release();
+    expect(await second).toBe("cancel");
+    expect(await vault.get("token")).toBeUndefined();
+  });
+
+  it("asks again when the deletion of another user's credentials failed", async () => {
+    const vault = await protectedVault();
+    const calls = watchProtected();
+    calls.failing = true;
+    await expect(vault.unlock("Unlock", stranger)).rejects.toThrow("keychain delete failed");
+    expect(vault.locked()).toBe(true);
+    calls.failing = false;
+    expect(await vault.unlock("Unlock", stranger)).toBe("invalidated");
+    expect(mock!.items.size).toBe(0);
+  });
+
+  it("never reopens credentials that an enrollment change made unreadable", async () => {
+    const vault = await protectedVault();
+    const read = holdBefore("getProtected");
+    const second = vault.unlock("Unlock");
+    await read.reached;
+    mock!.changeEnrollment();
+    expect(await vault.unlock("Unlock")).toBe("invalidated");
+    vault.lock();
+    read.release();
+    await second;
+    expect(await Promise.race([vault.get("token"), late()])).not.toBe("ada");
+  });
+
+  it("does not ask again while a write is still reaching storage", async () => {
+    const vault = await protectedVault();
+    await vault.unlock("Unlock");
+    const read = holdBefore("getProtected");
+    const unlocking = vault.unlock("Unlock");
+    await read.reached;
+    const prompts = mock!.prompts.length;
+    const backend = biometricsBackend();
+    let write!: () => void;
+    const written = new Promise<void>((resolve) => (write = resolve));
+    setBiometricsBackend({
+      ...backend,
+      setProtected: async (key, value, allow) => {
+        await written;
+        await backend.setProtected(key, value, allow);
+      },
+    });
+    const setting = vault.set("token", "new");
+    await tick();
+    vault.lock();
+    read.release();
+    await tick();
+    expect(mock!.prompts).toHaveLength(prompts);
+    write();
+    await setting;
+    expect(await unlocking).toBe("success");
+    expect(await vault.get("token")).toBe("new");
+    expect(mock!.prompts).toHaveLength(prompts + 1);
+  });
+});
+
+it("an older protected item read while the lock is being turned on never replaces the current credentials", async () => {
+  mock = mockBiometrics();
+  const vault = createCredentialVault("vault.test", ["token"]);
+  await vault.set("token", "current");
+  const backend = biometricsBackend();
+  await backend.setProtected("vault.test", JSON.stringify({ token: "older" }), false);
+  let reach!: () => void;
+  let write!: () => void;
+  const writing = new Promise<void>((resolve) => (reach = resolve));
+  const written = new Promise<void>((resolve) => (write = resolve));
+  setBiometricsBackend({
+    ...backend,
+    setProtected: async (key, value, allow) => {
+      reach();
+      await written;
+      await backend.setProtected(key, value, allow);
+    },
+  });
+  const protecting = vault.protect({ allowDeviceCredential: false });
+  await writing;
+  const release = slowRead();
+  const unlocking = vault.unlock("Unlock");
+  await tick();
+  write();
+  await protecting;
+  vault.lock();
+  release();
+  expect(await unlocking).toBe("success");
+  expect(await vault.get("token")).toBe("current");
+});

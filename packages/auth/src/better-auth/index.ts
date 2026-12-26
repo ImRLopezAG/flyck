@@ -39,18 +39,33 @@ interface CookieStore {
   delete(key: string): Promise<void>;
 }
 
-/**
- * How often each cookie jar was cleared. Shared by every client of a jar, since an app's own client
- * and the adapter can use the same one.
- */
-const clears = new Map<string, number>();
+interface JarState {
+  /** Bumped as a clear is asked for and as its delete ends: a session cookie read before is an ended session's. */
+  generation: number;
+  /** Reads, merges and deletes of the jar run one at a time. */
+  queue: Promise<unknown>;
+}
+
+/** By storage key, shared by every client of a jar: an app's own client and the adapter can use the same one. */
+const jars = new Map<string, JarState>();
+function jarState(key: string): JarState {
+  let state = jars.get(key);
+  if (state === undefined) jars.set(key, (state = { generation: 0, queue: Promise.resolve() }));
+  return state;
+}
 
 function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): NativeClientPlugin {
   const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
   const key = cookieKey(options, base);
   const prefix = options.cookiePrefix ?? "better-auth";
-  let writes: Promise<unknown> = Promise.resolve();
+  const jar = jarState(key);
+  const serially = <T>(fn: () => Promise<T>): Promise<T> => {
+    const next = jar.queue.then(fn);
+    jar.queue = next.catch(() => {});
+    return next;
+  };
   let notify: (() => void) | undefined;
+  /** Only inside `serially`, as is `cookie`. */
   const read = async (): Promise<Record<string, Cookie>> => {
     const raw = await jarStore.get(key);
     try {
@@ -59,16 +74,20 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
       return {};
     }
   };
-  const cleared = () => clears.get(key) ?? 0;
-  /** The requests sent with a session cookie, by their fetch function, and how often the jar had been cleared by then. */
+  /** The requests sent with a session cookie, by their fetch function, and the jar's generation when it was read. */
   const sentWith = new WeakMap<object, number>();
   /** Ends the session: responses to requests it sent no longer change the jar. */
   const clear = () => {
-    clears.set(key, cleared() + 1);
+    jar.generation += 1;
     // After a merge that is already writing, so its cookies are deleted too.
-    const next = writes.then(() => jarStore.delete(key));
-    writes = next.catch(() => {});
-    return next;
+    return serially(async () => {
+      try {
+        await jarStore.delete(key);
+      } finally {
+        // A request queued before this delete read the cookie after the first bump.
+        jar.generation += 1;
+      }
+    });
   };
   const cookie = async () =>
     Object.entries(await read())
@@ -76,8 +95,8 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
       .map(([name, c]) => `${name}=${c.value}`)
       .join("; ");
   const merge = (header: string, sent?: number) => {
-    const ended = () => sent !== undefined && sent !== cleared();
-    const next = writes.then(async () => {
+    const ended = () => sent !== undefined && sent !== jar.generation;
+    return serially(async () => {
       const cookies = await read();
       const sessionValues = () =>
         JSON.stringify(
@@ -99,14 +118,12 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
       await jarStore.set(key, JSON.stringify(cookies));
       if (previous !== sessionValues()) notify?.();
     });
-    writes = next.catch(() => {});
-    return next;
   };
   return {
     id: "flyck-native",
     getActions(_fetch: unknown, store: ClientStore) {
       notify = () => store.notify("$sessionSignal");
-      return { getCookie: cookie, clearNativeSession: clear };
+      return { getCookie: () => serially(cookie), clearNativeSession: clear };
     },
     fetchPlugins: [
       {
@@ -128,8 +145,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
               ),
             ),
           );
-          const sent = cleared();
-          const stored = await cookie();
+          const { sent, stored } = await serially(async () => ({ sent: jar.generation, stored: await cookie() }));
           if (stored) headers.set("cookie", stored);
           headers.set("expo-origin", `${new URL(options.callbackURL).protocol}//`);
           headers.set("x-skip-oauth-proxy", "true");
@@ -176,7 +192,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
             if (!expected.searchParams.get("nr_state")) throw new Error("Missing native sign-in state.");
             const authorization = endpoint(context.data.url, options.allowInsecureLocalhost);
             const params = new URLSearchParams({ authorizationURL: authorization });
-            const cookies = await read();
+            const cookies = await serially(read);
             const oauthState = Object.entries(cookies).find(
               ([name]) => name.replace(/^__(Secure|Host)-/, "") === `${prefix}.oauth_state`,
             );
