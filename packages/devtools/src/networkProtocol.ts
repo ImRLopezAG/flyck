@@ -120,7 +120,13 @@ export function urlRisk(url: string): "unsupportedUrl" | "sensitive" | undefined
   const parts = splitUrl(url);
   if (parts === undefined || (parts.scheme !== "http" && parts.scheme !== "https") || parts.authority === "")
     return "unsupportedUrl";
-  if (parts.authority.includes("@") || privatePath(parts.path) || parts.path.split("/").some(nestedSegment))
+  if (
+    parts.authority.includes("@") ||
+    privatePath(parts.path) ||
+    parts.path.split("/").some(nestedSegment) ||
+    // A nested URL written without encoding spans segments, so its user info only shows in the whole path.
+    /\/\/[^/]*@/.test(decodeSegment(parts.path))
+  )
     return "sensitive";
   if (queryKeys(parts.query).some(isSensitiveKey)) return "sensitive";
   return undefined;
@@ -146,20 +152,31 @@ function privatePath(path: string) {
   }
 }
 
+/** Decoding rounds a segment gets: a proxy behind a proxy encodes its URL again. */
+const MAX_DECODES = 5;
+
+/** The segment decoded until it stops changing, or as far as it decodes. */
 const decodeSegment = (segment: string) => {
+  let current = segment;
   try {
-    return decodeURIComponent(segment);
+    for (let round = 0; round < MAX_DECODES; round++) {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    }
   } catch {
-    return segment;
+    // A literal `%`: what decoded so far is the text.
   }
+  return current;
 };
 
 /**
- * A path segment that carries a URL, a query or user info once decoded, such as a proxy's
+ * A path segment that carries a URL, a query or a fragment once decoded, such as a proxy's
  * `/proxy/https%3A%2F%2Fu%3Apw%40origin.dev%2Fa.png`: its parts are data, so its credentials and
- * query values must stay hidden like the outer URL's.
+ * query values must stay hidden like the outer URL's. `@` and `=` alone are ordinary, as in
+ * `/users/@me`; nested user info comes after `//`.
  */
-const nestedSegment = (segment: string) => /[/?#@=]/.test(decodeSegment(segment));
+const nestedSegment = (segment: string) => /\/\/|[?#]/.test(decodeSegment(segment));
 
 const IDENTIFIER =
   /^(?:\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,}|[A-Za-z0-9_-]{24,}|[^@/]+@[^@/]+)$/i;

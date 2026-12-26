@@ -433,4 +433,34 @@ describe("network protocol", () => {
     expect(displayUrl("https://x.dev/a/jane.doe%40example.com/b")).toBe("https://x.dev/a/:id/b");
     expect(urlRisk("https://x.dev/users/12345/avatar.png?size=2")).toBeUndefined();
   });
+
+  it("shows, mocks and replays ordinary segments that hold @ or =", () => {
+    for (const url of [
+      "https://discord.com/api/users/@me",
+      "https://registry.npmjs.org/@scope/pkg",
+      "https://registry.npmjs.org/@scope%2Fpkg",
+      "https://x.dev/files/YWJj=",
+    ]) {
+      expect(displayUrl(url)).toBe(url);
+      expect(urlRisk(url)).toBeUndefined();
+    }
+  });
+
+  it("withholds a nested URL that was encoded more than once", () => {
+    for (const nested of ["https://u:hunter2zq@origin.dev/a.png", "https://origin.dev/a.png?q=hunter2zq"]) {
+      const twice = encodeURIComponent(encodeURIComponent(nested));
+      for (const segment of [twice, encodeURIComponent(twice)]) {
+        const url = `https://img.dev/proxy/${segment}`;
+        expect(displayUrl(url)).toBe("https://img.dev/proxy/:id");
+        expect(urlRisk(url)).toBe("sensitive");
+      }
+    }
+  });
+
+  it("withholds the user info of a nested URL written without encoding", () => {
+    const url = "https://img.dev/proxy/https://u:hunter2zq@origin.dev/a.png";
+    expect(displayUrl(url)).not.toContain("hunter2zq");
+    expect(urlRisk(url)).toBe("sensitive");
+    expect(urlRisk("https://web.archive.org/web/2020/https://example.com/a")).toBeUndefined();
+  });
 });
