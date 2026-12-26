@@ -38,8 +38,14 @@ export function sessionAdapter<User, SignIn = void>(options: {
   const listeners = new Set<(session: AuthSession<User> | null) => void>();
   let queue: Promise<unknown> = Promise.resolve();
   let refreshing: Promise<string | null> | undefined;
-  /** Sign-outs in progress: the app does not lock the vault under them. */
-  let endingSessions = 0;
+  /** Changes of the summary run one at a time, so a slow write cannot land after a sign-out's delete. */
+  let summaries: Promise<unknown> = Promise.resolve();
+  const changeSummary = (fn: () => Promise<void>): Promise<void> => {
+    const next = summaries.then(fn);
+    summaries = next.catch(() => {});
+    return next;
+  };
+  const deleteSummary = () => changeSummary(() => secureStore.delete(summaryKey));
   const serial = <T>(fn: () => Promise<T>): Promise<T> => {
     const next = queue.then(fn, fn);
     queue = next.catch(() => {});
@@ -60,7 +66,7 @@ export function sessionAdapter<User, SignIn = void>(options: {
     if (data === undefined) return null;
     if (data === null || typeof data.accessToken !== "string") {
       await vault.delete(key);
-      await secureStore.delete(summaryKey);
+      await deleteSummary();
       return null;
     }
     return data;
@@ -80,10 +86,10 @@ export function sessionAdapter<User, SignIn = void>(options: {
   const save = async (data: StoredSession<User> | null) => {
     if (data) {
       await vault.set(key, JSON.stringify(data));
-      await writeSummary(data.session);
+      await changeSummary(() => writeSummary(data.session));
     } else {
       await vault.delete(key);
-      await secureStore.delete(summaryKey);
+      await deleteSummary();
     }
     for (const listener of listeners) listener(data?.session ?? null);
   };
@@ -103,8 +109,11 @@ export function sessionAdapter<User, SignIn = void>(options: {
     async protect(next) {
       await vault.protect(next);
       protection = next;
-      const stored = parse(await vault.get(key));
-      await writeSummary(stored ? stored.session : null);
+      // Read in turn with the write: a session that ended meanwhile is not described again.
+      await changeSummary(async () => {
+        const stored = parse(await vault.get(key));
+        await writeSummary(stored ? stored.session : null);
+      });
     },
     async unlock(prompt) {
       const outcome = await vault.unlock(prompt);
@@ -119,13 +128,11 @@ export function sessionAdapter<User, SignIn = void>(options: {
       }
       return outcome;
     },
-    lock: () => {
-      if (endingSessions === 0) vault.lock();
-    },
+    lock: () => vault.lock(),
     locked: () => vault.locked(),
     async wipe() {
       await vault.wipe();
-      await secureStore.delete(summaryKey);
+      await deleteSummary();
     },
   };
   return {
@@ -154,15 +161,12 @@ export function sessionAdapter<User, SignIn = void>(options: {
           return data?.session ?? null;
         }),
       ),
-    signOut: async () => {
-      endingSessions += 1;
-      // A lock deferred by a running hold would leave this sign-out waiting for the unlock.
-      vault.cancelLock();
-      try {
+    signOut: () =>
+      vault.signingOut(async () => {
         // Signing out from the lock screen cannot read the locked tokens to revoke them; the
         // local session ends anyway.
         if (vault.locked()) await vault.wipe();
-        return await serial(() =>
+        await serial(() =>
           vault.hold(async () => {
             const stored = await read();
             await save(null);
@@ -174,10 +178,7 @@ export function sessionAdapter<User, SignIn = void>(options: {
             }
           }),
         );
-      } finally {
-        endingSessions -= 1;
-      }
-    },
+      }),
     getToken() {
       refreshing ??= serial(() => vault.hold(async () => (await current())?.accessToken ?? null)).finally(() => {
         refreshing = undefined;

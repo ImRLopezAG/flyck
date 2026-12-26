@@ -43,8 +43,11 @@ export interface CredentialVault extends AdapterCredentials {
   hold<T>(fn: () => Promise<T>): Promise<T>;
   /** Resolves once the credentials can be read. */
   whenUnlocked(): Promise<void>;
-  /** Drops a lock deferred by a running hold, so a sign-out that started unlocked ends without an unlock. */
-  cancelLock(): void;
+  /**
+   * Runs a sign-out, without waiting for an unlock. A lock asked for before it ends is deferred, so
+   * the sign-out never waits for an unlock either; it applies if `fn` fails and is dropped otherwise.
+   */
+  signingOut<T>(fn: () => Promise<T>): Promise<T>;
 }
 
 /**
@@ -61,7 +64,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   let lockWhenIdle = false;
   let waiting: (() => void)[] = [];
   let writes: Promise<unknown> = Promise.resolve();
-  /** Bumped by wipe, configure and protect: an unlock read that started before is stale. */
+  /** Bumped by wipe (as it starts and as it ends), configure and protect: an unlock read that started before is stale. */
   let generation = 0;
   /** Mutations of the stored items and of `protection` run one at a time. */
   let exclusive: Promise<unknown> = Promise.resolve();
@@ -80,16 +83,26 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   };
 
   const isLocked = () => protection !== null && cache === undefined;
+  const releaseWaiting = () => {
+    const resolved = waiting;
+    waiting = [];
+    for (const resolve of resolved) resolve();
+  };
   const open = (values: Map<string, string>) => {
     cache = values;
     missing = false;
     // A lock requested while an earlier hold ran is superseded by this unlock.
     lockWhenIdle = false;
-    const resolved = waiting;
-    waiting = [];
-    for (const resolve of resolved) resolve();
+    releaseWaiting();
   };
   const whenUnlocked = () => (isLocked() ? new Promise<void>((resolve) => waiting.push(resolve)) : Promise.resolve());
+  const endHold = () => {
+    busy -= 1;
+    if (busy === 0 && lockWhenIdle) {
+      lockWhenIdle = false;
+      if (protection !== null) cache = undefined;
+    }
+  };
   const readPlain = async () => {
     const values = new Map<string, string>();
     for (const key of keys) {
@@ -122,13 +135,14 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       generation += 1;
       protection = next;
       cache = undefined;
+      if (next === null) releaseWaiting();
     },
     locked: isLocked,
     whenUnlocked,
     async get(key) {
-      if (protection === null) return secureStore.get(key);
-      await whenUnlocked();
-      return cache?.get(key);
+      while (isLocked()) await whenUnlocked();
+      // Read after the wait, which also ends when the protection is removed.
+      return protection === null ? secureStore.get(key) : cache?.get(key);
     },
     set(key, value) {
       return whileUnlocked(async () => {
@@ -151,13 +165,26 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
         // Opened empty first, so a read waiting for the unlock finds nothing to refresh or save.
         if (protection === null) cache = undefined;
         else open(new Map());
-        await writes;
-        await secureStore.delete(name);
-        await deletePlain();
+        try {
+          await writes;
+          await secureStore.delete(name);
+          await deletePlain();
+        } finally {
+          // So is a read started during these deletes, while the item was still there.
+          generation += 1;
+        }
       });
     },
-    cancelLock() {
-      lockWhenIdle = false;
+    async signingOut(fn) {
+      busy += 1;
+      try {
+        const result = await fn();
+        // Nothing is left to lock.
+        lockWhenIdle = false;
+        return result;
+      } finally {
+        endHold();
+      }
     },
     async hold(fn) {
       await whenUnlocked();
@@ -165,11 +192,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       try {
         return await fn();
       } finally {
-        busy -= 1;
-        if (busy === 0 && lockWhenIdle) {
-          lockWhenIdle = false;
-          if (protection !== null) cache = undefined;
-        }
+        endHold();
       }
     },
     async unlock(prompt) {
@@ -177,31 +200,37 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       const started = generation;
       const read = await biometricsBackend().getProtected(name, prompt);
       // Wiped, reconfigured or moved while the prompt showed: what was read is stale.
-      if (generation !== started) return isLocked() ? "cancel" : "success";
-      switch (read.outcome) {
-        case "success": {
-          let values = new Map<string, string>();
-          try {
-            values = new Map(Object.entries(JSON.parse(read.value ?? "{}") as Record<string, string>));
-          } catch {
-            // An unreadable item holds no credentials.
+      const stale = () => (isLocked() ? "cancel" : "success");
+      if (generation !== started) return stale();
+      // Only the prompt runs outside the mutex; opening the vault and its cleanup are one mutation.
+      return serially(async () => {
+        if (generation !== started) return stale();
+        switch (read.outcome) {
+          case "success": {
+            let values = new Map<string, string>();
+            try {
+              values = new Map(Object.entries(JSON.parse(read.value ?? "{}") as Record<string, string>));
+            } catch {
+              // An unreadable item holds no credentials.
+            }
+            // A vault still open, such as under a sign-out, may have changed since the read.
+            open(cache ?? values);
+            // An unprotected copy left by an interrupted move must never outlive the protected one.
+            await deletePlain();
+            return "success";
           }
-          open(values);
-          // An unprotected copy left by an interrupted move must never outlive the protected one.
-          await deletePlain();
-          return "success";
+          case "invalidated":
+            // The credentials are gone; so is any older unprotected copy.
+            await deletePlain();
+            open(new Map());
+            return "invalidated";
+          case "missing":
+            missing = true;
+            return "missing";
+          default:
+            return read.outcome;
         }
-        case "invalidated":
-          // The credentials are gone; so is any older unprotected copy.
-          await deletePlain();
-          open(new Map());
-          return "invalidated";
-        case "missing":
-          missing = true;
-          return "missing";
-        default:
-          return read.outcome;
-      }
+      });
     },
     lock() {
       if (protection === null) return;
@@ -220,6 +249,8 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
           generation += 1;
           protection = null;
           cache = undefined;
+          // The app may have locked during the move; nothing is left to unlock.
+          releaseWaiting();
         });
       }
       // The unprotected copies are the ones to move; otherwise the unlocked ones are.
