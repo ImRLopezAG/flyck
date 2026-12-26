@@ -21,18 +21,24 @@ export function stripPlatformProps(platform: "ios" | "android"): Plugin {
           for (const specifier of statement.specifiers) components.add(specifier.local.name);
         }
         if (components.size === 0) return null;
-        const shadows = localBindings(program as unknown as AstNode);
+        // Scopes are only worked out for a file that carries the other platform's prop.
+        let shadows: BindingScope[] | undefined;
         const removals: [number, number][] = [];
         walk(program as unknown as AstNode, (node) => {
-          if (node.type !== "JSXOpeningElement" || !components.has(rootName(node.name as AstNode))) return;
+          if (node.type !== "JSXOpeningElement") return;
           const component = rootName(node.name as AstNode);
+          if (!components.has(component)) return;
+          const props = (node.attributes as AstNode[]).filter(
+            (attribute) =>
+              attribute.type === "JSXAttribute" &&
+              (attribute.name as AstNode).type === "JSXIdentifier" &&
+              (attribute.name as AstNode).name === other,
+          );
+          if (props.length === 0) return;
+          shadows ??= localBindings(program as unknown as AstNode);
           if (shadows.some((scope) => scope.start <= node.start && node.end <= scope.end && scope.names.has(component)))
             return;
-          for (const attribute of node.attributes as AstNode[]) {
-            if (attribute.type !== "JSXAttribute") continue;
-            const name = attribute.name as AstNode;
-            if (name.type === "JSXIdentifier" && name.name === other) removals.push([attribute.start, attribute.end]);
-          }
+          for (const attribute of props) removals.push([attribute.start, attribute.end]);
         });
         if (removals.length === 0) return null;
         let output = code;

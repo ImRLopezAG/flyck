@@ -53,6 +53,7 @@ export function varNames(value: string): string[] {
  * which CSS treats as invalid at computed-value time.
  */
 export function substituteVars(value: string, lookup: (name: string) => string | undefined, depth = 0): string | null {
+  if (!value.includes("var(")) return depth > 16 ? null : value;
   // A fallback inside a cyclic definition cannot make that definition valid. Include fallback
   // references in the dependency graph, just as CSS custom-property cycle detection does.
   const cyclic = new Map<string, boolean>();
@@ -84,7 +85,9 @@ export function substituteVars(value: string, lookup: (name: string) => string |
       const fallback = rest.length > 0 ? rest.join(", ") : undefined;
       const key = name.trim();
       const raw = lookup(key);
-      const own = raw === undefined || raw.trim() === "initial" || isCyclic(key) ? undefined : raw;
+      // A value with no reference of its own cannot be part of a cycle.
+      const own =
+        raw === undefined || raw.trim() === "initial" || (raw.includes("var(") && isCyclic(key)) ? undefined : raw;
       let replacement = own === undefined ? null : replace(own, level + 1);
       if (replacement === null && fallback !== undefined) replacement = replace(fallback, level + 1);
       if (replacement === null) return null;

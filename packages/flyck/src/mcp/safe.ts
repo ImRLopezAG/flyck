@@ -25,7 +25,8 @@ export function within(root: string, path: string): boolean {
  * checked against it after resolving links, so a link that leads outside is never followed. A file
  * read is checked again after it is opened, so a folder swapped for such a link during the read is
  * refused as well. This is a best effort against a process changing the project while it is read:
- * a hard link to an outside file, and a folder swapped during a directory listing, are not caught.
+ * a hard link to an outside file, a folder swapped back and forth more than once during one read,
+ * and a folder swapped during a directory listing are not caught.
  */
 export class ProjectRoot {
   readonly path: string;

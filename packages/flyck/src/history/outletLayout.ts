@@ -234,8 +234,8 @@ export function deriveOutletLayout(
   /** The outlet a screen route goes to, ignoring presentation. */
   const outletOfRoute = (route: RouteLike | undefined) => tabAbove(route) ?? (rootIsTabs ? tabs[0]!.id : ROOT_OUTLET);
 
-  /** Whether `path` is a tab's root, comparing each segment as its route matches it. */
   const tabRouteOf = new Map(tabRoutes.map((tab) => [tab.id, tab]));
+  /** Whether `path` is a tab's root, comparing each segment as its route matches it. */
   const isTabRoot = (tab: { id: string; root: string }, path: string) => {
     const expected = segmentsOf(tab.root);
     const actual = segmentsOf(path);

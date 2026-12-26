@@ -18,6 +18,7 @@ export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro
   const native = nativeSearchIndex({ quiet: true });
   if (native === undefined) return Promise.resolve();
   const waiting: Promise<void>[] = [];
+  const signatures = new Map<(typeof entries)[number], string>();
   const selected = new Set<string>();
   const fresh = entries.filter((entry) => {
     const signature = JSON.stringify(entry);
@@ -28,6 +29,7 @@ export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro
     }
     if (selected.has(signature)) return false;
     selected.add(signature);
+    signatures.set(entry, signature);
     return true;
   });
   if (fresh.length > 0) {
@@ -37,7 +39,7 @@ export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro
       }
       throw error;
     });
-    for (const entry of fresh) sent.set(entry.href, { signature: JSON.stringify(entry), done });
+    for (const entry of fresh) sent.set(entry.href, { signature: signatures.get(entry)!, done });
     waiting.push(done);
   }
   return Promise.all(waiting).then(() => {});
