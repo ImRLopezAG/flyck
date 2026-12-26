@@ -21,9 +21,13 @@ export function stripPlatformProps(platform: "ios" | "android"): Plugin {
           for (const specifier of statement.specifiers) components.add(specifier.local.name);
         }
         if (components.size === 0) return null;
+        const shadows = localBindings(program as unknown as AstNode);
         const removals: [number, number][] = [];
         walk(program as unknown as AstNode, (node) => {
           if (node.type !== "JSXOpeningElement" || !components.has(rootName(node.name as AstNode))) return;
+          const component = rootName(node.name as AstNode);
+          if (shadows.some((scope) => scope.start <= node.start && node.end <= scope.end && scope.names.has(component)))
+            return;
           for (const attribute of node.attributes as AstNode[]) {
             if (attribute.type !== "JSXAttribute") continue;
             const name = attribute.name as AstNode;
@@ -46,4 +50,83 @@ function rootName(name: AstNode): string {
   if (name.type === "JSXIdentifier") return name.name as string;
   if (name.type === "JSXMemberExpression") return rootName(name.object as AstNode);
   return "";
+}
+
+/** Identifiers introduced by a binding pattern, excluding property keys. */
+function bindingNames(node: AstNode): string[] {
+  switch (node.type) {
+    case "Identifier":
+      return [node.name as string];
+    case "AssignmentPattern":
+      return bindingNames(node.left as AstNode);
+    case "RestElement":
+      return bindingNames(node.argument as AstNode);
+    case "ObjectPattern":
+      return (node.properties as AstNode[]).flatMap((property) =>
+        bindingNames((property.type === "RestElement" ? property.argument : property.value) as AstNode),
+      );
+    case "ArrayPattern":
+      return (node.elements as (AstNode | null)[]).flatMap((item) => (item === null ? [] : bindingNames(item)));
+    default:
+      return [];
+  }
+}
+
+interface BindingScope {
+  start: number;
+  end: number;
+  functionScope: boolean;
+  names: Set<string>;
+}
+
+/** Collect declarations before checking uses, including bindings declared after the JSX. */
+function localBindings(program: AstNode): BindingScope[] {
+  const scopes: BindingScope[] = [];
+  walk(program, (node) => {
+    const functionScope = Array.isArray(node.params);
+    if (
+      functionScope ||
+      [
+        "Program",
+        "BlockStatement",
+        "CatchClause",
+        "ForStatement",
+        "ForInStatement",
+        "ForOfStatement",
+        "SwitchStatement",
+      ].includes(node.type)
+    ) {
+      const names = functionScope ? (node.params as AstNode[]).flatMap(bindingNames) : [];
+      if (node.type === "CatchClause" && node.param) names.push(...bindingNames(node.param as AstNode));
+      if (node.type === "FunctionExpression" && node.id) names.push(...bindingNames(node.id as AstNode));
+      scopes.push({
+        start: node.start,
+        end: node.end,
+        functionScope: functionScope || node.type === "Program",
+        names: new Set(names),
+      });
+    }
+  });
+  walk(program, (node) => {
+    let names: string[] = [];
+    let functionScoped = false;
+    if (node.type === "VariableDeclaration") {
+      names = (node.declarations as AstNode[]).flatMap((declaration) => bindingNames(declaration.id as AstNode));
+      functionScoped = node.kind === "var";
+    } else if ((node.type === "FunctionDeclaration" || node.type === "ClassDeclaration") && node.id) {
+      names = bindingNames(node.id as AstNode);
+    } else return;
+    const scope = scopes
+      .filter(
+        (scope) =>
+          scope.start <= node.start &&
+          node.end <= scope.end &&
+          (!functionScoped || scope.functionScope) &&
+          // A function declaration binds in its enclosing scope.
+          !(scope.start === node.start && scope.end === node.end),
+      )
+      .sort((a, b) => a.end - a.start - (b.end - b.start))[0];
+    for (const name of names) scope?.names.add(name);
+  });
+  return scopes;
 }

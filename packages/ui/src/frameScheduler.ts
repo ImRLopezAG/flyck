@@ -212,7 +212,8 @@ export function createFrameScheduler(options: FrameSchedulerOptions = {}): Frame
 
   function take(queue: Task[]) {
     while (queue.length > 0 && queue[0]!.cancelled) queue.shift();
-    return queue[0];
+    const overdue = queue.findIndex((task) => !task.cancelled && now() >= task.due);
+    return queue[overdue === -1 ? 0 : overdue];
   }
 
   function slice() {
@@ -250,7 +251,7 @@ export function createFrameScheduler(options: FrameSchedulerOptions = {}): Frame
         task = nextBackground;
       }
       if (task === undefined || queue === undefined) break;
-      queue.shift();
+      queue.splice(queue.indexOf(task), 1);
       const began = now();
       try {
         task.run();

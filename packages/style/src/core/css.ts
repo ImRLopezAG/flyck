@@ -330,7 +330,7 @@ export class StyleSheet {
       parsed.declarations.set(body, result);
       return result;
     };
-    const table: StyleTable = { classes: {}, root: [], initial: {}, noInherit: [] };
+    const table: StyleTable = { classes: Object.create(null), root: [], initial: Object.create(null), noInherit: [] };
     const warnings = new Map<string, StyleWarning[]>();
     const tags = new Map<string, string>();
     const warn = (className: string, warning: StyleWarning) => {

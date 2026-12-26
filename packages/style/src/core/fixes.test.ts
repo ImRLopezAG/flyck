@@ -2,6 +2,8 @@ import { describe, expect, test } from "vite-plus/test";
 import { compileClassName } from "./compile";
 import { StyleSheet } from "./css";
 import { mapDeclarations } from "./map";
+import { classLayers, resolveStyle } from "./resolve";
+import { parseLength, splitTopLevel, substituteVars } from "./values";
 
 function sheet(css: string) {
   const result = new StyleSheet({ platform: "ios" });
@@ -56,5 +58,49 @@ describe("child selectors", () => {
     expect(native(styles, "divide-y").warnings).toEqual([
       expect.objectContaining({ className: "divide-y", message: expect.stringContaining("dividers") }),
     ]);
+  });
+});
+
+describe("class names", () => {
+  test("unknown prototype names have no layers", () => {
+    for (const name of ["constructor", "toString", "__proto__"])
+      expect(classLayers({ classes: {} }, [name])).toEqual([]);
+  });
+  test("a constructor class compiles like any other class", () => {
+    expect(native(sheet(".constructor { opacity: .5 }"), "constructor").native).toEqual({ style: { opacity: 0.5 } });
+  });
+});
+
+describe("CSS values", () => {
+  test("clamp gives the minimum precedence over a crossed maximum", () => {
+    expect(parseLength("clamp(10px, 0px, 0px)")).toBe(10);
+    expect(parseLength("clamp(0px, 5px, 10px)")).toBe(5);
+    const styles = sheet(".bounded { --min: 10px; width: clamp(var(--min), 0px, 0px) }");
+    expect(
+      resolveStyle({ layers: classLayers(styles.table, ["bounded"]), table: styles.table, active: () => true }).native
+        .layout,
+    ).toEqual({ width: 10 });
+  });
+  test("invalid variable values use the consumer fallback", () => {
+    const styles = sheet(".fallback { --x: var(--missing); width: var(--x, 8px) }");
+    expect(
+      resolveStyle({ layers: classLayers(styles.table, ["fallback"]), table: styles.table, active: () => true }).native
+        .layout,
+    ).toEqual({ width: 8 });
+  });
+  test("cycles remain invalid even when their definitions contain fallbacks", () => {
+    for (const vars of [
+      { "--x": "var(--x)" },
+      { "--x": "var(--y)", "--y": "var(--x)" },
+      { "--x": "var(--x, 1px)" },
+      { "--x": "var(--y, 1px)", "--y": "var(--x, 2px)" },
+    ]) {
+      const lookup = (name: string) => (vars as Record<string, string>)[name];
+      expect(substituteVars("var(--x)", lookup)).toBeNull();
+      expect(substituteVars("var(--x, 8px)", lookup)).toBe("8px");
+    }
+  });
+  test("escaped quotes keep commas inside a quoted value", () => {
+    expect(splitTopLevel(String.raw`"a\",b",tail`, ",")).toEqual([String.raw`"a\",b"`, "tail"]);
   });
 });

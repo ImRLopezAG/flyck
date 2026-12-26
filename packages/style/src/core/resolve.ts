@@ -147,7 +147,9 @@ export function isStatic(deps: Dependencies) {
 /** The layers of each class, skipping unknown classes as a browser does. */
 export function classLayers(table: Pick<StyleTable, "classes">, classNames: Iterable<string>): Layer[] {
   const layers: Layer[] = [];
-  for (const name of classNames) layers.push(...(table.classes[name] ?? []));
+  for (const name of classNames) {
+    if (Object.hasOwn(table.classes, name)) layers.push(...table.classes[name]!);
+  }
   return layers;
 }
 

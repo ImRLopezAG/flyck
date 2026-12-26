@@ -16,7 +16,8 @@ import { compileClassName } from "../core/compile";
 import { StyleSheet } from "../core/css";
 import { createConditionSource, platformColorScheme, reducedMotion, setConditionSources } from "./sources";
 import { Styled } from "./Styled";
-import { registerStyleTable } from "./table";
+import { GroupStore } from "./groups";
+import { describeClassName, registerStyleTable, styleTable } from "./table";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -311,5 +312,33 @@ describe("Styled", () => {
     expect(last("pad").layout).toEqual({ padding: 8 });
     act(() => pressOf("pad").fire(GestureRecognizerState.Ended));
     expect(last("pad").layout).toEqual({ padding: 32 });
+  });
+});
+
+describe("runtime class tables and groups", () => {
+  test("runtime registration preserves a __proto__ class", () => {
+    const layer = { when: [], decls: [["opacity", ".5"]], order: 1 } as const;
+    registerStyleTable({
+      classes: JSON.parse(JSON.stringify({ ["__proto__"]: [layer] })),
+      root: [],
+      initial: {},
+      noInherit: [],
+    });
+    expect(Object.hasOwn(styleTable().classes, "__proto__")).toBe(true);
+    expect(describeClassName("__proto__").layers).toEqual([layer]);
+  });
+  test("replacing group names drops the old group's state", () => {
+    const store = new GroupStore(undefined);
+    store.set(["a"], { active: true, focus: false });
+    store.set(["b"], { active: false, focus: false });
+    expect(store.get()).toEqual({ b: { active: false, focus: false } });
+  });
+  test("a removed own group reveals the enclosing group", () => {
+    const parent = new GroupStore(undefined);
+    parent.set(["a"], { active: true, focus: false });
+    const child = new GroupStore(parent);
+    child.set(["a"], { active: false, focus: true });
+    child.set(["b"], { active: false, focus: false });
+    expect(child.get().a).toEqual({ active: true, focus: false });
   });
 });

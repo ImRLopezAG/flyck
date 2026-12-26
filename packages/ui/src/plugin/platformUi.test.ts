@@ -98,3 +98,25 @@ describe("platform-only imports", () => {
     expect(await bundle("androidSet.tsx", "android")).toContain("@flyck/ui/android");
   });
 });
+
+test("local component bindings retain their platform props while imports are stripped", async () => {
+  const source = `
+    import { Button } from "@flyck/ui";
+    export const imported = <Button android={{ marker: "strip-import" }} />;
+    export function parameter(Button) { return <Button android={{ marker: "keep-parameter" }} />; }
+    export function block() { const Button = appButton; return <Button android={{ marker: "keep-block" }} />; }
+    export function caught() { try { appCall(); } catch (Button) { return <Button android={{ marker: "keep-catch" }} />; } }
+  `;
+  const build = await rolldown({
+    input: "virtual.tsx",
+    plugins: [{ name: "source", resolveId: () => "virtual.tsx", load: () => source }, stripPlatformProps("ios")],
+    external: [/^@flyck\/ui/, /^react/],
+    platform: "neutral",
+  });
+  const { output } = await build.generate({ format: "esm" });
+  const code = output[0].code;
+  expect(code).not.toContain("strip-import");
+  expect(code).toContain("keep-parameter");
+  expect(code).toContain("keep-block");
+  expect(code).toContain("keep-catch");
+});
