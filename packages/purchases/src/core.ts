@@ -21,17 +21,19 @@ export function createPurchases<T extends PurchasesOptions>(
   track: (name: string, properties: Record<string, string>) => void = () => {},
 ) {
   type State = { readonly [K in keyof T["entitlements"]]: boolean };
-  let snapshot = Object.fromEntries(Object.keys(options.entitlements).map((name) => [name, false])) as State;
+  type Grant = PurchaseTransaction & { entitlement: string };
+  const entitlements = Object.entries(options.entitlements);
+  let snapshot = Object.fromEntries(entitlements.map(([name]) => [name, false])) as State;
   const listeners = new Set<() => void>();
   let queue = Promise.resolve();
   let disposed = false;
   let expiryTimer: ReturnType<typeof setTimeout> | undefined;
-  let grants: PurchaseTransaction[] = [];
+  let grants: Grant[] = [];
   function publishGrants() {
     if (disposed) return;
     clearTimeout(expiryTimer);
     grants = grants.filter((transaction) => transaction.expiresAt === undefined || transaction.expiresAt > Date.now());
-    const active = new Set(grants.map((transaction) => transaction.productId));
+    const active = new Set(grants.map((grant) => grant.entitlement));
     const expires = grants.flatMap((transaction) =>
       transaction.expiresAt === undefined ? [] : [transaction.expiresAt],
     );
@@ -44,9 +46,7 @@ export function createPurchases<T extends PurchasesOptions>(
         },
         Math.min(2_147_483_647, Math.max(1, Math.min(...expires) - Date.now())),
       );
-    const next = Object.fromEntries(
-      Object.entries(options.entitlements).map(([name, ids]) => [name, ids.some((id) => active.has(id))]),
-    ) as State;
+    const next = Object.fromEntries(entitlements.map(([name]) => [name, active.has(name)])) as State;
     if (Object.keys(next).some((key) => next[key] !== snapshot[key])) {
       snapshot = next;
       for (const listener of listeners) listener();
@@ -57,93 +57,138 @@ export function createPurchases<T extends PurchasesOptions>(
    * every owned transaction. An entry expires so a backend-side revocation is still seen.
    */
   const verdicts = new Map<string, { verified: boolean; at: number }>();
-  async function verifyOnce(transaction: PurchaseTransaction): Promise<boolean> {
+  const pendingVerdicts = new Map<
+    string,
+    { promise: Promise<boolean | undefined>; resolve: (verified: boolean | undefined) => void }
+  >();
+  async function verifyOnce(transaction: PurchaseTransaction): Promise<boolean | undefined> {
     if (options.verify === undefined) return transaction.verified;
     const key = `${transaction.id}\0${transaction.receipt}`;
     const known = verdicts.get(key);
     if (known !== undefined && Date.now() - known.at < VERDICT_TTL) return known.verified;
-    const verified = await options.verify(transaction);
-    verdicts.set(key, { verified, at: Date.now() });
-    return verified;
+    const existing = pendingVerdicts.get(key);
+    if (existing !== undefined) return existing.promise;
+    let resolve!: (verified: boolean | undefined) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<boolean | undefined>((accept, fail) => {
+      resolve = accept;
+      reject = fail;
+    });
+    pendingVerdicts.set(key, { promise, resolve });
+    try {
+      void options.verify(transaction).then(resolve, reject);
+      const verified = await promise;
+      if (verified !== undefined && !disposed) verdicts.set(key, { verified, at: Date.now() });
+      return verified;
+    } finally {
+      pendingVerdicts.delete(key);
+    }
   }
   /** The store can withdraw ownership even when the backend cannot verify the new receipt. */
   const withdrawn = (transaction: PurchaseTransaction) =>
     transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now());
   // Google Play gives every product of one purchase the same id.
   const samePurchase = (a: PurchaseTransaction, b: PurchaseTransaction) => a.id === b.id && a.productId === b.productId;
-  const shareEntitlement = (a: PurchaseTransaction, b: PurchaseTransaction) =>
-    a.productId === b.productId ||
-    Object.values(options.entitlements).some((ids) => ids.includes(a.productId) && ids.includes(b.productId));
+  const canGrant = (transaction: PurchaseTransaction) =>
+    Object.hasOwn(options.products, transaction.productId) && options.products[transaction.productId] !== "consumable";
   /**
    * Limits the current grants to what the store still reports, before the backend is asked: it may
    * never answer. A renewal or an upgrade arrives under a new id, so a grant the store no longer
-   * lists, or lists as withdrawn, lasts while another owned purchase of the same entitlement waits
-   * for its verdict.
+   * lists, or lists as withdrawn, lasts while another owned purchase can grant that entitlement
+   * and waits for its verdict. After a verification error, only the same purchase can retain access.
    */
-  function limitGrants(transactions: PurchaseTransaction[]) {
-    grants = grants.flatMap((grant) => {
-      const live = (candidates: PurchaseTransaction[]) => candidates.filter((transaction) => !withdrawn(transaction));
-      // A purchase the store withdrew may be listed beside the one that replaces it.
-      const listed = live(transactions.filter((transaction) => samePurchase(transaction, grant)));
-      const owned =
-        listed.length > 0 ? listed : live(transactions.filter((transaction) => shareEntitlement(transaction, grant)));
+  function limitGrants(previous: Grant[], candidates: Map<PurchaseTransaction, "pending" | "failed">) {
+    return previous.flatMap((grant) => {
+      const owned = [...candidates].filter(
+        ([transaction, status]) =>
+          options.entitlements[grant.entitlement]?.includes(transaction.productId) &&
+          !withdrawn(transaction) &&
+          (status === "pending" || samePurchase(transaction, grant)),
+      );
       if (owned.length === 0) return [];
       const expiresAt = Math.min(
         grant.expiresAt ?? Infinity,
-        Math.max(...owned.map((transaction) => transaction.expiresAt ?? Infinity)),
+        Math.max(...owned.map(([transaction]) => transaction.expiresAt ?? Infinity)),
       );
       return [expiresAt === Infinity ? grant : { ...grant, expiresAt }];
     });
-    publishGrants();
   }
+  let latest: { transactions: PurchaseTransaction[]; finished: Set<PurchaseTransaction> } | undefined;
+  const finish = (transaction: PurchaseTransaction) =>
+    serial(async () => {
+      const batch = latest;
+      if (disposed || batch === undefined) return;
+      const owned = batch.transactions.find(
+        (owned) =>
+          samePurchase(owned, transaction) &&
+          owned.receipt === transaction.receipt &&
+          !withdrawn(owned) &&
+          (options.verify !== undefined || owned.verified),
+      );
+      if (owned === undefined || batch.finished.has(owned)) return;
+      if (options.products[owned.productId] === "consumable") {
+        if (options.deliver === undefined) return;
+        try {
+          await options.deliver(owned);
+        } catch (error) {
+          throw tag("delivery", error);
+        }
+        if (disposed || withdrawn(owned)) return;
+      }
+      await adapter.finish(owned.id);
+      batch.finished.add(owned);
+    });
   async function apply(transactions: PurchaseTransaction[], buying?: string) {
-    limitGrants(transactions);
-    const verifiedGrants: PurchaseTransaction[] = [];
-    let failure: unknown;
-    let boughtFailure: unknown;
-    // One transaction failing must not withhold the others' grants: each is handled on its own.
-    for (const transaction of transactions) {
-      if (!Object.hasOwn(options.products, transaction.productId)) continue;
-      try {
-        let verified: boolean;
+    if (disposed) return;
+    const batch = { transactions, finished: new Set<PurchaseTransaction>() };
+    latest = batch;
+    let previous = grants;
+    const confirmed: Grant[] = [];
+    const candidates = new Map<PurchaseTransaction, "pending" | "failed">();
+    const configured = transactions.filter((transaction) => Object.hasOwn(options.products, transaction.productId));
+    for (const transaction of configured) {
+      if (canGrant(transaction)) candidates.set(transaction, "pending");
+    }
+    function updateGrants() {
+      if (disposed || latest !== batch) return;
+      previous = limitGrants(previous, candidates);
+      grants = [...previous, ...confirmed];
+      publishGrants();
+    }
+    updateGrants();
+    const results = await Promise.allSettled(
+      configured.map(async (transaction) => {
+        if (disposed) return;
+        let verified: boolean | undefined;
         try {
           verified = await verifyOnce(transaction);
         } catch (error) {
-          // Keep a previously verified grant, which already ends at the earlier of the two expiries.
-          const previous = grants.find((grant) => samePurchase(grant, transaction));
-          if (previous !== undefined) verifiedGrants.push(previous);
-          throw tag("verification", error);
+          if (candidates.has(transaction)) candidates.set(transaction, "failed");
+          updateGrants();
+          if (!disposed) throw tag("verification", error);
+          return;
         }
-        if (!verified) {
-          if (transaction.productId === buying)
-            throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
-          continue;
-        }
-        if (withdrawn(transaction)) continue;
-        if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
-        if (options.products[transaction.productId] === "consumable") {
-          if (options.deliver === undefined) continue;
-          try {
-            await options.deliver(transaction);
-          } catch (error) {
-            throw tag("delivery", error);
+        if (disposed) return;
+        candidates.delete(transaction);
+        if (verified && !withdrawn(transaction) && canGrant(transaction)) {
+          for (const [entitlement, products] of entitlements) {
+            if (products.includes(transaction.productId)) confirmed.push({ ...transaction, entitlement });
           }
         }
-        await adapter.finish(transaction.id);
-      } catch (error) {
-        failure ??= error;
-        if (transaction.productId === buying) boughtFailure ??= error;
-      }
-    }
-    if (!disposed) {
-      grants = verifiedGrants;
-      publishGrants();
-    }
+        updateGrants();
+        if (!verified && transaction.productId === buying)
+          throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
+        if (verified && !withdrawn(transaction)) await finish(transaction);
+      }),
+    );
     // A purchase fails only for the product bought; a refresh reports the first failure.
-    if (buying !== undefined ? boughtFailure !== undefined : failure !== undefined)
-      throw buying !== undefined ? boughtFailure : failure;
+    const failure = results.find(
+      (result, index) =>
+        result.status === "rejected" && (buying === undefined || configured[index]?.productId === buying),
+    );
+    if (failure?.status === "rejected" && !disposed) throw failure.reason;
   }
-  // Serialize refreshes and purchases so a pre-purchase snapshot cannot overwrite the grant.
+  // Serialize store operations, but allow a new ownership answer while a verdict is pending.
   function serial<R>(work: () => Promise<R>): Promise<R> {
     const result = queue.then(work);
     queue = result.then(
@@ -159,16 +204,20 @@ export function createPurchases<T extends PurchasesOptions>(
     lastError = next;
     if (changed && !disposed) for (const listener of listeners) listener();
   }
-  const refresh = () =>
-    serial(async () => {
-      try {
-        await apply(await adapter.current());
-        setLastError(undefined);
-      } catch (error) {
-        setLastError(tag("store-unavailable", error).code);
-        throw tag("store-unavailable", error);
-      }
-    });
+  let refreshId = 0;
+  const refresh = async () => {
+    const id = ++refreshId;
+    try {
+      const result = await serial(async () => ({ applying: disposed ? undefined : apply(await adapter.current()) }));
+      await result.applying;
+      if (id === refreshId && !disposed) setLastError(undefined);
+    } catch (error) {
+      if (disposed) return;
+      const failure = tag("store-unavailable", error);
+      if (id === refreshId) setLastError(failure.code);
+      throw failure;
+    }
+  };
   const stop = adapter.subscribe(() => {
     void refresh().catch(() => {});
   });
@@ -194,30 +243,35 @@ export function createPurchases<T extends PurchasesOptions>(
       };
     },
     products: (ids: readonly (keyof T["products"] & string)[]) => adapter.products(ids),
-    buy(id: keyof T["products"] & string) {
-      if (!Object.hasOwn(options.products, id)) return Promise.reject(new Error(`Unknown purchase product: ${id}`));
+    async buy(id: keyof T["products"] & string) {
+      if (!Object.hasOwn(options.products, id)) throw new Error(`Unknown purchase product: ${id}`);
       if (options.products[id] === "consumable" && options.deliver === undefined)
-        return Promise.reject(new Error("flyck: buying consumables requires a durable deliver callback."));
-      return serial(async () => {
+        throw new Error("flyck: buying consumables requires a durable deliver callback.");
+      const { status, applying } = await serial(async () => {
+        if (disposed) throw new Error("flyck: purchases are disposed.");
         const result = await adapter.buy(id);
         if (result.status === "purchased") {
           if (!result.transactions.some((transaction) => transaction.productId === id))
             throw new Error("flyck: purchase verification returned no transaction.");
           // The native result includes the complete current ownership set, not just this product.
-          await apply(result.transactions, id);
+          return { status: result.status, applying: apply(result.transactions, id) };
         }
-        track("purchase", { productId: id, status: result.status });
-        return result.status;
+        return { status: result.status };
       });
+      await applying;
+      if (!disposed) track("purchase", { productId: id, status });
+      return status;
     },
-    restore: () =>
-      serial(async () => {
-        await apply(await adapter.restore());
-        track("purchase_restore", {});
-      }),
+    restore: async () => {
+      const result = await serial(async () => ({ applying: disposed ? undefined : apply(await adapter.restore()) }));
+      await result.applying;
+      if (!disposed) track("purchase_restore", {});
+    },
     manageSubscriptions: () => adapter.manageSubscriptions(),
     dispose() {
       disposed = true;
+      // The verifier owns its request. Release this client's waiters even if that request never settles.
+      for (const pending of pendingVerdicts.values()) pending.resolve(undefined);
       clearTimeout(expiryTimer);
       stop();
       listeners.clear();

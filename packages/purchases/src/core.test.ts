@@ -7,6 +7,13 @@ const config = {
   products: { pro_yearly: "subscription", lifetime: "nonConsumable", coins: "consumable" },
   entitlements: { pro: ["pro_yearly", "lifetime"] },
 } as const;
+function pendingVerdict() {
+  let resolve!: (verified: boolean) => void;
+  const promise = new Promise<boolean>((accept) => {
+    resolve = accept;
+  });
+  return { promise, resolve };
+}
 function store() {
   let owned: PurchaseTransaction[] = [];
   let changed = () => {};
@@ -200,6 +207,167 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
+  it.each([false, true])(
+    "retains only entitlements covered by a pending replacement (revoked: %s)",
+    async (revoked) => {
+      vi.useFakeTimers();
+      const native = store();
+      native.set([transaction]);
+      const replacement = { ...transaction, id: "t2", productId: "lifetime", receipt: "upgrade" };
+      const verdict = pendingVerdict();
+      const verify = async (purchase: PurchaseTransaction) => (purchase.id === replacement.id ? verdict.promise : true);
+      const entitlements = { ...config.entitlements, extra: ["pro_yearly"] };
+      const client = createPurchases({ ...config, entitlements, verify }, native.adapter);
+      try {
+        await client.ready;
+        expect(client.getSnapshot()).toEqual({ pro: true, extra: true });
+        native.adapter.current = async () => (revoked ? [{ ...transaction, revoked }, replacement] : [replacement]);
+        const refresh = client.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(client.getSnapshot()).toEqual({ pro: true, extra: false });
+        verdict.resolve(true);
+        await refresh;
+        expect(client.getSnapshot()).toEqual({ pro: true, extra: false });
+      } finally {
+        verdict.resolve(true);
+        client.dispose();
+        vi.useRealTimers();
+      }
+    },
+  );
+  it.each(["coins", "unknown"])(
+    "does not retain access for an ineligible replacement product %s",
+    async (productId) => {
+      vi.useFakeTimers();
+      const native = store();
+      native.set([transaction]);
+      const verdict = pendingVerdict();
+      const verify = async (purchase: PurchaseTransaction) => (purchase.id === "t1" ? true : verdict.promise);
+      const entitlements = { pro: ["pro_yearly", productId] };
+      const client = createPurchases({ ...config, entitlements, verify }, native.adapter);
+      try {
+        await client.ready;
+        expect(client.entitled("pro")).toBe(true);
+        const seen: boolean[] = [];
+        client.subscribe(() => seen.push(client.getSnapshot().pro));
+        native.adapter.current = async () => [
+          { ...transaction, id: "t2", productId, receipt: "replacement" },
+          { ...transaction, id: "t3", productId: "lifetime", receipt: "unrelated" },
+        ];
+        const refresh = client.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(client.getSnapshot().pro).toBe(false);
+        verdict.resolve(true);
+        await refresh;
+        expect(seen).toEqual([false]);
+      } finally {
+        verdict.resolve(true);
+        client.dispose();
+        vi.useRealTimers();
+      }
+    },
+  );
+  it.each([false, true])(
+    "publishes a confirmed renewal while unrelated verification waits (listed first: %s)",
+    async (first) => {
+      vi.useFakeTimers();
+      const native = store();
+      native.set([{ ...transaction, expiresAt: Date.now() + 1000 }]);
+      const renewal = { ...transaction, id: "renewal", receipt: "renewed", expiresAt: Date.now() + 5000 };
+      const unrelated = { ...transaction, id: "unrelated", productId: "lifetime" };
+      const renewed = pendingVerdict();
+      const other = pendingVerdict();
+      const verify = async (purchase: PurchaseTransaction) => {
+        if (purchase.id === renewal.id) return renewed.promise;
+        if (purchase.id === unrelated.id) return other.promise;
+        return true;
+      };
+      const entitlements = { pro: ["pro_yearly"], extra: ["lifetime"] };
+      const client = createPurchases({ ...config, entitlements, verify }, native.adapter);
+      try {
+        await client.ready;
+        native.adapter.current = async () => (first ? [renewal, unrelated] : [unrelated, renewal]);
+        const refresh = client.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        renewed.resolve(true);
+        await vi.advanceTimersByTimeAsync(1001);
+        expect(client.getSnapshot()).toEqual({ pro: true, extra: false });
+        other.resolve(true);
+        await refresh;
+        expect(client.getSnapshot()).toEqual({ pro: true, extra: true });
+      } finally {
+        renewed.resolve(true);
+        other.resolve(true);
+        client.dispose();
+        vi.useRealTimers();
+      }
+    },
+  );
+  it.each(["revoked", "expired"] as const)(
+    "applies a later %s store answer before an older verification settles",
+    async (status) => {
+      vi.useFakeTimers();
+      const native = store();
+      native.set([transaction]);
+      const pending = { ...transaction, receipt: "pending" };
+      const verdict = pendingVerdict();
+      const verify = async (purchase: PurchaseTransaction) =>
+        purchase.receipt === pending.receipt ? verdict.promise : true;
+      const client = createPurchases({ ...config, verify }, native.adapter);
+      try {
+        await client.ready;
+        native.adapter.current = async () => [pending];
+        const older = client.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(client.entitled("pro")).toBe(true);
+        native.adapter.current = async () => [
+          status === "revoked" ? { ...pending, revoked: true } : { ...pending, expiresAt: Date.now() - 1 },
+        ];
+        const later = client.refresh();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(client.getSnapshot().pro).toBe(false);
+        verdict.resolve(true);
+        await Promise.all([older, later]);
+        expect(client.getSnapshot().pro).toBe(false);
+        expect(native.adapter.finish).toHaveBeenCalledTimes(1);
+      } finally {
+        verdict.resolve(true);
+        client.dispose();
+        vi.useRealTimers();
+      }
+    },
+  );
+  it.each([false, true])("settles pending verification on dispose (already started: %s)", async (started) => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([transaction]);
+    const verdict = pendingVerdict();
+    const verify = vi.fn(() => verdict.promise);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      let settled = false;
+      const ready = client.ready.then(() => {
+        settled = true;
+      });
+      if (started) {
+        await vi.advanceTimersByTimeAsync(0);
+        expect(verify).toHaveBeenCalledTimes(1);
+      }
+      const queued = client.refresh();
+      client.dispose();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(settled).toBe(true);
+      expect(verify).toHaveBeenCalledTimes(started ? 1 : 0);
+      verdict.resolve(true);
+      await Promise.all([ready, queued]);
+      expect(client.getSnapshot().pro).toBe(false);
+      expect(native.adapter.finish).not.toHaveBeenCalled();
+    } finally {
+      verdict.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
   it("keeps access when the store revokes a purchase and lists its replacement in the same refresh", async () => {
     vi.useFakeTimers();
     const native = store();
@@ -277,6 +445,31 @@ describe("purchases", () => {
     expect(await buying).toBe("purchased");
     expect(native.adapter.finish).toHaveBeenCalledWith("t1");
     client.dispose();
+  });
+  it("finishes a consumable once when a purchase and refresh await the same receipt", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const verdict = pendingVerdict();
+    const verify = vi.fn(() => verdict.promise);
+    const deliver = vi.fn(async () => {});
+    const client = createPurchases({ ...config, verify, deliver }, native.adapter);
+    try {
+      await client.ready;
+      const buying = client.buy("coins");
+      await vi.advanceTimersByTimeAsync(0);
+      const refreshing = client.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      verdict.resolve(true);
+      expect(await buying).toBe("purchased");
+      await refreshing;
+      expect(verify).toHaveBeenCalledTimes(1);
+      expect(deliver).toHaveBeenCalledTimes(1);
+      expect(native.adapter.finish).toHaveBeenCalledTimes(1);
+    } finally {
+      verdict.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
   });
   it("offers failed delivery again on launch and safely retries after finish fails", async () => {
     const native = store();
@@ -359,6 +552,22 @@ describe("purchases", () => {
     await expect(client.buy("pro_yearly")).rejects.toThrow("verification");
     expect(client.getSnapshot().pro).toBe(false);
     expect(native.adapter.finish).not.toHaveBeenCalled();
+  });
+  it("does not finish a receipt the latest store answer marks unverified", async () => {
+    const native = store();
+    const current = vi
+      .fn<() => Promise<PurchaseTransaction[]>>()
+      .mockResolvedValueOnce([transaction])
+      .mockResolvedValue([{ ...transaction, verified: false }]);
+    native.adapter.current = current;
+    const client = createPurchases(config, native.adapter);
+    try {
+      await Promise.all([client.ready, client.refresh()]);
+      expect(client.getSnapshot().pro).toBe(false);
+      expect(native.adapter.finish).not.toHaveBeenCalled();
+    } finally {
+      client.dispose();
+    }
   });
   it("uses backend verification instead of the device verdict and restores after a fresh client", async () => {
     const native = store();
