@@ -377,4 +377,37 @@ describe("letter case", () => {
     expect(resolve("/NOTES/7")).toEqual({ outlet: "main", ancestors: ["/"], modal: false });
     expect(resolve("/notes/7").outlet).toBe("/_tabs/notes");
   });
+
+  it.each([
+    { initialHref: "/FEED", caseSensitive: false, stack: ["/FEED"] },
+    { initialHref: "/FEED", caseSensitive: true, stack: ["/feed", "/FEED"] },
+    { initialHref: "/FEED?filter=new", caseSensitive: false, stack: ["/feed", "/FEED?filter=new"] },
+    { initialHref: "/FEED#latest", caseSensitive: false, stack: ["/feed", "/FEED#latest"] },
+  ])("seeds root tabs at $initialHref with caseSensitive=$caseSensitive", ({ initialHref, caseSensitive, stack }) => {
+    const root = createRootRoute({ navigator: "tabs" });
+    const feed = createRoute({ getParentRoute: () => root, path: "feed" });
+    const notes = createRoute({ getParentRoute: () => root, path: "notes" });
+    const tree = createOutletTree(
+      deriveOutletLayout(root.addChildren([feed, notes]), "/feed", { caseSensitive }).options,
+    );
+    tree.launch(initialHref, {});
+    expect(hrefs(tree, "/feed")).toEqual(stack);
+    expect(tree.history().location.href).toBe(initialHref);
+    expect(tree.history().canGoBack()).toBe(stack.length > 1);
+  });
+
+  it("matches the tab's case settings after an omitted optional parent segment", () => {
+    const root = createRootRoute();
+    const tabs = createRoute({
+      getParentRoute: () => root,
+      path: "account/{-$locale}",
+      navigator: "tabs",
+      caseSensitive: true,
+    });
+    const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+    const routeTree = root.addChildren([tabs.addChildren([feed])]);
+    const tree = createOutletTree(deriveOutletLayout(routeTree, "/account/FEED").options);
+    expect(hrefs(tree, feed.id)).toEqual(["/account/FEED"]);
+    expect(tree.history().canGoBack()).toBe(false);
+  });
 });

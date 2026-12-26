@@ -1,6 +1,6 @@
 import { joinPaths, type AnyRoute } from "@tanstack/router-core";
 import type { NativeLayout } from "../native/reconciler";
-import { pathOf, type OutletTreeOptions } from "./outletHistory";
+import { pathOf, type OutletDefinition, type OutletTreeOptions } from "./outletHistory";
 
 /** The native container a navigator layout renders, keyed by its route id. */
 export type NavigatorInfo = { kind: "stack" | "split"; outlet: string } | { kind: "tabs"; tabs: string[] };
@@ -236,15 +236,17 @@ export function deriveOutletLayout(
 
   const tabRouteOf = new Map(tabRoutes.map((tab) => [tab.id, tab]));
   /** Whether `path` is a tab's root, comparing each segment as its route matches it. */
-  const isTabRoot = (tab: { id: string; root: string }, path: string) => {
-    const expected = segmentsOf(tab.root);
-    const actual = segmentsOf(path);
-    const flags = caseOf.get(tabRouteOf.get(tab.id)!)!;
-    return (
-      expected.length === actual.length &&
-      expected.every((segment, index) => same(segment, actual[index]!, flags[index] ?? false))
-    );
+  const isTabRoot = (tab: OutletDefinition, path: string) => {
+    if (path === tab.root) return true;
+    const route = tabRouteOf.get(tab.id)!;
+    const expected = matchRoute(route, tab.root)?.params;
+    const actual = matchRoute(route, path)?.params;
+    if (expected === undefined || actual === undefined) return false;
+    const names = Object.keys(expected);
+    return names.length === Object.keys(actual).length && names.every((name) => expected[name] === actual[name]);
   };
+  // Derived roots have no search or hash. A launch carrying either still has its own entry.
+  const matchesTabRoot = (tab: OutletDefinition, href: string) => href === pathOf(href) && isTabRoot(tab, href);
 
   function resolve(href: string) {
     const pathname = pathOf(href)!;
@@ -281,13 +283,13 @@ export function deriveOutletLayout(
   if (rootIsTabs) {
     const initialTabHref = tabAbove(initial) ? initialHref : undefined;
     return {
-      options: { tabs, resolve, initialTabHref },
+      options: { tabs, resolve, initialTabHref, matchesTabRoot },
       layout: { kind: "tabs", tabs: tabIds, ...nested },
       navigators,
     };
   }
   return {
-    options: { root: { id: ROOT_OUTLET, root: initialHref }, tabs, resolve },
+    options: { root: { id: ROOT_OUTLET, root: initialHref }, tabs, resolve, matchesTabRoot },
     layout:
       tabs.length === 0
         ? { kind: "stack", outlet: ROOT_OUTLET }

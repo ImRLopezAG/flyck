@@ -41,6 +41,8 @@ export interface OutletTreeOptions {
   root?: OutletDefinition;
   /** Tab outlets of the primary navigator, the first is focused initially. */
   tabs: OutletDefinition[];
+  /** Whether a launch href is equivalent to a tab's root href. */
+  matchesTabRoot?: (tab: OutletDefinition, href: string) => boolean;
   /** Initial destination when tabs form the root navigator. */
   initialTabHref?: string;
   /** Named slots, each with its own stack that is always visible. */
@@ -185,20 +187,23 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
           ? rootFirst
           : createEntry(ancestor, {}, "committed"),
       );
-    /** Puts the target in place of a first screen with the same href, keeping its native key. */
-    const asFirst = (first: OutletEntry) => ({ ...first, state: target.state, modal: undefined });
-    const host = () => (rootFirst?.host === true ? rootFirst : createHost());
-    if (resolved.modal === true) target.modal = true;
-    if (rootId === undefined) {
+    /** Puts the target in place of an equivalent first screen, keeping its native key. */
+    const asFirst = (first: OutletEntry) => ({ ...first, href, state: target.state, modal: undefined });
+    const seedTab = () => {
       focused = resolved.outlet;
-      const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) {
-        tab[0] = asFirst(tab[0]!);
+      const tab = outlets[focused]!;
+      const first = tab[0]!;
+      if (first.href === href || options.matchesTabRoot?.({ id: focused, root: first.href }, href)) {
+        tab[0] = asFirst(first);
         return { target: tab[0] };
       }
-      tab.push(...(resolved.modal === true ? beneath() : []), target);
+      if (resolved.modal === true) tab.push(...beneath());
+      tab.push(target);
       return { target };
-    }
+    };
+    const host = () => (rootFirst?.host === true ? rootFirst : createHost());
+    if (resolved.modal === true) target.modal = true;
+    if (rootId === undefined) return seedTab();
     if (resolved.modal === true) {
       if (resolved.tab !== undefined) {
         focused = resolved.tab;
@@ -213,14 +218,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     }
     if (tabIds.has(resolved.outlet)) {
       outlets[rootId] = [host()];
-      focused = resolved.outlet;
-      const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) {
-        tab[0] = asFirst(tab[0]!);
-        return { target: tab[0] };
-      }
-      tab.push(target);
-      return { target };
+      return seedTab();
     }
     if (rootFirst !== undefined && rootFirst.href === href && rootFirst.host !== true) {
       outlets[rootId] = [asFirst(rootFirst)];

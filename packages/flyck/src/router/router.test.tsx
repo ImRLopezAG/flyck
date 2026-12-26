@@ -194,6 +194,25 @@ describe("createRouter", () => {
       await sensitive.navigate({ href: "/FEED/2" } as never);
       expect(top(sensitive)).toEqual({ href: "/FEED/2", modal: false });
     });
+
+    it.each([false, true])("cold-starts at /FEED inside a stack with caseSensitive=%s", async (caseSensitive) => {
+      const root = createRootRoute();
+      const home = createRoute({ getParentRoute: () => root, path: "/" });
+      const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+      const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+      const routeTree = root.addChildren([home, (tabs as any).addChildren([feed])]);
+      const router = createRouter({ routeTree, caseSensitive, linking: { getInitialUrl: () => "/FEED" } });
+      await router.launched;
+      await settle();
+
+      const { outlets } = router.outlets.snapshot();
+      expect(outlets["/_tabs/feed"]!.map((entry) => entry.href)).toEqual([caseSensitive ? "/feed" : "/FEED"]);
+      expect(outlets.main!.map((entry) => (entry.host ? "<tabs>" : entry.href))).toEqual(
+        caseSensitive ? ["/", "/FEED"] : ["<tabs>"],
+      );
+      expect(router.history.location.href).toBe("/FEED");
+      expect(router.history.canGoBack()).toBe(caseSensitive);
+    });
   });
 
   it("useRouter outside the app root explains where it belongs", () => {
