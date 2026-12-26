@@ -167,7 +167,8 @@ const decodeSegment = (segment: string) => {
  * nested URL, as in `/web/https://example.com/a`.
  */
 function nestedStart(path: string): number {
-  const segments = path.split("/").map(decodeSegment);
+  // URL parsers read a backslash as a slash, so a nested URL can be written with either.
+  const segments = path.split("/").map((segment) => decodeSegment(segment).replaceAll("\\", "/"));
   let ahead = "";
   const nested = segments.findIndex((segment) => {
     const authority = segment.replace(/^\/+/, "");

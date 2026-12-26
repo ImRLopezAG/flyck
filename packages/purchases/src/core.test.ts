@@ -200,6 +200,37 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
+  it("keeps access when the store revokes a purchase and lists its replacement in the same refresh", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([transaction]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      const seen: boolean[] = [];
+      client.subscribe(() => seen.push(client.getSnapshot().pro));
+      const owned = [
+        { ...transaction, revoked: true },
+        { ...transaction, id: "t2", productId: "lifetime", receipt: "replacement" },
+      ];
+      native.adapter.current = async () => owned;
+      let confirm!: (verified: boolean) => void;
+      verify.mockImplementation(() => new Promise((resolve) => (confirm = resolve)));
+      const refresh = client.refresh();
+      await vi.advanceTimersByTimeAsync(30);
+      expect(client.entitled("pro")).toBe(true);
+      confirm(true);
+      await vi.advanceTimersByTimeAsync(0);
+      confirm(true);
+      await refresh;
+      expect(client.entitled("pro")).toBe(true);
+      expect(seen).not.toContain(false);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
   it("keeps every product of one purchase when its verification fails", async () => {
     const native = store();
     const both = (receipt: string) => [

@@ -464,6 +464,16 @@ describe("network protocol", () => {
     expect(urlRisk("https://web.archive.org/web/2020/https://example.com/a")).toBeUndefined();
   });
 
+  it("withholds a nested URL written with backslashes, which URL parsers read as slashes", () => {
+    for (const nested of [
+      "https:%5C%5Cu:hunter2zq@origin.dev%2Fa",
+      "https:%5c%5cu:hunter2zq@origin.dev",
+      "https:%255C%255Cu:hunter2zq@origin.dev%252Fa",
+    ]) {
+      expect(displayUrl(`https://img.dev/proxy/${nested}`)).toBe("https://img.dev/proxy/:id");
+      expect(urlRisk(`https://img.dev/proxy/${nested}`)).toBe("sensitive");
+    }
+  });
   it("withholds a nested URL whose authority holds an encoded slash", () => {
     for (const nested of [
       "https://u:hunter2zq@origin.dev%2Fa",

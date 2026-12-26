@@ -77,14 +77,16 @@ export function createPurchases<T extends PurchasesOptions>(
   /**
    * Limits the current grants to what the store still reports, before the backend is asked: it may
    * never answer. A renewal or an upgrade arrives under a new id, so a grant the store no longer
-   * lists lasts while another owned purchase of the same entitlement waits for its verdict.
+   * lists, or lists as withdrawn, lasts while another owned purchase of the same entitlement waits
+   * for its verdict.
    */
   function limitGrants(transactions: PurchaseTransaction[]) {
     grants = grants.flatMap((grant) => {
-      const listed = transactions.filter((transaction) => samePurchase(transaction, grant));
-      const owned = (
-        listed.length > 0 ? listed : transactions.filter((transaction) => shareEntitlement(transaction, grant))
-      ).filter((transaction) => !withdrawn(transaction));
+      const live = (candidates: PurchaseTransaction[]) => candidates.filter((transaction) => !withdrawn(transaction));
+      // A purchase the store withdrew may be listed beside the one that replaces it.
+      const listed = live(transactions.filter((transaction) => samePurchase(transaction, grant)));
+      const owned =
+        listed.length > 0 ? listed : live(transactions.filter((transaction) => shareEntitlement(transaction, grant)));
       if (owned.length === 0) return [];
       const expiresAt = Math.min(
         grant.expiresAt ?? Infinity,
