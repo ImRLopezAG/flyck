@@ -38,6 +38,8 @@ export function sessionAdapter<User, SignIn = void>(options: {
   const listeners = new Set<(session: AuthSession<User> | null) => void>();
   let queue: Promise<unknown> = Promise.resolve();
   let refreshing: Promise<string | null> | undefined;
+  /** Sign-outs in progress: the app does not lock the vault under them. */
+  let endingSessions = 0;
   const serial = <T>(fn: () => Promise<T>): Promise<T> => {
     const next = queue.then(fn, fn);
     queue = next.catch(() => {});
@@ -117,7 +119,9 @@ export function sessionAdapter<User, SignIn = void>(options: {
       }
       return outcome;
     },
-    lock: () => vault.lock(),
+    lock: () => {
+      if (endingSessions === 0) vault.lock();
+    },
     locked: () => vault.locked(),
     async wipe() {
       await vault.wipe();
@@ -151,21 +155,28 @@ export function sessionAdapter<User, SignIn = void>(options: {
         }),
       ),
     signOut: async () => {
-      // Signing out from the lock screen cannot read the locked tokens to revoke them; the
-      // local session ends anyway.
-      if (vault.locked()) await vault.wipe();
-      return serial(() =>
-        vault.hold(async () => {
-          const stored = await read();
-          await save(null);
-          // The local session has ended; revoking it at the provider is best effort.
-          try {
-            await options.logout(stored);
-          } catch {
-            if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
-          }
-        }),
-      );
+      endingSessions += 1;
+      // A lock deferred by a running hold would leave this sign-out waiting for the unlock.
+      vault.cancelLock();
+      try {
+        // Signing out from the lock screen cannot read the locked tokens to revoke them; the
+        // local session ends anyway.
+        if (vault.locked()) await vault.wipe();
+        return await serial(() =>
+          vault.hold(async () => {
+            const stored = await read();
+            await save(null);
+            // The local session has ended; revoking it at the provider is best effort.
+            try {
+              await options.logout(stored);
+            } catch {
+              if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
+            }
+          }),
+        );
+      } finally {
+        endingSessions -= 1;
+      }
     },
     getToken() {
       refreshing ??= serial(() => vault.hold(async () => (await current())?.accessToken ?? null)).finally(() => {

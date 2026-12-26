@@ -441,6 +441,43 @@ describe("biometric lock with an adapter's credentials", () => {
     expect(plain()).not.toContain("refresh-");
     expect(await auth.getToken()).toBe("access-1");
   });
+
+  it("a sign-out while the unlock's read is still returning stays signed out, sends no refresh and survives a cold start", async () => {
+    useMock();
+    const log: string[] = [];
+    const auth = createAuth(tokenAdapter(log), options());
+    await auth.ready;
+    await auth.signIn();
+    const lock = auth.lock!;
+    lock.lock();
+    // The prompt passed and the native read returned; its continuation is late.
+    const backend = biometricsBackend();
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    let reached!: () => void;
+    const read = new Promise<void>((resolve) => (reached = resolve));
+    setBiometricsBackend({
+      ...backend,
+      getProtected: async (key, prompt) => {
+        const result = await backend.getProtected(key, prompt);
+        reached();
+        await late;
+        return result;
+      },
+    });
+    const unlocking = lock.unlock();
+    await read;
+    await auth.signOut();
+    release();
+    await unlocking;
+    expect(await auth.getToken()).toBeNull();
+    expect(auth.state().status).toBe("signedOut");
+    expect(log).toEqual([]);
+    expect(stored()).toBe("");
+    const again = createAuth(tokenAdapter(log), options());
+    await again.ready;
+    expect(again.state().status).toBe("signedOut");
+  });
 });
 
 describe("a protected item left by another session", () => {

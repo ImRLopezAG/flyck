@@ -43,6 +43,8 @@ export interface CredentialVault extends AdapterCredentials {
   hold<T>(fn: () => Promise<T>): Promise<T>;
   /** Resolves once the credentials can be read. */
   whenUnlocked(): Promise<void>;
+  /** Drops a lock deferred by a running hold, so a sign-out that started unlocked ends without an unlock. */
+  cancelLock(): void;
 }
 
 /**
@@ -59,6 +61,23 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   let lockWhenIdle = false;
   let waiting: (() => void)[] = [];
   let writes: Promise<unknown> = Promise.resolve();
+  /** Bumped by wipe, configure and protect: an unlock read that started before is stale. */
+  let generation = 0;
+  /** Mutations of the stored items and of `protection` run one at a time. */
+  let exclusive: Promise<unknown> = Promise.resolve();
+  const serially = <T>(fn: () => Promise<T>): Promise<T> => {
+    const next = exclusive.then(fn, fn);
+    exclusive = next.catch(() => {});
+    return next;
+  };
+  /** Runs `fn` alone, once unlocked; waits for the unlock again when the vault locked meanwhile. */
+  const whileUnlocked = async <T>(fn: () => Promise<T>): Promise<T> => {
+    for (;;) {
+      await whenUnlocked();
+      const result = await serially(async () => (isLocked() ? undefined : { value: await fn() }));
+      if (result) return result.value;
+    }
+  };
 
   const isLocked = () => protection !== null && cache === undefined;
   const open = (values: Map<string, string>) => {
@@ -100,6 +119,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
 
   const vault: CredentialVault = {
     configure(next) {
+      generation += 1;
       protection = next;
       cache = undefined;
     },
@@ -110,24 +130,34 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       await whenUnlocked();
       return cache?.get(key);
     },
-    async set(key, value) {
-      if (protection === null) return secureStore.set(key, value);
-      await whenUnlocked();
-      cache!.set(key, value);
-      await persist();
+    set(key, value) {
+      return whileUnlocked(async () => {
+        if (protection === null) return secureStore.set(key, value);
+        cache!.set(key, value);
+        await persist();
+      });
     },
-    async delete(key) {
-      if (protection === null) return secureStore.delete(key);
-      await whenUnlocked();
-      if (!cache!.delete(key)) return;
-      await persist();
+    delete(key) {
+      return whileUnlocked(async () => {
+        if (protection === null) return secureStore.delete(key);
+        if (!cache!.delete(key)) return;
+        await persist();
+      });
     },
-    async wipe() {
-      await writes;
-      await secureStore.delete(name);
-      await deletePlain();
-      if (protection === null) cache = undefined;
-      else open(new Map());
+    wipe() {
+      // A read started before the wipe never reopens the vault with what it read.
+      generation += 1;
+      return serially(async () => {
+        // Opened empty first, so a read waiting for the unlock finds nothing to refresh or save.
+        if (protection === null) cache = undefined;
+        else open(new Map());
+        await writes;
+        await secureStore.delete(name);
+        await deletePlain();
+      });
+    },
+    cancelLock() {
+      lockWhenIdle = false;
     },
     async hold(fn) {
       await whenUnlocked();
@@ -144,7 +174,10 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
     },
     async unlock(prompt) {
       if (protection === null) return "success";
+      const started = generation;
       const read = await biometricsBackend().getProtected(name, prompt);
+      // Wiped, reconfigured or moved while the prompt showed: what was read is stale.
+      if (generation !== started) return isLocked() ? "cancel" : "success";
       switch (read.outcome) {
         case "success": {
           let values = new Map<string, string>();
@@ -178,25 +211,36 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
     async protect(next) {
       if (next === null) {
         if (protection === null) return;
-        await whenUnlocked();
-        const values = cache!;
-        await writes;
-        for (const [key, value] of values) await secureStore.set(key, value);
-        await secureStore.delete(name);
-        protection = null;
-        cache = undefined;
-        return;
+        return whileUnlocked(async () => {
+          if (protection === null) return;
+          const values = cache!;
+          await writes;
+          for (const [key, value] of values) await secureStore.set(key, value);
+          await secureStore.delete(name);
+          generation += 1;
+          protection = null;
+          cache = undefined;
+        });
       }
-      let values: Map<string, string>;
-      if (protection === null || (cache === undefined && missing)) values = await readPlain();
-      else {
-        await whenUnlocked();
-        values = cache!;
+      // The unprotected copies are the ones to move; otherwise the unlocked ones are.
+      const plain = () => protection === null || (cache === undefined && missing);
+      for (;;) {
+        if (!plain()) await whenUnlocked();
+        const done = await serially(async () => {
+          let values: Map<string, string>;
+          if (plain()) values = await readPlain();
+          // Locked again while waiting for the mutex: wait for the next unlock.
+          else if (cache === undefined) return false;
+          else values = cache;
+          generation += 1;
+          protection = next;
+          open(values);
+          await persist();
+          await deletePlain();
+          return true;
+        });
+        if (done) return;
       }
-      protection = next;
-      open(values);
-      await persist();
-      await deletePlain();
     },
   };
   return vault;
