@@ -50,10 +50,15 @@ export function varNames(value: string): string[] {
 
 /**
  * Replaces each `var()` with its value or fallback. Returns null when a variable has neither,
- * which CSS treats as invalid at computed-value time.
+ * which CSS treats as invalid at computed-value time. Pass the property's name when computing
+ * its own definition so a fallback inside a cycle cannot make the definition valid.
  */
-export function substituteVars(value: string, lookup: (name: string) => string | undefined, depth = 0): string | null {
-  if (!value.includes("var(")) return depth > 16 ? null : value;
+export function substituteVars(
+  value: string,
+  lookup: (name: string) => string | undefined,
+  definition?: string,
+): string | null {
+  if (!value.includes("var(")) return value;
   // A fallback inside a cyclic definition cannot make that definition valid. Include fallback
   // references in the dependency graph, just as CSS custom-property cycle detection does.
   const cyclic = new Map<string, boolean>();
@@ -75,6 +80,28 @@ export function substituteVars(value: string, lookup: (name: string) => string |
     cyclic.set(name, result);
     return result;
   };
+  if (definition !== undefined && isCyclic(definition)) return null;
+
+  // A substitution can fail at one depth and still fit within the limit at a shallower depth.
+  const substitutions = new Map<number, Map<string, string | null>>();
+  const resolveVariable = (name: string, level: number): string | null => {
+    if (level > 16) return null;
+    let atLevel = substitutions.get(level);
+    if (atLevel === undefined) {
+      atLevel = new Map();
+      substitutions.set(level, atLevel);
+    }
+    const cached = atLevel.get(name);
+    if (cached !== undefined) return cached;
+    const raw = lookup(name);
+    // A value with no reference of its own cannot be part of a cycle.
+    const result =
+      raw === undefined || raw.trim() === "initial" || (raw.includes("var(") && isCyclic(name))
+        ? null
+        : replace(raw, level);
+    atLevel.set(name, result);
+    return result;
+  };
   const replace = (text: string, level: number): string | null => {
     if (level > 16) return null;
     let result = text;
@@ -83,12 +110,7 @@ export function substituteVars(value: string, lookup: (name: string) => string |
       if (end === -1) return null;
       const [name = "", ...rest] = splitArgs(result.slice(start + 4, end));
       const fallback = rest.length > 0 ? rest.join(", ") : undefined;
-      const key = name.trim();
-      const raw = lookup(key);
-      // A value with no reference of its own cannot be part of a cycle.
-      const own =
-        raw === undefined || raw.trim() === "initial" || (raw.includes("var(") && isCyclic(key)) ? undefined : raw;
-      let replacement = own === undefined ? null : replace(own, level + 1);
+      let replacement = resolveVariable(name.trim(), level + 1);
       if (replacement === null && fallback !== undefined) replacement = replace(fallback, level + 1);
       if (replacement === null) return null;
       result = result.slice(0, start) + replacement + result.slice(end + 1);
@@ -96,7 +118,7 @@ export function substituteVars(value: string, lookup: (name: string) => string |
     }
     return result;
   };
-  return replace(value, depth);
+  return replace(value, 0);
 }
 
 type Unit = "px" | "%" | "" | "deg" | "s";

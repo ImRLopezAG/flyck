@@ -100,6 +100,28 @@ describe("CSS values", () => {
       expect(substituteVars("var(--x, 8px)", lookup)).toBe("8px");
     }
   });
+  test("a cyclic custom property stays invalid when inherited", () => {
+    const styles = sheet(".parent { --x: var(--x, 4px); width: var(--x, 8px) } .child { width: var(--x, 8px) }");
+    const input = { table: styles.table, active: () => true };
+    const parent = resolveStyle({ ...input, layers: classLayers(styles.table, ["parent"]) });
+    const child = resolveStyle({ ...input, layers: classLayers(styles.table, ["child"]), inherited: parent.vars });
+
+    expect(parent.native.layout).toEqual({ width: 8 });
+    expect(child.native.layout).toEqual({ width: 8 });
+  });
+  test("repeated failing fallback branches keep variable lookups bounded", () => {
+    const vars = new Map(
+      Array.from({ length: 16 }, (_, index) => [`--${index}`, `var(--${index + 1}, var(--${index + 1}))`]),
+    );
+    let lookups = 0;
+    const resolved = substituteVars("var(--0, 8px)", (name) => {
+      lookups++;
+      return vars.get(name);
+    });
+
+    expect(resolved).toBe("8px");
+    expect(lookups).toBeLessThan(300);
+  });
   test("escaped quotes keep commas inside a quoted value", () => {
     expect(splitTopLevel(String.raw`"a\",b",tail`, ",")).toEqual([String.raw`"a\",b"`, "tail"]);
   });

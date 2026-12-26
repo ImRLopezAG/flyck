@@ -52,7 +52,12 @@ export function resolveStyle(input: ResolveInput): Resolved {
   const noInherit = new Set(table.noInherit);
   const descendants: Record<string, string> = { ...input.inherited };
   for (const [name, value] of own) {
-    if (!noInherit.has(name)) descendants[name] = substituteVars(value, lookup) ?? value;
+    if (noInherit.has(name)) continue;
+    const substituted = substituteVars(value, lookup);
+    // A definition that only resolves through a fallback inside its own cycle is invalid, and
+    // stays invalid for descendants while still shadowing values from the root or ancestors.
+    descendants[name] =
+      substituted === null ? value : substituteVars(value, lookup, name) === null ? "initial" : substituted;
   }
   return { native, warnings, vars: descendants };
 }
