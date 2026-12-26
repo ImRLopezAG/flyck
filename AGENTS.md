@@ -35,8 +35,8 @@ Use T3 Code to orchestrate the agents the new orchestrator V2 allows you to orch
 
 | Provider | Heavy         | Medium      | Light                      |
 | -------- | ------------- | ----------- | -------------------------- |
-| OpenAI   | gpt-6.3-astra | gpt-6.1-sol | gpt-6.1-terra / gpt-6-luna |
-| Claude   | fable-5.2     | opus-5.5    | sonnet-5.5 / haiku-5.5     |
+| OpenAI   | gpt-6.3-astra | gpt-6.2-sol | gpt-6.1-terra / gpt-6-luna |
+| Claude   | fable-5.2     | opus-5.6    | sonnet-5.5 / haiku-5.5     |
 
 `Haiku` and `Luna` are very special models for short tasks such as research file reader and those tasks that wont consume more than 100K tokens.
 
@@ -54,8 +54,8 @@ These are goated skills that are used to implement features and work on them, bu
 
 | Planners      | workers     | low workers | researcher             | reviewers     |
 | ------------- | ----------- | ----------- | ---------------------- | ------------- |
-| gpt-6.3-astra | gpt-6.1-sol | gpt-6-luna  | gpt-6-luna             | gpt-6.3-astra |
-| fable-5.2     | opus-5.5    | sonnet-5.5  | sonnet-5.5 / haiku-5.5 | fable-5.2     |
+| gpt-6.3-astra | gpt-6.2-sol | gpt-6-luna  | gpt-6-luna             | gpt-6.3-astra |
+| fable-5.2     | opus-5.6    | sonnet-5.5  | sonnet-5.5 / haiku-5.5 | fable-5.2     |
 
 Invoke **reviewers** for code review, implementation review, and security review on changed code. Use **gpt-6.3-astra** at **Low** effort for that role.
 
@@ -68,9 +68,9 @@ with the fallowing effort:
 | ------------- | --------------------------------- |
 | gpt-6.3-astra | Medium / Low worker; Low reviewer |
 | fable-5.2     | low                               |
-| opus-5.5      | low                               |
+| opus-5.6      | low                               |
 | gpt-6-luna    | low(fast)                         |
-| gpt-6.1-sol   | medium                            |
+| gpt-6.2-sol   | medium                            |
 | gpt-6.1-terra | medium                            |
 | sonnet-5.5    | medium                            |
 | haiku-5.5     | medium                            |
