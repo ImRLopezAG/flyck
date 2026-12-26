@@ -1,3 +1,4 @@
+import { runInThisContext } from "node:vm";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { rolldown } from "rolldown";
 import { compileClassName } from "./compile";
@@ -94,7 +95,10 @@ describe("class names", () => {
     try {
       const { output } = await bundle.generate({ format: "esm" });
       const captureStyleTable = vi.fn<(table: StyleTable) => void>();
-      new Function("captureStyleTable", output[0].code)(captureStyleTable);
+      const run = runInThisContext(`(function (captureStyleTable) {${output[0].code}\n})`) as (
+        capture: typeof captureStyleTable,
+      ) => void;
+      run(captureStyleTable);
       expect(captureStyleTable).toHaveBeenCalledTimes(1);
       const actual = captureStyleTable.mock.calls[0]![0];
       for (const name of ["__proto__", "constructor", "ordinary"]) {
