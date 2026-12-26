@@ -39,6 +39,12 @@ interface CookieStore {
   delete(key: string): Promise<void>;
 }
 
+/**
+ * How often each cookie jar was cleared. Shared by every client of a jar, since an app's own client
+ * and the adapter can use the same one.
+ */
+const clears = new Map<string, number>();
+
 function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): NativeClientPlugin {
   const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
   const key = cookieKey(options, base);
@@ -53,12 +59,24 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
       return {};
     }
   };
+  const cleared = () => clears.get(key) ?? 0;
+  /** The requests sent with a session cookie, by their fetch function, and how often the jar had been cleared by then. */
+  const sentWith = new WeakMap<object, number>();
+  /** Ends the session: responses to requests it sent no longer change the jar. */
+  const clear = () => {
+    clears.set(key, cleared() + 1);
+    // After a merge that is already writing, so its cookies are deleted too.
+    const next = writes.then(() => jarStore.delete(key));
+    writes = next.catch(() => {});
+    return next;
+  };
   const cookie = async () =>
     Object.entries(await read())
       .filter(([, c]) => c.expires === undefined || c.expires > Date.now())
       .map(([name, c]) => `${name}=${c.value}`)
       .join("; ");
-  const merge = (header: string) => {
+  const merge = (header: string, sent?: number) => {
+    const ended = () => sent !== undefined && sent !== cleared();
     const next = writes.then(async () => {
       const cookies = await read();
       const sessionValues = () =>
@@ -77,6 +95,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
         if (expires !== undefined && expires <= Date.now()) delete cookies[name];
         else cookies[name] = { value: value.value, expires };
       }
+      if (ended()) return;
       await jarStore.set(key, JSON.stringify(cookies));
       if (previous !== sessionValues()) notify?.();
     });
@@ -87,7 +106,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
     id: "flyck-native",
     getActions(_fetch: unknown, store: ClientStore) {
       notify = () => store.notify("$sessionSignal");
-      return { getCookie: cookie, clearNativeSession: () => jarStore.delete(key) };
+      return { getCookie: cookie, clearNativeSession: clear };
     },
     fetchPlugins: [
       {
@@ -109,6 +128,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
               ),
             ),
           );
+          const sent = cleared();
           const stored = await cookie();
           if (stored) headers.set("cookie", stored);
           headers.set("expo-origin", `${new URL(options.callbackURL).protocol}//`);
@@ -119,17 +139,20 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
             callback.searchParams.set("nr_state", pkce().verifier);
             body.callbackURL = callback.toString();
           }
+          const send = async (input: string, init: any) => {
+            const fields: Record<string, string> = {};
+            new Headers(init?.headers).forEach((value, name) => {
+              fields[name] = value;
+            });
+            return authFetch(String(input), { method: init?.method, headers: fields, body: init?.body });
+          };
+          // Without a session cookie, a response can only start a session, not bring an ended one back.
+          if (/session_token=/.test(stored)) sentWith.set(send, sent);
           return {
             url,
             options: {
               ...request,
-              customFetchImpl: (async (input: string, init: any) => {
-                const fields: Record<string, string> = {};
-                new Headers(init?.headers).forEach((value, name) => {
-                  fields[name] = value;
-                });
-                return authFetch(String(input), { method: init?.method, headers: fields, body: init?.body });
-              }) as never,
+              customFetchImpl: send as never,
               headers,
               credentials: "omit" as const,
               redirect: "error" as const,
@@ -139,10 +162,11 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
         hooks: {
           async onSuccess(context) {
             const header = context.response.headers.get("set-cookie");
-            if (header) await merge(header);
+            const send: object | undefined = context.request.customFetchImpl;
+            if (header) await merge(header, send && sentWith.get(send));
             const path = new URL(context.request.url, base).pathname;
             if (path.endsWith("/sign-out")) {
-              await jarStore.delete(key);
+              await clear();
               return;
             }
             if (!path.endsWith("/sign-in/social") || !context.data?.url) return;

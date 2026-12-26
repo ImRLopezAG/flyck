@@ -115,19 +115,18 @@ export function sessionAdapter<User, SignIn = void>(options: {
         await writeSummary(stored ? stored.session : null);
       });
     },
-    async unlock(prompt) {
-      const outcome = await vault.unlock(prompt);
-      if (outcome !== "success") return outcome;
-      // The protected item must belong to the session the app shows; a stale one left by
-      // another user is never used.
-      const expected = await summary();
-      const stored = parse(await vault.get(key));
-      if (expected !== null && stored && JSON.stringify(stored.session.user) !== JSON.stringify(expected.user)) {
-        await credentials.wipe();
-        return "invalidated";
-      }
-      return outcome;
-    },
+    // The protected item must belong to the session the app shows; a stale one left by another
+    // user is never used. The vault asks before it opens, so no sign-out or sign-in runs between.
+    unlock: (prompt) =>
+      vault.unlock(prompt, {
+        async matches(values) {
+          const expected = await summary();
+          const stored = parse(values.get(key));
+          return !expected || !stored || JSON.stringify(stored.session.user) === JSON.stringify(expected.user);
+        },
+        // Not queued with the other changes: one of them may be waiting for this unlock.
+        forget: () => secureStore.delete(summaryKey),
+      }),
     lock: () => vault.lock(),
     locked: () => vault.locked(),
     async wipe() {
@@ -165,7 +164,11 @@ export function sessionAdapter<User, SignIn = void>(options: {
       vault.signingOut(async () => {
         // Signing out from the lock screen cannot read the locked tokens to revoke them; the
         // local session ends anyway.
-        if (vault.locked()) await vault.wipe();
+        if (vault.locked()) {
+          // Applies only if the sign-out fails: the credentials it could not delete stay locked.
+          vault.lock();
+          await vault.wipe();
+        }
         await serial(() =>
           vault.hold(async () => {
             const stored = await read();

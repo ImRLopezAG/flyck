@@ -550,3 +550,115 @@ describe("with the biometric lock on", () => {
     }
   });
 });
+
+describe("the Better Auth cookie jar around a sign-out", () => {
+  /** A Better Auth server whose session responses wait for `release`, and which counts sessions as it signs in. */
+  async function betterAuthServer() {
+    vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+    let sessions = 0;
+    let hold = false;
+    let arrived!: () => void;
+    let release!: () => void;
+    const reached = new Promise<void>((resolve) => (arrived = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const server = createServer(async (req, res) => {
+      res.setHeader("content-type", "application/json");
+      const user = { id: "alice", email: "alice@example.com" };
+      if (req.url === "/api/auth/sign-in/email") {
+        sessions += 1;
+        res.setHeader("set-cookie", `better-auth.session_token=session-${sessions}; Path=/; HttpOnly; Max-Age=3600`);
+        return res.end(JSON.stringify({ user, token: `token-${sessions}` }));
+      }
+      if (req.url?.startsWith("/api/auth/get-session")) {
+        const cookie = /session_token=([^;]+)/.exec(req.headers.cookie ?? "")?.[1];
+        if (hold) {
+          hold = false;
+          arrived();
+          await released;
+        }
+        res.setHeader("set-cookie", `better-auth.session_token=${cookie}-rotated; Path=/; HttpOnly; Max-Age=3600`);
+        const session = { id: "s", token: "token", expiresAt: new Date(Date.now() + 3_600_000).toISOString() };
+        return res.end(JSON.stringify({ user, session }));
+      }
+      return res.end("{}");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const options = {
+      baseURL: `http://127.0.0.1:${(server.address() as { port: number }).port}/api/auth`,
+      callbackURL: "myapp://auth/callback",
+      allowInsecureLocalhost: true,
+    };
+    return {
+      options,
+      reached,
+      release,
+      holdNext: () => void (hold = true),
+      close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    };
+  }
+  const credentials = { email: "alice@example.com", password: "test" };
+  const client = async (options: Awaited<ReturnType<typeof betterAuthServer>>["options"]) => {
+    const { createAuthClient } = await import("better-auth/client");
+    const { nativeClient } = await import("./better-auth");
+    return createAuthClient({ baseURL: options.baseURL, plugins: [nativeClient(options)] });
+  };
+
+  it("a response that arrives after the sign-out does not bring the session cookie back", async () => {
+    const server = await betterAuthServer();
+    try {
+      const auth = await client(server.options);
+      await auth.signIn.email(credentials);
+      server.holdNext();
+      const reading = auth.getSession();
+      await server.reached;
+      await auth.signOut();
+      expect(await auth.getCookie()).toBe("");
+      server.release();
+      await reading;
+      expect(await auth.getCookie()).toBe("");
+      expect([...items.values()].join()).not.toContain("session-1");
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("a response of the app's own client does not outlive the adapter's sign-out", async () => {
+    const { createBetterAuthAdapter } = await import("./better-auth");
+    const server = await betterAuthServer();
+    try {
+      const adapter = createBetterAuthAdapter(server.options);
+      const auth = await client(server.options);
+      await adapter.signIn(credentials);
+      server.holdNext();
+      const reading = auth.getSession();
+      await server.reached;
+      await adapter.signOut();
+      server.release();
+      await reading;
+      expect(items.size).toBe(0);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("a late response of the previous session leaves the next session's cookie alone", async () => {
+    const server = await betterAuthServer();
+    try {
+      const auth = await client(server.options);
+      await auth.signIn.email(credentials);
+      server.holdNext();
+      const reading = auth.getSession();
+      await server.reached;
+      await auth.signOut();
+      await auth.signIn.email(credentials);
+      server.release();
+      await reading;
+      expect(await auth.getCookie()).toBe("better-auth.session_token=session-2");
+      // Requests of the new session still rotate it.
+      await auth.getSession();
+      expect(await auth.getCookie()).toBe("better-auth.session_token=session-2-rotated");
+    } finally {
+      await server.close();
+    }
+  });
+});

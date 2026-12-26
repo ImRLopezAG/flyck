@@ -519,3 +519,183 @@ describe("signing out while credentials are unlocked, moved or refreshed", () =>
     expect(await adapter.credentials!.unlock("Unlock")).toBe("missing");
   });
 });
+
+describe("changing users and failed sign-outs behind the lock", () => {
+  const people = (options: { expired?: boolean } = {}) =>
+    sessionAdapter<{ id: string }, string>({
+      storageKey: "race",
+      login: async (id) => ({
+        session: { user: { id }, expiresAt: options.expired ? 1 : far() },
+        accessToken: `access-${id}`,
+        refreshToken: `refresh-${id}`,
+      }),
+      refresh: async () => null,
+      logout: async () => {},
+    });
+  const protectedBy = async (id: string, options?: { expired?: boolean }) => {
+    const adapter = people(options);
+    await adapter.signIn(id);
+    await adapter.credentials!.protect({ allowDeviceCredential: false });
+    return adapter;
+  };
+  const failDeletes = () => {
+    const backend = biometricsBackend();
+    setBiometricsBackend({
+      ...backend,
+      deleteProtected: async () => {
+        throw new Error("keychain delete failed");
+      },
+    });
+    return () => setBiometricsBackend(backend);
+  };
+  const soon = <T>(value: Promise<T>) => Promise.race([value, tick(50).then(() => "still waiting" as const)]);
+
+  it.each([
+    { op: "getProtected", key: "race.protected" },
+    { op: "delete", key: "race" },
+    { op: "get", key: "race.session" },
+  ])("an unlock held at its $op of $key never ends the session of the next user", async ({ op, key }) => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = await protectedBy("ada");
+    adapter.credentials!.lock();
+    const step = native.pause(op, key);
+    const unlocking = adapter.credentials!.unlock("Unlock");
+    await step.reached;
+    const switching = adapter.signOut().then(() => adapter.signIn("bob"));
+    await tick(10);
+    step.release();
+    await unlocking;
+    await switching;
+    expect(await adapter.getToken()).toBe("access-bob");
+    expect((await adapter.getSession())?.user.id).toBe("bob");
+    expect(native.stored()).not.toContain("ada");
+    adapter.credentials!.lock();
+    expect(await adapter.credentials!.unlock("Unlock")).toBe("success");
+    expect(await adapter.getToken()).toBe("access-bob");
+  });
+
+  it("an unlock while another user's session is being saved leaves that session alone", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = await protectedBy("ada");
+    // The new tokens are stored; the readable description still names the previous user.
+    const describing = native.pause("set", "race.session");
+    const signingIn = adapter.signIn("bob");
+    await describing.reached;
+    adapter.credentials!.lock();
+    expect(await adapter.credentials!.unlock("Unlock")).toBe("success");
+    describing.release();
+    await signingIn;
+    expect(await adapter.getToken()).toBe("access-bob");
+  });
+
+  it("a stored item of another user is refused before any waiting request can read it", async () => {
+    mock = mockBiometrics();
+    slowNative(mock);
+    const adapter = await protectedBy("ada");
+    (mock.secureItems as Map<string, string>).set("race.session", JSON.stringify({ session: { user: { id: "bob" } } }));
+    adapter.credentials!.lock();
+    const token = adapter.getToken();
+    await tick();
+    expect(await adapter.credentials!.unlock("Unlock")).toBe("invalidated");
+    expect(await token).toBeNull();
+    expect(mock.items.size).toBe(0);
+    expect(mock.secureItems.size).toBe(0);
+  });
+
+  it("signs in after a lock deferred by the refresh that ended the session", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = await protectedBy("ada", { expired: true });
+    const ending = native.pause("delete", "race.session");
+    const token = adapter.getToken();
+    await ending.reached;
+    adapter.credentials!.lock();
+    ending.release();
+    expect(await token).toBeNull();
+    expect((await soon(adapter.signIn("bob"))) as unknown).toMatchObject({ user: { id: "bob" } });
+    expect(native.stored()).toContain("access-bob");
+  });
+
+  it("answers a token request at once when a lock follows the end of the session", async () => {
+    mock = mockBiometrics();
+    const adapter = await protectedBy("ada");
+    await adapter.signOut();
+    adapter.credentials!.lock();
+    expect(await soon(adapter.getToken())).toBeNull();
+  });
+
+  it("a rotated refresh token survives an unlock read from before the rotation", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const used: string[] = [];
+    const adapter = sessionAdapter<{ id: string }>({
+      storageKey: "race",
+      login: async () => ({ session: expired, accessToken: "access-0", refreshToken: "refresh-0" }),
+      refresh: async (stored) => {
+        used.push(stored.refreshToken!);
+        return { session: expired, accessToken: "access", refreshToken: `refresh-${used.length}` };
+      },
+      logout: async () => {},
+    });
+    await adapter.signIn();
+    await adapter.credentials!.protect({ allowDeviceCredential: false });
+    const read = native.pause("getProtected", "race.protected");
+    const unlocking = adapter.credentials!.unlock("Unlock");
+    await read.reached;
+    await adapter.getToken();
+    adapter.credentials!.lock();
+    read.release();
+    expect(await unlocking).toBe("success");
+    await adapter.getToken();
+    expect(used).toEqual(["refresh-0", "refresh-1"]);
+  });
+
+  it("a lock-screen sign-out whose deletes fail stays locked, keeps the session and can be retried", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = await protectedBy("ada");
+    adapter.credentials!.lock();
+    const restore = failDeletes();
+    await expect(adapter.signOut()).rejects.toThrow("keychain delete failed");
+    expect((await adapter.getSession())?.user.id).toBe("ada");
+    const token = adapter.getToken();
+    await expect(adapter.signOut()).rejects.toThrow("keychain delete failed");
+    expect(adapter.credentials!.locked()).toBe(true);
+    // The request made at the lock screen is still held back, rather than told there is no session.
+    expect(await soon(token)).toBe("still waiting");
+    restore();
+    expect(await adapter.credentials!.unlock("Unlock")).toBe("success");
+    expect(await token).toBe("access-ada");
+    adapter.credentials!.lock();
+    await adapter.signOut();
+    expect(native.stored()).toBe("");
+    expect(await adapter.getSession()).toBeNull();
+  });
+
+  it("an unlocked sign-out whose deletes fail keeps the session's credentials", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = await protectedBy("ada");
+    const restore = failDeletes();
+    await expect(adapter.signOut()).rejects.toThrow("keychain delete failed");
+    expect(adapter.credentials!.locked()).toBe(false);
+    expect(await adapter.getToken()).toBe("access-ada");
+    restore();
+    await adapter.signOut();
+    expect(native.stored()).toBe("");
+  });
+
+  it("a signed-out start whose wipe fails can still sign in", async () => {
+    mock = mockBiometrics();
+    await protectedBy("ada");
+    const adapter = people();
+    adapter.credentials!.configure({ allowDeviceCredential: false });
+    const restore = failDeletes();
+    await expect(adapter.credentials!.wipe()).rejects.toThrow("keychain delete failed");
+    restore();
+    expect((await soon(adapter.signIn("bob"))) as unknown).toMatchObject({ user: { id: "bob" } });
+    expect(await adapter.getToken()).toBe("access-bob");
+  });
+});

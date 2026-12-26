@@ -223,6 +223,28 @@ describe("biometric lock", () => {
     expect(router.state.location.pathname).toBe("/notes");
   });
 
+  it.each(["/locked/", "/locked"])(
+    "a lockRoute of %s is recognised once it shows, on a start and on a later lock",
+    async (lockRoute) => {
+      useMock();
+      mock!.next("cancel");
+      const { router, lock, loaded } = setup({ lockRoute });
+      await settle();
+      expect(router.state.location.pathname).toBe("/locked");
+      expect(router.state.location.search).toEqual({ redirect: "/notes" });
+      expect(loaded).toEqual([]);
+      await lock.unlock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/notes");
+      lock.lock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/locked");
+      await lock.unlock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/notes");
+    },
+  );
+
   it("signing in with the lock on protects the session; signing out drops it", async () => {
     useMock();
     const { auth } = setup({ signedIn: false, initialHref: "/" });
