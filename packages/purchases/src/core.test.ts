@@ -134,6 +134,89 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
+  it.each([
+    [
+      "the replacement receipt expires",
+      (now: number) => [{ ...transaction, receipt: "replacement", expiresAt: now + 10 }],
+    ],
+    [
+      "a renewal under a new id expires",
+      (now: number) => [{ ...transaction, id: "t2", receipt: "renewal", expiresAt: now + 10 }],
+    ],
+    ["the purchase is revoked", () => [{ ...transaction, receipt: "resigned", revoked: true }]],
+    [
+      "the store no longer lists the purchase",
+      () => [{ ...transaction, id: "coins", productId: "coins", receipt: "unrelated" }],
+    ],
+  ])("ends access while verification never answers once %s", async (_, replacement) => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([transaction]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      expect(client.entitled("pro")).toBe(true);
+      const owned = replacement(Date.now());
+      native.adapter.current = async () => owned;
+      verify.mockImplementation(() => new Promise(() => {}));
+      void client.refresh();
+      await vi.advanceTimersByTimeAsync(30);
+      expect(client.getSnapshot().pro).toBe(false);
+      expect(client.entitled("pro")).toBe(false);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it.each([
+    ["a new receipt", { receipt: "renewed" }],
+    ["a renewal under a new id", { id: "t2", receipt: "renewed" }],
+    ["another product of the same entitlement", { id: "t2", productId: "lifetime", receipt: "upgrade" }],
+  ])("keeps access while %s is being verified and after it is confirmed", async (_, change) => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([{ ...transaction, expiresAt: Date.now() + 1000 }]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      const seen: boolean[] = [];
+      client.subscribe(() => seen.push(client.getSnapshot().pro));
+      const owned = [{ ...transaction, expiresAt: Date.now() + 5000, ...change }];
+      native.adapter.current = async () => owned;
+      let confirm!: (verified: boolean) => void;
+      verify.mockImplementationOnce(() => new Promise((resolve) => (confirm = resolve)));
+      const refresh = client.refresh();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(client.entitled("pro")).toBe(true);
+      confirm(true);
+      await refresh;
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(client.entitled("pro")).toBe(true);
+      expect(seen).toEqual([]);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("keeps every product of one purchase when its verification fails", async () => {
+    const native = store();
+    const both = (receipt: string) => [
+      { ...transaction, receipt },
+      { ...transaction, receipt, productId: "lifetime" },
+    ];
+    native.set(both("signed"));
+    const verify = vi.fn(async () => true);
+    const entitlements = { yearly: ["pro_yearly"], forever: ["lifetime"] } as const;
+    const client = createPurchases({ products: config.products, entitlements, verify }, native.adapter);
+    await client.ready;
+    native.adapter.current = async () => both("resigned");
+    verify.mockRejectedValue(new Error("backend offline"));
+    await expect(client.refresh()).rejects.toThrow("backend offline");
+    expect(client.getSnapshot()).toEqual({ yearly: true, forever: true });
+    client.dispose();
+  });
   it("does not consume background purchases with verification alone or buy without delivery", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);

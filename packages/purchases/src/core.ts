@@ -66,31 +66,50 @@ export function createPurchases<T extends PurchasesOptions>(
     verdicts.set(key, { verified, at: Date.now() });
     return verified;
   }
+  /** The store can withdraw ownership even when the backend cannot verify the new receipt. */
+  const withdrawn = (transaction: PurchaseTransaction) =>
+    transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now());
+  // Google Play gives every product of one purchase the same id.
+  const samePurchase = (a: PurchaseTransaction, b: PurchaseTransaction) => a.id === b.id && a.productId === b.productId;
+  const shareEntitlement = (a: PurchaseTransaction, b: PurchaseTransaction) =>
+    a.productId === b.productId ||
+    Object.values(options.entitlements).some((ids) => ids.includes(a.productId) && ids.includes(b.productId));
+  /**
+   * Limits the current grants to what the store still reports, before the backend is asked: it may
+   * never answer. A renewal or an upgrade arrives under a new id, so a grant the store no longer
+   * lists lasts while another owned purchase of the same entitlement waits for its verdict.
+   */
+  function limitGrants(transactions: PurchaseTransaction[]) {
+    grants = grants.flatMap((grant) => {
+      const listed = transactions.filter((transaction) => samePurchase(transaction, grant));
+      const owned = (
+        listed.length > 0 ? listed : transactions.filter((transaction) => shareEntitlement(transaction, grant))
+      ).filter((transaction) => !withdrawn(transaction));
+      if (owned.length === 0) return [];
+      const expiresAt = Math.min(
+        grant.expiresAt ?? Infinity,
+        Math.max(...owned.map((transaction) => transaction.expiresAt ?? Infinity)),
+      );
+      return [expiresAt === Infinity ? grant : { ...grant, expiresAt }];
+    });
+    publishGrants();
+  }
   async function apply(transactions: PurchaseTransaction[], buying?: string) {
+    limitGrants(transactions);
     const verifiedGrants: PurchaseTransaction[] = [];
     let failure: unknown;
     let boughtFailure: unknown;
     // One transaction failing must not withhold the others' grants: each is handled on its own.
     for (const transaction of transactions) {
       if (!Object.hasOwn(options.products, transaction.productId)) continue;
-      // The store can withdraw ownership even when the backend cannot verify the new receipt.
-      const withdrawn = () =>
-        transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now());
       try {
         let verified: boolean;
         try {
           verified = await verifyOnce(transaction);
         } catch (error) {
-          // Keep a previously verified grant only until the earlier of the two expiries.
-          const previous = grants.find((grant) => grant.id === transaction.id);
-          if (!withdrawn() && previous !== undefined) {
-            const expiresAt = transaction.expiresAt;
-            verifiedGrants.push(
-              expiresAt === undefined
-                ? previous
-                : { ...previous, expiresAt: Math.min(previous.expiresAt ?? expiresAt, expiresAt) },
-            );
-          }
+          // Keep a previously verified grant, which already ends at the earlier of the two expiries.
+          const previous = grants.find((grant) => samePurchase(grant, transaction));
+          if (previous !== undefined) verifiedGrants.push(previous);
           throw tag("verification", error);
         }
         if (!verified) {
@@ -98,7 +117,7 @@ export function createPurchases<T extends PurchasesOptions>(
             throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
           continue;
         }
-        if (withdrawn()) continue;
+        if (withdrawn(transaction)) continue;
         if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
         if (options.products[transaction.productId] === "consumable") {
           if (options.deliver === undefined) continue;

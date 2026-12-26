@@ -463,4 +463,64 @@ describe("network protocol", () => {
     expect(urlRisk(url)).toBe("sensitive");
     expect(urlRisk("https://web.archive.org/web/2020/https://example.com/a")).toBeUndefined();
   });
+
+  it("withholds a nested URL whose authority holds an encoded slash", () => {
+    for (const nested of [
+      "https://u:hunter2zq@origin.dev%2Fa",
+      "https://u:hunter2zq%40origin.dev%2fa",
+      "https://u:hunter2zq%2Fx@origin.dev/a",
+      "https:/%2Fu:hunter2zq@origin.dev/a",
+      "https:%2F/u:hunter2zq@origin.dev:8443/a",
+      "https:/u:hunter2zq%2Fx@origin.dev/a",
+    ]) {
+      expect(displayUrl(`https://img.dev/proxy/${nested}`)).toBe("https://img.dev/proxy/:id");
+      expect(displayUrl(`https://img.dev/${nested}`)).toBe("https://img.dev/:id");
+      expect(urlRisk(`https://img.dev/proxy/${nested}`)).toBe("sensitive");
+    }
+  });
+
+  it("withholds user info after a double slash without a scheme", () => {
+    for (const nested of ["/u:hunter2zq%2Fx@origin.dev/a", "%2Fu:hunter2zq@origin.dev/a"]) {
+      expect(displayUrl(`https://img.dev/proxy/${nested}`)).not.toContain("hunter2zq");
+      expect(urlRisk(`https://img.dev/proxy/${nested}`)).toBe("sensitive");
+    }
+  });
+
+  it("withholds every segment from where the nested URL starts", () => {
+    const encoded = encodeURIComponent("https://origin.dev/a?q=1");
+    expect(displayUrl(`https://img.dev/proxy/${encoded}/hunter2zq`)).toBe("https://img.dev/proxy/:id");
+    expect(displayUrl("https://img.dev/proxy/https://origin.dev/a%3Fq=1/hunter2zq")).toBe("https://img.dev/proxy/:id");
+  });
+
+  it("withholds a nested URL however deeply it is encoded", () => {
+    for (const nested of ["https://u:hunter2zq@origin.dev/a.png", "https://origin.dev?q=hunter2zq"]) {
+      let segment = nested;
+      for (let depth = 1; depth <= 12; depth++) {
+        segment = encodeURIComponent(segment);
+        expect(displayUrl(`https://img.dev/proxy/${segment}`)).toBe("https://img.dev/proxy/:id");
+        expect(urlRisk(`https://img.dev/proxy/${segment}`)).toBe("sensitive");
+      }
+    }
+  });
+
+  it("withholds an encoded nested URL beside text that does not decode", () => {
+    const nested = "https%253a%252F%252fu%253Ahunter2zq%2540origin.dev%252Fa";
+    // A literal `%`, and an escape that is not UTF-8.
+    for (const prefix of ["%25", "%25zz", "%25FF"]) {
+      expect(displayUrl(`https://img.dev/proxy/${prefix}${nested}`)).toBe("https://img.dev/proxy/:id");
+      expect(urlRisk(`https://img.dev/proxy/${prefix}${nested}`)).toBe("sensitive");
+    }
+  });
+
+  it("shows and replays ordinary paths with a double slash, a literal % or an @ in a nested path", () => {
+    for (const url of [
+      "https://img.dev/proxy/images//@me",
+      "https://x.dev/discount/100%25off",
+      "https://web.archive.org/web/https://example.com/@me",
+      "https://web.archive.org/web/http://example.com:8080/@me",
+    ]) {
+      expect(displayUrl(url)).toBe(url);
+      expect(urlRisk(url)).toBeUndefined();
+    }
+  });
 });

@@ -120,14 +120,7 @@ export function urlRisk(url: string): "unsupportedUrl" | "sensitive" | undefined
   const parts = splitUrl(url);
   if (parts === undefined || (parts.scheme !== "http" && parts.scheme !== "https") || parts.authority === "")
     return "unsupportedUrl";
-  if (
-    parts.authority.includes("@") ||
-    privatePath(parts.path) ||
-    parts.path.split("/").some(nestedSegment) ||
-    // A nested URL written without encoding spans segments, so its user info only shows in the whole path.
-    /\/\/[^/]*@/.test(decodeSegment(parts.path))
-  )
-    return "sensitive";
+  if (parts.authority.includes("@") || privatePath(parts.path) || nestedStart(parts.path) !== -1) return "sensitive";
   if (queryKeys(parts.query).some(isSensitiveKey)) return "sensitive";
   return undefined;
 }
@@ -152,31 +145,46 @@ function privatePath(path: string) {
   }
 }
 
-/** Decoding rounds a segment gets: a proxy behind a proxy encodes its URL again. */
-const MAX_DECODES = 5;
-
-/** The segment decoded until it stops changing, or as far as it decodes. */
+/**
+ * The segment with its ASCII escapes decoded until none is left, since a proxy behind a proxy
+ * encodes its URL again. Every delimiter is ASCII, so a literal `%` or an escape that is not UTF-8
+ * cannot keep one hidden. Each round shortens the text, which `MAX_NETWORK_URL` bounds.
+ */
 const decodeSegment = (segment: string) => {
   let current = segment;
-  try {
-    for (let round = 0; round < MAX_DECODES; round++) {
-      const next = decodeURIComponent(current);
-      if (next === current) break;
-      current = next;
-    }
-  } catch {
-    // A literal `%`: what decoded so far is the text.
+  for (;;) {
+    const next = current.replace(/%([0-7][0-9a-f])/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+    if (next === current) return current;
+    current = next;
   }
-  return current;
 };
 
 /**
- * A path segment that carries a URL, a query or a fragment once decoded, such as a proxy's
- * `/proxy/https%3A%2F%2Fu%3Apw%40origin.dev%2Fa.png`: its parts are data, so its credentials and
- * query values must stay hidden like the outer URL's. `@` and `=` alone are ordinary, as in
- * `/users/@me`; nested user info comes after `//`.
+ * The first path segment of a nested URL, query or fragment that must stay hidden like the outer
+ * URL's credentials and query values, or -1. Nested means encoded into a segment, such as a proxy's
+ * `/proxy/https%3A%2F%2Fu%3Apw%40origin.dev%2Fa.png`, or written across segments with user info
+ * after its `scheme://`. `@` and `=` alone are ordinary, as in `/users/@me`, and so is a plain
+ * nested URL, as in `/web/https://example.com/a`.
  */
-const nestedSegment = (segment: string) => /\/\/|[?#]/.test(decodeSegment(segment));
+function nestedStart(path: string): number {
+  const segments = path.split("/").map(decodeSegment);
+  let ahead = "";
+  const nested = segments.findIndex((segment) => {
+    const authority = segment.replace(/^\/+/, "");
+    const lead = ahead + segment.slice(0, segment.length - authority.length);
+    ahead += `${segment}/`;
+    return (
+      /\/\/|[?#]|:\/[^]*@/.test(segment) ||
+      // Proxies collapse `//`, so one slash after the scheme counts. Without a scheme, only a password tells.
+      (/:\/+$/.test(lead) && authority.includes("@")) ||
+      (lead.endsWith("//") && /:[^]*@/.test(authority))
+    );
+  });
+  if (nested === -1) return -1;
+  // The scheme may sit in an earlier segment than the part that gave the URL away.
+  const scheme = segments.findIndex((segment) => /:(?:\/|$)/.test(segment));
+  return scheme === -1 ? nested : Math.min(scheme, nested);
+}
 
 const IDENTIFIER =
   /^(?:\d{4,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{16,}|[A-Za-z0-9_-]{24,}|[^@/]+@[^@/]+)$/i;
@@ -188,12 +196,13 @@ export function displayUrl(url: string): string {
   const host = parts.authority.includes("@")
     ? parts.authority.slice(parts.authority.lastIndexOf("@") + 1)
     : parts.authority;
-  const path = privatePath(parts.path)
-    ? "/:private"
-    : parts.path
-        .split("/")
-        .map((segment) => (nestedSegment(segment) || IDENTIFIER.test(decodeSegment(segment)) ? ":id" : segment))
-        .join("/");
+  const segments = parts.path.split("/");
+  const nested = nestedStart(parts.path);
+  const shown = (nested === -1 ? segments : segments.slice(0, nested)).map((segment) =>
+    IDENTIFIER.test(decodeSegment(segment)) ? ":id" : segment,
+  );
+  if (nested !== -1) shown.push(":id");
+  const path = privatePath(parts.path) ? "/:private" : shown.join("/");
   const keys = queryKeys(parts.query);
   const query =
     keys.length === 0 ? "" : `?${keys.map((key) => `${/^[a-z][a-z0-9_-]{0,23}$/i.test(key) ? key : "…"}=•`).join("&")}`;
