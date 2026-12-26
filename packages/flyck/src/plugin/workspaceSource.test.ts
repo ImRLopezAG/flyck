@@ -134,6 +134,37 @@ describe("workspaceSourcePlugin", () => {
     expect(resolveWith({ ".": { "nitro-ui": null, import: "./dist/index.js" } }).resolved).toBeNull();
   });
 
+  it.each([
+    ["in a condition", { ".": { import: ["./dist/index.js"], default: "./dist/other.js" } }, "index.ts"],
+    ["at the root", ["./dist/index.js", "./dist/other.js"], "index.ts"],
+    ["with a nested array", [{ browser: "./dist/other.js" }, ["./dist/index.js"]], "index.ts"],
+    [
+      "with no matching candidate",
+      { import: [{ browser: "./dist/other.js" }], default: "./dist/index.js" },
+      "index.ts",
+    ],
+    ["with a null fallback", { import: [null, { browser: "./dist/index.js" }], default: "./dist/other.js" }, null],
+    ["with an empty array", { import: [], default: "./dist/other.js" }, null],
+    ["with a valid target after null", [null, "./dist/index.js"], "index.ts"],
+    ["with a valid target after an invalid one", ["../invalid.js", "./dist/index.js"], "index.ts"],
+    ["with a parent traversal before a valid target", ["./dist/../other.js", "./dist/index.js"], "index.ts"],
+    [
+      "with no source for the first target",
+      { import: ["./dist/missing.js", "./dist/index.js"], default: "./dist/other.js" },
+      null,
+    ],
+  ])("resolves an export array %s using Node's target order", (_scenario, exports, expected) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    write(join(base, "packages/ui/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBe(
+      expected === null ? null : join(base, "packages/ui/src", expected),
+    );
+  });
+
   it("silences rolldown's warning about the directive it adds", () => {
     const plugin = workspaceSourcePlugin("/app");
     const onLog = plugin.onLog as (level: string, log: { code?: string; message: string }) => boolean | undefined;

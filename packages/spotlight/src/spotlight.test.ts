@@ -268,6 +268,22 @@ it("makes duplicate indexing callers await the same failure and allows retry", a
   index.mockRestore();
 });
 
+it("compares only the last revision of each href in a batch with the index", async () => {
+  const original = { href: "/x", title: "A", keywords: [] };
+  const changed = { ...original, title: "B" };
+  await indexEntries([original]);
+  await indexEntries([changed, original]);
+  expect(native.entries.get("/x")).toEqual(original);
+  expect(native.calls).toEqual(["index"]);
+
+  await indexEntries([original]);
+  expect(native.calls).toEqual(["index"]);
+
+  await indexEntries([original, changed]);
+  expect(native.entries.get("/x")).toEqual(changed);
+  expect(native.calls).toEqual(["index", "index"]);
+});
+
 it("keeps a newer signature cached when an older write fails", async () => {
   let fail!: (error: Error) => void;
   const index = vi.spyOn(native, "index").mockImplementationOnce(

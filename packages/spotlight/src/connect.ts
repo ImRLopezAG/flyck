@@ -13,33 +13,32 @@ export function forgetIndexed(hrefs?: readonly string[]) {
   else for (const href of hrefs) sent.delete(href);
 }
 
-/** Indexes entries once each, unless they match what was last sent. */
+/** Indexes the last entry for each href, unless it matches what was last sent. */
 export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro").SearchEntry[]) {
   const native = nativeSearchIndex({ quiet: true });
   if (native === undefined) return Promise.resolve();
   const waiting: Promise<void>[] = [];
-  const signatures = new Map<(typeof entries)[number], string>();
-  const selected = new Set<string>();
-  const fresh = entries.filter((entry) => {
+  const latest = new Map(entries.map((entry) => [entry.href, entry]));
+  const fresh: (typeof entries)[number][] = [];
+  const signatures = new Map<string, string>();
+  for (const entry of latest.values()) {
     const signature = JSON.stringify(entry);
     const previous = sent.get(entry.href);
     if (previous?.signature === signature) {
       waiting.push(previous.done);
-      return false;
+    } else {
+      fresh.push(entry);
+      signatures.set(entry.href, signature);
     }
-    if (selected.has(signature)) return false;
-    selected.add(signature);
-    signatures.set(entry, signature);
-    return true;
-  });
+  }
   if (fresh.length > 0) {
-    const done = native.index([...fresh]).catch((error: unknown) => {
-      for (const entry of fresh) {
-        if (sent.get(entry.href)?.done === done) sent.delete(entry.href);
+    const done = native.index(fresh).catch((error: unknown) => {
+      for (const href of signatures.keys()) {
+        if (sent.get(href)?.done === done) sent.delete(href);
       }
       throw error;
     });
-    for (const entry of fresh) sent.set(entry.href, { signature: signatures.get(entry)!, done });
+    for (const [href, signature] of signatures) sent.set(href, { signature, done });
     waiting.push(done);
   }
   return Promise.all(waiting).then(() => {});

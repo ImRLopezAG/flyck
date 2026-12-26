@@ -2,7 +2,8 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, sep } from "node:path";
 import type { Plugin } from "rolldown";
 
-type ExportTarget = string | null | { [condition: string]: ExportTarget | undefined };
+const INVALID_TARGET = Symbol("invalid export target");
+type ResolvedTarget = string | null | undefined | typeof INVALID_TARGET;
 
 /** The conditions the app bundler resolves with, in the order it prefers them. */
 const CONDITIONS = ["nitro-ui", "import", "default"];
@@ -23,8 +24,26 @@ export function splitSpecifier(source: string): [string, string] | undefined {
  * and whose branch resolves. A branch that matches no condition falls through to the next key; an
  * explicit `null` (returned as null) blocks the export.
  */
-function conditionalTarget(target: ExportTarget | undefined): string | null | undefined {
-  if (typeof target !== "object" || target === null) return target;
+function conditionalTarget(target: unknown): ResolvedTarget {
+  if (target === undefined || target === null) return target;
+  if (typeof target === "string") {
+    if (!target.startsWith("./") || /(?:^|[/\\])(?:\.{1,2}|node_modules)(?:[/\\]|$)/i.test(target.slice(2)))
+      return INVALID_TARGET;
+    return target;
+  }
+  if (typeof target !== "object") return INVALID_TARGET;
+  if (Array.isArray(target)) {
+    // An empty array blocks the export. Otherwise null and invalid targets are remembered
+    // while later entries are tried, and an unmatched condition leaves that fallback alone.
+    if (target.length === 0) return null;
+    let fallback: ResolvedTarget;
+    for (const candidate of target) {
+      const resolved = conditionalTarget(candidate);
+      if (typeof resolved === "string") return resolved;
+      if (resolved !== undefined) fallback = resolved;
+    }
+    return fallback;
+  }
   for (const [condition, value] of Object.entries(target)) {
     if (!CONDITIONS.includes(condition)) continue;
     const resolved = conditionalTarget(value);
@@ -33,19 +52,20 @@ function conditionalTarget(target: ExportTarget | undefined): string | null | un
   return undefined;
 }
 
-function exportTarget(target: ExportTarget | undefined): string | undefined {
-  return conditionalTarget(target) ?? undefined;
+function exportTarget(target: unknown): string | undefined {
+  const resolved = conditionalTarget(target);
+  return typeof resolved === "string" ? resolved : undefined;
 }
 
 /**
- * The subpath map of an `exports` field. A string, or an object whose keys are conditions rather
- * than subpaths, is shorthand for the `"."` entry, as Node reads it.
+ * The subpath map of an `exports` field. A string, array, or conditions object is shorthand
+ * for the `"."` entry, as Node reads it.
  */
-function subpathExports(exports: unknown): Record<string, ExportTarget> {
+function subpathExports(exports: unknown): Record<string, unknown> {
   if (exports === undefined) return {};
   if (typeof exports === "object" && exports !== null && Object.keys(exports).some((key) => key.startsWith(".")))
-    return exports as Record<string, ExportTarget>;
-  return { ".": exports as ExportTarget };
+    return exports as Record<string, unknown>;
+  return { ".": exports };
 }
 
 /**
@@ -53,7 +73,8 @@ function subpathExports(exports: unknown): Record<string, ExportTarget> {
  * Undefined when the export isn't built output or its source isn't there.
  */
 export function sourceForExport(folder: string, target: string): string | undefined {
-  const match = /^\.\/dist\/(.+)\.js$/.exec(target);
+  // URL syntax needs the bundler's resolution before it can be interpreted as a file path.
+  const match = /^\.\/dist\/([^%\\?#\t\r\n]+)\.js$/.exec(target);
   if (match === null) return undefined;
   for (const extension of [".ts", ".tsx"]) {
     const candidate = join(folder, "src", match[1]! + extension);
@@ -108,7 +129,7 @@ export function workspaceSourcePlugin(root: string, mode: "development" | "produ
   };
   const warned = new Set<string>();
   // folder → linked package's exports, or null when the package isn't linked.
-  const manifests = new Map<string, { folder: string; exports: Record<string, ExportTarget> } | null>();
+  const manifests = new Map<string, { folder: string; exports: Record<string, unknown> } | null>();
   const manifest = (folder: string) => {
     if (!manifests.has(folder)) {
       const real = realpathSync(folder);

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { createApp } from "./create";
-import { installApp, setupCommands } from "./install";
+import { directoryCommand, installApp, setupCommands } from "./install";
 
 const USAGE = `Usage: create-flyck <directory> [options]
 
@@ -98,7 +98,7 @@ function main(argv: readonly string[]): number {
   if (options.install) {
     installApp(app.root, where, manager, exec, run);
     generateRouteTree(app.root, exec);
-    console.log(`\nDone. Next:\n  cd ${where}\n  ${manager} run ios      # or: ${manager} run android`);
+    console.log(`\nDone. Next:\n  ${directoryCommand(where)}\n  ${manager} run ios      # or: ${manager} run android`);
   } else {
     console.log(
       `\nNext:\n  ${setupCommands(where, manager, exec).join("\n  ")}\n  ${manager} run ios      # or: ${manager} run android`,
