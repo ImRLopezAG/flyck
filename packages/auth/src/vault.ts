@@ -36,7 +36,10 @@ export interface AdapterCredentials {
 /** Decides whether the credentials an unlock read belong to the session the app shows. */
 export interface CredentialOwner {
   matches(values: ReadonlyMap<string, string>): Promise<boolean>;
-  /** Runs after credentials that do not match were deleted, before the vault opens empty. */
+  /**
+   * Runs after credentials that do not match were deleted and the vault was opened empty, so a
+   * waiting sign-in may read the empty vault before this settles.
+   */
   forget(): Promise<void>;
 }
 
