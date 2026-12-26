@@ -195,6 +195,55 @@ describe("createVoiceRecorder", () => {
     expect(rec.files.size).toBe(0);
   });
 
+  it("discards a cancelled send when its native stop finishes late", async () => {
+    let finishStop!: (file: Awaited<ReturnType<typeof rec.stop>>) => void;
+    rec.stop = () => new Promise((resolve) => (finishStop = resolve));
+    const events: string[] = [];
+    const recorder = createVoiceRecorder({
+      onCancel: () => events.push("cancel"),
+      onStop: () => events.push("stop"),
+      onSend: () => events.push("send"),
+    });
+    await recorder.start();
+    record(1000);
+    const sending = recorder.send();
+    recorder.cancel();
+    // Native finishes writing after cancel has already removed the original file.
+    rec.files.add("file:///cache/finished.m4a");
+    finishStop({ uri: "file:///cache/finished.m4a", durationMs: 1000, size: 4096, mimeType: "audio/mp4" });
+    expect(await sending).toBeUndefined();
+    expect(events).toEqual(["cancel"]);
+    expect(rec.files.size).toBe(0);
+    expect(rec.discarded).toEqual(["file:///cache/finished.m4a"]);
+  });
+
+  it.each(["resolves", "rejects"] as const)("keeps a new recording live when an old stop %s", async (outcome) => {
+    let finishStop!: () => void;
+    rec.stop = () =>
+      new Promise((resolve, reject) => {
+        finishStop = () =>
+          outcome === "rejects"
+            ? reject(new Error("Old stop failed"))
+            : resolve({ uri: "file:///cache/old.m4a", durationMs: 1000, size: 4096, mimeType: "audio/mp4" });
+      });
+    const onError = vi.fn();
+    const onStop = vi.fn();
+    const recorder = createVoiceRecorder({ onError, onStop });
+    await recorder.start();
+    record(1000);
+    const stopped = recorder.stop();
+    recorder.cancel();
+    await recorder.start();
+    finishStop();
+    expect(await stopped).toBeUndefined();
+    expect(recorder.getSnapshot().state).toBe("recording");
+    expect(rec.current).toBe("recording");
+    expect(onError).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
+    recorder.cancel();
+    expect(rec.current).toBe("idle");
+  });
+
   it("cancels a recording shorter than the minimum instead of keeping it", async () => {
     const onCancel = vi.fn();
     const recorder = createVoiceRecorder({ onCancel, minDurationMs: 500 });
@@ -348,6 +397,39 @@ describe("createVoicePlayer", () => {
     expect(player.getSnapshot()).toMatchObject({ state: "ended", progress: 1 });
     expect(progress).toEqual([500, 1000, 2000]);
   });
+
+  it.each(["play", "seek", "seekToFraction"] as const)(
+    "ignores a stale %s after dispose and a new load",
+    async (operation) => {
+      const first = fakePlayer(2000);
+      const second = fakePlayer(4000);
+      let finishFirst!: (duration: number) => void;
+      let finishSecond!: (duration: number) => void;
+      first.load = () => new Promise((resolve) => (finishFirst = resolve));
+      second.load = () => new Promise((resolve) => (finishSecond = resolve));
+      const play = vi.spyOn(second, "play");
+      const seek = vi.spyOn(second, "seek");
+      const natives = [first, second];
+      setAudioNatives({ player: () => natives.shift()! as never });
+      const player = createVoicePlayer("file:///a.m4a");
+      const pending =
+        operation === "play" ? player.play() : operation === "seek" ? player.seek(1000) : player.seekToFraction(0.5);
+      player.dispose();
+      const loaded = player.load();
+      finishFirst(2000);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(player.getSnapshot().state).toBe("loading");
+      expect(play).not.toHaveBeenCalled();
+      expect(seek).not.toHaveBeenCalled();
+      finishSecond(4000);
+      await loaded;
+      await pending;
+      expect(player.getSnapshot()).toMatchObject({ state: "paused", positionMs: 0, durationMs: 4000 });
+      expect(play).not.toHaveBeenCalled();
+      expect(seek).not.toHaveBeenCalled();
+      player.dispose();
+    },
+  );
 
   it("pauses another player when one starts", async () => {
     const a = createVoicePlayer("file:///a.m4a");

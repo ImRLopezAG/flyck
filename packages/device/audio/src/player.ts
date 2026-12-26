@@ -223,7 +223,9 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       return loading;
     },
     async play() {
-      await api.load();
+      const pending = api.load();
+      await pending;
+      if (pending !== loading) return;
       // Disposed while loading: there is nothing to play.
       if (native === undefined || snapshot.state === "idle") return;
       if (exclusive && playing !== undefined && playing !== api) playing.pause();
@@ -243,7 +245,9 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       return api.play();
     },
     async seek(positionMs) {
-      await api.load();
+      const pending = api.load();
+      await pending;
+      if (pending !== loading) return;
       if (native === undefined || snapshot.state === "idle") return;
       const clamped = Math.min(Math.max(0, positionMs), snapshot.durationMs);
       native!.seek(clamped);
@@ -251,7 +255,9 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       events.onPlaybackProgress?.(clamped, snapshot.durationMs);
     },
     async seekToFraction(fraction) {
-      await api.load();
+      const pending = api.load();
+      await pending;
+      if (pending !== loading) return;
       await api.seek(Math.min(1, Math.max(0, fraction)) * snapshot.durationMs);
     },
     getSnapshot: () => snapshot,

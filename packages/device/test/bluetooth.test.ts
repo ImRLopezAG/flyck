@@ -226,6 +226,21 @@ describe("connect", () => {
     expect(radio.calls.filter(([name]) => name === "stopNotifications")).toHaveLength(1);
   });
 
+  it("rejects when the native link drops before connect resumes", async () => {
+    const { radio, native } = fakeRadio();
+    let finishConnect!: () => void;
+    radio.connectResult = new Promise((resolve) => (finishConnect = resolve));
+    setBluetoothNatives({ native, permission: async () => "granted" });
+    const onDisconnect = vi.fn();
+    const pending = connect("AA", { onDisconnect });
+    await flush();
+    finishConnect();
+    radio.onDisconnect!("The peripheral disconnected.");
+    await expect(pending).rejects.toMatchObject({ code: "disconnected" });
+    expect(radio.calls.some(([name]) => name === "read")).toBe(false);
+    expect(onDisconnect).not.toHaveBeenCalled();
+  });
+
   it("reports a link that drops by itself, then rejects calls as not-connected", async () => {
     const { radio, native } = fakeRadio();
     setBluetoothNatives({ native, permission: async () => "granted" });
@@ -234,6 +249,7 @@ describe("connect", () => {
       onDisconnect: (error) => dropped.push(`${error.code}: ${error.message}`),
     });
     radio.onDisconnect!("The peripheral disconnected.");
+    radio.onDisconnect!("The peripheral disconnected again.");
     expect(dropped).toEqual(["disconnected: The peripheral disconnected."]);
     expect(connection.connected).toBe(false);
     await expect(connection.read(HR, HR_MEASUREMENT)).rejects.toMatchObject({ code: "not-connected" });
