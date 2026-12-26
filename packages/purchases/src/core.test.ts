@@ -471,6 +471,275 @@ describe("purchases", () => {
       vi.useRealTimers();
     }
   });
+  it.each([false, true])(
+    "leaves a mixed purchase unfinished after failed delivery (consumable first: %s)",
+    async (first) => {
+      const native = store();
+      const coins = { ...transaction, productId: "coins" };
+      const unrelated = { ...transaction, id: "t2", productId: "lifetime" };
+      native.set(first ? [coins, transaction, unrelated] : [transaction, coins, unrelated]);
+      const deliver = vi.fn(async () => {
+        throw new Error("delivery offline");
+      });
+      const client = createPurchases({ ...config, deliver }, native.adapter);
+      try {
+        await expect(client.ready).rejects.toThrow("delivery offline");
+        expect(client.entitled("pro")).toBe(true);
+        expect(native.adapter.finish).toHaveBeenCalledTimes(1);
+        expect(native.adapter.finish).toHaveBeenCalledWith("t2");
+      } finally {
+        client.dispose();
+      }
+    },
+  );
+  it.each(["missing delivery", "unverified", "revoked", "expired"] as const)(
+    "leaves a mixed purchase unfinished when its consumable has %s",
+    async (scenario) => {
+      const native = store();
+      native.set([
+        transaction,
+        {
+          ...transaction,
+          productId: "coins",
+          verified: scenario !== "unverified",
+          revoked: scenario === "revoked",
+          expiresAt: scenario === "expired" ? Date.now() - 1 : undefined,
+        },
+      ]);
+      const deliver = vi.fn(async () => {});
+      const client = createPurchases(scenario === "missing delivery" ? config : { ...config, deliver }, native.adapter);
+      try {
+        await client.ready;
+        expect(client.entitled("pro")).toBe(true);
+        expect(deliver).not.toHaveBeenCalled();
+        expect(native.adapter.finish).not.toHaveBeenCalled();
+      } finally {
+        client.dispose();
+      }
+    },
+  );
+  it("finishes a shared token once after all its consumables are delivered", async () => {
+    const native = store();
+    const coins = { ...transaction, productId: "coins" };
+    const gems = { ...transaction, productId: "gems" };
+    native.set([transaction, coins, gems]);
+    const delivered: string[] = [];
+    const deliver = vi.fn(async (purchase: PurchaseTransaction) => {
+      await Promise.resolve();
+      delivered.push(purchase.productId);
+    });
+    const finish = vi.fn(async () => {
+      expect(delivered.toSorted()).toEqual(["coins", "gems"]);
+    });
+    native.adapter.finish = finish;
+    const products = { ...config.products, gems: "consumable" } as const;
+    const client = createPurchases({ ...config, products, deliver }, native.adapter);
+    try {
+      await client.ready;
+      expect(finish).toHaveBeenCalledExactlyOnceWith(transaction.id);
+    } finally {
+      client.dispose();
+    }
+  });
+  it("leaves a mixed token unfinished when a consumable expires during delivery", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const expiresAt = Date.now() + 1000;
+    native.set([transaction, { ...transaction, productId: "coins", expiresAt }]);
+    const delivery = pendingVerdict();
+    const deliver = vi.fn(async () => {
+      await delivery.promise;
+    });
+    const client = createPurchases({ ...config, deliver }, native.adapter);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(deliver).toHaveBeenCalledTimes(1);
+      vi.setSystemTime(expiresAt);
+      delivery.resolve(true);
+      await client.ready;
+      expect(native.adapter.finish).not.toHaveBeenCalled();
+    } finally {
+      delivery.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("shares failed delivery of a mixed token until a later refresh retries", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const owned = [transaction, { ...transaction, productId: "coins" }];
+    native.adapter.buy = async () => ({ status: "purchased", transactions: owned });
+    const verdict = pendingVerdict();
+    const verify = vi.fn(async (purchase: PurchaseTransaction) =>
+      purchase.productId === "coins" ? verdict.promise : true,
+    );
+    const deliver = vi.fn(async () => {}).mockRejectedValueOnce(new Error("delivery offline"));
+    const client = createPurchases({ ...config, verify, deliver }, native.adapter);
+    try {
+      await client.ready;
+      const buying = expect(client.buy("coins")).rejects.toThrow("delivery offline");
+      await vi.advanceTimersByTimeAsync(0);
+      native.adapter.current = async () => owned;
+      const refreshing = expect(client.refresh()).rejects.toThrow("delivery offline");
+      await vi.advanceTimersByTimeAsync(0);
+      verdict.resolve(true);
+      await Promise.all([buying, refreshing]);
+      expect(deliver).toHaveBeenCalledTimes(1);
+      expect(native.adapter.finish).not.toHaveBeenCalled();
+      await client.refresh();
+      expect(verify).toHaveBeenCalledTimes(2);
+      expect(deliver).toHaveBeenCalledTimes(2);
+      expect(native.adapter.finish).toHaveBeenCalledExactlyOnceWith(transaction.id);
+    } finally {
+      verdict.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("waits for the latest verification before delivering a mixed token", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const owned = [transaction, { ...transaction, productId: "coins" }];
+    native.adapter.buy = async () => ({ status: "purchased", transactions: owned });
+    const initialVerdict = pendingVerdict();
+    const refreshedVerdict = pendingVerdict();
+    const read = pendingVerdict();
+    const verifyCoins = vi.fn(() => refreshedVerdict.promise).mockImplementationOnce(() => initialVerdict.promise);
+    const verify = async (purchase: PurchaseTransaction) => (purchase.productId === "coins" ? verifyCoins() : true);
+    const deliver = vi.fn(async () => {});
+    const client = createPurchases({ ...config, verify, deliver }, native.adapter);
+    try {
+      await client.ready;
+      const buying = client.buy("coins");
+      await vi.advanceTimersByTimeAsync(0);
+      native.adapter.current = async () => {
+        await read.promise;
+        return owned;
+      };
+      const refresh = client.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      initialVerdict.resolve(true);
+      await vi.advanceTimersByTimeAsync(0);
+      vi.setSystemTime(Date.now() + 60 * 60 * 1000 + 1);
+      read.resolve(true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(verifyCoins).toHaveBeenCalledTimes(2);
+      expect(deliver).not.toHaveBeenCalled();
+      refreshedVerdict.resolve(false);
+      await Promise.all([buying, refresh]);
+      expect(native.adapter.finish).not.toHaveBeenCalled();
+    } finally {
+      initialVerdict.resolve(true);
+      refreshedVerdict.resolve(false);
+      read.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("keeps successful delivery when a refresh overlaps another consumable's verification", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const coins = { ...transaction, productId: "coins" };
+    const gems = { ...transaction, productId: "gems" };
+    const owned = [transaction, coins, gems];
+    native.adapter.buy = async () => ({ status: "purchased", transactions: owned });
+    const verdict = pendingVerdict();
+    const verify = async (purchase: PurchaseTransaction) => (purchase.productId === "gems" ? verdict.promise : true);
+    const deliver = vi.fn(async (_purchase: PurchaseTransaction) => {});
+    const products = { ...config.products, gems: "consumable" } as const;
+    const finish = vi.fn(async () => {});
+    native.adapter.finish = finish;
+    const client = createPurchases({ ...config, products, verify, deliver }, native.adapter);
+    try {
+      await client.ready;
+      const buying = client.buy("coins");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(deliver).toHaveBeenCalledExactlyOnceWith(coins);
+      native.adapter.current = async () => owned;
+      const refreshing = client.refresh();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(finish).not.toHaveBeenCalled();
+      verdict.resolve(true);
+      await Promise.all([buying, refreshing]);
+      expect(deliver.mock.calls).toEqual([[coins], [gems]]);
+      expect(finish).toHaveBeenCalledExactlyOnceWith(transaction.id);
+    } finally {
+      verdict.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("finishes a mixed token once when a queued refresh still reports it after completion", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    const coins = { ...transaction, productId: "coins" };
+    const owned = [transaction, coins];
+    native.adapter.buy = async () => ({ status: "purchased", transactions: owned });
+    native.adapter.current = async () => owned;
+    const deliver = vi.fn(async () => {});
+    const completion = pendingVerdict();
+    const finish = vi.fn(async () => {
+      await completion.promise;
+    });
+    native.adapter.finish = finish;
+    const client = createPurchases({ ...config, deliver }, native.adapter);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(finish).toHaveBeenCalledExactlyOnceWith(transaction.id);
+      const refresh = client.refresh();
+      completion.resolve(true);
+      await Promise.all([client.ready, refresh]);
+      expect(deliver).toHaveBeenCalledExactlyOnceWith(coins);
+      expect(finish).toHaveBeenCalledExactlyOnceWith(transaction.id);
+    } finally {
+      completion.resolve(true);
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it.each(["rejects", "denies"] as const)(
+    "verifies products independently when their shared receipt %s for one",
+    async (mode) => {
+      const native = store();
+      const lifetime = { ...transaction, productId: "lifetime" };
+      native.set([transaction, lifetime]);
+      const entitlements = { yearly: ["pro_yearly"], forever: ["lifetime"] };
+      const verify = vi.fn(async (purchase: PurchaseTransaction) => {
+        if (purchase.productId === "lifetime") return true;
+        if (mode === "rejects") throw new Error("backend offline");
+        return false;
+      });
+      const client = createPurchases({ ...config, entitlements, verify }, native.adapter);
+      try {
+        if (mode === "rejects") await expect(client.ready).rejects.toThrow("backend offline");
+        else await client.ready;
+        expect(client.getSnapshot()).toEqual({ yearly: false, forever: true });
+        expect(verify).toHaveBeenCalledWith(lifetime);
+        native.adapter.current = async () => [lifetime];
+        await client.refresh();
+        expect(verify).toHaveBeenCalledTimes(2);
+      } finally {
+        client.dispose();
+      }
+    },
+  );
+  it("does not reuse a cached verdict for another product of the same purchase", async () => {
+    const native = store();
+    native.set([transaction]);
+    const lifetime = { ...transaction, productId: "lifetime" };
+    const entitlements = { yearly: ["pro_yearly"], forever: ["lifetime"] };
+    const verify = vi.fn(async (purchase: PurchaseTransaction) => purchase.productId === "pro_yearly");
+    const client = createPurchases({ ...config, entitlements, verify }, native.adapter);
+    try {
+      await client.ready;
+      native.adapter.current = async () => [transaction, lifetime];
+      await client.refresh();
+      expect(client.getSnapshot()).toEqual({ yearly: true, forever: false });
+      expect(verify).toHaveBeenCalledTimes(2);
+    } finally {
+      client.dispose();
+    }
+  });
   it("offers failed delivery again on launch and safely retries after finish fails", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);

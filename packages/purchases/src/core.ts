@@ -52,10 +52,8 @@ export function createPurchases<T extends PurchasesOptions>(
       for (const listener of listeners) listener();
     }
   }
-  /**
-   * Backend verdicts by transaction id and receipt, so a refresh does not ask the backend again for
-   * every owned transaction. An entry expires so a backend-side revocation is still seen.
-   */
+  const transactionKey = ({ id, productId, receipt }: PurchaseTransaction) => JSON.stringify([id, productId, receipt]);
+  /** Reuse the verdict for the same product and receipt until it expires and must be checked again. */
   const verdicts = new Map<string, { verified: boolean; at: number }>();
   const pendingVerdicts = new Map<
     string,
@@ -63,7 +61,7 @@ export function createPurchases<T extends PurchasesOptions>(
   >();
   async function verifyOnce(transaction: PurchaseTransaction): Promise<boolean | undefined> {
     if (options.verify === undefined) return transaction.verified;
-    const key = `${transaction.id}\0${transaction.receipt}`;
+    const key = transactionKey(transaction);
     const known = verdicts.get(key);
     if (known !== undefined && Date.now() - known.at < VERDICT_TTL) return known.verified;
     const existing = pendingVerdicts.get(key);
@@ -113,42 +111,84 @@ export function createPurchases<T extends PurchasesOptions>(
       return [expiresAt === Infinity ? grant : { ...grant, expiresAt }];
     });
   }
-  let latest: { transactions: PurchaseTransaction[]; finished: Set<PurchaseTransaction> } | undefined;
+  type PurchaseGroup = {
+    transactions: Map<string, PurchaseTransaction>;
+    verified: Set<string>;
+    deliveries: Map<string, true | PurchaseFailure>;
+    finished?: true | { error: unknown };
+  };
+  let latest: Map<string, PurchaseGroup> | undefined;
   const finish = (transaction: PurchaseTransaction) =>
     serial(async () => {
-      const batch = latest;
-      if (disposed || batch === undefined) return;
-      const owned = batch.transactions.find(
-        (owned) =>
-          samePurchase(owned, transaction) &&
-          owned.receipt === transaction.receipt &&
-          !withdrawn(owned) &&
-          (options.verify !== undefined || owned.verified),
-      );
-      if (owned === undefined || batch.finished.has(owned)) return;
+      const group = latest?.get(transaction.id);
+      const key = transactionKey(transaction);
+      const owned = group?.transactions.get(key);
+      if (disposed || group === undefined || owned === undefined || withdrawn(owned)) return;
+      if (!group.verified.has(key)) return;
+      if (group.finished !== undefined) return group;
       if (options.products[owned.productId] === "consumable") {
         if (options.deliver === undefined) return;
-        try {
-          await options.deliver(owned);
-        } catch (error) {
-          throw tag("delivery", error);
+        let delivery = group.deliveries.get(key);
+        if (delivery === undefined) {
+          try {
+            await options.deliver(owned);
+            delivery = true;
+          } catch (error) {
+            delivery = tag("delivery", error);
+          }
+          group.deliveries.set(key, delivery);
         }
-        if (disposed || withdrawn(owned)) return;
+        if (delivery !== true) throw delivery;
       }
-      await adapter.finish(owned.id);
-      batch.finished.add(owned);
+      if (disposed || withdrawn(owned)) return;
+      // Play consumes the whole token when any product in the purchase is consumable.
+      for (const [key, member] of group.transactions) {
+        if (
+          options.products[member.productId] === "consumable" &&
+          (!group.verified.has(key) || group.deliveries.get(key) !== true || withdrawn(member))
+        )
+          return group;
+      }
+      try {
+        await adapter.finish(owned.id);
+        group.finished = true;
+      } catch (error) {
+        group.finished = { error };
+      }
+      return group;
     });
   async function apply(transactions: PurchaseTransaction[], buying?: string) {
     if (disposed) return;
-    const batch = { transactions, finished: new Set<PurchaseTransaction>() };
-    latest = batch;
+    const batch = new Map<string, PurchaseGroup>();
     let previous = grants;
     const confirmed: Grant[] = [];
     const candidates = new Map<PurchaseTransaction, "pending" | "failed">();
     const configured = transactions.filter((transaction) => Object.hasOwn(options.products, transaction.productId));
     for (const transaction of configured) {
+      let group = batch.get(transaction.id);
+      if (group === undefined) {
+        group = { transactions: new Map(), verified: new Set(), deliveries: new Map() };
+        batch.set(transaction.id, group);
+      }
+      group.transactions.set(transactionKey(transaction), transaction);
       if (canGrant(transaction)) candidates.set(transaction, "pending");
     }
+    // Keep durable delivery across consecutive answers for the same receipt. A failed finish
+    // still allows the app to retry delivery and completion on the next answer.
+    for (const [id, group] of batch) {
+      const preceding = latest?.get(id);
+      if (preceding === undefined || (preceding.finished !== undefined && preceding.finished !== true)) continue;
+      for (const key of group.transactions.keys()) {
+        if (preceding.deliveries.get(key) === true) group.deliveries.set(key, true);
+      }
+      if (
+        preceding.finished === true &&
+        preceding.transactions.size === group.transactions.size &&
+        [...group.transactions.keys()].every((key) => preceding.transactions.has(key))
+      )
+        group.finished = true;
+    }
+    latest = batch;
     function updateGrants() {
       if (disposed || latest !== batch) return;
       previous = limitGrants(previous, candidates);
@@ -178,15 +218,20 @@ export function createPurchases<T extends PurchasesOptions>(
         updateGrants();
         if (!verified && transaction.productId === buying)
           throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
-        if (verified && !withdrawn(transaction)) await finish(transaction);
+        if (verified && !withdrawn(transaction)) {
+          batch.get(transaction.id)?.verified.add(transactionKey(transaction));
+          return finish(transaction);
+        }
       }),
     );
     // A purchase fails only for the product bought; a refresh reports the first failure.
-    const failure = results.find(
-      (result, index) =>
-        result.status === "rejected" && (buying === undefined || configured[index]?.productId === buying),
-    );
-    if (failure?.status === "rejected" && !disposed) throw failure.reason;
+    if (disposed) return;
+    for (const [index, result] of results.entries()) {
+      if (buying !== undefined && configured[index]?.productId !== buying) continue;
+      if (result.status === "rejected") throw result.reason;
+      const finished = result.value?.finished;
+      if (finished !== undefined && finished !== true) throw finished.error;
+    }
   }
   // Serialize store operations, but allow a new ownership answer while a verdict is pending.
   function serial<R>(work: () => Promise<R>): Promise<R> {
