@@ -358,10 +358,15 @@ describe("blockers across the tabs screen", () => {
 
 describe("letter case", () => {
   it("an href in other letter case resolves to the same outlet and presentation", () => {
-    const { resolve } = deriveOutletLayout(appTree(), "/").options;
-    expect(resolve("/NOTES/7")).toEqual(resolve("/notes/7"));
-    expect(resolve("/Notes/7")).toEqual({ outlet: "/_tabs/notes", ancestors: [], modal: false });
-    expect(resolve("/notes/COMPOSE")).toEqual({ outlet: "main", ancestors: [], modal: true, tab: "/_tabs/notes" });
+    const { options } = deriveOutletLayout(appTree(), "/");
+    expect(options.resolve("/NOTES/7")).toEqual(options.resolve("/notes/7"));
+    expect(options.resolve("/Notes/7")).toEqual({ outlet: "/_tabs/notes", ancestors: [], modal: false });
+    expect(options.resolve("/notes/COMPOSE")).toEqual({
+      outlet: "main",
+      ancestors: [],
+      modal: true,
+      tab: "/_tabs/notes",
+    });
   });
 
   it("pushing an href in other letter case places the screen in its tab", () => {
@@ -373,9 +378,9 @@ describe("letter case", () => {
   });
 
   it("with caseSensitive, an href in other letter case matches no declared route", () => {
-    const { resolve } = deriveOutletLayout(appTree(), "/", { caseSensitive: true }).options;
-    expect(resolve("/NOTES/7")).toEqual({ outlet: "main", ancestors: ["/"], modal: false });
-    expect(resolve("/notes/7").outlet).toBe("/_tabs/notes");
+    const { options } = deriveOutletLayout(appTree(), "/", { caseSensitive: true });
+    expect(options.resolve("/NOTES/7")).toEqual({ outlet: "main", ancestors: ["/"], modal: false });
+    expect(options.resolve("/notes/7").outlet).toBe("/_tabs/notes");
   });
 
   it.each([
