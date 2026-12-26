@@ -552,13 +552,28 @@ describe("a pop held by a blocker while the tree changes under it", () => {
     tree.history().back();
     tree.history().push("/notes/9", undefined, { ignoreBlocker: true });
     await flush();
-    expect(asked).toEqual(["/notes/7", "/feed/1"]);
+    expect(asked).toEqual(["/notes/7", "/feed/1", "/notes/7", "/feed/1"]);
     expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
     expect(tree.history().location.href).toBe("/notes/9");
     commitTop(tree);
     stop();
     tree.history().back();
     expect(tree.history().location.href).not.toBe("/notes/9");
+  });
+
+  it("switching tabs and back while blockers wait asks about the first screens again and then pops", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    tree.tabSelected("/_tabs/notes");
+    await answer(false);
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes", "/feed/1 > /feed", "/notes/7 > /notes"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
   });
 
   it("returning to a tab whose blockers were never asked asks them", async () => {

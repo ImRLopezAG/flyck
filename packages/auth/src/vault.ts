@@ -295,11 +295,12 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
                         await purge(async () => {
                           await secureStore.delete(name);
                           await deletePlain();
-                          await owner.forget();
                           dirty = false;
                           empty = true;
                           open(new Map());
                           lockWhenIdle = false;
+                          // The credentials are gone, so a sign-in can follow even if this fails.
+                          await owner.forget();
                         });
                         return "invalidated";
                       }

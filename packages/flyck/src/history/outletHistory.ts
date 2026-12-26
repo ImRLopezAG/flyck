@@ -488,8 +488,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
      *
      * Native tab selections and pops do not wait for blockers, so they can change which screen a
      * back leaves or reveals until it runs. Earlier answers then no longer apply, and the blockers
-     * registered by that time are asked about the new pair. A pair that comes back after its
-     * blockers were asked drops the navigation: a blocker that switches tabs whenever it is asked
+     * registered by that time are asked about the new pair. Someone who switches tabs
+     * and comes back is asked about the first pair once more. A pair that comes back a second time
+     * drops the navigation: a blocker that switches tabs whenever it is asked
      * would otherwise be asked forever, holding every later navigation. `next` returns undefined
      * when there is nowhere to go, which also drops the navigation.
      */
@@ -515,7 +516,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
           for (let index = 0; ; index++) {
             const current = endpoints();
             if (current?.from !== judged?.from || current?.to !== judged?.to) {
-              if (asked.some((pair) => pair?.from === current?.from && pair?.to === current?.to)) return;
+              if (asked.filter((pair) => pair?.from === current?.from && pair?.to === current?.to).length > 1) return;
               judged = current;
               asking = [...blockers];
               index = 0;

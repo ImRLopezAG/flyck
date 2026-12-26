@@ -387,6 +387,20 @@ describe("an unlock read that overlaps a deletion of the credentials", () => {
     expect(await vault.get("token")).toBeUndefined();
   });
 
+  it("opens empty for a sign-in when another user's credentials were deleted but their summary was not", async () => {
+    const vault = await protectedVault();
+    const forgetful = {
+      matches: async () => false,
+      forget: async () => {
+        throw new Error("summary delete failed");
+      },
+    };
+    await expect(vault.unlock("Unlock", forgetful)).rejects.toThrow("summary delete failed");
+    expect(mock!.items.size).toBe(0);
+    expect(await Promise.race([vault.set("token", "bob").then(() => "written"), late()])).toBe("written");
+    expect(await vault.get("token")).toBe("bob");
+  });
+
   it("asks again when the deletion of another user's credentials failed", async () => {
     const vault = await protectedVault();
     const calls = watchProtected();
