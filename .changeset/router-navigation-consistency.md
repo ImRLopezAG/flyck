@@ -4,7 +4,7 @@
 
 Navigation now agrees with the route the router resolves.
 
-- A navigation blocker is told where a back or `go(-n)` really lands: the screen beneath the tabs when backing out of a tab's root, or the focused tab's top screen when closing a modal over the tabs. A guard that only allows certain destinations can no longer be bypassed this way.
+- Back and `go(-n)` resolve blocker destinations across the root and tab stacks. This includes multi-step back from a modal over the tabs, even when there are fewer screens to pop than requested.
 - An href in another letter case, such as `/FEED/2` or `myapp://Feed/7`, goes to the outlet and presentation its route declares, following `caseSensitive` on the router and on each route as the router matches it.
 - `openUrl` and `resolveIncomingUrl` refuse a deep link or app path whose dot segments collapse to a protocol-relative path, such as `myapp://.//evil.com/x`.
 - On an index route, picking a header search scope while typed text is waiting for its debounce keeps both the text and the scope.

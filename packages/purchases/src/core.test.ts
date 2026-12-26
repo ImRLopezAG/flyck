@@ -90,6 +90,50 @@ describe("purchases", () => {
       }
     },
   );
+  it("drops the previous grant when the replacement receipt expires during failed verification", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([transaction]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      expect(client.entitled("pro")).toBe(true);
+      const expiresAt = Date.now() + 1000;
+      native.adapter.current = async () => [{ ...transaction, receipt: "replacement", expiresAt }];
+      let rejectVerification!: (error: Error) => void;
+      verify.mockImplementationOnce(() => new Promise((_, reject) => (rejectVerification = reject)));
+      const refresh = expect(client.refresh()).rejects.toThrow("backend offline");
+      await vi.advanceTimersByTimeAsync(0);
+      vi.setSystemTime(expiresAt);
+      rejectVerification(new Error("backend offline"));
+      await refresh;
+      expect(client.entitled("pro")).toBe(false);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
+  it("limits a grant retained after failed verification to the replacement receipt's expiry", async () => {
+    vi.useFakeTimers();
+    const native = store();
+    native.set([transaction]);
+    const verify = vi.fn(async () => true);
+    const client = createPurchases({ ...config, verify }, native.adapter);
+    try {
+      await client.ready;
+      const expiresAt = Date.now() + 1000;
+      native.adapter.current = async () => [{ ...transaction, receipt: "replacement", expiresAt }];
+      verify.mockRejectedValue(new Error("backend offline"));
+      await expect(client.refresh()).rejects.toThrow("backend offline");
+      expect(client.entitled("pro")).toBe(true);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(client.getSnapshot().pro).toBe(false);
+    } finally {
+      client.dispose();
+      vi.useRealTimers();
+    }
+  });
   it("does not consume background purchases with verification alone or buy without delivery", async () => {
     const native = store();
     native.set([{ ...transaction, productId: "coins" }]);

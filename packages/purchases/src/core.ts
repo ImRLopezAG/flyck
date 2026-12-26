@@ -74,16 +74,23 @@ export function createPurchases<T extends PurchasesOptions>(
     for (const transaction of transactions) {
       if (!Object.hasOwn(options.products, transaction.productId)) continue;
       // The store can withdraw ownership even when the backend cannot verify the new receipt.
-      const withdrawn =
+      const withdrawn = () =>
         transaction.revoked || (transaction.expiresAt !== undefined && transaction.expiresAt <= Date.now());
       try {
         let verified: boolean;
         try {
           verified = await verifyOnce(transaction);
         } catch (error) {
-          // Keep a grant the last answer verified; its expiry still applies.
+          // Keep a previously verified grant only until the earlier of the two expiries.
           const previous = grants.find((grant) => grant.id === transaction.id);
-          if (!withdrawn && previous !== undefined) verifiedGrants.push(previous);
+          if (!withdrawn() && previous !== undefined) {
+            const expiresAt = transaction.expiresAt;
+            verifiedGrants.push(
+              expiresAt === undefined
+                ? previous
+                : { ...previous, expiresAt: Math.min(previous.expiresAt ?? expiresAt, expiresAt) },
+            );
+          }
           throw tag("verification", error);
         }
         if (!verified) {
@@ -91,7 +98,7 @@ export function createPurchases<T extends PurchasesOptions>(
             throw new PurchaseFailure("verification", new Error("flyck: purchase verification failed."));
           continue;
         }
-        if (withdrawn) continue;
+        if (withdrawn()) continue;
         if (options.products[transaction.productId] !== "consumable") verifiedGrants.push(transaction);
         if (options.products[transaction.productId] === "consumable") {
           if (options.deliver === undefined) continue;

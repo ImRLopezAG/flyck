@@ -229,6 +229,8 @@ export function createVoicePlayer(uri: string, options: VoicePlayerOptions = {},
       // Disposed while loading: there is nothing to play.
       if (native === undefined || snapshot.state === "idle") return;
       if (exclusive && playing !== undefined && playing !== api) playing.pause();
+      // The other player's pause callback can dispose or reload this player.
+      if (pending !== loading) return;
       native!.play();
       startPlaying(snapshot.state === "ended" ? 0 : snapshot.positionMs);
     },

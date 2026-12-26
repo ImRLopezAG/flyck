@@ -440,6 +440,33 @@ describe("createVoicePlayer", () => {
     expect(b.getSnapshot().state).toBe("playing");
   });
 
+  it("does not play a replacement load started by the other player's pause callback", async () => {
+    const replacement = fakePlayer(4000);
+    let finishLoad!: (duration: number) => void;
+    replacement.load = () => new Promise((resolve) => (finishLoad = resolve));
+    const natives = [fakePlayer(), fakePlayer(), replacement];
+    setAudioNatives({ player: () => natives.shift()! as never });
+    const b = createVoicePlayer("file:///b.m4a");
+    let loaded!: Promise<void>;
+    const a = createVoicePlayer("file:///a.m4a", {
+      onPause: () => {
+        b.dispose();
+        loaded = b.load();
+      },
+    });
+    await a.play();
+    try {
+      await b.play();
+      expect(replacement.state()).toBe("idle");
+      expect(b.getSnapshot().state).toBe("loading");
+    } finally {
+      finishLoad(4000);
+      await loaded;
+      a.dispose();
+      b.dispose();
+    }
+  });
+
   it("plays nothing and unloads the native player when disposed while loading", async () => {
     const native = fakePlayer(2000);
     let finishLoad!: () => void;

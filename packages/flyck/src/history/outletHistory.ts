@@ -506,20 +506,24 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     /** The entry `count` screens below the top, which a back of that many shows. */
     const below = (count: number) => {
       const rootStack = view === undefined && rootId !== undefined ? outlets[rootId]! : undefined;
+      let rootIndex = rootStack === undefined ? 0 : rootStack.length - 1;
       let stack = stackOf(outletOf(view));
       let index = stack.length - 1;
       // Walks down as `pop` does: back at a tab's root goes on down the root stack, and landing on
       // the tabs screen shows the focused tab's top screen.
       for (let left = count; left > 0; left--) {
         if (index > 0) index--;
-        else if (rootStack !== undefined && stack !== rootStack && rootStack.length > 1) {
+        else if (rootStack !== undefined && stack !== rootStack && rootIndex > 0) {
           stack = rootStack;
           // The screen beneath the tabs screen, which a back at a tab's root takes off.
-          index = rootStack.findIndex((entry) => entry.host) - 1;
+          index = rootIndex - 1;
         } else break;
-        if (stack === rootStack && stack[index]!.host === true) {
-          stack = outlets[focused]!;
-          index = stack.length - 1;
+        if (stack === rootStack) {
+          rootIndex = index;
+          if (stack[index]!.host === true) {
+            stack = outlets[focused]!;
+            index = stack.length - 1;
+          }
         }
       }
       const entry = stack[index]!;

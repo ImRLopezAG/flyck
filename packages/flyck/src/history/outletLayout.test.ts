@@ -338,6 +338,15 @@ describe("blockers across the tabs screen", () => {
     expect(result).toEqual({ told: "/notes/7", landed: "/notes/7" });
   });
 
+  it("go(-2) from a modal over the only root entry tells the blocker about the tab root", async () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/notes/compose").options);
+    expect(hrefs(tree, "main")).toEqual(["<tabs>", "/notes/compose"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(await toldDestination(tree, () => tree.history().go(-2))).toBe("/notes");
+    tree.history().go(-2);
+    expect(tree.history().location.href).toBe("/notes");
+  });
+
   it("go(-2) from a tab's second screen tells the blocker where it lands", async () => {
     const result = await check(
       (tree) => open(tree, "/notes/7"),
