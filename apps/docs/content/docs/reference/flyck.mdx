@@ -284,7 +284,7 @@ or `go` out of the screen is blocked in every app. Native gestures need the nitr
 build that exports `usePreventRemove`; without it a native gesture removes the screen, and the
 hook warns once in development.
 `data.proceed()` approves an attempt later: it removes the screen the attempt was made on,
-and does nothing once that screen is gone or no longer on top.
+and does nothing once that screen is gone, no longer on top, or hidden by another tab or a modal.
 
 ```ts
 function usePreventRemove(prevent: boolean, onPreventRemove: (data: PreventRemoveData) => void): void

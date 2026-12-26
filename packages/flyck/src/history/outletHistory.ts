@@ -80,6 +80,16 @@ export interface OutletTreeSnapshot {
 
 export type OutletView = { slot: string } | undefined;
 
+/** Options of an outlet history's `go`. */
+export interface OutletGoOptions {
+  ignoreBlocker?: boolean;
+  /**
+   * The native key of the screen to leave. The navigation does nothing if another screen is on
+   * top once it runs, which can be later than the call.
+   */
+  leaving?: string;
+}
+
 export interface OutletTree {
   /** The ids of the slot outlets. */
   readonly slots: readonly string[];
@@ -478,8 +488,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
      *
      * Native tab selections and pops do not wait for blockers, so they can change which screen a
      * back leaves or reveals until it runs. Earlier answers then no longer apply, and the blockers
-     * registered by that time are asked about the new pair. `next` returns undefined when there is
-     * nowhere to go, which drops the navigation.
+     * registered by that time are asked about the new pair. A pair that comes back after its
+     * blockers were asked drops the navigation: a blocker that switches tabs whenever it is asked
+     * would otherwise be asked forever, holding every later navigation. `next` returns undefined
+     * when there is nowhere to go, which also drops the navigation.
      */
     const guarded = (
       type: "PUSH" | "REPLACE" | "BACK" | "GO",
@@ -496,12 +508,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       const endpoints = () => (pops ? { from: below(0).state, to: next()?.state } : undefined);
       let asking = active;
       let judged = endpoints();
+      const asked: ReturnType<typeof endpoints>[] = [];
       waiting++;
       queue = queue.then(async () => {
         try {
           for (let index = 0; ; index++) {
             const current = endpoints();
             if (current?.from !== judged?.from || current?.to !== judged?.to) {
+              if (asked.some((pair) => pair?.from === current?.from && pair?.to === current?.to)) return;
               judged = current;
               asking = [...blockers];
               index = 0;
@@ -510,6 +524,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
             if (blocker === undefined) break;
             const target = next();
             if (target === undefined) return;
+            if (index === 0) asked.push(judged);
             const blocked = await blocker.blockerFn({
               currentLocation: history.location,
               nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
@@ -564,13 +579,15 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
           },
         );
     };
-    history.go = (delta, navigateOptions) => {
+    history.go = (delta, navigateOptions?: OutletGoOptions) => {
+      const leaving = navigateOptions?.leaving;
       if (delta < 0 && waiting === 0 && !canGoBack()) return;
       guarded(
         "GO",
         () => (delta >= 0 || canGoBack() ? below(-delta) : undefined),
         navigateOptions,
         () => {
+          if (leaving !== undefined && stackOf(outletOf(view)).at(-1)!.nativeKey !== leaving) return;
           if (delta >= 0 || canGoBack()) go(delta, { ...navigateOptions, ignoreBlocker: true });
         },
       );

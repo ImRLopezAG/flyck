@@ -252,7 +252,7 @@ export interface NativeRouteEvents {
   /**
    * Asked before the screen is removed by the back button, a back swipe, Android Back, a sheet
    * swipe or a router `back`; `preventDefault()` keeps it, and a later `proceed()` removes it
-   * after all, unless it is gone or no longer on top. A router `back` is asked in every app; the
+   * after all, unless it is gone, no longer on top, or hidden by another tab or a modal. A router `back` is asked in every app; the
    * native gestures need the nitro-ui-navigation build that exports `usePreventRemove`.
    */
   onBeforeRemove?: (event: { preventDefault: () => void; proceed: () => void }) => void;

@@ -532,6 +532,51 @@ describe("a pop held by a blocker while the tree changes under it", () => {
     expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
   });
 
+  it.each([
+    { name: "at once", wait: () => undefined },
+    { name: "after a wait", wait: () => Promise.resolve() },
+  ])("a blocker that switches tabs each time it approves $name ends the pop, and later ones run", async ({ wait }) => {
+    const tree = openTabs();
+    const asked: string[] = [];
+    const stop = tree.history().block({
+      blockerFn: async ({ currentLocation }) => {
+        asked.push(currentLocation.href);
+        // Stops a pop that never ends, so the test fails instead of hanging.
+        if (asked.length > 20) throw new Error("asked without end");
+        await wait();
+        tree.tabSelected(tree.snapshot().focused === "/_tabs/feed" ? "/_tabs/notes" : "/_tabs/feed");
+        return false;
+      },
+      enableBeforeUnload: false,
+    });
+    tree.history().back();
+    tree.history().push("/notes/9", undefined, { ignoreBlocker: true });
+    await flush();
+    expect(asked).toEqual(["/notes/7", "/feed/1"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+    expect(tree.history().location.href).toBe("/notes/9");
+    commitTop(tree);
+    stop();
+    tree.history().back();
+    expect(tree.history().location.href).not.toBe("/notes/9");
+  });
+
+  it("returning to a tab whose blockers were never asked asks them", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().push("/notes/9");
+    tree.history().back();
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(true);
+    tree.tabSelected("/_tabs/notes");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/9", "/feed/1 > /feed", "/notes/7 > /notes"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+  });
+
   it("a push approved while another tab is selected asks once and lands where it said", async () => {
     const tree = openTabs();
     const { asked, answer } = hold(tree);

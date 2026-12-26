@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
   type EffectCallback,
 } from "react";
-import type { OutletTreeSnapshot } from "../history/outletHistory";
+import type { OutletGoOptions, OutletTreeSnapshot } from "../history/outletHistory";
 import type { AnyFlyck } from "../router/createRouter";
 import { useRouter } from "../router/hooks";
 // capabilities — begin
@@ -24,7 +24,10 @@ interface Screen {
   register(handler: PreventHandler): () => void;
 }
 
-/** A blocked removal attempt. `proceed()` removes the screen after all, unless it is gone or no longer on top. */
+/**
+ * A blocked removal attempt. `proceed()` removes the screen after all, unless it is gone, no longer
+ * on top, or hidden by another tab or a modal.
+ */
 export interface PreventRemoveData {
   action: object;
   /**
@@ -73,7 +76,7 @@ export function useFocusEffect(effect: EffectCallback): void {
  * build that exports `usePreventRemove`; without it a native gesture removes the screen, and the
  * hook warns once in development.
  * `data.proceed()` approves an attempt later: it removes the screen the attempt was made on,
- * and does nothing once that screen is gone or no longer on top.
+ * and does nothing while that screen is gone, no longer on top, or hidden by another tab or a modal.
  */
 export function usePreventRemove(prevent: boolean, onPreventRemove: (data: PreventRemoveData) => void): void {
   const screen = useScreen("usePreventRemove");
@@ -183,13 +186,14 @@ export function useScreenPrevention(options: {
   // capabilities — end
   /**
    * Asks the screen's handlers; returns whether one of them cancelled the removal. `remove`
-   * carries out the removal if a handler approves it later while the screen is still on top.
+   * carries out the removal if a handler approves it later while the screen is still shown on top.
    */
   const cancelled = (action: object, remove: () => void, byRouter: boolean) => {
     let prevented = false;
     let settled = false;
     const proceed = () => {
-      if (settled || !isOnTop(router.outlets.snapshot(), nativeKey)) return;
+      // The top screen of a tab that is not selected is on top of its outlet, but not shown.
+      if (settled || !isOnTop(router.outlets.snapshot(), nativeKey) || !router.isFocused(nativeKey)) return;
       settled = true;
       remove();
     };
@@ -218,7 +222,9 @@ export function useScreenPrevention(options: {
         if (action !== "BACK" && action !== "GO") return false;
         // Approved later, the attempt removes every screen it would have, this one on top.
         const count = screensAbove(router.outlets.snapshot(), nativeKey, nextLocation.href);
-        return latest.current({ type: action }, () => router.history.go(-count, { ignoreBlocker: true }), true);
+        // It can wait behind another navigation, so it names the screen it may remove.
+        const options: OutletGoOptions = { ignoreBlocker: true, leaving: nativeKey };
+        return latest.current({ type: action }, () => router.history.go(-count, options), true);
       },
       enableBeforeUnload: false,
     });
