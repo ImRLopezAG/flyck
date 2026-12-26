@@ -331,13 +331,13 @@ ${GENERATED}
   return { outputs, removals };
 }
 
-/** Deletes `paths`, then any folder they leave empty. */
+/** Deletes `paths`, then any folder below `root` they leave empty; `root` itself always stays. */
 export function remove(root: string, paths: readonly string[]): string[] {
   for (const path of paths) assertContained(root, path);
   for (const path of paths) rmSync(path, { force: true });
   for (const folder of new Set(paths.map(dirname))) {
     let current = folder;
-    for (let depth = 0; depth < 2 && existsSync(current); depth++) {
+    for (let depth = 0; depth < 2 && resolve(current) !== resolve(root) && existsSync(current); depth++) {
       if (readdirSync(current).length > 0) break;
       rmdirSync(current);
       current = dirname(current);

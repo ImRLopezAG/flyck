@@ -295,6 +295,18 @@ describe("writes and removals stay inside the app folder", () => {
     expect(readFileSync(join(outside, "dark.png"), "utf8")).toBe("keep");
   });
 
+  test("emptying the app folder never removes the app folder or the folder above it", () => {
+    const app = join(outside, "app");
+    mkdirSync(join(app, ".flyck"), { recursive: true });
+    writeFileSync(join(app, "icon.png"), "x");
+    writeFileSync(join(app, ".flyck/generated-icons.json"), "{}");
+    applyIcon(app, { outputs: [], removals: [join(app, "icon.png"), join(app, ".flyck/generated-icons.json")] });
+    expect(existsSync(join(app, "icon.png"))).toBe(false);
+    expect(existsSync(join(app, ".flyck"))).toBe(false);
+    expect(readdirSync(app)).toEqual([]);
+    expect(readdirSync(outside)).toEqual(["app"]);
+  });
+
   test("the shared writer used by splash and subscribers refuses a symlinked folder too", () => {
     link(outside, "ios/App");
     expect(() => applySplash(root, [{ path: join(root, "ios/App/FlyckSubscribers.swift"), text: "x" }])).toThrow(

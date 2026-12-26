@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vite-plus/test";
@@ -181,6 +181,27 @@ describe("ProjectRoot", () => {
     expect(base.readText("../../../../etc/passwd")).toBeUndefined();
     expect(base.readText("/etc/passwd")).toBeUndefined();
     expect(base.readText("small.json\0")).toBeUndefined();
+  });
+
+  test("a folder swapped for an outside link after the check is not read through", () => {
+    const outside = project({ "dir/package.json": "OUTSIDE SECRET" });
+    const root = project({ "dir/package.json": "INSIDE" });
+    /** Swaps `dir` for a link out of the project right after the read's containment check passes. */
+    class Racing extends ProjectRoot {
+      swapped = false;
+      override resolve(path: string) {
+        const real = super.resolve(path);
+        if (!this.swapped) {
+          this.swapped = true;
+          renameSync(join(root, "dir"), join(root, "dir-moved"));
+          symlinkSync(join(outside, "dir"), join(root, "dir"));
+        }
+        return real;
+      }
+    }
+    const racing = new Racing(root);
+    expect(racing.readText("dir/package.json")).toBeUndefined();
+    expect(racing.swapped).toBe(true);
   });
 
   test("clean strips control and bidi characters and caps length", () => {
