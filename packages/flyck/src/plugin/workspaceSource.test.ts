@@ -165,6 +165,38 @@ describe("workspaceSourcePlugin", () => {
     );
   });
 
+  it.each([
+    ["in an array before a valid target", { import: [{ "0": "./dist/other.js" }, "./dist/index.js"] }],
+    ["in a condition before a valid one", { "nitro-ui": { "0": "./dist/other.js" }, import: "./dist/index.js" }],
+    ["beside a matching condition", { "1": "./dist/other.js", import: "./dist/index.js" }],
+    ["in a nested array", [[{ "7": "./dist/other.js", import: "./dist/other.js" }], "./dist/index.js"]],
+    ["mixing subpaths and conditions", { ".": "./dist/index.js", import: "./dist/other.js" }],
+    ["mixing subpaths and an empty key", { ".": "./dist/index.js", "": "./dist/other.js" }],
+  ])("leaves a package configuration Node rejects to the bundler: %s", (_scenario, exports) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBeNull();
+  });
+
+  it.each([
+    ["a key that only looks numeric", { import: [{ "01": "./dist/other.js" }, "./dist/index.js"] }],
+    ["numeric keys in a branch that is never read", { import: "./dist/index.js", browser: { "0": "./dist/other.js" } }],
+    ["numeric keys after the array target that matched", ["./dist/index.js", { "0": "./dist/other.js" }]],
+    ["only subpaths", { ".": "./dist/index.js", "./0": "./dist/other.js" }],
+  ])("still resolves a configuration Node accepts: %s", (_scenario, exports) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBe(
+      join(base, "packages/ui/src/index.ts"),
+    );
+  });
+
   it("silences rolldown's warning about the directive it adds", () => {
     const plugin = workspaceSourcePlugin("/app");
     const onLog = plugin.onLog as (level: string, log: { code?: string; message: string }) => boolean | undefined;

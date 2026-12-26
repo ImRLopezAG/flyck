@@ -3,7 +3,11 @@ import { dirname, isAbsolute, join, sep } from "node:path";
 import type { Plugin } from "rolldown";
 
 const INVALID_TARGET = Symbol("invalid export target");
-type ResolvedTarget = string | null | undefined | typeof INVALID_TARGET;
+const INVALID_CONFIG = Symbol("invalid package configuration");
+type ResolvedTarget = string | null | undefined | typeof INVALID_TARGET | typeof INVALID_CONFIG;
+
+/** A key Node reads as an array index, which it rejects among conditions. */
+const isArrayIndex = (key: string) => String(Number(key)) === key && Number(key) >= 0 && Number(key) < 0xffff_ffff;
 
 /** The conditions the app bundler resolves with, in the order it prefers them. */
 const CONDITIONS = ["nitro-ui", "import", "default"];
@@ -22,7 +26,8 @@ export function splitSpecifier(source: string): [string, string] | undefined {
 /**
  * Node's conditional-export rule: the first key in the map's own order that the resolver accepts
  * and whose branch resolves. A branch that matches no condition falls through to the next key; an
- * explicit `null` (returned as null) blocks the export.
+ * explicit `null` (returned as null) blocks the export. Array index keys make the whole package
+ * configuration invalid: Node throws there, so no later array entry or condition is tried.
  */
 function conditionalTarget(target: unknown): ResolvedTarget {
   if (target === undefined || target === null) return target;
@@ -39,11 +44,12 @@ function conditionalTarget(target: unknown): ResolvedTarget {
     let fallback: ResolvedTarget;
     for (const candidate of target) {
       const resolved = conditionalTarget(candidate);
-      if (typeof resolved === "string") return resolved;
+      if (typeof resolved === "string" || resolved === INVALID_CONFIG) return resolved;
       if (resolved !== undefined) fallback = resolved;
     }
     return fallback;
   }
+  if (Object.keys(target).some(isArrayIndex)) return INVALID_CONFIG;
   for (const [condition, value] of Object.entries(target)) {
     if (!CONDITIONS.includes(condition)) continue;
     const resolved = conditionalTarget(value);
@@ -59,12 +65,16 @@ function exportTarget(target: unknown): string | undefined {
 
 /**
  * The subpath map of an `exports` field. A string, array, or conditions object is shorthand
- * for the `"."` entry, as Node reads it.
+ * for the `"."` entry, as Node reads it. Node rejects a map that mixes subpaths and conditions,
+ * so that one has no entries here and the bundler reports it.
  */
 function subpathExports(exports: unknown): Record<string, unknown> {
   if (exports === undefined) return {};
-  if (typeof exports === "object" && exports !== null && Object.keys(exports).some((key) => key.startsWith(".")))
-    return exports as Record<string, unknown>;
+  if (typeof exports === "object" && exports !== null) {
+    const keys = Object.keys(exports);
+    const subpaths = keys.filter((key) => key.startsWith("."));
+    if (subpaths.length > 0) return subpaths.length === keys.length ? (exports as Record<string, unknown>) : {};
+  }
   return { ".": exports };
 }
 

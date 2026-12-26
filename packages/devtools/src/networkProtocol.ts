@@ -133,16 +133,18 @@ export function matchKey(method: string, url: string): string | undefined {
   return `${method.toUpperCase()} ${parts.scheme}://${parts.authority.toLowerCase()}${parts.path || "/"}${query}`;
 }
 
+const isPrivatePart = (part: string) =>
+  isSensitiveKey(part) || /^(?:reset|recover|verify|invite|eyJ[\w-]+\.|[a-z0-9_-]{24,})/i.test(part);
+
+/** Whether the path names a credential, as its server reads it or once every layer of encoding is off. */
 function privatePath(path: string) {
+  let decoded: string;
   try {
-    return decodeURIComponent(path)
-      .split("/")
-      .some(
-        (part) => isSensitiveKey(part) || /^(?:reset|recover|verify|invite|eyJ[\w-]+\.|[a-z0-9_-]{24,})/i.test(part),
-      );
+    decoded = decodeURIComponent(path);
   } catch {
     return true;
   }
+  return [decoded, decodeSegment(decoded)].some((text) => text.split("/").some(isPrivatePart));
 }
 
 /**
@@ -160,11 +162,19 @@ const decodeSegment = (segment: string) => {
 };
 
 /**
+ * A URI whose scheme alone says it holds a contact, inline data or a script. URL parsers skip the
+ * whitespace and control characters before a scheme. Other `name:value` segments are ordinary, as
+ * in `/v1:batchGet`.
+ */
+const PRIVATE_SCHEME = /(?:^|\/)[\s\p{Cc}]*(?:mailto|tel|sms|data|javascript):/iu;
+
+/**
  * The first path segment of a nested URL, query or fragment that must stay hidden like the outer
  * URL's credentials and query values, or -1. Nested means encoded into a segment, such as a proxy's
  * `/proxy/https%3A%2F%2Fu%3Apw%40origin.dev%2Fa.png`, or written across segments with user info
- * after its `scheme://`. `@` and `=` alone are ordinary, as in `/users/@me`, and so is a plain
- * nested URL, as in `/web/https://example.com/a`.
+ * after its `scheme://`, or a contact, data or script URI such as `/open/tel:+15551234567`. `@` and
+ * `=` alone are ordinary, as in `/users/@me`. A nested URL written without encoding, user info or a
+ * query stays visible on purpose, as in `/web/2020/https://example.com/a`.
  */
 function nestedStart(path: string): number {
   // URL parsers read a backslash as a slash, so a nested URL can be written with either.
@@ -176,6 +186,8 @@ function nestedStart(path: string): number {
     ahead += `${segment}/`;
     return (
       /\/\/|[?#]|:\/[^]*@/.test(segment) ||
+      // URL parsers drop tabs and newlines anywhere, even inside the scheme.
+      PRIVATE_SCHEME.test(segment.replace(/[\t\n\r]/g, "")) ||
       // Proxies collapse `//`, so one slash after the scheme counts. Without a scheme, only a password tells.
       (/:\/+$/.test(lead) && authority.includes("@")) ||
       (lead.endsWith("//") && /:[^]*@/.test(authority))

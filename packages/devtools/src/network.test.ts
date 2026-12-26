@@ -533,4 +533,67 @@ describe("network protocol", () => {
       expect(urlRisk(url)).toBeUndefined();
     }
   });
+
+  it("withholds a private path however deeply it is encoded", () => {
+    for (const path of ["reset/hunter2zq", "a/token", `a/${"k3y".repeat(9)}`, "invite-hunter2zq"]) {
+      let encoded = path.replace(/[aeiou]/, (vowel) => `%${vowel.charCodeAt(0).toString(16)}`).replaceAll("/", "%2F");
+      for (let depth = 1; depth <= 12; depth++) {
+        expect(displayUrl(`https://x.dev/${encoded}`)).toBe("https://x.dev/:private");
+        expect(urlRisk(`https://x.dev/${encoded}`)).toBe("sensitive");
+        encoded = encodeURIComponent(encoded);
+      }
+    }
+    // Private after one round, though a further round would eat into the word.
+    expect(displayUrl("https://x.dev/%252credential")).toBe("https://x.dev/:private");
+    for (const url of ["https://x.dev/files/my%2520notes.txt", "https://x.dev/caf%25C3%25A9/menu"]) {
+      expect(displayUrl(url)).toBe(url);
+      expect(urlRisk(url)).toBeUndefined();
+    }
+  });
+
+  it("withholds a contact, data or script URI in a path segment", () => {
+    for (const uri of [
+      "tel:+15551234567",
+      "mailto:a@b.co",
+      "MailTo:a@b.co",
+      "sms:+15551234567",
+      "data:text/plain,hunter2zq",
+      "javascript:alert(1)",
+      " tel:+15551234567",
+      "java\nscript:alert(1)",
+    ]) {
+      let segment = uri.replaceAll(" ", "%20").replaceAll("\n", "%0A");
+      for (let depth = 0; depth <= 3; depth++) {
+        expect(displayUrl(`https://x.dev/open/${segment}`)).toBe("https://x.dev/open/:id");
+        expect(displayUrl(`https://x.dev/open/${segment}/more`)).toBe("https://x.dev/open/:id");
+        expect(urlRisk(`https://x.dev/open/${segment}`)).toBe("sensitive");
+        segment = encodeURIComponent(segment);
+      }
+    }
+    expect(displayUrl("https://x.dev/open%2Ftel:+15551234567")).toBe("https://x.dev/:id");
+  });
+
+  it("shows and replays ordinary segments that hold a colon", () => {
+    for (const path of [
+      "v1:batchGet",
+      "sha256:abc",
+      "users:lookup",
+      "metadata:lookup",
+      "hotel:rooms",
+      "sms/inbox",
+      "data",
+      "telephone%3Aus",
+    ]) {
+      expect(displayUrl(`https://x.dev/${path}`)).toBe(`https://x.dev/${path}`);
+      expect(urlRisk(`https://x.dev/${path}`)).toBeUndefined();
+    }
+  });
+
+  it("judges the longest nested escape quickly", () => {
+    const url = `https://x.dev/%${"25".repeat(1000)}`;
+    const start = performance.now();
+    displayUrl(url);
+    urlRisk(url);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
 });

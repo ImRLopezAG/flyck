@@ -53,6 +53,28 @@ describe("setupCommands", () => {
     expect(setupCommands(where, "bun", ["bunx"], "win32")[0]).toBe(expected);
   });
 
+  test.each([
+    "100%PATH%",
+    "apps\\wow!PATH!",
+    "a`b",
+    "my $(whoami)",
+    "$HOME-app",
+    "app[1]",
+    "a\u201d; echo hi; \u201cb",
+    "a\u201e b",
+  ])("names a Windows folder that no quoting keeps literal in both shells, without a command: %s", (where) => {
+    const [line, ...rest] = setupCommands(where, "bun", ["bunx"], "win32");
+    expect(line).toBe(`Open this folder in your terminal: ${where}`);
+    expect(rest).toEqual(["bun install", "bunx flyck setup"]);
+  });
+
+  test.each(["C:\\Users\\me\\my app", "it's", "a^b", "(old) app", "caf\u00e9"])(
+    "keeps the quoted Windows command for %s",
+    (where) => {
+      expect(setupCommands(where, "bun", ["bunx"], "win32")[0]).toBe(`cd "${where}"`);
+    },
+  );
+
   test("prefixes a leading hyphen in a POSIX directory command", () => {
     expect(setupCommands("-app", "bun", ["bunx"], "linux")[0]).toBe("cd ./-app");
   });
@@ -70,7 +92,8 @@ test("the CLI quotes the directory command after successful setup", async () => 
   try {
     process.argv = [...argv.slice(0, 2), folder];
     await import("./cli");
-    const expected = process.platform === "win32" ? '\n  cd "my $(app)"\n' : "\n  cd 'my $(app)'\n";
+    const expected =
+      process.platform === "win32" ? "\n  Open this folder in your terminal: my $(app)\n" : "\n  cd 'my $(app)'\n";
     expect(log.mock.calls.at(-1)?.[0]).toContain(expected);
   } finally {
     process.argv = argv;
