@@ -18,15 +18,34 @@ export function splitSpecifier(source: string): [string, string] | undefined {
   return [parts.slice(0, size).join("/"), rest === "" ? "." : `./${rest}`];
 }
 
-function exportTarget(target: ExportTarget | undefined): string | undefined {
-  while (typeof target === "object" && target !== null) {
-    const conditions: { [condition: string]: ExportTarget | undefined } = target;
-    // Node's rule: the first key in the map's own order that the resolver accepts.
-    const condition = Object.keys(conditions).find((name) => CONDITIONS.includes(name));
-    if (condition === undefined) return undefined;
-    target = conditions[condition];
+/**
+ * Node's conditional-export rule: the first key in the map's own order that the resolver accepts
+ * and whose branch resolves. A branch that matches no condition falls through to the next key; an
+ * explicit `null` (returned as null) blocks the export.
+ */
+function conditionalTarget(target: ExportTarget | undefined): string | null | undefined {
+  if (typeof target !== "object" || target === null) return target;
+  for (const [condition, value] of Object.entries(target)) {
+    if (!CONDITIONS.includes(condition)) continue;
+    const resolved = conditionalTarget(value);
+    if (resolved !== undefined) return resolved;
   }
-  return typeof target === "string" ? target : undefined;
+  return undefined;
+}
+
+function exportTarget(target: ExportTarget | undefined): string | undefined {
+  return conditionalTarget(target) ?? undefined;
+}
+
+/**
+ * The subpath map of an `exports` field. A string, or an object whose keys are conditions rather
+ * than subpaths, is shorthand for the `"."` entry, as Node reads it.
+ */
+function subpathExports(exports: unknown): Record<string, ExportTarget> {
+  if (exports === undefined) return {};
+  if (typeof exports === "object" && exports !== null && Object.keys(exports).some((key) => key.startsWith(".")))
+    return exports as Record<string, ExportTarget>;
+  return { ".": exports as ExportTarget };
 }
 
 /**
@@ -96,11 +115,7 @@ export function workspaceSourcePlugin(root: string, mode: "development" | "produ
       if (!isLinked(real)) manifests.set(folder, null);
       else {
         const json = JSON.parse(readFileSync(join(real, "package.json"), "utf8")) as { exports?: unknown };
-        const exports =
-          typeof json.exports === "object" && json.exports !== null
-            ? (json.exports as Record<string, ExportTarget>)
-            : {};
-        manifests.set(folder, { folder: real, exports });
+        manifests.set(folder, { folder: real, exports: subpathExports(json.exports) });
       }
     }
     return manifests.get(folder);

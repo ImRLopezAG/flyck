@@ -419,4 +419,18 @@ describe("network protocol", () => {
     expect(matchKey("GET", "https://x.dev")).toBe("GET https://x.dev/");
     expect(displayUrl("https://u:p@x.dev/550e8400-e29b-41d4-a716-446655440000?a=1")).toBe("https://x.dev/:private?a=•");
   });
+
+  it("withholds a URL nested in a path segment, and refuses to mock or replay it", () => {
+    const withCredentials = `https://img.dev/proxy/${encodeURIComponent("https://u:hunter2zq@origin.dev/a.png")}`;
+    const withQuery = `https://img.dev/proxy/${encodeURIComponent("https://origin.dev/a.png?email=jane%40x.com&q=hunter2zq")}`;
+    for (const url of [withCredentials, withQuery]) {
+      expect(displayUrl(url)).toBe("https://img.dev/proxy/:id");
+      expect(urlRisk(url)).toBe("sensitive");
+    }
+    // Ordinary URLs show as before.
+    expect(displayUrl("https://x.dev/users/12345/avatar.png")).toBe("https://x.dev/users/:id/avatar.png");
+    expect(displayUrl("https://u:pw@X.dev/a/b?q=hunter2zq#frag")).toBe("https://x.dev/a/b?q=•");
+    expect(displayUrl("https://x.dev/a/jane.doe%40example.com/b")).toBe("https://x.dev/a/:id/b");
+    expect(urlRisk("https://x.dev/users/12345/avatar.png?size=2")).toBeUndefined();
+  });
 });

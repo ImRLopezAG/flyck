@@ -15,6 +15,13 @@ test("a prerelease publishes under its id, never latest", () => {
   expect(() => distTag("next")).toThrow(/Not a release version/);
 });
 
+test("a prerelease id npm would read as a version range is refused", () => {
+  expect(() => distTag("1.0.0-x.0")).toThrow(/version range/);
+  expect(() => distTag("1.0.0-X.0")).toThrow(/version range/);
+  expect(distTag("1.0.0-alpha.0")).toBe("alpha");
+  expect(distTag("1.0.0-Latest.0")).toBe("Latest");
+});
+
 test("the release tag must equal the shared version", () => {
   expect(checkReleaseTag("v0.0.1-alpha.0", packs("0.0.1-alpha.0"))).toBe("0.0.1-alpha.0");
   expect(() => checkReleaseTag("v0.0.1-alpha.1", packs("0.0.1-alpha.0"))).toThrow(/must be v0.0.1-alpha.0/);

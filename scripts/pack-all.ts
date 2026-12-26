@@ -41,13 +41,23 @@ export function workspacePackages(root: string): { directory: string; manifest: 
   );
   return patterns.flatMap((pattern) => {
     if (pattern.startsWith("!")) return [];
-    if (!pattern.endsWith("/*")) throw new Error(`Unsupported workspace pattern: ${pattern}`);
-    const parent = join(root, pattern.slice(0, -2));
-    if (!existsSync(parent)) return [];
-    return readdirSync(parent, { withFileTypes: true }).flatMap((entry) => {
-      const directory = join(parent, entry.name);
+    const segments = pattern.split("/");
+    if (segments.at(-1) !== "*" || segments.some((segment) => segment !== "*" && segment.includes("*")))
+      throw new Error(`Unsupported workspace pattern: ${pattern}`);
+    // A `*` segment stands for every folder at that level, such as `packages/examples/*/Modules/*`.
+    let directories = [root];
+    for (const segment of segments) {
+      directories = directories.flatMap((parent) => {
+        if (segment !== "*") return [join(parent, segment)];
+        if (!existsSync(parent)) return [];
+        return readdirSync(parent, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => join(parent, entry.name));
+      });
+    }
+    return directories.flatMap((directory) => {
       const path = join(directory, "package.json");
-      return entry.isDirectory() && !excluded.has(directory) && existsSync(path)
+      return !excluded.has(directory) && existsSync(path)
         ? [{ directory, manifest: JSON.parse(readFileSync(path, "utf8")) as Manifest }]
         : [];
     });

@@ -30,3 +30,37 @@ describe("unterminated block comment", () => {
     expect(readCompilerOptionKeys(root)).toBeUndefined();
   });
 });
+
+describe("extends", () => {
+  let root: string | undefined;
+  afterEach(() => {
+    if (root !== undefined) rmSync(root, { recursive: true, force: true });
+    root = undefined;
+  });
+
+  const write = (files: Record<string, unknown>) => {
+    root = mkdtempSync(join(tmpdir(), "flyck-tsconfig-"));
+    for (const [name, value] of Object.entries(files)) writeFileSync(join(root, name), JSON.stringify(value));
+    return root;
+  };
+
+  test("a base shared by two parents still applies to the later parent", () => {
+    // TypeScript's own parser gives `./base/*` here: `right` inherits base's paths and, as the
+    // later parent, overrides `left`.
+    const app = write({
+      "base.json": { compilerOptions: { paths: { "@/*": ["./base/*"] } } },
+      "left.json": { extends: "./base.json", compilerOptions: { paths: { "@/*": ["./left/*"] } } },
+      "right.json": { extends: "./base.json" },
+      "tsconfig.json": { extends: ["./left.json", "./right.json"] },
+    });
+    expect(readTsconfigPaths(app).map((pattern) => pattern.targets)).toEqual([[join(app, "base", "*")]]);
+  });
+
+  test("an extends cycle still terminates", () => {
+    const app = write({
+      "a.json": { extends: "./tsconfig.json", compilerOptions: { paths: { "@/*": ["./a/*"] } } },
+      "tsconfig.json": { extends: "./a.json" },
+    });
+    expect(readTsconfigPaths(app).map((pattern) => pattern.targets)).toEqual([[join(app, "a", "*")]]);
+  });
+});

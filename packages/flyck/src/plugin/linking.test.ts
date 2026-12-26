@@ -9,6 +9,13 @@ describe("parseLinking", () => {
     });
   });
 
+  it("treats entries differing only in case as duplicates, keeping the first spelling", () => {
+    expect(parseLinking({ schemes: ["myapp", "MyApp"], domains: ["example.com", "EXAMPLE.com"] })).toEqual({
+      schemes: ["myapp"],
+      domains: ["example.com"],
+    });
+  });
+
   it("rejects text that is not a plain scheme or host name, naming the entry", () => {
     expect(() => parseLinking({ schemes: ['myapp"/><string>x'] })).toThrow("linking.schemes entry");
     expect(() => parseLinking({ schemes: ["https"] })).toThrow("linking.schemes entry");

@@ -534,8 +534,15 @@ export function analyzeBindings(program: ESTree.Program) {
     if (options.type !== "ObjectExpression") return;
 
     for (const property of options.properties) {
-      if (property.type !== "Property" || property.computed || property.key.type !== "Identifier") continue;
-      const key = property.key.name;
+      if (property.type !== "Property" || property.computed) continue;
+      // `'screenOptions': …` names the same option as `screenOptions: …`.
+      const key =
+        property.key.type === "Identifier"
+          ? property.key.name
+          : property.key.type === "Literal" && typeof property.key.value === "string"
+            ? property.key.value
+            : undefined;
+      if (key === undefined) continue;
       const value = unwrap(property.value as ESTree.Expression);
       const nested = key === "headerSearch" ? PLACEHOLDER : OPTION_FUNCTIONS.has(key) ? OPTION_FUNCTIONS : undefined;
 

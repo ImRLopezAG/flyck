@@ -268,6 +268,27 @@ test("a header search placeholder function in route options translates with its 
     expect(read("src/locales/messages.pot")).toContain(`msgid "${message}"`);
 });
 
+test("quoted route option keys are extracted and rewritten like unquoted ones", async () => {
+  write(
+    "src/quoted.tsx",
+    [
+      `import { createFileRoute } from "flyck";`,
+      `export const Route = createFileRoute("/quoted")({`,
+      `  'screenOptions': ({ t }) => ({ title: t("Title"), "headerSearch": { param: "q", 'placeholder': ({ t }) => t("Look up") } }),`,
+      `});`,
+      "",
+    ].join("\n"),
+  );
+  await build("development", "src/quoted.tsx");
+  const catalog = read("src/locales/messages.pot");
+  for (const message of ["Title", "Look up"]) expect(catalog).toContain(`msgid ${JSON.stringify(message)}`);
+  const code = await build("production", "src/quoted.tsx");
+  for (const message of ["Title", "Look up"]) {
+    expect(code).toContain(`t.id("${messageId({ message })}")`);
+    expect(code).not.toContain(JSON.stringify(message));
+  }
+});
+
 test("each locale's plural and relative-time data is in its catalog chunk, not the startup bundle", async () => {
   const options = { ...OPTIONS, locales: ["en", "es", "fr"] };
   write(

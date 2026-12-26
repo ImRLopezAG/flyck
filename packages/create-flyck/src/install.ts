@@ -1,13 +1,14 @@
 /** Runs one command in the app folder, throwing when it fails. */
 export type Runner = (cwd: string, command: string, args: string[]) => void;
 
+/** `text` as one POSIX shell word: unchanged when every character is safe, else single-quoted. */
+function shellWord(text: string): string {
+  return /^[\w@%+=:,./-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
 /** The commands that finish an app's setup, as shell lines run from `where`'s parent. */
 export function setupCommands(where: string, manager: string, exec: readonly string[]): string[] {
-  return [
-    `cd ${/[\s"'$]/.test(where) ? JSON.stringify(where) : where}`,
-    `${manager} install`,
-    `${exec.join(" ")} flyck setup`,
-  ];
+  return [`cd ${shellWord(where)}`, `${manager} install`, `${exec.join(" ")} flyck setup`];
 }
 
 /**
