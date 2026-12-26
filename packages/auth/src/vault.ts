@@ -64,7 +64,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   let lockWhenIdle = false;
   let waiting: (() => void)[] = [];
   let writes: Promise<unknown> = Promise.resolve();
-  /** Bumped by wipe (as it starts and as it ends), configure and protect: an unlock read that started before is stale. */
+  /** Bumped by wipe (as it starts and as it ends), delete, configure and protect: an unlock read that started before is stale. */
   let generation = 0;
   /** Mutations of the stored items and of `protection` run one at a time. */
   let exclusive: Promise<unknown> = Promise.resolve();
@@ -91,8 +91,6 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
   const open = (values: Map<string, string>) => {
     cache = values;
     missing = false;
-    // A lock requested while an earlier hold ran is superseded by this unlock.
-    lockWhenIdle = false;
     releaseWaiting();
   };
   const whenUnlocked = () => (isLocked() ? new Promise<void>((resolve) => waiting.push(resolve)) : Promise.resolve());
@@ -154,14 +152,20 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
     delete(key) {
       return whileUnlocked(async () => {
         if (protection === null) return secureStore.delete(key);
-        if (!cache!.delete(key)) return;
+        // Written even without the key in memory: an earlier delete may have failed to reach the item.
+        cache!.delete(key);
         await persist();
+        // A read started while the item still held the key would bring it back after the next lock.
+        generation += 1;
       });
     },
     wipe() {
       // A read started before the wipe never reopens the vault with what it read.
       generation += 1;
       return serially(async () => {
+        // An empty vault has nothing to lock, but a failed wipe still does.
+        const deferred = lockWhenIdle;
+        lockWhenIdle = false;
         // Opened empty first, so a read waiting for the unlock finds nothing to refresh or save.
         if (protection === null) cache = undefined;
         else open(new Map());
@@ -169,6 +173,9 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
           await writes;
           await secureStore.delete(name);
           await deletePlain();
+        } catch (error) {
+          if (deferred) vault.lock();
+          throw error;
         } finally {
           // So is a read started during these deletes, while the item was still there.
           generation += 1;
@@ -199,8 +206,13 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       if (protection === null) return "success";
       const started = generation;
       const read = await biometricsBackend().getProtected(name, prompt);
-      // Wiped, reconfigured or moved while the prompt showed: what was read is stale.
-      const stale = () => (isLocked() ? "cancel" : "success");
+      // Deleted, wiped, reconfigured or moved while the prompt showed: what was read is stale. A
+      // passed prompt still unlocks a vault that is open, such as under a hold.
+      const stale = () => {
+        if (read.outcome !== "success" || isLocked()) return "cancel";
+        lockWhenIdle = false;
+        return "success";
+      };
       if (generation !== started) return stale();
       // Only the prompt runs outside the mutex; opening the vault and its cleanup are one mutation.
       return serially(async () => {
@@ -215,6 +227,8 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
             }
             // A vault still open, such as under a sign-out, may have changed since the read.
             open(cache ?? values);
+            // A lock requested while an earlier hold ran is superseded by this unlock.
+            lockWhenIdle = false;
             // An unprotected copy left by an interrupted move must never outlive the protected one.
             await deletePlain();
             return "success";
@@ -223,6 +237,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
             // The credentials are gone; so is any older unprotected copy.
             await deletePlain();
             open(new Map());
+            lockWhenIdle = false;
             return "invalidated";
           case "missing":
             missing = true;
@@ -249,6 +264,7 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
           generation += 1;
           protection = null;
           cache = undefined;
+          lockWhenIdle = false;
           // The app may have locked during the move; nothing is left to unlock.
           releaseWaiting();
         });
@@ -265,6 +281,9 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
           else values = cache;
           generation += 1;
           protection = next;
+          // An unlock that found nothing protected ends with this first write; any other change
+          // of the setting leaves a deferred lock in place.
+          if (missing) lockWhenIdle = false;
           open(values);
           await persist();
           await deletePlain();

@@ -430,4 +430,92 @@ describe("signing out while credentials are unlocked, moved or refreshed", () =>
     expect(await unlocking).toBe("success");
     expect(adapter.credentials!.locked()).toBe(false);
   });
+
+  it("an unlock read held past an unlocked sign-out and a new lock does not bring the session back", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = tokens();
+    await adapter.signIn();
+    await adapter.credentials!.protect({ allowDeviceCredential: false });
+    const read = native.pause("getProtected", "race.protected");
+    const signingOut = adapter.signOut();
+    const unlocking = adapter.credentials!.unlock("Unlock");
+    await read.reached;
+    await signingOut;
+    // The lock drops the emptied credentials, so only the read could fill the vault again.
+    adapter.credentials!.lock();
+    read.release();
+    expect(await unlocking).toBe("cancel");
+    expect(adapter.credentials!.locked()).toBe(true);
+    expect(await adapter.getSession()).toBeNull();
+    expect(native.stored()).toBe("");
+  });
+
+  it("an unlock read held past a refresh that ended the session does not bring it back", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = sessionAdapter<{ id: string }>({
+      storageKey: "race",
+      login: async () => ({ session: expired, accessToken: "access-0", refreshToken: "refresh-0" }),
+      refresh: async () => null,
+      logout: async () => {},
+    });
+    await adapter.signIn();
+    await adapter.credentials!.protect({ allowDeviceCredential: false });
+    const read = native.pause("getProtected", "race.protected");
+    const unlocking = adapter.credentials!.unlock("Unlock");
+    await read.reached;
+    expect(await adapter.getToken()).toBeNull();
+    adapter.credentials!.lock();
+    read.release();
+    expect(await unlocking).toBe("cancel");
+    expect(adapter.credentials!.locked()).toBe(true);
+    expect(native.stored()).toBe("");
+  });
+
+  it.each(["unlocked", "locked"])(
+    "a lock asked for during a failing %s sign-out applies although the lock setting changes",
+    async (state) => {
+      mock = mockBiometrics();
+      const adapter = tokens();
+      await adapter.signIn();
+      await adapter.credentials!.protect({ allowDeviceCredential: false });
+      if (state === "locked") adapter.credentials!.lock();
+      const backend = biometricsBackend();
+      setBiometricsBackend({
+        ...backend,
+        deleteProtected: async (key) => {
+          if (key === "race.protected") throw new Error("keychain delete failed");
+          await backend.deleteProtected(key);
+        },
+      });
+      const signingOut = adapter.signOut();
+      adapter.credentials!.lock();
+      // From the lock screen the change waits for the unlock, so only the unlocked case makes it.
+      if (state === "unlocked") void adapter.credentials!.protect({ allowDeviceCredential: true });
+      await expect(signingOut).rejects.toThrow("keychain delete failed");
+      expect(adapter.credentials!.locked()).toBe(true);
+    },
+  );
+
+  it("a sign-out retried after a failed delete leaves nothing for an unlock to bring back", async () => {
+    mock = mockBiometrics();
+    const native = slowNative(mock);
+    const adapter = tokens();
+    await adapter.signIn();
+    await adapter.credentials!.protect({ allowDeviceCredential: false });
+    const backend = biometricsBackend();
+    setBiometricsBackend({
+      ...backend,
+      deleteProtected: async () => {
+        throw new Error("keychain delete failed");
+      },
+    });
+    await expect(adapter.signOut()).rejects.toThrow("keychain delete failed");
+    setBiometricsBackend(backend);
+    await adapter.signOut();
+    expect(native.stored()).toBe("");
+    adapter.credentials!.lock();
+    expect(await adapter.credentials!.unlock("Unlock")).toBe("missing");
+  });
 });
