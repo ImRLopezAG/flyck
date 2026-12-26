@@ -232,7 +232,14 @@ export const OutletStack = memo(function OutletStack({
         component={component}
         initialParams={{ [NATIVE_KEY_PARAM]: root }}
         options={({ route }: { route: { params?: object } }) =>
-          screenOptions(router, outlet, layoutId, findEntryFor(entries, nativeKeyOf(route.params)), theme, t) as never
+          screenOptions(
+            router,
+            outlet,
+            layoutId,
+            findEntryFor(entries, nativeKeyOf(route.params), route.params ?? route),
+            theme,
+            t,
+          ) as never
         }
       />
     </Navigator.Navigator>

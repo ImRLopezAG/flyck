@@ -161,7 +161,9 @@ function resolveOutlets(options: FlyckOptions<AnyRoute, TrailingSlashOption, boo
   const resetOnRedirect = options.navigationFixes === true;
   const buildDeepLinkStack = resetOnRedirect; // followups
   if (given !== undefined) return { tree: createOutletTree({ resetOnRedirect, buildDeepLinkStack, ...given }) };
-  const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/");
+  const derived = deriveOutletLayout(options.routeTree!, options.initialHref ?? "/", {
+    caseSensitive: options.caseSensitive,
+  });
   return {
     tree: createOutletTree({ ...derived.options, resetOnRedirect, buildDeepLinkStack }),
     layout: derived.layout,
@@ -473,6 +475,9 @@ export class Router<
     if (rewritten !== undefined) target = typeof rewritten === "string" ? new URL(rewritten, APP_ORIGIN) : rewritten;
     // A rewrite cannot send a URL out of the app.
     if (!inApp(target)) return undefined;
+    // Parsing resolves dot segments, so `/.//evil.com` comes out as `//evil.com`, which a later
+    // parse reads as a host, as safeRedirect notes: refuse it.
+    if (!/^\/(?![/\\])/.test(target.pathname)) return undefined;
     // links — begin
     // A URL under a prefix is a deep link, which a route's `linking` can refuse; an app path is not.
     if (!isAppPath && !acceptsLink(linkPolicy(this.getMatchedRoutes(target.pathname)[0]), url)) return undefined;

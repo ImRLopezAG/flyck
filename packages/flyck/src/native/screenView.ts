@@ -24,17 +24,23 @@ export function findInStack(stack: readonly OutletEntry[], nativeKey: string | u
 /**
  * Finds a screen's entry for its options. A screen the router popped stays on screen until native
  * pops it, so it keeps the entry it last had: options computed without it would drop its
- * presentation, as a sheet's detents and dismissal, before native removes it.
+ * presentation, as a sheet's detents and dismissal, before native removes it. `owner` is the
+ * native route's params, which native keeps for as long as it shows the screen, so the entry is
+ * kept for that long however many times the stack changes, and let go with the native route.
  */
 export function createEntryFinder() {
+  const retained = new WeakMap<object, OutletEntry>();
   let current: readonly OutletEntry[] = [];
   let previous: readonly OutletEntry[] = [];
-  return (stack: readonly OutletEntry[], nativeKey: string | undefined): OutletEntry | undefined => {
+  return (stack: readonly OutletEntry[], nativeKey: string | undefined, owner?: object): OutletEntry | undefined => {
     if (stack !== current) {
       previous = current;
       current = stack;
     }
-    return findInStack(current, nativeKey) ?? findInStack(previous, nativeKey);
+    const entry = findInStack(current, nativeKey) ?? findInStack(previous, nativeKey);
+    if (owner === undefined) return entry;
+    if (entry !== undefined) retained.set(owner, entry);
+    return entry ?? retained.get(owner);
   };
 }
 

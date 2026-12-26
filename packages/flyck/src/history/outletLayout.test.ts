@@ -273,3 +273,99 @@ it("commits a lone root replacement without resetting its native controller", ()
   commitTop(tree);
   expect(tree.snapshot().outlets.main).toMatchObject([{ href: "/settings", nativeKey: first.nativeKey }]);
 });
+
+describe("blockers across the tabs screen", () => {
+  const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  /** Blocks one navigation and reports where the blocker was told it goes. */
+  async function toldDestination(tree: ReturnType<typeof createOutletTree>, navigate: () => void) {
+    const history = tree.history();
+    let told: string | undefined;
+    const stop = history.block({
+      blockerFn: ({ nextLocation }) => {
+        told = nextLocation.href;
+        return true;
+      },
+      enableBeforeUnload: false,
+    });
+    navigate();
+    await flush();
+    stop();
+    return told;
+  }
+
+  /** Where the same navigation lands with no blocker. */
+  function landing(
+    setup: (tree: ReturnType<typeof createOutletTree>) => void,
+    navigate: (tree: ReturnType<typeof createOutletTree>) => void,
+  ) {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    setup(tree);
+    navigate(tree);
+    return tree.history().location.href;
+  }
+
+  async function check(
+    setup: (tree: ReturnType<typeof createOutletTree>) => void,
+    navigate: (tree: ReturnType<typeof createOutletTree>) => void,
+  ) {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    setup(tree);
+    return { told: await toldDestination(tree, () => navigate(tree)), landed: landing(setup, navigate) };
+  }
+
+  const open = (tree: ReturnType<typeof createOutletTree>, href: string) => {
+    tree.history().push(href);
+    commitTop(tree);
+  };
+
+  it("back at a tab's root tells the blocker the root stack screen it lands on", async () => {
+    const result = await check(
+      (tree) => open(tree, "/feed"),
+      (tree) => tree.history().back(),
+    );
+    expect(result).toEqual({ told: "/", landed: "/" });
+  });
+
+  it("back from a modal over the tabs tells the blocker the focused tab's top screen", async () => {
+    const result = await check(
+      (tree) => {
+        open(tree, "/notes/7");
+        open(tree, "/notes/compose");
+      },
+      (tree) => tree.history().back(),
+    );
+    expect(result).toEqual({ told: "/notes/7", landed: "/notes/7" });
+  });
+
+  it("go(-2) from a tab's second screen tells the blocker where it lands", async () => {
+    const result = await check(
+      (tree) => open(tree, "/notes/7"),
+      (tree) => tree.history().go(-2),
+    );
+    expect(result).toEqual({ told: "/", landed: "/" });
+  });
+});
+
+describe("letter case", () => {
+  it("an href in other letter case resolves to the same outlet and presentation", () => {
+    const { resolve } = deriveOutletLayout(appTree(), "/").options;
+    expect(resolve("/NOTES/7")).toEqual(resolve("/notes/7"));
+    expect(resolve("/Notes/7")).toEqual({ outlet: "/_tabs/notes", ancestors: [], modal: false });
+    expect(resolve("/notes/COMPOSE")).toEqual({ outlet: "main", ancestors: [], modal: true, tab: "/_tabs/notes" });
+  });
+
+  it("pushing an href in other letter case places the screen in its tab", () => {
+    const tree = createOutletTree(deriveOutletLayout(appTree(), "/").options);
+    tree.history().push("/FEED/2");
+    expect(hrefs(tree, "main")).toEqual(["/", "<tabs>"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/FEED/2"]);
+    expect(tree.snapshot().focused).toBe("/_tabs/feed");
+  });
+
+  it("with caseSensitive, an href in other letter case matches no declared route", () => {
+    const { resolve } = deriveOutletLayout(appTree(), "/", { caseSensitive: true }).options;
+    expect(resolve("/NOTES/7")).toEqual({ outlet: "main", ancestors: ["/"], modal: false });
+    expect(resolve("/notes/7").outlet).toBe("/_tabs/notes");
+  });
+});

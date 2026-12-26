@@ -20,7 +20,7 @@ export const ROOT_OUTLET = "main";
 interface RouteLike {
   id: string;
   fullPath: string;
-  options: { navigator?: string; presentation?: string; tabOrder?: readonly string[] };
+  options: { navigator?: string; presentation?: string; tabOrder?: readonly string[]; caseSensitive?: boolean };
   children?: RouteLike[] | Record<string, RouteLike>;
   init(originalIndex: number): void;
 }
@@ -54,12 +54,20 @@ function moreSpecific(match: Specificity, best: Specificity | undefined) {
   return !best || match.score > best.score || (match.score === best.score && match.skipped < best.skipped);
 }
 
-/** Keep both possible positions after an optional segment until the suffix disambiguates them. */
-function matchPath(fullPath: string, pathname: string) {
+/** Whether two texts are the same, ignoring letter case unless `caseSensitive`. */
+const same = (a: string, b: string, caseSensitive: boolean) =>
+  caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase();
+
+/**
+ * Keep both possible positions after an optional segment until the suffix disambiguates them.
+ * `caseSensitive` holds, per segment of `fullPath`, whether its static text matches exactly.
+ */
+function matchPath(fullPath: string, pathname: string, caseSensitive: readonly boolean[]) {
   const actual = segmentsOf(pathname);
   type Match = { score: number; skipped: number; params: Record<string, string> };
   let positions = new Map<number, Match>([[0, { score: 0, skipped: 0, params: {} }]]);
-  for (const segment of segmentsOf(fullPath)) {
+  for (const [position, segment] of segmentsOf(fullPath).entries()) {
+    const exact = caseSensitive[position] ?? false;
     const next = new Map<number, Match>();
     const keep = (index: number, match: Match) => {
       if (moreSpecific(match, next.get(index))) next.set(index, match);
@@ -88,8 +96,12 @@ function matchPath(fullPath: string, pathname: string) {
         continue;
       }
       if (name === undefined) {
-        if (value === segment) keep(index + 1, { score: score + 4, skipped, params });
-      } else if (value.startsWith(prefix) && value.endsWith(suffix) && value.length > prefix.length + suffix.length) {
+        if (same(value, segment, exact)) keep(index + 1, { score: score + 4, skipped, params });
+      } else if (
+        value.length > prefix.length + suffix.length &&
+        same(value.slice(0, prefix.length), prefix, exact) &&
+        same(value.slice(value.length - suffix.length), suffix, exact)
+      ) {
         keep(index + 1, {
           score: score + (optional ? 2 : 3),
           skipped,
@@ -108,7 +120,11 @@ function matchPath(fullPath: string, pathname: string) {
  * each child of a `tabs` layout is a tab with its own stack, and a `split` tab is a stack whose
  * first screen is the sidebar.
  */
-export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): OutletLayout {
+export function deriveOutletLayout(
+  routeTree: AnyRoute,
+  initialHref: string,
+  { caseSensitive = false }: { caseSensitive?: boolean } = {},
+): OutletLayout {
   const root = routeTree as unknown as RouteLike;
   const parents = new Map<RouteLike, RouteLike>();
   const routes: RouteLike[] = [];
@@ -122,6 +138,18 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
     }
   };
   visit(root, 0);
+
+  // As router-core matches: each segment follows the `caseSensitive` of the route that adds it,
+  // else the router's.
+  const caseOf = new Map<RouteLike, boolean[]>();
+  for (const route of routes) {
+    const parent = parents.get(route);
+    const inherited = parent === undefined ? [] : caseOf.get(parent)!;
+    const added = segmentsOf(route.fullPath).length - inherited.length;
+    const own = route.options.caseSensitive ?? caseSensitive;
+    caseOf.set(route, [...inherited, ...Array.from({ length: Math.max(0, added) }, () => own)]);
+  }
+  const matchRoute = (route: RouteLike, pathname: string) => matchPath(route.fullPath, pathname, caseOf.get(route)!);
 
   const navigators: Record<string, NavigatorInfo> = {};
   const tabOf = new Map<RouteLike, string>();
@@ -153,7 +181,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
     let best: RouteLike | undefined;
     let bestMatch: Specificity | undefined;
     for (const route of routes) {
-      const match = matchPath(route.fullPath, pathname);
+      const match = matchRoute(route, pathname);
       if (!match) continue;
       const tied = match.score === bestMatch?.score && match.skipped === bestMatch.skipped;
       // Among equal paths, the leaf wins over the layouts that share it.
@@ -168,7 +196,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
   // A launch URL can arrive after the router was constructed. Resolve the enclosing layout's
   // parameters again for that URL, including sibling tabs the user hasn't opened yet.
   function tabRoots(path: string, route: RouteLike | undefined) {
-    const values = route && matchPath(route.fullPath, path)?.params;
+    const values = route && matchRoute(route, path)?.params;
     const ancestry = new Set<RouteLike>();
     for (let current = route; current; current = parents.get(current)) ancestry.add(current);
     return tabRoutes.map((tab) => {
@@ -206,6 +234,18 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
   /** The outlet a screen route goes to, ignoring presentation. */
   const outletOfRoute = (route: RouteLike | undefined) => tabAbove(route) ?? (rootIsTabs ? tabs[0]!.id : ROOT_OUTLET);
 
+  /** Whether `path` is a tab's root, comparing each segment as its route matches it. */
+  const tabRouteOf = new Map(tabRoutes.map((tab) => [tab.id, tab]));
+  const isTabRoot = (tab: { id: string; root: string }, path: string) => {
+    const expected = segmentsOf(tab.root);
+    const actual = segmentsOf(path);
+    const flags = caseOf.get(tabRouteOf.get(tab.id)!)!;
+    return (
+      expected.length === actual.length &&
+      expected.every((segment, index) => same(segment, actual[index]!, flags[index] ?? false))
+    );
+  };
+
   function resolve(href: string) {
     const pathname = pathOf(href)!;
     const best = routeAt(pathname);
@@ -221,7 +261,7 @@ export function deriveOutletLayout(routeTree: AnyRoute, initialHref: string): Ou
       const prefix = `/${segments.slice(0, length).join("/")}`;
       const route = routeAt(prefix);
       if (route === undefined || childrenOf(route).length > 0 || isModal(route)) continue;
-      if (outletOfRoute(route) !== home || roots.some((tab) => tab.id === home && tab.root === prefix)) continue;
+      if (outletOfRoute(route) !== home || roots.some((tab) => tab.id === home && isTabRoot(tab, prefix))) continue;
       ancestors.push(prefix);
     }
     const layout = dynamicTabs && tabRoutes.find((tab) => tab.id === home);

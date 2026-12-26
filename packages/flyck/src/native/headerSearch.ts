@@ -80,7 +80,8 @@ export function cancelHeaderSearchWrite(screenKey: string | undefined): void {
 /** Writes search params onto the screen's own location, replacing the history entry. */
 function writeSearch(router: AnyRouter, leaf: AnyRouteMatch, changes: Record<string, string | undefined>) {
   // The latest location's search, so a scope pick right after typing keeps the typed text.
-  const current = router.state.location.pathname === leaf.pathname ? router.state.location.search : leaf.search;
+  const current =
+    trimSlash(router.state.location.pathname) === trimSlash(leaf.pathname) ? router.state.location.search : leaf.search;
   const search: Record<string, unknown> = { ...(current as Record<string, unknown>) };
   for (const [key, value] of Object.entries(changes)) {
     if (value === undefined || value === "") delete search[key];

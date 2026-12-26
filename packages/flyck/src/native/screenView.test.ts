@@ -2,6 +2,7 @@ import "../../test/register";
 import { describe, expect, it } from "vite-plus/test";
 import { createRouter, type AnyFlyck } from "../router/createRouter";
 import { createRootRoute, createRoute } from "../router/route";
+import { NATIVE_KEY_PARAM } from "./reconciler";
 import { createEntryFinder, createScreenViewReader, hostMatches } from "./screenView";
 
 function setup() {
@@ -76,6 +77,56 @@ describe("a screen's entry for its options", () => {
     await router.load();
     expect(keys(router)).not.toContain(popped);
     expect(find(stack(), popped)).toBe(entry);
+  });
+});
+
+describe("a popped screen's entry across later outlet updates", () => {
+  /** `/` with a `/share` sheet and a `/b` screen on the root stack. */
+  function sheetApp() {
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/", component: () => "home" });
+    const share = createRoute({ getParentRoute: () => root, path: "share", presentation: "sheet" } as never);
+    const b = createRoute({ getParentRoute: () => root, path: "b", component: () => "b" });
+    return createRouter({ routeTree: root.addChildren([home, share, b]), initialHref: "/" } as never) as AnyFlyck;
+  }
+
+  /** Shows the sheet, finds its entry as its native route, and has the router pop it. */
+  async function popSheet(router: AnyFlyck) {
+    await router.load();
+    await router.navigate({ to: "/share" } as never);
+    const find = createEntryFinder();
+    const stack = () => router.outlets.snapshot().outlets.main!;
+    const key = stack().at(-1)!.nativeKey;
+    // The native route's params, which native keeps while it still shows the screen.
+    const params = { [NATIVE_KEY_PARAM]: key };
+    const entry = find(stack(), key, params);
+    expect(entry?.href).toBe("/share");
+    router.history.back();
+    await router.load();
+    expect(keys(router)).not.toContain(key);
+    find(stack(), key, params);
+    return { find, stack, key, params, entry };
+  }
+
+  it("keeps the sheet's entry after the remaining root entry updates", async () => {
+    const router = sheetApp();
+    const { find, stack, key, params, entry } = await popSheet(router);
+    await router.invalidate();
+    expect(find(stack(), key, params)).toBe(entry);
+  });
+
+  it("keeps the entry after navigating elsewhere before native removes the screen", async () => {
+    const router = sheetApp();
+    const { find, stack, key, params, entry } = await popSheet(router);
+    await router.navigate({ to: "/b" } as never);
+    expect(find(stack(), key, params)).toBe(entry);
+  });
+
+  it("does not hand the entry to a native route other than the one that showed it", async () => {
+    const router = sheetApp();
+    const { find, stack, key } = await popSheet(router);
+    await router.navigate({ to: "/b" } as never);
+    expect(find(stack(), key, { [NATIVE_KEY_PARAM]: key })).toBeUndefined();
   });
 });
 

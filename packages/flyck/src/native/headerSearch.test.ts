@@ -131,6 +131,32 @@ describe("header search", () => {
     expect(router.state.location.pathname).toBe("/other");
   });
 
+  it("on an index route, a scope pick while typing is pending keeps both the text and the scope", async () => {
+    const root = createRootRoute();
+    const search = createRoute({ getParentRoute: () => root, path: "/search" } as never);
+    const index = createRoute({
+      getParentRoute: () => search,
+      path: "/",
+      validateSearch: (params: Record<string, unknown>) => ({
+        q: params.q as string | undefined,
+        in: params.in as "title" | "body" | undefined,
+      }),
+      screen: { title: "Search", headerSearch: { param: "q", scopes, debounceMs: 50 } },
+    } as never);
+    const router = createRouter({
+      routeTree: root.addChildren([(search as never as AnyRoute).addChildren([index])]),
+      initialHref: "/search",
+    });
+    const tree = { router, routes: router.routesById } as never as ReturnType<typeof notesTree>;
+    const options = await optionsAt(tree, "/search?q=milk&in=title");
+    (options.onHeaderSearchTextChange as (text: string) => void)("egg");
+    (options.onHeaderSearchScopeChange as (index: number) => void)(1);
+    await settle();
+    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    await settle();
+    expect(router.state.location.search).toEqual({ q: "egg", in: "body" });
+  });
+
   it("clearing the field drops the param", async () => {
     const tree = notesTree({ param: "q", debounceMs: 0 });
     const options = await optionsAt(tree, "/notes?q=milk");
