@@ -764,14 +764,288 @@ describe("a pop held by a blocker while the tree changes under it", () => {
     expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
   });
 
-  it("a push approved while another tab is selected asks once and lands where it said", async () => {
+  it("a push asks again before landing in the tab selected while its blocker waits", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().push("/feed/2");
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /feed/2", "/feed/1 > /feed/2"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1", "/feed/2"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+  });
+
+  it("a replace asks again before replacing the top of the newly selected tab", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().replace("/feed/2");
+    await flush();
+    tree.tabSelected("/_tabs/feed");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /feed/2", "/feed/1 > /feed/2"]);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/2"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+  });
+
+  it("a push asks again when a native pop removes the screen it would leave", async () => {
     const tree = openTabs();
     const { asked, answer } = hold(tree);
     tree.history().push("/notes/9");
     await flush();
+    tree.nativePopped("/_tabs/notes", 1);
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/9", "/notes > /notes/9"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/9"]);
+  });
+
+  it.each(["push", "replace"] as const)("%s asks again after returning to the original tab", async (method) => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history()[method]("/notes/9");
+    await flush();
     tree.tabSelected("/_tabs/feed");
     await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/9", "/feed/1 > /notes/9"]);
+    tree.tabSelected("/_tabs/notes");
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/9", "/feed/1 > /notes/9", "/notes/7 > /notes/9"]);
+    await answer(false);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(
+      method === "push" ? ["/notes", "/notes/7", "/notes/9"] : ["/notes", "/notes/9"],
+    );
+  });
+
+  it.each([false, true])(
+    "a push blocker that switches tabs and returns %s lets later navigation run",
+    async (blocked) => {
+      const tree = openTabs();
+      const asked: string[] = [];
+      const stop = tree.history().block({
+        blockerFn: ({ currentLocation, nextLocation }) => {
+          asked.push(`${currentLocation.href} > ${nextLocation.href}`);
+          if (asked.length > 20) throw new Error("asked without end");
+          tree.tabSelected(tree.snapshot().focused === "/_tabs/feed" ? "/_tabs/notes" : "/_tabs/feed");
+          return blocked;
+        },
+        enableBeforeUnload: false,
+      });
+      tree.history().push("/notes/9");
+      await flush();
+      expect(asked).toEqual(
+        blocked
+          ? ["/notes/7 > /notes/9"]
+          : ["/notes/7 > /notes/9", "/feed/1 > /notes/9", "/notes/7 > /notes/9", "/feed/1 > /notes/9"],
+      );
+      expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/7"]);
+      expect(hrefs(tree, "/_tabs/feed")).toEqual(["/feed", "/feed/1"]);
+      stop();
+      tree.history().push("/notes/10");
+      expect(tree.history().location.href).toBe("/notes/10");
+    },
+  );
+
+  it.each(["push", "replace"] as const)("%s with no tab change asks once in a browser", async (method) => {
+    const tree = openTabs();
+    vi.stubGlobal("document", {});
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { asked, answer } = hold(tree);
+    tree.history()[method]("/notes/9");
+    await flush();
+    await answer(false);
     expect(asked).toEqual(["/notes/7 > /notes/9"]);
+    expect(tree.history().location.href).toBe("/notes/9");
+  });
+
+  it("a queued push asks a blocker registered before it is judged", async () => {
+    const tree = openTabs();
+    const first = hold(tree);
+    tree.history().push("/notes/8");
+    await flush();
+    first.stop();
+    tree.history().push("/notes/9");
+    const second = hold(tree);
+    await first.answer(true);
+    expect(second.asked).toEqual(["/notes/7 > /notes/9"]);
+    await second.answer(true);
+    expect(tree.history().location.href).toBe("/notes/7");
+  });
+
+  it.each(["push", "replace", "back"] as const)("a pending %s asks newly registered blockers", async (method) => {
+    const tree = openTabs();
+    const first = hold(tree);
+    const removed = hold(tree);
+    if (method === "back") tree.history().back();
+    else tree.history()[method]("/notes/9");
+    await flush();
+    removed.stop();
+    const added = hold(tree);
+    await first.answer(false);
+    const destination = method === "back" ? "/notes" : "/notes/9";
+    expect(removed.asked).toEqual([]);
+    expect(added.asked).toEqual([`/notes/7 > ${destination}`]);
+    await added.answer(false);
+    expect(first.asked).toEqual([`/notes/7 > ${destination}`]);
+    expect(tree.history().location.href).toBe(destination);
+  });
+
+  it.each(["push", "replace", "back"] as const)(
+    "a blocker repeatedly calling %s stops at depth eight, including after an await",
+    async (method) => {
+      for (const defer of [false, true]) {
+        const tree = openTabs();
+        const navigate = () => {
+          if (method === "back") tree.history().back();
+          else tree.history()[method]("/notes/9");
+        };
+        vi.stubGlobal("__DEV__", true);
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        onTestFinished(() => {
+          warn.mockRestore();
+          vi.unstubAllGlobals();
+        });
+        let calls = 0;
+        const redirect = () => {
+          if (++calls < 20) navigate();
+          return true;
+        };
+        const stop = tree.history().block({
+          blockerFn: ({ nextLocation }) => {
+            if (nextLocation.href === "/notes/10") return false;
+            return defer ? Promise.resolve().then(redirect) : redirect();
+          },
+          enableBeforeUnload: false,
+        });
+        navigate();
+        await flush();
+        expect(calls).toBe(9);
+        expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("a blocker keeps navigating"));
+        expect(tree.history().location.href).toBe("/notes/7");
+        tree.history().push("/notes/10");
+        await flush();
+        expect(tree.history().location.href).toBe("/notes/10");
+        stop();
+        warn.mockRestore();
+      }
+    },
+  );
+
+  it("a blocker can redirect once and veto the original push", async () => {
+    const tree = openTabs();
+    const asked: string[] = [];
+    tree.history().block({
+      blockerFn: async ({ nextLocation }) => {
+        asked.push(nextLocation.href);
+        if (nextLocation.href !== "/notes/8") return false;
+        await Promise.resolve();
+        tree.history().replace("/notes/9");
+        return true;
+      },
+      enableBeforeUnload: false,
+    });
+    tree.history().push("/notes/8");
+    await flush();
+    expect(asked).toEqual(["/notes/8", "/notes/9"]);
+    expect(hrefs(tree, "/_tabs/notes")).toEqual(["/notes", "/notes/9"]);
+  });
+
+  it("drops a pending push when blockers keep registering replacements", async () => {
+    const tree = openTabs();
+    vi.stubGlobal("__DEV__", true);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    onTestFinished(() => {
+      warn.mockRestore();
+      vi.unstubAllGlobals();
+    });
+    let asked = 0;
+    const register = () => {
+      const stop = tree.history().block({
+        blockerFn: () => {
+          if (++asked < 20) {
+            stop();
+            unregister = register();
+          }
+          return false;
+        },
+        enableBeforeUnload: false,
+      });
+      return stop;
+    };
+    let unregister = register();
+    tree.history().push("/notes/9");
+    await flush();
+    expect(asked).toBe(9);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("blockers keep being registered"));
+    expect(tree.history().location.href).toBe("/notes/7");
+    unregister();
+    tree.history().push("/notes/10");
+    expect(tree.history().location.href).toBe("/notes/10");
+  });
+
+  it("asks all forty blockers registered before a navigation", async () => {
+    const tree = openTabs();
+    const asked: number[] = [];
+    for (let index = 0; index < 40; index++) {
+      tree.history().block({
+        blockerFn: () => {
+          asked.push(index);
+          return false;
+        },
+        enableBeforeUnload: false,
+      });
+    }
+    tree.history().push("/notes/9");
+    await flush();
+    expect(asked).toEqual(Array.from({ length: 40 }, (_, index) => index));
+    expect(tree.history().location.href).toBe("/notes/9");
+  });
+
+  it.each([false, true])("a later navigation runs after a blocker fails at depth eight, async=%s", async (defer) => {
+    const tree = openTabs();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
+    let calls = 0;
+    const redirectOrFail = () => {
+      if (++calls < 9) {
+        tree.history().push("/notes/8");
+        return true;
+      }
+      throw new Error("blocker failed");
+    };
+    tree.history().block({
+      blockerFn: ({ nextLocation }) => {
+        if (nextLocation.href !== "/notes/8") return false;
+        return defer ? Promise.resolve().then(redirectOrFail) : redirectOrFail();
+      },
+      enableBeforeUnload: false,
+    });
+    tree.history().push("/notes/8");
+    await flush();
+    expect(calls).toBe(9);
+    expect(error).toHaveBeenCalledOnce();
+    expect(tree.history().location.href).toBe("/notes/7");
+    tree.history().push("/notes/10");
+    await flush();
+    expect(tree.history().location.href).toBe("/notes/10");
+  });
+
+  it("queues a user's second navigation while the first awaits confirmation", async () => {
+    const tree = openTabs();
+    const { asked, answer } = hold(tree);
+    tree.history().push("/notes/8");
+    await flush();
+    tree.history().replace("/notes/9");
+    expect(asked).toEqual(["/notes/7 > /notes/8"]);
+    await answer(false);
+    expect(asked).toEqual(["/notes/7 > /notes/8", "/notes/8 > /notes/9"]);
+    await answer(false);
     expect(tree.history().location.href).toBe("/notes/9");
   });
 });

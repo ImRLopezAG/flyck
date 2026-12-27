@@ -7,6 +7,13 @@ import {
   type RouterHistory,
 } from "@tanstack/history";
 
+declare const __DEV__: boolean;
+
+/** Bounds chains in which a blocker starts another guarded navigation. */
+const MAX_BLOCKER_NAVIGATION_DEPTH = 8;
+/** Bounds additional rounds for blockers registered after a navigation starts being judged. */
+const MAX_NEW_BLOCKER_ROUNDS = 8;
+
 /**
  * One screen in an outlet's stack. `nativeKey` identifies the native screen and survives a
  * same-route replace, while `state.__TSR_key` changes with every router navigation.
@@ -492,12 +499,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const { back, go, push, replace } = history;
     let queue: Promise<void> = Promise.resolve();
     let waiting = 0;
+    // A queued request inherits depth only from an active blocker phase in this history.
+    let judgingDepth: number | undefined;
     /**
      * Runs the navigation unless a blocker blocks it. TanStack's history checks blockers only for
      * push and replace in a browser, so the outlet history checks every navigation itself.
      *
      * Native tab selections and pops do not wait for blockers, so they can change which screen a
-     * back leaves or reveals until it runs. Earlier answers then no longer apply, and the blockers
+     * navigation leaves or a back reveals. Earlier answers then no longer apply, and the blockers
      * registered by that time are asked about the new pair. Someone who switches tabs
      * and comes back is asked about the first pair once more. A pair that comes back a second time
      * drops the navigation: a blocker that switches tabs whenever it is asked
@@ -510,32 +519,56 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       navigateOptions: { ignoreBlocker?: boolean } | undefined,
       run: () => void,
     ) => {
-      const active = navigateOptions?.ignoreBlocker === true ? [] : [...blockers];
+      const checkBlockers = navigateOptions?.ignoreBlocker !== true;
       // Navigations run in the order they were made: one that a blocker holds keeps the ones
       // after it waiting, so a rapid push, back or replace never lands before an earlier one.
-      if (active.length === 0 && waiting === 0) return run();
-      const pops = navigateOptions?.ignoreBlocker !== true && (type === "BACK" || type === "GO");
-      // An entry keeps its state object until a navigation changes it.
-      const endpoints = () => (pops ? { from: below(0).state, to: next()?.state } : undefined);
-      let asking = active;
-      let judged = endpoints();
-      const asked: ReturnType<typeof endpoints>[] = [];
+      if ((!checkBlockers || blockers.length === 0) && waiting === 0) return run();
+      const depth = judgingDepth === undefined ? 0 : judgingDepth + 1;
+      if (depth > MAX_BLOCKER_NAVIGATION_DEPTH) {
+        if (typeof __DEV__ !== "undefined" && __DEV__) {
+          console.warn("flyck: a blocker keeps navigating. The latest navigation was dropped.");
+        }
+        return;
+      }
+      const pops = type === "BACK" || type === "GO";
+      // An entry keeps its state object until a navigation changes it. A push or replace has a
+      // fixed destination, so only the leaving entry can change.
+      const endpoints = () =>
+        checkBlockers ? { from: below(0).state, to: pops ? next()?.state : undefined } : undefined;
       waiting++;
       queue = queue.then(async () => {
         try {
-          for (let index = 0; ; index++) {
+          let judged = endpoints();
+          const asked: ReturnType<typeof endpoints>[] = [];
+          const askedThisRound = new Set<NavigationBlocker>();
+          const known = new Set(blockers);
+          let newBlockerRounds = 0;
+          while (checkBlockers) {
             const current = endpoints();
             if (current?.from !== judged?.from || current?.to !== judged?.to) {
               if (asked.filter((pair) => pair?.from === current?.from && pair?.to === current?.to).length > 1) return;
               judged = current;
-              asking = [...blockers];
-              index = 0;
+              askedThisRound.clear();
             }
-            const blocker = asking[index];
-            if (blocker === undefined) break;
             const target = next();
             if (target === undefined) return;
-            if (index === 0) asked.push(judged);
+            let blocker = blockers.find((candidate) => known.has(candidate) && !askedThisRound.has(candidate));
+            if (blocker === undefined) {
+              const fresh = blockers.filter((candidate) => !known.has(candidate));
+              if (fresh.length === 0) break;
+              if (newBlockerRounds >= MAX_NEW_BLOCKER_ROUNDS) {
+                if (typeof __DEV__ !== "undefined" && __DEV__) {
+                  console.warn("flyck: blockers keep being registered during navigation. The navigation was dropped.");
+                }
+                return;
+              }
+              newBlockerRounds++;
+              for (const candidate of fresh) known.add(candidate);
+              blocker = fresh[0]!;
+            }
+            if (askedThisRound.size === 0) asked.push(judged);
+            askedThisRound.add(blocker);
+            judgingDepth = depth;
             const blocked = await blocker.blockerFn({
               currentLocation: history.location,
               nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
@@ -543,10 +576,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
             });
             if (blocked) return;
           }
+          // Subscribers notified by the applied navigation can start a fresh navigation.
+          judgingDepth = undefined;
           run();
         } catch (error) {
+          judgingDepth = undefined;
           console.error("flyck: a navigation blocker failed.", error);
         } finally {
+          judgingDepth = undefined;
           waiting--;
         }
       });
@@ -608,14 +645,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         "PUSH",
         () => ({ href, state: state ?? {} }),
         navigateOptions,
-        () => push(href, state, navigateOptions),
+        () => push(href, state, { ...navigateOptions, ignoreBlocker: true }),
       );
     history.replace = (href, state, navigateOptions) =>
       guarded(
         "REPLACE",
         () => ({ href, state: state ?? {} }),
         navigateOptions,
-        () => replace(href, state, navigateOptions),
+        () => replace(href, state, { ...navigateOptions, ignoreBlocker: true }),
       );
     return history;
   }

@@ -207,6 +207,74 @@ describe("outlet tree history", () => {
 describe("outlet history blockers", () => {
   const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+  it("an unguarded slot runs immediately while the primary history waits for a blocker", async () => {
+    const tree = createOutletTree(options);
+    const main = tree.history();
+    const player = tree.history({ slot: "player" });
+    const blocked = vi.fn(() => new Promise<boolean>(() => {}));
+    main.block({ blockerFn: blocked, enableBeforeUnload: false });
+    main.push("/s/demo/a/1");
+    await flush();
+    main.push("/s/demo/a/2");
+    for (let index = 1; index <= 8; index++) player.push(`/s/demo/player/${index}`);
+    expect(player.location.href).toBe("/s/demo/player/8");
+    expect(main.location.href).toBe("/s/demo/a");
+    expect(blocked).toHaveBeenCalledOnce();
+  });
+
+  it.each(["push", "replace", "back", "go"] as const)(
+    "applies queued %s requests in order with zero, one, three or forty blockers",
+    async (method) => {
+      const root = "/s/demo/a";
+      const hrefAt = (index: number) => (index === 0 ? root : `${root}/${index}`);
+      const step = method === "go" ? 2 : 1;
+      const pops = method === "back" || method === "go";
+      for (const size of [1, 12, 100]) {
+        for (const blockerCount of [0, 1, 3, 40]) {
+          for (const asynchronous of [false, true]) {
+            const tree = createOutletTree(options);
+            const history = tree.history();
+            if (pops) {
+              for (let index = 1; index <= size * step; index++) {
+                history.push(hrefAt(index));
+                tree.commit(history.location.state.__TSR_key!, []);
+              }
+            }
+            const landed: string[] = [];
+            history.subscribe(() => {
+              landed.push(history.location.href);
+              tree.commit(history.location.state.__TSR_key!, []);
+            });
+            const blockers = Array.from({ length: blockerCount }, () => {
+              const seen: string[] = [];
+              history.block({
+                blockerFn: ({ nextLocation }) => {
+                  seen.push(nextLocation.href);
+                  return asynchronous ? Promise.resolve(false) : false;
+                },
+                enableBeforeUnload: false,
+              });
+              return seen;
+            });
+            const expected = Array.from({ length: size }, (_, index) =>
+              hrefAt(pops ? (size - index - 1) * step : index + 1),
+            );
+            for (const href of expected) {
+              if (method === "back") history.back();
+              else if (method === "go") history.go(-step);
+              else history[method](href);
+            }
+            await flush();
+            const scenario = `${size} requests, ${blockerCount} blockers, async=${asynchronous}`;
+            expect(landed, scenario).toEqual(expected);
+            expect(history.location.href, scenario).toBe(expected.at(-1));
+            for (const seen of blockers) expect(seen, scenario).toEqual(expected);
+          }
+        }
+      }
+    },
+  );
+
   it("a blocker stops back and push, and an unblocked navigation goes ahead", async () => {
     const tree = createOutletTree(options);
     const history = tree.history();
@@ -281,12 +349,12 @@ describe("outlet history blockers", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const stop = history.block({
       blockerFn: () => {
+        stop();
         throw new Error("boom");
       },
       enableBeforeUnload: false,
     });
     history.push("/s/demo/a/1");
-    stop();
     history.push("/s/demo/a/2");
     await flush();
     expect(hrefs(tree, "a")).toEqual(["/s/demo/a", "/s/demo/a/2"]);
