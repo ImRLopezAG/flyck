@@ -1,5 +1,61 @@
 # @flyck/splash
 
+## 0.0.1-alpha.1
+
+### Patch Changes
+
+- 4a91ea1: On iOS, the splash video reports its end even when it ends before `onEnd` is set (such as a missing file), and resumes playing after the app returns to the foreground.
+- Updated dependencies [bc4f34f]
+- Updated dependencies [c1ed34a]
+- Updated dependencies [9750882]
+- Updated dependencies [421ac2d]
+- Updated dependencies [a981d1a]
+- Updated dependencies [fcf07d1]
+- Updated dependencies [fd53a59]
+- Updated dependencies [9a5f0bc]
+- Updated dependencies [82c43f1]
+- Updated dependencies [8205d83]
+- Updated dependencies [0bb88f4]
+- Updated dependencies [279b1fb]
+- Updated dependencies [cc30e0e]
+- Updated dependencies [8ae65e6]
+- Updated dependencies [8fe78ad]
+- Updated dependencies [e0c2269]
+- Updated dependencies [a981d1a]
+- Updated dependencies [93c021f]
+- Updated dependencies [d3faf06]
+- Updated dependencies [27bb1f4]
+- Updated dependencies [fca3ae1]
+- Updated dependencies [f5ef71d]
+- Updated dependencies [19a5b1e]
+- Updated dependencies [f9abbd7]
+- Updated dependencies [73d079d]
+- Updated dependencies [ea1ddc4]
+- Updated dependencies [ccb84fe]
+- Updated dependencies [16c8317]
+- Updated dependencies [0bd5c4e]
+- Updated dependencies [40aa498]
+- Updated dependencies [c30a58f]
+- Updated dependencies [a981d1a]
+- Updated dependencies [8f5242d]
+- Updated dependencies [e6c2c64]
+- Updated dependencies [cd72b0c]
+- Updated dependencies [c03b5b8]
+- Updated dependencies [2ec6af8]
+- Updated dependencies [c3d7879]
+- Updated dependencies [84b9c2a]
+- Updated dependencies [8b4d3c1]
+- Updated dependencies [0e4bdd4]
+- Updated dependencies [ce8fee0]
+- Updated dependencies [14e5d2d]
+- Updated dependencies [71980e6]
+- Updated dependencies [4984930]
+- Updated dependencies [db821eb]
+- Updated dependencies [e7c29a4]
+- Updated dependencies [ab720d2]
+- Updated dependencies [20bd523]
+  - flyck@0.0.1-alpha.1
+
 ## 0.0.1-alpha.0
 
 ### Patch Changes

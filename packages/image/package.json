@@ -1,6 +1,6 @@
 {
   "name": "@flyck/image",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "An image component for flyck with a disk and memory cache, blurhash and thumbhash placeholders, prefetch and contentFit, on Nitro UI's Image view.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@flyck/list",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "The native view behind @flyck/ui's List: exact item sizes, a kept reading position and anchoring that yields to a drag.",
   "license": "MIT",
   "repository": {

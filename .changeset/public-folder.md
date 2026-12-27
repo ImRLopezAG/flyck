@@ -1,6 +1,6 @@
 ---
-"flyck": minor
-"create-flyck": minor
+"flyck": patch
+"create-flyck": patch
 ---
 
 Every app now needs a `public/` folder at its root, and the asset paths in `app.json` (the `icon` and `splash` options and `@flyck/notifications`' `icon`) are relative to it. The build fails without the folder and watches it in development; `flyck setup` and `create-flyck` create it and `flyck doctor` checks it. Paths that leave `public/` are rejected.

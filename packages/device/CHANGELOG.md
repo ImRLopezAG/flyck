@@ -1,1 +1,88 @@
 # @flyck/device
+
+## 0.0.1-alpha.1
+
+### Patch Changes
+
+- a981d1a: Preserve callback receivers, share the clipboard listener across mounted readers, and isolate widget and feature flag subscriber errors. Distinguish absent drawer parameters from literal strings and validate release names before generating artifacts.
+- ca6fdb7: On Android `onChange` no longer fires every time the window regains focus; it fires when the clip's timestamp shows a new copy. The clipboard and focus listeners are also released when the object is disposed.
+- eb9df21: A new device module, `@flyck/device/file-system`, works with files in the app's documents and cache directories: read and write text or bytes, append, list, `info`/`exists`, make directories, copy, move and delete. `download(url, to, { onProgress })` downloads natively with progress and cancel, and moves the file into place only once it is complete. Failures carry a `code` (`not-found`, `exists`, `http` with the `status`, `cancelled`, …). Like the other device modules, it is linked only into apps that import it.
+- a03cfb1: A new device module, `@flyck/device/location`, reads the device position: `getCurrentPosition({ accuracy, maximumAge, timeout })` and `watchPosition(callback, { accuracy, distanceInterval, timeInterval })`, with five accuracy levels from `lowest` to `best`. It uses `CLLocationManager` on iOS and the framework `LocationManager` on Android, without Google Play Services. Permission is asked through `@flyck/permissions`, a fix taken under approximate-only permission is marked `approximate`, and failures carry a `code` (`permission-denied`, `unavailable`, `timeout`). Like the other device modules, it is linked only into apps that import it.
+- e12772c: The device packages are one package, `@flyck/device`, with an entry per API: `@flyck/device/audio`, `@flyck/device/audio/ui`, `@flyck/device/clipboard`, `@flyck/device/haptics`, `@flyck/device/image-picker` and `@flyck/device/review`. Each API stays a separate native module, linked only when the app lists it in app.json `modules` (for example `"node_modules/@flyck/device/audio"`). The `@flyck/device/plugin` bundler plugin fails the build when the app imports an API it does not link. `@flyck/device-audio`, `-clipboard`, `-haptics`, `-image-picker` and `-review` are gone.
+- def6d8e: Discard cancelled recordings that finish late, ignore player commands from disposed loads, and reject Bluetooth connections that drop before connecting completes.
+- 0ef6448: On Android a pick whose activity is destroyed while the picker is open now resolves with no items instead of hanging and leaving every later `pick` refused as already open.
+- 0f21992: On Android a pick with `quality` below 1 now subsamples large photos while decoding (longer side at most 4096 px) instead of decoding them at full resolution, which could run out of memory.
+- a7a13be: On iOS, picked items load a few at a time, and images picked with `quality` below 1 are re-encoded with ImageIO instead of a full UIImage round trip.
+- 022edf2: Add system document scanning and on-device text recognition, opt-in background playback with system media controls, and picture-in-picture lifecycle improvements. Reject blank Bluetooth and NFC usage descriptions during preparation.
+- 0e4bdd4: Native listeners no longer outlive the JavaScript runtime that registered them. After a reload in development or a runtime restart, the app state, incoming URL, accessibility, network, screen capture, foreground notification, response, push token, Live Activity, transfer, background task, silent push, incoming share, connectivity, location and clipboard listeners used to keep calling the closed runtime, which logged "the underlying `Dispatcher` has already been destroyed" for each event. Purchases also kept requerying Play every 30 seconds for each closed runtime. Each listener is now removed when its runtime closes: through Nitro UI's runtime resources on Android (`RuntimeListeners`), and when the runtime releases the Hybrid object on iOS.
+- 20bd523: A voice note that played to the end shows its full length again, rounded to the nearest second like the stored length (a 3.95 s note reads 0:04, not 0:03), with the knob back at the start. `formatDuration(ms, "round")` formats a length, and `voiceNoteProgress(player)` gives what a custom bubble shows. The voice UI's buttons carry their labels and the button role on the tap target instead of the glyph inside it, so screen readers and test tools find them as buttons; `AccessibleView` is exported from `flyck/kit` for packages, and on Android a view `AccessibleView` marks as a button is reported as clickable.
+- Updated dependencies [bc4f34f]
+- Updated dependencies [50e5843]
+- Updated dependencies [c1ed34a]
+- Updated dependencies [9750882]
+- Updated dependencies [421ac2d]
+- Updated dependencies [a981d1a]
+- Updated dependencies [fcf07d1]
+- Updated dependencies [fd53a59]
+- Updated dependencies [9a5f0bc]
+- Updated dependencies [82c43f1]
+- Updated dependencies [8205d83]
+- Updated dependencies [0bb88f4]
+- Updated dependencies [4fae8e7]
+- Updated dependencies [279b1fb]
+- Updated dependencies [cc30e0e]
+- Updated dependencies [8ae65e6]
+- Updated dependencies [8fe78ad]
+- Updated dependencies [e0c2269]
+- Updated dependencies [a981d1a]
+- Updated dependencies [93c021f]
+- Updated dependencies [d3faf06]
+- Updated dependencies [27bb1f4]
+- Updated dependencies [a981d1a]
+- Updated dependencies [70cc46b]
+- Updated dependencies [554838f]
+- Updated dependencies [6c6a0db]
+- Updated dependencies [1448568]
+- Updated dependencies [940b277]
+- Updated dependencies [70cc46b]
+- Updated dependencies [fca3ae1]
+- Updated dependencies [f5ef71d]
+- Updated dependencies [19a5b1e]
+- Updated dependencies [f9abbd7]
+- Updated dependencies [73d079d]
+- Updated dependencies [ea1ddc4]
+- Updated dependencies [ccb84fe]
+- Updated dependencies [16c8317]
+- Updated dependencies [0bd5c4e]
+- Updated dependencies [40aa498]
+- Updated dependencies [c30a58f]
+- Updated dependencies [a981d1a]
+- Updated dependencies [8f5242d]
+- Updated dependencies [e6c2c64]
+- Updated dependencies [cd72b0c]
+- Updated dependencies [c03b5b8]
+- Updated dependencies [2ec6af8]
+- Updated dependencies [c3d7879]
+- Updated dependencies [84b9c2a]
+- Updated dependencies [8b4d3c1]
+- Updated dependencies [0e4bdd4]
+- Updated dependencies [ce8fee0]
+- Updated dependencies [14e5d2d]
+- Updated dependencies [71980e6]
+- Updated dependencies [4984930]
+- Updated dependencies [b423a73]
+- Updated dependencies [db821eb]
+- Updated dependencies [e7c29a4]
+- Updated dependencies [ab720d2]
+- Updated dependencies [41e8350]
+- Updated dependencies [e981b71]
+- Updated dependencies [d665d29]
+- Updated dependencies [307ba4c]
+- Updated dependencies [d39164e]
+- Updated dependencies [63da491]
+- Updated dependencies [28c6c4d]
+- Updated dependencies [a855aa1]
+- Updated dependencies [20bd523]
+  - flyck@0.0.1-alpha.1
+  - @flyck/ui@0.0.1-alpha.1
+  - @flyck/permissions@0.0.1-alpha.1

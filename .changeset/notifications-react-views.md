@@ -1,5 +1,5 @@
 ---
-"@flyck/notifications": minor
+"@flyck/notifications": patch
 ---
 
 Notifications declared in React. A `*.notification.tsx` file under the routes folder exports `Notification = createNotification("<id>")({ validateData, content, expanded?, collapsed? })` from the new `@flyck/notifications/notification` entry. `content` builds the standard notification from the data (title, body, a route-typed tap target, channel, badge, actions and Reply), so the default stays the system's own look.

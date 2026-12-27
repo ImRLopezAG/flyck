@@ -1,5 +1,5 @@
 ---
-"@flyck/activity": minor
+"@flyck/activity": patch
 ---
 
 Live Activities get typed state fields, a presentation choice and the granted surface.

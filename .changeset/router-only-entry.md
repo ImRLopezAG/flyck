@@ -1,6 +1,6 @@
 ---
-"flyck": minor
-"create-flyck": minor
+"flyck": patch
+"create-flyck": patch
 ---
 
 `src/router.ts` is the app's only entry file. An app no longer needs a `src/index.tsx` that imports `flyck/entry`, nor an `entry` in app.json: when Nitro UI's entry is missing, or when app.json's `entry` names the router file, `flyck/plugin` serves the bundle entry itself, which runs `flyck/entry` and loads `getRouter` through `virtual:flyck/router-entry`. It works in the dev server and in release builds (`nitro-ui bundle`, `flyck release`, `flyck updates publish`).

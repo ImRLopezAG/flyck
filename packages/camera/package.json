@@ -1,6 +1,6 @@
 {
   "name": "@flyck/camera",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "A camera view for flyck with photo capture and barcode and QR scanning: AVFoundation on iOS and CameraX on Android.",
   "license": "MIT",
   "repository": {

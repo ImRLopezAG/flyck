@@ -1,6 +1,6 @@
 {
   "name": "@flyck/device",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "Device APIs for flyck: voice notes, clipboard, files and downloads, haptics, the system photo picker, location, Bluetooth LE, NFC tags, native maps and review requests. Each one is a separate native module the app links only when it lists it.",
   "license": "MIT",
   "repository": {

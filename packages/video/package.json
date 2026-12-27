@@ -1,6 +1,6 @@
 {
   "name": "@flyck/video",
-  "version": "0.0.1-alpha.0",
+  "version": "0.0.1-alpha.1",
   "description": "A video player view for flyck with native controls and play, pause and seek: AVPlayer on iOS and Media3 ExoPlayer on Android.",
   "license": "MIT",
   "repository": {
