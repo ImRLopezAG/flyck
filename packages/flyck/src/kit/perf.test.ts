@@ -686,3 +686,23 @@ describe("native GPU probe", () => {
 });
 // gpu — end
 // native — end
+
+it("shares one fetch wrapper per target when holders alternate targets", async () => {
+  const { samples, stop } = collect();
+  const originalA = async () => ({ ok: true, status: 200 });
+  const originalB = async () => ({ ok: true, status: 204 });
+  const a = { fetch: originalA };
+  const b = { fetch: originalB };
+  const releaseA = installFetchProfiler(a);
+  const releaseB = installFetchProfiler(b);
+  const releaseAgain = installFetchProfiler(a);
+  await a.fetch();
+  await b.fetch();
+  releaseA();
+  releaseB();
+  releaseAgain();
+  expect(a.fetch).toBe(originalA);
+  expect(b.fetch).toBe(originalB);
+  expect(samples.filter((sample) => sample.kind === "network")).toHaveLength(2);
+  stop();
+});

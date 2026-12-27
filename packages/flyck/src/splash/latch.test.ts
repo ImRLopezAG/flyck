@@ -129,3 +129,50 @@ describe("splash latch", () => {
     warn.mockRestore();
   });
 });
+
+it("keeps an ended video visible until its minimum duration elapses", () => {
+  vi.useFakeTimers();
+  const fade = vi.fn();
+  const latch = createSplashLatch({ intro: { until: "ended", minDurationMs: 800, maxDurationMs: 5000 }, onFade: fade });
+  latch.loadSettled();
+  vi.advanceTimersByTime(200);
+  latch.introEnded();
+  expect(fade).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(599);
+  expect(fade).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(fade).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
+
+it("waits for a video ending after the minimum, then fades immediately", () => {
+  vi.useFakeTimers();
+  const fade = vi.fn();
+  const latch = createSplashLatch({ intro: { until: "ended", minDurationMs: 800, maxDurationMs: 5000 }, onFade: fade });
+  latch.loadSettled();
+  vi.advanceTimersByTime(1000);
+  expect(fade).not.toHaveBeenCalled();
+  latch.introEnded();
+  expect(fade).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
+
+it("lets the maximum and a failed intro override the minimum", () => {
+  vi.useFakeTimers();
+  const capped = vi.fn();
+  createSplashLatch({
+    intro: { until: "ended", minDurationMs: 800, maxDurationMs: 400 },
+    onFade: capped,
+  }).loadSettled();
+  vi.advanceTimersByTime(400);
+  expect(capped).toHaveBeenCalledTimes(1);
+  const failed = vi.fn();
+  const latch = createSplashLatch({
+    intro: { until: "ended", minDurationMs: 800, maxDurationMs: 5000 },
+    onFade: failed,
+  });
+  latch.loadSettled();
+  latch.introFailed();
+  expect(failed).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});

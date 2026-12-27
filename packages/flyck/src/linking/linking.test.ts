@@ -232,10 +232,41 @@ describe("router.openUrl", () => {
     expect(router.state.location.state.source).toBe("shortcut");
   });
 
+  it("opens a deep link in other letter case in the tab its route is declared under", async () => {
+    const { router, snapshot, hrefs } = tabsApp();
+    await router.launched;
+    await router.navigate({ to: "/notes" } as never);
+    expect(await router.openUrl("myapp://Settings")).toBe(true);
+    expect(snapshot().focused).toBe("/_tabs/settings");
+    expect(hrefs("/_tabs/notes")).toEqual(["/notes"]);
+  });
+
   it("does not open a protocol-relative href as an app path", async () => {
     const { router } = stackApp();
     await router.launched;
     expect(await router.openUrl("//evil.com/notes/42")).toBe(false);
+  });
+});
+
+describe("incoming hrefs that collapse to a protocol-relative path", () => {
+  it.each(["myapp://.//evil.com/x", "myapp://x/..//evil.com/x", "/.//evil.com/x"])(
+    "refuses %s in openUrl and resolveIncomingUrl",
+    async (url) => {
+      const { router } = stackApp();
+      await router.launched;
+      await router.navigate({ to: "/settings" } as never);
+      expect(router.resolveIncomingUrl(url)).toBeUndefined();
+      expect(await router.openUrl(url)).toBe(false);
+      expect(router.state.location.pathname).toBe("/settings");
+    },
+  );
+
+  it("still resolves and opens a plain deep link", async () => {
+    const { router } = stackApp();
+    await router.launched;
+    expect(router.resolveIncomingUrl("myapp://settings")).toBe("/settings");
+    expect(await router.openUrl("myapp://settings")).toBe(true);
+    expect(router.state.location.pathname).toBe("/settings");
   });
 });
 

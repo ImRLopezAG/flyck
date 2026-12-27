@@ -74,10 +74,11 @@ function readConfig(file: string, seen: Set<string>): CompilerPaths {
   };
   const result: CompilerPaths = {};
   const parents = config.extends === undefined ? [] : [config.extends].flat();
-  // Later parents override earlier ones, and the config itself overrides them all.
+  // Later parents override earlier ones, and the config itself overrides them all. `seen` holds
+  // only this config's ancestors, so a base two parents share is read for each of them.
   for (const parent of parents) {
     const path = resolveExtends(directory, parent);
-    if (path !== undefined) Object.assign(result, readConfig(path, seen));
+    if (path !== undefined) Object.assign(result, readConfig(path, new Set(seen)));
   }
   const options = config.compilerOptions ?? {};
   if (options.baseUrl !== undefined) result.baseUrl = resolve(directory, options.baseUrl);

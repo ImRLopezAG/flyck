@@ -5,11 +5,14 @@ export function splitTopLevel(text: string, separator: " " | "," | "/" | ";"): s
   const parts: string[] = [];
   let depth = 0;
   let quote: string | null = null;
+  let escaped = false;
   let current = "";
   for (const char of text) {
     if (quote !== null) {
       current += char;
-      if (char === quote) quote = null;
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === quote) quote = null;
       continue;
     }
     if (char === '"' || char === "'") quote = char;
@@ -45,29 +48,76 @@ export function varNames(value: string): string[] {
   return [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!);
 }
 
+/** Whether a custom property depends on itself, including through fallback references. */
+export function isCyclicVariable(name: string, lookup: (name: string) => string | undefined): boolean {
+  const seen = new Set<string>();
+  const pending = [name];
+  while (pending.length > 0) {
+    const current = pending.pop()!;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    for (const next of varNames(lookup(current) ?? "")) {
+      if (next === name) return true;
+      pending.push(next);
+    }
+  }
+  return false;
+}
+
 /**
  * Replaces each `var()` with its value or fallback. Returns null when a variable has neither,
  * which CSS treats as invalid at computed-value time.
  */
-export function substituteVars(value: string, lookup: (name: string) => string | undefined, depth = 0): string | null {
-  if (depth > 16) return null;
-  let result = value;
-  for (let start = result.indexOf("var("); start !== -1; start = result.indexOf("var(", start)) {
-    const end = closingParen(result, start + 3);
-    if (end === -1) return null;
-    const [name = "", ...rest] = splitArgs(result.slice(start + 4, end));
-    const fallback = rest.length > 0 ? rest.join(", ") : undefined;
-    const raw = lookup(name.trim());
-    // CSS-wide `initial` (and an empty value) on a custom property means "use the fallback".
-    const own = raw === undefined || raw.trim() === "initial" ? undefined : raw;
-    const chosen = own ?? fallback;
-    if (chosen === undefined) return null;
-    const replacement = substituteVars(chosen, lookup, depth + 1);
-    if (replacement === null) return null;
-    result = result.slice(0, start) + replacement + result.slice(end + 1);
-    start += replacement.length;
-  }
-  return result;
+export function substituteVars(value: string, lookup: (name: string) => string | undefined): string | null {
+  if (!value.includes("var(")) return value;
+  // A fallback inside a cyclic definition cannot make that definition valid. Include fallback
+  // references in the dependency graph, just as CSS custom-property cycle detection does.
+  const cyclic = new Map<string, boolean>();
+  const isCyclic = (name: string) => {
+    const cached = cyclic.get(name);
+    if (cached !== undefined) return cached;
+    const result = isCyclicVariable(name, lookup);
+    cyclic.set(name, result);
+    return result;
+  };
+
+  // A substitution can fail at one depth and still fit within the limit at a shallower depth.
+  const substitutions = new Map<number, Map<string, string | null>>();
+  const resolveVariable = (name: string, level: number): string | null => {
+    if (level > 16) return null;
+    let atLevel = substitutions.get(level);
+    if (atLevel === undefined) {
+      atLevel = new Map();
+      substitutions.set(level, atLevel);
+    }
+    const cached = atLevel.get(name);
+    if (cached !== undefined) return cached;
+    const raw = lookup(name);
+    // A value with no reference of its own cannot be part of a cycle.
+    const result =
+      raw === undefined || raw.trim() === "initial" || (raw.includes("var(") && isCyclic(name))
+        ? null
+        : replace(raw, level);
+    atLevel.set(name, result);
+    return result;
+  };
+  const replace = (text: string, level: number): string | null => {
+    if (level > 16) return null;
+    let result = text;
+    for (let start = result.indexOf("var("); start !== -1; start = result.indexOf("var(", start)) {
+      const end = closingParen(result, start + 3);
+      if (end === -1) return null;
+      const [name = "", ...rest] = splitArgs(result.slice(start + 4, end));
+      const fallback = rest.length > 0 ? rest.join(", ") : undefined;
+      let replacement = resolveVariable(name.trim(), level + 1);
+      if (replacement === null && fallback !== undefined) replacement = replace(fallback, level + 1);
+      if (replacement === null) return null;
+      result = result.slice(0, start) + replacement + result.slice(end + 1);
+      start += replacement.length;
+    }
+    return result;
+  };
+  return replace(value, 0);
 }
 
 type Unit = "px" | "%" | "" | "deg" | "s";
@@ -202,7 +252,7 @@ class Expression {
       case "max":
         return { value: Math.max(...numbers), unit };
       case "clamp":
-        return numbers.length === 3 ? { value: Math.min(Math.max(numbers[0]!, numbers[1]!), numbers[2]!), unit } : null;
+        return numbers.length === 3 ? { value: Math.max(numbers[0]!, Math.min(numbers[1]!, numbers[2]!)), unit } : null;
       default:
         return null;
     }

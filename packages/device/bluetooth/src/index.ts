@@ -290,12 +290,14 @@ export async function connect(id: string, options: ConnectOptions = {}): Promise
   checkSession();
   if (openConnections.has(id)) throw new BluetoothError("busy", "This peripheral is already connected.");
   let connected = false;
+  let dropped = false;
   const down = () => {
     connected = false;
     if (openConnections.get(id) === disconnect) openConnections.delete(id);
   };
   try {
     await module.connect(id, timeout, (message) => {
+      dropped = true;
       const wasUp = connected;
       down();
       // An empty message is the disconnect this side asked for.
@@ -305,6 +307,7 @@ export async function connect(id: string, options: ConnectOptions = {}): Promise
     throw toError(error);
   }
   checkSession();
+  if (dropped) throw new BluetoothError("disconnected", "The peripheral disconnected while connecting.");
   connected = true;
   const call = async <T>(body: () => Promise<T>): Promise<T> => {
     if (!connected) throw new BluetoothError("not-connected", `${id} is not connected.`);

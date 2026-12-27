@@ -301,4 +301,23 @@ describe("toolchain requirements", () => {
     expect(satisfies("0.6.1", "0.6.0")).toBe(false);
     expect(satisfies("0.6.3", "~0.6.0")).toBe(true);
   });
+
+  it("pins the patch of a complete ^0.0.x range, as npm does", () => {
+    expect(satisfies("0.0.2", "^0.0.1")).toBe(false);
+    expect(satisfies("0.0.1", "^0.0.1")).toBe(true);
+    expect(satisfies("0.0.2", "^0.0")).toBe(true);
+    expect(satisfies("0.1.0", "^0.0")).toBe(false);
+    expect(satisfies("0.1.5", "^0.1.0")).toBe(true);
+    expect(satisfies("0.2.0", "^0.1.0")).toBe(false);
+    expect(satisfies("1.9.0", "^1.2.0")).toBe(true);
+    expect(satisfies("2.0.0", "^1.2.0")).toBe(false);
+  });
+
+  it("never matches a comparator with trailing garbage, and still reads prerelease and build suffixes", () => {
+    expect(satisfies("1.2.3", ">=1garbage")).toBe(false);
+    expect(satisfies("1.2.3", "^1.2.0junk || >=1.x.y")).toBe(false);
+    expect(satisfies("1.2.3", ">=1.2.3-beta.1")).toBe(true);
+    expect(satisfies("1.2.3", ">=1.2.3+build.7")).toBe(true);
+    expect(satisfies("1.2.3", "^1.2.0-rc.1+sha.abc")).toBe(true);
+  });
 });

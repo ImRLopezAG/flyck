@@ -23,6 +23,9 @@ export function distTag(version: string): string {
   if (!/^[A-Za-z][A-Za-z-]*$/.test(id)) throw new Error(`Prerelease ${version} needs a named id such as alpha.`);
   // A prerelease must never become what `npm install <name>` resolves to.
   if (id === "latest") throw new Error(`Prerelease ${version} can't use the reserved id "latest".`);
+  // npm refuses a dist-tag that is a valid semver range, and `x` or `X` alone means "any version".
+  if (id === "x" || id === "X")
+    throw new Error(`Prerelease ${version} can't use "${id}", which npm reads as a version range.`);
   return id;
 }
 

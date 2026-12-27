@@ -2,7 +2,12 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, sep } from "node:path";
 import type { Plugin } from "rolldown";
 
-type ExportTarget = string | null | { [condition: string]: ExportTarget | undefined };
+const INVALID_TARGET = Symbol("invalid export target");
+const INVALID_CONFIG = Symbol("invalid package configuration");
+type ResolvedTarget = string | null | undefined | typeof INVALID_TARGET | typeof INVALID_CONFIG;
+
+/** A key Node reads as an array index, which it rejects among conditions. */
+const isArrayIndex = (key: string) => String(Number(key)) === key && Number(key) >= 0 && Number(key) < 0xffff_ffff;
 
 /** The conditions the app bundler resolves with, in the order it prefers them. */
 const CONDITIONS = ["nitro-ui", "import", "default"];
@@ -18,15 +23,59 @@ export function splitSpecifier(source: string): [string, string] | undefined {
   return [parts.slice(0, size).join("/"), rest === "" ? "." : `./${rest}`];
 }
 
-function exportTarget(target: ExportTarget | undefined): string | undefined {
-  while (typeof target === "object" && target !== null) {
-    const conditions: { [condition: string]: ExportTarget | undefined } = target;
-    // Node's rule: the first key in the map's own order that the resolver accepts.
-    const condition = Object.keys(conditions).find((name) => CONDITIONS.includes(name));
-    if (condition === undefined) return undefined;
-    target = conditions[condition];
+/**
+ * Node's conditional-export rule: the first key in the map's own order that the resolver accepts
+ * and whose branch resolves. A branch that matches no condition falls through to the next key; an
+ * explicit `null` (returned as null) blocks the export. Array index keys make the whole package
+ * configuration invalid: Node throws there, so no later array entry or condition is tried.
+ */
+function conditionalTarget(target: unknown): ResolvedTarget {
+  if (target === undefined || target === null) return target;
+  if (typeof target === "string") {
+    if (!target.startsWith("./") || /(?:^|[/\\])(?:\.{1,2}|node_modules)(?:[/\\]|$)/i.test(target.slice(2)))
+      return INVALID_TARGET;
+    return target;
   }
-  return typeof target === "string" ? target : undefined;
+  if (typeof target !== "object") return INVALID_TARGET;
+  if (Array.isArray(target)) {
+    // An empty array blocks the export. Otherwise null and invalid targets are remembered
+    // while later entries are tried, and an unmatched condition leaves that fallback alone.
+    if (target.length === 0) return null;
+    let fallback: ResolvedTarget;
+    for (const candidate of target) {
+      const resolved = conditionalTarget(candidate);
+      if (typeof resolved === "string" || resolved === INVALID_CONFIG) return resolved;
+      if (resolved !== undefined) fallback = resolved;
+    }
+    return fallback;
+  }
+  if (Object.keys(target).some(isArrayIndex)) return INVALID_CONFIG;
+  for (const [condition, value] of Object.entries(target)) {
+    if (!CONDITIONS.includes(condition)) continue;
+    const resolved = conditionalTarget(value);
+    if (resolved !== undefined) return resolved;
+  }
+  return undefined;
+}
+
+function exportTarget(target: unknown): string | undefined {
+  const resolved = conditionalTarget(target);
+  return typeof resolved === "string" ? resolved : undefined;
+}
+
+/**
+ * The subpath map of an `exports` field. A string, array, or conditions object is shorthand
+ * for the `"."` entry, as Node reads it. Node rejects a map that mixes subpaths and conditions,
+ * so that one has no entries here and the bundler reports it.
+ */
+function subpathExports(exports: unknown): Record<string, unknown> {
+  if (exports === undefined) return {};
+  if (typeof exports === "object" && exports !== null) {
+    const keys = Object.keys(exports);
+    const subpaths = keys.filter((key) => key.startsWith("."));
+    if (subpaths.length > 0) return subpaths.length === keys.length ? (exports as Record<string, unknown>) : {};
+  }
+  return { ".": exports };
 }
 
 /**
@@ -34,7 +83,8 @@ function exportTarget(target: ExportTarget | undefined): string | undefined {
  * Undefined when the export isn't built output or its source isn't there.
  */
 export function sourceForExport(folder: string, target: string): string | undefined {
-  const match = /^\.\/dist\/(.+)\.js$/.exec(target);
+  // URL syntax needs the bundler's resolution before it can be interpreted as a file path.
+  const match = /^\.\/dist\/([^%\\?#\t\r\n]+)\.js$/.exec(target);
   if (match === null) return undefined;
   for (const extension of [".ts", ".tsx"]) {
     const candidate = join(folder, "src", match[1]! + extension);
@@ -89,18 +139,14 @@ export function workspaceSourcePlugin(root: string, mode: "development" | "produ
   };
   const warned = new Set<string>();
   // folder → linked package's exports, or null when the package isn't linked.
-  const manifests = new Map<string, { folder: string; exports: Record<string, ExportTarget> } | null>();
+  const manifests = new Map<string, { folder: string; exports: Record<string, unknown> } | null>();
   const manifest = (folder: string) => {
     if (!manifests.has(folder)) {
       const real = realpathSync(folder);
       if (!isLinked(real)) manifests.set(folder, null);
       else {
         const json = JSON.parse(readFileSync(join(real, "package.json"), "utf8")) as { exports?: unknown };
-        const exports =
-          typeof json.exports === "object" && json.exports !== null
-            ? (json.exports as Record<string, ExportTarget>)
-            : {};
-        manifests.set(folder, { folder: real, exports });
+        manifests.set(folder, { folder: real, exports: subpathExports(json.exports) });
       }
     }
     return manifests.get(folder);

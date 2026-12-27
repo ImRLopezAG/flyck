@@ -32,13 +32,17 @@ export function satisfies(version: string, range: string): boolean {
 
 function matches(version: string, comparator: string): boolean {
   if (comparator === "*" || comparator === "x") return true;
-  const match = /^(>=|<=|>|<|=|\^|~)?v?(\d+(?:\.(?:\d+|x|\*))*)/.exec(comparator);
+  // The whole comparator must parse; only prerelease and build suffixes may follow the version.
+  const match =
+    /^(>=|<=|>|<|=|\^|~)?v?(\d+(?:\.(?:\d+|x|\*))*)(?:-[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)*)?(?:\+[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)*)?$/.exec(
+      comparator,
+    );
   if (match === null) return false;
   const operator = match[1] ?? "";
   const parts = match[2]!.split(".").filter((part) => part !== "x" && part !== "*");
   const base = parts.join(".");
   const order = compareVersions(version, base);
-  const [major = 0, minor = 0] = parts.map(Number);
+  const [major = 0, minor = 0, patch = 0] = parts.map(Number);
   const actual = versionParts(version) ?? [];
   switch (operator) {
     case ">=":
@@ -50,8 +54,13 @@ function matches(version: string, comparator: string): boolean {
     case "<":
       return order < 0;
     case "^":
-      // ^0.x pins the minor, as npm does.
-      return order >= 0 && actual[0] === major && (major !== 0 || parts.length < 2 || actual[1] === minor);
+      // ^0.x pins the minor and ^0.0.x the patch, as npm does.
+      return (
+        order >= 0 &&
+        actual[0] === major &&
+        (major !== 0 || parts.length < 2 || actual[1] === minor) &&
+        (major !== 0 || minor !== 0 || parts.length < 3 || actual[2] === patch)
+      );
     case "~":
       return order >= 0 && actual[0] === major && (parts.length < 2 || actual[1] === minor);
     default:

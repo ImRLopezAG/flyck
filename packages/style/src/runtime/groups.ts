@@ -27,7 +27,7 @@ export class GroupStore {
   };
 
   set(names: readonly string[], flags: GroupFlags) {
-    for (const name of names) this.own[name] = flags;
+    this.own = Object.fromEntries(names.map((name) => [name, flags]));
     this.refresh();
   }
 

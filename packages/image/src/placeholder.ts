@@ -62,12 +62,34 @@ export function blurhashSize(width = 32, height = 32, limit = MAX_BLURHASH_SIDE)
   return { width: Math.max(1, Math.round(width * factor)), height: Math.max(1, Math.round(height * factor)) };
 }
 
+function thumbhashBytes(text: string): Uint8Array {
+  const bytes = base64ToBytes(text);
+  const invalid = () => {
+    throw new TypeError("flyck: invalid thumbhash.");
+  };
+  if (bytes.length < 5) invalid();
+  const alpha = (bytes[2]! & 0x80) !== 0;
+  const landscape = (bytes[4]! & 0x80) !== 0;
+  const minor = bytes[3]! & 7;
+  if (minor === 0 || minor > (alpha ? 5 : 7)) invalid();
+  const lx = Math.max(3, landscape ? (alpha ? 5 : 7) : minor);
+  const ly = Math.max(3, landscape ? minor : alpha ? 5 : 7);
+  const coefficients = (nx: number, ny: number) => {
+    let count = 0;
+    for (let y = 0; y < ny; y++) for (let x = y ? 0 : 1; x * ny < nx * (ny - y); x++) count++;
+    return count;
+  };
+  const ac = coefficients(lx, ly) + 2 * coefficients(3, 3) + (alpha ? coefficients(5, 5) : 0);
+  if (bytes.length !== (alpha ? 6 : 5) + Math.ceil(ac / 2)) invalid();
+  return bytes;
+}
+
 function validate(placeholder: HashPlaceholder) {
   if ("blurhash" in placeholder) {
     const valid = isBlurhashValid(placeholder.blurhash);
     if (!valid.result)
       throw new TypeError(`flyck: invalid blurhash ${JSON.stringify(placeholder.blurhash)}: ${valid.errorReason}`);
-  } else base64ToBytes(placeholder.thumbhash);
+  } else thumbhashBytes(placeholder.thumbhash);
 }
 
 /** The pixels of a hash placeholder. Throws a TypeError for a malformed hash. */
@@ -79,7 +101,7 @@ export function decodePlaceholder(placeholder: HashPlaceholder): Pixels {
     // BlurHash pixels are opaque, so they need no premultiplying.
     return { width, height, rgba: new Uint8Array(decodeBlurhash(blurhash, width, height).buffer) };
   }
-  const decoded = thumbHashToRGBA(base64ToBytes(placeholder.thumbhash));
+  const decoded = thumbHashToRGBA(thumbhashBytes(placeholder.thumbhash));
   const rgba = new Uint8Array(decoded.rgba);
   premultiply(rgba);
   return { width: decoded.w, height: decoded.h, rgba };

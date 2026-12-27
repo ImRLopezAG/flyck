@@ -103,6 +103,100 @@ describe("workspaceSourcePlugin", () => {
     expect(warnings[0]).toContain("@x/ui/gone");
   });
 
+  it("reads a root shorthand export as the package's main entry", () => {
+    for (const exports of ["./dist/index.js", { import: "./dist/index.js" }]) {
+      const base = fixture();
+      write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+      const plugin = workspaceSourcePlugin(join(base, "app"));
+      expect(
+        (plugin.resolveId as (s: string, i: string) => string | null)("@x/ui", join(base, "app/src/main.tsx")),
+      ).toBe(join(base, "packages/ui/src/index.ts"));
+    }
+  });
+
+  it("tries the next condition when a nested one matches nothing, but stops at an explicit null", () => {
+    const resolveWith = (exports: unknown) => {
+      const base = fixture();
+      write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+      const plugin = workspaceSourcePlugin(join(base, "app"));
+      return {
+        base,
+        resolved: (plugin.resolveId as (s: string, i: string) => string | null)(
+          "@x/ui",
+          join(base, "app/src/main.tsx"),
+        ),
+      };
+    };
+    const fallsThrough = resolveWith({
+      ".": { "nitro-ui": { browser: "./dist/browser.js" }, import: "./dist/index.js" },
+    });
+    expect(fallsThrough.resolved).toBe(join(fallsThrough.base, "packages/ui/src/index.ts"));
+    expect(resolveWith({ ".": { "nitro-ui": null, import: "./dist/index.js" } }).resolved).toBeNull();
+  });
+
+  it.each([
+    ["in a condition", { ".": { import: ["./dist/index.js"], default: "./dist/other.js" } }, "index.ts"],
+    ["at the root", ["./dist/index.js", "./dist/other.js"], "index.ts"],
+    ["with a nested array", [{ browser: "./dist/other.js" }, ["./dist/index.js"]], "index.ts"],
+    [
+      "with no matching candidate",
+      { import: [{ browser: "./dist/other.js" }], default: "./dist/index.js" },
+      "index.ts",
+    ],
+    ["with a null fallback", { import: [null, { browser: "./dist/index.js" }], default: "./dist/other.js" }, null],
+    ["with an empty array", { import: [], default: "./dist/other.js" }, null],
+    ["with a valid target after null", [null, "./dist/index.js"], "index.ts"],
+    ["with a valid target after an invalid one", ["../invalid.js", "./dist/index.js"], "index.ts"],
+    ["with a parent traversal before a valid target", ["./dist/../other.js", "./dist/index.js"], "index.ts"],
+    [
+      "with no source for the first target",
+      { import: ["./dist/missing.js", "./dist/index.js"], default: "./dist/other.js" },
+      null,
+    ],
+  ])("resolves an export array %s using Node's target order", (_scenario, exports, expected) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    write(join(base, "packages/ui/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBe(
+      expected === null ? null : join(base, "packages/ui/src", expected),
+    );
+  });
+
+  it.each([
+    ["in an array before a valid target", { import: [{ "0": "./dist/other.js" }, "./dist/index.js"] }],
+    ["in a condition before a valid one", { "nitro-ui": { "0": "./dist/other.js" }, import: "./dist/index.js" }],
+    ["beside a matching condition", { "1": "./dist/other.js", import: "./dist/index.js" }],
+    ["in a nested array", [[{ "7": "./dist/other.js", import: "./dist/other.js" }], "./dist/index.js"]],
+    ["mixing subpaths and conditions", { ".": "./dist/index.js", import: "./dist/other.js" }],
+    ["mixing subpaths and an empty key", { ".": "./dist/index.js", "": "./dist/other.js" }],
+  ])("leaves a package configuration Node rejects to the bundler: %s", (_scenario, exports) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBeNull();
+  });
+
+  it.each([
+    ["a key that only looks numeric", { import: [{ "01": "./dist/other.js" }, "./dist/index.js"] }],
+    ["numeric keys in a branch that is never read", { import: "./dist/index.js", browser: { "0": "./dist/other.js" } }],
+    ["numeric keys after the array target that matched", ["./dist/index.js", { "0": "./dist/other.js" }]],
+    ["only subpaths", { ".": "./dist/index.js", "./0": "./dist/other.js" }],
+  ])("still resolves a configuration Node accepts: %s", (_scenario, exports) => {
+    const base = fixture();
+    write(join(base, "packages/ui/package.json"), JSON.stringify({ name: "@x/ui", exports }));
+    write(join(base, "packages/ui/src/other.ts"), "");
+    const plugin = workspaceSourcePlugin(join(base, "app"));
+    const resolve = plugin.resolveId as (this: unknown, source: string, importer: string) => string | null;
+    expect(resolve.call({ warn() {} }, "@x/ui", join(base, "app/src/main.tsx"))).toBe(
+      join(base, "packages/ui/src/index.ts"),
+    );
+  });
+
   it("silences rolldown's warning about the directive it adds", () => {
     const plugin = workspaceSourcePlugin("/app");
     const onLog = plugin.onLog as (level: string, log: { code?: string; message: string }) => boolean | undefined;

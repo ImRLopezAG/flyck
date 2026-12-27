@@ -175,7 +175,14 @@ export function classNamePlugin(context: PluginContext, shared: Shared, options:
     },
     renderChunk(code) {
       if (!PLACEHOLDER_PATTERN.test(code)) return null;
-      return { code: code.replace(PLACEHOLDER_PATTERN, () => JSON.stringify(shared.sheet.table)), map: null };
+      const { classes, ...rest } = shared.sheet.table;
+      const entries = Object.entries(classes).map(([name, layers]) => {
+        // A computed "__proto__" key creates an own property without changing the prototype.
+        const key = name === "__proto__" ? '["__proto__"]' : JSON.stringify(name);
+        return `${key}:${JSON.stringify(layers)}`;
+      });
+      const expression = `{"classes":{${entries.join(",")}},${JSON.stringify(rest).slice(1)}`;
+      return { code: code.replace(PLACEHOLDER_PATTERN, () => expression), map: null };
     },
   };
 }

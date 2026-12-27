@@ -51,3 +51,35 @@ describe("createToastQueue", () => {
     expect(shown).toEqual(["a", "b"]);
   });
 });
+
+it("publishes visible toasts and returns their ID when onShow throws", () => {
+  const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+  const queue = createToastQueue({
+    onShow: () => {
+      throw new Error("listener");
+    },
+  });
+  const seen: string[][] = [];
+  queue.subscribe(() => seen.push(queue.store.get().map((entry) => entry.id)));
+  const id = queue.show(toast("first", "infinite"), 1);
+  expect(seen).toEqual([[id]]);
+  expect(queue.store.get()).toEqual(queue.visible());
+  warn.mockRestore();
+});
+
+it("publishes the next toast when a duration timer reveals it and onShow throws", () => {
+  const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+  const queue = createToastQueue({
+    onShow: (entry) => {
+      if (entry.toast.title === "second") throw new Error("listener");
+    },
+  });
+  queue.show(toast("first", 100), 1);
+  const next = queue.show(toast("second", "infinite"), 1);
+  const seen: string[][] = [];
+  queue.subscribe(() => seen.push(queue.store.get().map((entry) => entry.id)));
+  vi.advanceTimersByTime(100);
+  expect(seen).toEqual([[next]]);
+  expect(queue.store.get()).toEqual(queue.visible());
+  warn.mockRestore();
+});

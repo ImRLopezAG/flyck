@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
-import { parsePlist, writePlist } from "../cli-kit/plist";
+import { withoutManifestBlock } from "../cli-kit/manifest";
+import { parsePlist, writePlist, type PlistValue } from "../cli-kit/plist";
 import { isScannedRouteFile } from "../plugin/scan";
 import { withPermissionBlock } from "./network";
 import { withSplashTheme } from "./splash";
@@ -29,12 +30,57 @@ describe("withPermissionBlock", () => {
   });
 });
 
+describe("withoutManifestBlock", () => {
+  const markers = { start: "<!-- flyck:start -->", end: "<!-- flyck:end -->" };
+
+  it("keeps app-owned XML that shares a line with the opening marker", () => {
+    const manifest = `<manifest xmlns:android="http://schemas.android.com/apk/res/android"><!-- flyck:start -->\n  <uses-permission android:name="android.permission.INTERNET" />\n<!-- flyck:end -->\n  <application />\n</manifest>\n`;
+    expect(withoutManifestBlock(manifest, markers)[0]).toBe(
+      `<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <application />\n</manifest>\n`,
+    );
+  });
+
+  it("removes a block on its own lines together with its line, for LF and CRLF", () => {
+    for (const eol of ["\n", "\r\n"]) {
+      const manifest = [
+        "<manifest>",
+        "  <!-- flyck:start -->",
+        '  <uses-permission android:name="android.permission.INTERNET" />',
+        "  <!-- flyck:end -->",
+        "  <application />",
+        "</manifest>",
+        "",
+      ].join(eol);
+      expect(withoutManifestBlock(manifest, markers)).toEqual([
+        ["<manifest>", "  <application />", "</manifest>", ""].join(eol),
+        `<manifest>${eol}`.length,
+      ]);
+    }
+  });
+});
+
 describe("plist round trip", () => {
   it("decodes numeric character references instead of escaping them again", () => {
     const xml = `<plist version="1.0"><dict><key>Usage</key><string>Don&#8217;t &#x2014; ok</string></dict></plist>`;
     const value = parsePlist(xml) as Record<string, string>;
     expect(value.Usage).toBe("Don\u2019t \u2014 ok");
     expect(writePlist(value as never)).not.toContain("&amp;#");
+  });
+
+  it("keeps a dictionary key named __proto__ as an ordinary key", () => {
+    const xml = writePlist(
+      Object.fromEntries([
+        ["__proto__", "kept"],
+        ["Nested", Object.fromEntries([["__proto__", { Inner: "value" }]])],
+      ]) as PlistValue,
+    );
+    const value = parsePlist(xml) as Record<string, PlistValue>;
+    expect(Object.hasOwn(value, "__proto__")).toBe(true);
+    expect(value["__proto__"]).toBe("kept");
+    const nested = value.Nested as Record<string, PlistValue>;
+    expect(Object.hasOwn(nested, "__proto__")).toBe(true);
+    expect(nested["__proto__"]).toEqual({ Inner: "value" });
+    expect(writePlist(value)).toBe(xml);
   });
 });
 

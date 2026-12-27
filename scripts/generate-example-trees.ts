@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Plugin } from "rolldown";
@@ -7,7 +7,10 @@ import { repoRoot, workspacePackages } from "./pack-all";
 const packages = workspacePackages(repoRoot);
 const byName = new Map(packages.map((entry) => [entry.manifest.name, entry]));
 // A package typecheck can run while unrelated examples' plugins are still building.
-const examples = packages.filter(({ directory }) => directory.includes("/packages/examples/"));
+// A workspace nested in an example, such as a native module, is not an app and has no routes.
+const examples = packages.filter(
+  ({ directory }) => directory.includes("/packages/examples/") && existsSync(join(directory, "app.json")),
+);
 const selected = process.argv.includes("--current")
   ? examples.filter(({ directory }) => directory === process.cwd())
   : examples;

@@ -1,13 +1,35 @@
 /** Runs one command in the app folder, throwing when it fails. */
 export type Runner = (cwd: string, command: string, args: string[]) => void;
 
-/** The commands that finish an app's setup, as shell lines run from `where`'s parent. */
-export function setupCommands(where: string, manager: string, exec: readonly string[]): string[] {
-  return [
-    `cd ${/[\s"'$]/.test(where) ? JSON.stringify(where) : where}`,
-    `${manager} install`,
-    `${exec.join(" ")} flyck setup`,
-  ];
+/**
+ * Characters double quotes don't keep literal in both Windows shells: cmd.exe expands `%VAR%` and
+ * `!VAR!`, while PowerShell escapes with a backtick, matches `[…]` as a wildcard and closes the
+ * string at a curly double quote and expands `$name` and `$(…)`.
+ */
+const WINDOWS_UNQUOTABLE = /[%!`$[\]\u201c-\u201e]/;
+
+/**
+ * The line of the CLI's instructions that enters the app folder: a `cd` command, or on Windows a
+ * plain instruction when no quoting of the name works in both cmd.exe and PowerShell.
+ */
+export function directoryCommand(where: string, platform = process.platform): string {
+  if (platform === "win32") {
+    if (WINDOWS_UNQUOTABLE.test(where)) return `Open this folder in your terminal: ${where}`;
+    return `cd ${/^[\w+.:/\\-]+$/.test(where) ? where : `"${where}"`}`;
+  }
+  const path = where.startsWith("-") ? `./${where}` : where;
+  const word = /^[\w@%+=:,./-]+$/.test(path) ? path : `'${path.replaceAll("'", `'\\''`)}'`;
+  return `cd ${word}`;
+}
+
+/** The steps that finish an app's setup, as lines to follow from `where`'s parent. */
+export function setupCommands(
+  where: string,
+  manager: string,
+  exec: readonly string[],
+  platform = process.platform,
+): string[] {
+  return [directoryCommand(where, platform), `${manager} install`, `${exec.join(" ")} flyck setup`];
 }
 
 /**

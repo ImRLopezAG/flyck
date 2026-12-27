@@ -21,8 +21,12 @@ export function within(root: string, path: string): boolean {
 }
 
 /**
- * The project a tool may look at: the real path of the folder it was started in. Every read is
- * checked against it after resolving links, so a link that leads outside is never followed.
+ * The project a tool may look at: the real path of the folder it was started in. Every path is
+ * checked against it after resolving links, so a link that leads outside is never followed. A file
+ * read is checked again after it is opened, so a folder swapped for such a link during the read is
+ * refused as well. This is a best effort against a process changing the project while it is read:
+ * a hard link to an outside file, a folder swapped back and forth more than once during one read,
+ * and a folder swapped during a directory listing are not caught.
  */
 export class ProjectRoot {
   readonly path: string;
@@ -90,6 +94,13 @@ export class ProjectRoot {
       fd = openSync(real, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
       const stat = fstatSync(fd);
       if (!stat.isFile() || stat.size > MAX_FILE_BYTES) return undefined;
+      // A folder on the way may have been swapped for a link between the check and the open, which
+      // O_NOFOLLOW does not catch: the opened file must still be the one the path resolves to now.
+      // Bytes are read only from this descriptor, so a swap back after this check gains nothing.
+      const again = this.resolve(path);
+      if (again === undefined) return undefined;
+      const now = lstatSync(again);
+      if (now.dev !== stat.dev || now.ino !== stat.ino) return undefined;
       const buffer = new Uint8Array(stat.size);
       let read = 0;
       while (read < stat.size) {

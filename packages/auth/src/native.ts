@@ -64,6 +64,24 @@ export interface SecureGetOptions {
   prompt?: string;
 }
 
+/** Internal vault writes need to know if a failure followed a successful replacement. */
+export async function writeSecureItem(
+  key: string,
+  value: string,
+  options?: SecureStoreOptions,
+  written?: () => void,
+): Promise<void> {
+  if (options?.requireBiometric === true) {
+    await biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
+    written?.();
+    await items().delete(key);
+    return;
+  }
+  await items().set(key, value);
+  written?.();
+  await biometricsBackend().deleteProtected(key);
+}
+
 /**
  * Small secrets such as session and refresh tokens: the iOS Keychain (readable after the first
  * unlock, never synced or backed up to another device), and on Android values encrypted with a
@@ -89,14 +107,8 @@ export const secureStore = {
    * other copy once the write succeeded, so a key moved behind biometrics never stays readable
    * without them, and a crash mid-write never loses the value (such as a rotated refresh token).
    */
-  async set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
-    if (options?.requireBiometric === true) {
-      await biometricsBackend().setProtected(key, value, options.allowDeviceCredential === true);
-      await items().delete(key);
-      return;
-    }
-    await items().set(key, value);
-    await biometricsBackend().deleteProtected(key);
+  set(key: string, value: string, options?: SecureStoreOptions): Promise<void> {
+    return writeSecureItem(key, value, options);
   },
   /** Deletes the key, protected or not. */
   delete(key: string): Promise<void> {

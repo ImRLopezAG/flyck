@@ -39,7 +39,14 @@ export function parseLinking(input: unknown): LinkingPluginOptions {
         );
       }
     }
-    linking[key] = [...new Set(value as string[])];
+    // Schemes and host names are case-insensitive, as mergeLinking treats them; keep the first spelling.
+    const seen = new Set<string>();
+    linking[key] = (value as string[]).filter((entry) => {
+      const folded = entry.toLowerCase();
+      if (seen.has(folded)) return false;
+      seen.add(folded);
+      return true;
+    });
   }
   return linking;
 }

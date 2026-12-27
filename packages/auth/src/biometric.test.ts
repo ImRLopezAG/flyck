@@ -223,6 +223,28 @@ describe("biometric lock", () => {
     expect(router.state.location.pathname).toBe("/notes");
   });
 
+  it.each(["/locked/", "/locked"])(
+    "a lockRoute of %s is recognised once it shows, on a start and on a later lock",
+    async (lockRoute) => {
+      useMock();
+      mock!.next("cancel");
+      const { router, lock, loaded } = setup({ lockRoute });
+      await settle();
+      expect(router.state.location.pathname).toBe("/locked");
+      expect(router.state.location.search).toEqual({ redirect: "/notes" });
+      expect(loaded).toEqual([]);
+      await lock.unlock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/notes");
+      lock.lock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/locked");
+      await lock.unlock();
+      await settle();
+      expect(router.state.location.pathname).toBe("/notes");
+    },
+  );
+
   it("signing in with the lock on protects the session; signing out drops it", async () => {
     useMock();
     const { auth } = setup({ signedIn: false, initialHref: "/" });
@@ -440,6 +462,43 @@ describe("biometric lock with an adapter's credentials", () => {
     expect(auth.lock!.status()).toBe("unlocked");
     expect(plain()).not.toContain("refresh-");
     expect(await auth.getToken()).toBe("access-1");
+  });
+
+  it("a sign-out while the unlock's read is still returning stays signed out, sends no refresh and survives a cold start", async () => {
+    useMock();
+    const log: string[] = [];
+    const auth = createAuth(tokenAdapter(log), options());
+    await auth.ready;
+    await auth.signIn();
+    const lock = auth.lock!;
+    lock.lock();
+    // The prompt passed and the native read returned; its continuation is late.
+    const backend = biometricsBackend();
+    let release!: () => void;
+    const late = new Promise<void>((resolve) => (release = resolve));
+    let reached!: () => void;
+    const read = new Promise<void>((resolve) => (reached = resolve));
+    setBiometricsBackend({
+      ...backend,
+      getProtected: async (key, prompt) => {
+        const result = await backend.getProtected(key, prompt);
+        reached();
+        await late;
+        return result;
+      },
+    });
+    const unlocking = lock.unlock();
+    await read;
+    await auth.signOut();
+    release();
+    await unlocking;
+    expect(await auth.getToken()).toBeNull();
+    expect(auth.state().status).toBe("signedOut");
+    expect(log).toEqual([]);
+    expect(stored()).toBe("");
+    const again = createAuth(tokenAdapter(log), options());
+    await again.ready;
+    expect(again.state().status).toBe("signedOut");
   });
 });
 

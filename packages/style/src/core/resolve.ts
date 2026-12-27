@@ -1,6 +1,6 @@
 import { mapDeclarations } from "./map";
 import type { Condition, Declaration, Layer, NativeStyle, ResolveEnv, StyleTable, StyleWarning } from "./types";
-import { substituteVars } from "./values";
+import { isCyclicVariable, substituteVars } from "./values";
 
 export type RootTable = Pick<StyleTable, "root" | "initial" | "noInherit">;
 
@@ -52,7 +52,10 @@ export function resolveStyle(input: ResolveInput): Resolved {
   const noInherit = new Set(table.noInherit);
   const descendants: Record<string, string> = { ...input.inherited };
   for (const [name, value] of own) {
-    if (!noInherit.has(name)) descendants[name] = substituteVars(value, lookup) ?? value;
+    if (noInherit.has(name)) continue;
+    // Cycles stay invalid for descendants, even if a descendant overrides one of their definitions.
+    descendants[name] =
+      value.includes("var(") && isCyclicVariable(name, lookup) ? "initial" : (substituteVars(value, lookup) ?? value);
   }
   return { native, warnings, vars: descendants };
 }
@@ -147,7 +150,9 @@ export function isStatic(deps: Dependencies) {
 /** The layers of each class, skipping unknown classes as a browser does. */
 export function classLayers(table: Pick<StyleTable, "classes">, classNames: Iterable<string>): Layer[] {
   const layers: Layer[] = [];
-  for (const name of classNames) layers.push(...(table.classes[name] ?? []));
+  for (const name of classNames) {
+    if (Object.hasOwn(table.classes, name)) layers.push(...table.classes[name]!);
+  }
   return layers;
 }
 

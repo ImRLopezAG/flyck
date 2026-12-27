@@ -5,7 +5,7 @@ import { toEntry, type RouteIndex, type SearchableInfo } from "./entry";
 import { nativeSearchIndex } from "./native";
 
 /** Each indexed href's last entry, so a page visited again unchanged is not sent to the system twice. */
-const sent = new Map<string, string>();
+const sent = new Map<string, { signature: string; done: Promise<void> }>();
 
 /** Forgets what was indexed, so the next visit sends the entry again. No hrefs forgets all. */
 export function forgetIndexed(hrefs?: readonly string[]) {
@@ -13,21 +13,35 @@ export function forgetIndexed(hrefs?: readonly string[]) {
   else for (const href of hrefs) sent.delete(href);
 }
 
-/** Indexes entries once each, unless they match what was last sent. */
+/** Indexes the last entry for each href, unless it matches what was last sent. */
 export function indexEntries(entries: readonly import("./specs/SearchIndex.nitro").SearchEntry[]) {
   const native = nativeSearchIndex({ quiet: true });
   if (native === undefined) return Promise.resolve();
-  const fresh = entries.filter((entry) => {
+  const waiting: Promise<void>[] = [];
+  const latest = new Map(entries.map((entry) => [entry.href, entry]));
+  const fresh: (typeof entries)[number][] = [];
+  const signatures = new Map<string, string>();
+  for (const entry of latest.values()) {
     const signature = JSON.stringify(entry);
-    if (sent.get(entry.href) === signature) return false;
-    sent.set(entry.href, signature);
-    return true;
-  });
-  if (fresh.length === 0) return Promise.resolve();
-  return native.index([...fresh]).catch((error: unknown) => {
-    for (const entry of fresh) sent.delete(entry.href);
-    throw error;
-  });
+    const previous = sent.get(entry.href);
+    if (previous?.signature === signature) {
+      waiting.push(previous.done);
+    } else {
+      fresh.push(entry);
+      signatures.set(entry.href, signature);
+    }
+  }
+  if (fresh.length > 0) {
+    const done = native.index(fresh).catch((error: unknown) => {
+      for (const href of signatures.keys()) {
+        if (sent.get(href)?.done === done) sent.delete(href);
+      }
+      throw error;
+    });
+    for (const [href, signature] of signatures) sent.set(href, { signature, done });
+    waiting.push(done);
+  }
+  return Promise.all(waiting).then(() => {});
 }
 
 function warn(error: unknown) {

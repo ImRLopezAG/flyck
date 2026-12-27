@@ -188,6 +188,8 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
       return undefined;
     }
     if (snapshot.state === "idle" || snapshot.state === "stopping") return undefined;
+    const token = attempt;
+    const waveform = downsample(heard, waveformBars);
     stopPolling();
     set({ state: "stopping" });
     const durationMs = recorder().durationMs();
@@ -198,12 +200,18 @@ export function createVoiceRecorder(options: VoiceRecorderOptions = {}): VoiceRe
       return undefined;
     }
     try {
-      const file = await recorder().stop();
-      const recording: VoiceRecording = { ...file, waveform: downsample(heard, waveformBars) };
+      const r = recorder();
+      const file = await r.stop();
+      if (attempt !== token) {
+        r.discard(file.uri);
+        return undefined;
+      }
+      const recording: VoiceRecording = { ...file, waveform };
       clear();
       events.onStop?.(recording);
       return recording;
     } catch (error) {
+      if (attempt !== token) return undefined;
       clear();
       fail(error);
       throw error;

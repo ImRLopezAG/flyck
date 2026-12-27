@@ -10,7 +10,7 @@ import {
 import type { Layer, StyleTable } from "../core/types";
 import { bumpSourceGeneration } from "./sources";
 
-const table: StyleTable = { classes: {}, root: [], initial: {}, noInherit: [] };
+const table: StyleTable = { classes: Object.create(null), root: [], initial: Object.create(null), noInherit: [] };
 let overridable = new Set<string>();
 let cache = new Map<string, RuntimeDescriptor>();
 

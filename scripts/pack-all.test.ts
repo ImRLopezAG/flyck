@@ -2,7 +2,16 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vite-plus/test";
-import { absolutePathIn, packAll, run, readTarball, rewriteManifest, verifyManifest, verifyPaths } from "./pack-all";
+import {
+  absolutePathIn,
+  packAll,
+  run,
+  readTarball,
+  rewriteManifest,
+  verifyManifest,
+  verifyPaths,
+  workspacePackages,
+} from "./pack-all";
 
 const roots: string[] = [];
 const versions = new Map([
@@ -53,6 +62,35 @@ test("rejects patches and non-registry Nitro UI dependencies", () => {
       verifyManifest({ name: "x", version: "1", dependencies: { "nitro-ui-core": range } }, versions),
     ).toThrow(/stock Nitro UI/);
   }
+});
+
+test("finds packages matched by a wildcard in any path segment, and still leaves out excluded folders", () => {
+  const root = mkdtempSync(join(tmpdir(), "flyck-pack-test-"));
+  roots.push(root);
+  const write = (path: string, value: unknown) => {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), JSON.stringify(value));
+  };
+  write("package.json", {
+    private: true,
+    workspaces: [
+      "packages/*",
+      "packages/examples/*",
+      "packages/examples/*/Modules/*",
+      "!packages/examples/bench-a",
+      "!packages/examples/bench-b",
+    ],
+  });
+  write("packages/core/package.json", { name: "core" });
+  write("packages/examples/app/package.json", { name: "app" });
+  write("packages/examples/app/Modules/native-thing/package.json", { name: "native-thing" });
+  write("packages/examples/bench-a/package.json", { name: "bench-a" });
+  write("packages/examples/bench-b/package.json", { name: "bench-b" });
+  expect(
+    workspacePackages(root)
+      .map(({ manifest }) => manifest.name)
+      .sort(),
+  ).toEqual(["app", "core", "native-thing"]);
 });
 
 test("packs real tarballs, verifies their final manifests, and leaves workspace manifests untouched", () => {

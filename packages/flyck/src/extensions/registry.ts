@@ -42,7 +42,7 @@ export function createExtensionRegistry() {
   function declare(declaration: OptionDeclaration) {
     for (const [map, keys] of claims(declaration)) {
       for (const key of keys) {
-        const reserved = protectingOptions[key];
+        const reserved = Object.hasOwn(protectingOptions, key) ? protectingOptions[key] : undefined;
         if (map !== owners.register && reserved !== undefined && reserved !== declaration.name) {
           throw new Error(`flyck: option ${key} is claimed by both ${reserved} and ${declaration.name}.`);
         }

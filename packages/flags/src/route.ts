@@ -43,7 +43,8 @@ export function withVariant<T>(options: T): T {
   if (variant === undefined) return options;
   const Variant = () => {
     const assigned = useAssignedVariant(variant.experiment);
-    const VariantScreen = assigned === undefined ? undefined : variant.components[assigned];
+    const VariantScreen =
+      assigned !== undefined && Object.hasOwn(variant.components, assigned) ? variant.components[assigned] : undefined;
     // A variant with no screen falls back to `component`, so the user never saw that variant.
     useExposure(variant.experiment, VariantScreen === undefined ? undefined : assigned);
     const Screen = VariantScreen ?? component;

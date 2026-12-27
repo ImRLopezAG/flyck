@@ -7,6 +7,13 @@ import {
   type RouterHistory,
 } from "@tanstack/history";
 
+declare const __DEV__: boolean;
+
+/** Bounds chains in which a blocker starts another guarded navigation. */
+const MAX_BLOCKER_NAVIGATION_DEPTH = 8;
+/** Bounds additional rounds for blockers registered after a navigation starts being judged. */
+const MAX_NEW_BLOCKER_ROUNDS = 8;
+
 /**
  * One screen in an outlet's stack. `nativeKey` identifies the native screen and survives a
  * same-route replace, while `state.__TSR_key` changes with every router navigation.
@@ -41,6 +48,10 @@ export interface OutletTreeOptions {
   root?: OutletDefinition;
   /** Tab outlets of the primary navigator, the first is focused initially. */
   tabs: OutletDefinition[];
+  /** Whether an href shows the same screen as a tab's root href, such as in other letter case. */
+  matchesTabRoot?: (tab: OutletDefinition, href: string) => boolean;
+  /** Whether two pathnames match the same route and parameters in other letter case. */
+  matchesPath?: (a: string, b: string) => boolean;
   /** Initial destination when tabs form the root navigator. */
   initialTabHref?: string;
   /** Named slots, each with its own stack that is always visible. */
@@ -77,6 +88,16 @@ export interface OutletTreeSnapshot {
 }
 
 export type OutletView = { slot: string } | undefined;
+
+/** Options of an outlet history's `go`. */
+export interface OutletGoOptions {
+  ignoreBlocker?: boolean;
+  /**
+   * The native key of the screen to leave. The navigation does nothing if another screen is on
+   * top once it runs, which can be later than the call.
+   */
+  leaving?: string;
+}
 
 export interface OutletTree {
   /** The ids of the slot outlets. */
@@ -153,6 +174,16 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   const outlets: Record<string, OutletEntry[]> = {};
   for (const outlet of options.slots ?? []) outlets[outlet.id] = [createEntry(outlet.root, {}, "committed")];
   let focused = options.tabs[0]?.id ?? rootId!;
+  const samePath = (a: string, b: string) => a === b || options.matchesPath?.(a, b) === true;
+  function sameHref(a: string, b: string) {
+    if (a === b) return true;
+    const from = pathOf(a)!;
+    const to = pathOf(b)!;
+    return a.slice(from.length) === b.slice(to.length) && samePath(from, to);
+  }
+  /** Whether `href` shows the same screen as an outlet's first screen, whose href is `first`. */
+  const showsFirst = (id: string, first: string, href: string) =>
+    sameHref(first, href) || (tabIds.has(id) && options.matchesTabRoot?.({ id, root: first }, href) === true);
   /**
    * The launch target's history key, the screens that go beneath it once it commits, and the
    * screen kept beneath it so back has somewhere to go, which a redirect takes away again.
@@ -168,7 +199,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
   function seed(href: string, state: HistoryState): { target: OutletEntry; returnPath?: OutletEntry } {
     const previous = (id: string, rootHref: string) => {
       const first = outlets[id]?.[0];
-      return first !== undefined && first.href === rootHref && first.status === "committed" ? first : undefined;
+      return first?.status === "committed" && showsFirst(id, rootHref, first.href) ? first : undefined;
     };
     const resolved = options.resolve(href);
     for (const tab of options.tabs) {
@@ -181,24 +212,27 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     /** The screens beneath a target, reusing the root stack's first screen where it is one of them. */
     const beneath = () =>
       resolved.ancestors.map((ancestor) =>
-        rootFirst !== undefined && rootFirst.host !== true && rootFirst.href === ancestor
+        rootFirst !== undefined && rootFirst.host !== true && sameHref(rootFirst.href, ancestor)
           ? rootFirst
           : createEntry(ancestor, {}, "committed"),
       );
-    /** Puts the target in place of a first screen with the same href, keeping its native key. */
-    const asFirst = (first: OutletEntry) => ({ ...first, state: target.state, modal: undefined });
-    const host = () => (rootFirst?.host === true ? rootFirst : createHost());
-    if (resolved.modal === true) target.modal = true;
-    if (rootId === undefined) {
+    /** Puts the target in place of an equivalent first screen, keeping its native key. */
+    const asFirst = (first: OutletEntry) => ({ ...first, href, state: target.state, modal: undefined });
+    const seedTab = () => {
       focused = resolved.outlet;
-      const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) {
-        tab[0] = asFirst(tab[0]!);
+      const tab = outlets[focused]!;
+      const first = tab[0]!;
+      if (showsFirst(focused, first.href, href)) {
+        tab[0] = asFirst(first);
         return { target: tab[0] };
       }
-      tab.push(...(resolved.modal === true ? beneath() : []), target);
+      if (resolved.modal === true) tab.push(...beneath());
+      tab.push(target);
       return { target };
-    }
+    };
+    const host = () => (rootFirst?.host === true ? rootFirst : createHost());
+    if (resolved.modal === true) target.modal = true;
+    if (rootId === undefined) return seedTab();
     if (resolved.modal === true) {
       if (resolved.tab !== undefined) {
         focused = resolved.tab;
@@ -213,16 +247,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     }
     if (tabIds.has(resolved.outlet)) {
       outlets[rootId] = [host()];
-      focused = resolved.outlet;
-      const tab = outlets[resolved.outlet]!;
-      if (tab[0]!.href === href) {
-        tab[0] = asFirst(tab[0]!);
-        return { target: tab[0] };
-      }
-      tab.push(target);
-      return { target };
+      return seedTab();
     }
-    if (rootFirst !== undefined && rootFirst.href === href && rootFirst.host !== true) {
+    if (rootFirst !== undefined && rootFirst.host !== true && sameHref(rootFirst.href, href)) {
       outlets[rootId] = [asFirst(rootFirst)];
       return { target: outlets[rootId][0]! };
     }
@@ -287,7 +314,7 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const resolved = options.resolve(href);
     const { ancestors } = resolved;
     for (const { id, root } of resolved.tabRoots ?? []) {
-      if (outlets[id]![0]!.href !== root) outlets[id] = [createEntry(root, {}, "committed")];
+      if (!showsFirst(id, root, outlets[id]![0]!.href)) outlets[id] = [createEntry(root, {}, "committed")];
     }
     // A redirect presented as a modal goes on the root stack over everything.
     const modal = presentModal || resolved.modal === true;
@@ -313,23 +340,24 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     if (outlet !== rootId) focused = outlet;
     const stack = stackOf(outlet);
     dropPending(stack);
-    const existing = stack.findIndex((entry) => entry.href === href);
+    const existing = stack.findIndex((entry, index) =>
+      index === 0 ? showsFirst(outlet, entry.href, href) : sameHref(entry.href, href),
+    );
     if (existing !== -1) {
       stack.splice(existing + 1);
       const entry = stack[existing]!;
-      stack[existing] = { ...entry, state: { ...entry.state, ...state } as ParsedHistoryState };
+      stack[existing] = { ...entry, href, state: { ...entry.state, ...state } as ParsedHistoryState };
       return;
     }
     if (crossOutlet) {
       let keep = 0;
       for (const [index, entry] of stack.entries()) {
-        if (index === 0 || ancestors.includes(entry.href)) keep = index + 1;
+        if (index === 0 || ancestors.some((ancestor) => sameHref(entry.href, ancestor))) keep = index + 1;
         else break;
       }
       stack.splice(keep);
-      const present = new Set(stack.map((entry) => entry.href));
       for (const ancestor of ancestors) {
-        if (!present.has(ancestor)) stack.push(createEntry(ancestor, {}, "committed"));
+        if (!stack.some((entry) => sameHref(entry.href, ancestor))) stack.push(createEntry(ancestor, {}, "committed"));
       }
     }
     const entry = createEntry(href, state, "pending");
@@ -373,8 +401,10 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       if (rootId !== undefined) outlets[rootId] = [outlets[rootId]!.find((entry) => entry.host) ?? createHost()];
       focused = outlet;
       const tab = outlets[outlet]!;
-      if (tab[0]!.href === href) tab[0] = { ...tab[0]!, state: { ...tab[0]!.state, ...state } as ParsedHistoryState };
-      else tab.push(createEntry(href, state, "pending"));
+      const first = tab[0]!;
+      if (showsFirst(outlet, first.href, href)) {
+        tab[0] = { ...first, href, state: { ...first.state, ...state } as ParsedHistoryState };
+      } else tab.push(createEntry(href, state, "pending"));
       return;
     }
     const stack = stackOf(outlet);
@@ -443,7 +473,9 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         const stack = stackOf(outletOf(view));
         const current = stack[stack.length - 1]!;
         const replacement = createEntry(href, state, "pending");
-        if (pathOf(current.href) === pathOf(href)) {
+        if (
+          view === undefined ? samePath(pathOf(current.href)!, pathOf(href)!) : pathOf(current.href) === pathOf(href)
+        ) {
           replacement.nativeKey = current.nativeKey;
           replacement.status = current.status;
           replacement.matches = current.matches;
@@ -467,46 +499,119 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
     const { back, go, push, replace } = history;
     let queue: Promise<void> = Promise.resolve();
     let waiting = 0;
+    // A queued request inherits depth only from an active blocker phase in this history.
+    let judgingDepth: number | undefined;
     /**
      * Runs the navigation unless a blocker blocks it. TanStack's history checks blockers only for
      * push and replace in a browser, so the outlet history checks every navigation itself.
+     *
+     * Native tab selections and pops do not wait for blockers, so they can change which screen a
+     * navigation leaves or a back reveals. Earlier answers then no longer apply, and the blockers
+     * registered by that time are asked about the new pair. Someone who switches tabs
+     * and comes back is asked about the first pair once more. A pair that comes back a second time
+     * drops the navigation: a blocker that switches tabs whenever it is asked
+     * would otherwise be asked forever, holding every later navigation. `next` returns undefined
+     * when there is nowhere to go, which also drops the navigation.
      */
     const guarded = (
       type: "PUSH" | "REPLACE" | "BACK" | "GO",
-      next: () => { href: string; state: HistoryState },
+      next: () => { href: string; state: HistoryState } | undefined,
       navigateOptions: { ignoreBlocker?: boolean } | undefined,
       run: () => void,
     ) => {
-      const active = navigateOptions?.ignoreBlocker === true ? [] : [...blockers];
+      const checkBlockers = navigateOptions?.ignoreBlocker !== true;
       // Navigations run in the order they were made: one that a blocker holds keeps the ones
       // after it waiting, so a rapid push, back or replace never lands before an earlier one.
-      if (active.length === 0 && waiting === 0) return run();
+      if ((!checkBlockers || blockers.length === 0) && waiting === 0) return run();
+      const depth = judgingDepth === undefined ? 0 : judgingDepth + 1;
+      if (depth > MAX_BLOCKER_NAVIGATION_DEPTH) {
+        if (typeof __DEV__ !== "undefined" && __DEV__) {
+          console.warn("flyck: a blocker keeps navigating. The latest navigation was dropped.");
+        }
+        return;
+      }
+      const pops = type === "BACK" || type === "GO";
+      // An entry keeps its state object until a navigation changes it. A push or replace has a
+      // fixed destination, so only the leaving entry can change.
+      const endpoints = () =>
+        checkBlockers ? { from: below(0).state, to: pops ? next()?.state : undefined } : undefined;
       waiting++;
       queue = queue.then(async () => {
         try {
-          if (active.length > 0) {
-            const target = next();
-            for (const blocker of active) {
-              const blocked = await blocker.blockerFn({
-                currentLocation: history.location,
-                nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
-                action: type,
-              });
-              if (blocked) return;
+          let judged = endpoints();
+          const asked: ReturnType<typeof endpoints>[] = [];
+          const askedThisRound = new Set<NavigationBlocker>();
+          const known = new Set(blockers);
+          let newBlockerRounds = 0;
+          while (checkBlockers) {
+            const current = endpoints();
+            if (current?.from !== judged?.from || current?.to !== judged?.to) {
+              if (asked.filter((pair) => pair?.from === current?.from && pair?.to === current?.to).length > 1) return;
+              judged = current;
+              askedThisRound.clear();
             }
+            const target = next();
+            if (target === undefined) return;
+            let blocker = blockers.find((candidate) => known.has(candidate) && !askedThisRound.has(candidate));
+            if (blocker === undefined) {
+              const fresh = blockers.filter((candidate) => !known.has(candidate));
+              if (fresh.length === 0) break;
+              if (newBlockerRounds >= MAX_NEW_BLOCKER_ROUNDS) {
+                if (typeof __DEV__ !== "undefined" && __DEV__) {
+                  console.warn("flyck: blockers keep being registered during navigation. The navigation was dropped.");
+                }
+                return;
+              }
+              newBlockerRounds++;
+              for (const candidate of fresh) known.add(candidate);
+              blocker = fresh[0]!;
+            }
+            if (askedThisRound.size === 0) asked.push(judged);
+            askedThisRound.add(blocker);
+            judgingDepth = depth;
+            const blocked = await blocker.blockerFn({
+              currentLocation: history.location,
+              nextLocation: parseHref(target.href, target.state as ParsedHistoryState),
+              action: type,
+            });
+            if (blocked) return;
           }
+          // Subscribers notified by the applied navigation can start a fresh navigation.
+          judgingDepth = undefined;
           run();
         } catch (error) {
+          judgingDepth = undefined;
           console.error("flyck: a navigation blocker failed.", error);
         } finally {
+          judgingDepth = undefined;
           waiting--;
         }
       });
     };
     /** The entry `count` screens below the top, which a back of that many shows. */
     const below = (count: number) => {
-      const stack = stackOf(outletOf(view));
-      const entry = stack[Math.max(0, stack.length - 1 - count)]!;
+      const rootStack = view === undefined && rootId !== undefined ? outlets[rootId]! : undefined;
+      let rootIndex = rootStack === undefined ? 0 : rootStack.length - 1;
+      let stack = stackOf(outletOf(view));
+      let index = stack.length - 1;
+      // Walks down as `pop` does: back at a tab's root goes on down the root stack, and landing on
+      // the tabs screen shows the focused tab's top screen.
+      for (let left = count; left > 0; left--) {
+        if (index > 0) index--;
+        else if (rootStack !== undefined && stack !== rootStack && rootIndex > 0) {
+          stack = rootStack;
+          // The screen beneath the tabs screen, which a back at a tab's root takes off.
+          index = rootIndex - 1;
+        } else break;
+        if (stack === rootStack) {
+          rootIndex = index;
+          if (stack[index]!.host === true) {
+            stack = outlets[focused]!;
+            index = stack.length - 1;
+          }
+        }
+      }
+      const entry = stack[index]!;
       return { href: entry.href, state: entry.state };
     };
     history.canGoBack = canGoBack;
@@ -515,20 +620,22 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       if (waiting > 0 || canGoBack())
         guarded(
           "BACK",
-          () => below(1),
+          () => (canGoBack() ? below(1) : undefined),
           navigateOptions,
           () => {
             if (canGoBack()) back({ ...navigateOptions, ignoreBlocker: true });
           },
         );
     };
-    history.go = (delta, navigateOptions) => {
+    history.go = (delta, navigateOptions?: OutletGoOptions) => {
+      const leaving = navigateOptions?.leaving;
       if (delta < 0 && waiting === 0 && !canGoBack()) return;
       guarded(
         "GO",
-        () => below(-delta),
+        () => (delta >= 0 || canGoBack() ? below(-delta) : undefined),
         navigateOptions,
         () => {
+          if (leaving !== undefined && stackOf(outletOf(view)).at(-1)!.nativeKey !== leaving) return;
           if (delta >= 0 || canGoBack()) go(delta, { ...navigateOptions, ignoreBlocker: true });
         },
       );
@@ -538,14 +645,14 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
         "PUSH",
         () => ({ href, state: state ?? {} }),
         navigateOptions,
-        () => push(href, state, navigateOptions),
+        () => push(href, state, { ...navigateOptions, ignoreBlocker: true }),
       );
     history.replace = (href, state, navigateOptions) =>
       guarded(
         "REPLACE",
         () => ({ href, state: state ?? {} }),
         navigateOptions,
-        () => replace(href, state, navigateOptions),
+        () => replace(href, state, { ...navigateOptions, ignoreBlocker: true }),
       );
     return history;
   }
@@ -586,8 +693,8 @@ export function createOutletTree(options: OutletTreeOptions): OutletTree {
       const stack = stackOf(pending.outlet);
       const index = stack.findIndex((entry) => entry.state.__TSR_key === historyKey);
       if (index === -1) return;
-      const present = new Set(stack.slice(0, index).map((entry) => entry.href));
-      const missing = pending.ancestors.filter((ancestor) => !present.has(ancestor));
+      const present = stack.slice(0, index);
+      const missing = pending.ancestors.filter((ancestor) => !present.some((entry) => sameHref(entry.href, ancestor)));
       if (missing.length === 0) return;
       // In route order, after the screens already beneath that come before them.
       stack.splice(index, 0, ...missing.map((ancestor) => createEntry(ancestor, {}, "committed")));

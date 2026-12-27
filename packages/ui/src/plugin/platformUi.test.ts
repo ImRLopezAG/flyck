@@ -98,3 +98,96 @@ describe("platform-only imports", () => {
     expect(await bundle("androidSet.tsx", "android")).toContain("@flyck/ui/android");
   });
 });
+
+test("local component bindings retain their platform props while imports are stripped", async () => {
+  const source = `
+    import { Button } from "@flyck/ui";
+    export const imported = <Button android={{ marker: "strip-import" }} />;
+    export function parameter(Button) { return <Button android={{ marker: "keep-parameter" }} />; }
+    export function block() { const Button = appButton; return <Button android={{ marker: "keep-block" }} />; }
+    export function caught() { try { appCall(); } catch (Button) { return <Button android={{ marker: "keep-catch" }} />; } }
+  `;
+  const build = await rolldown({
+    input: "virtual.tsx",
+    plugins: [{ name: "source", resolveId: () => "virtual.tsx", load: () => source }, stripPlatformProps("ios")],
+    external: [/^@flyck\/ui/, /^react/],
+    platform: "neutral",
+  });
+  const { output } = await build.generate({ format: "esm" });
+  const code = output[0].code;
+  expect(code).not.toContain("strip-import");
+  expect(code).toContain("keep-parameter");
+  expect(code).toContain("keep-block");
+  expect(code).toContain("keep-catch");
+});
+
+test.each([
+  [
+    "named class expression",
+    'export const App = class Button { static view() { return <Button android={{ marker: "keep-local" }} />; } };',
+  ],
+  [
+    "value namespace",
+    'export namespace App { namespace Button { export function Item() {} } export const view = <Button.Item android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "enum",
+    'export function App() { enum Button { Item = 1 } return <Button.Item android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "namespace block",
+    'export namespace App { const Button = appButton; export const view = <Button android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "namespace var",
+    'export namespace App { var Button = appButton; export const view = <Button android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "dotted namespace",
+    'export namespace App.Nested { const Button = appButton; export const view = <Button android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "dotted namespace declaration",
+    'export namespace App { namespace Button.Nested { export function Item() {} } export const view = <Button.Nested.Item android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "reference inside a dotted namespace",
+    'export namespace App.Button { export function Item() {} export const view = <Button.Item android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "ordinary block",
+    'export function App() { let Button = appButton; return <Button android={{ marker: "keep-local" }} />; }',
+  ],
+  [
+    "type alias",
+    'export function App() { type Button = string; return <Button android={{ marker: "strip-type-scope" }} />; } export const local = <AppButton android={{ marker: "keep-local" }} />;',
+  ],
+  [
+    "type-only namespace",
+    'export namespace App { namespace Button { export type Options = string; } export const view = <Button android={{ marker: "strip-type-scope" }} />; } export const local = <AppButton android={{ marker: "keep-local" }} />;',
+  ],
+])("strips only the imported component around a %s", async (_binding, body) => {
+  const source = `
+    import { Button } from "@flyck/ui";
+    import * as UI from "@flyck/ui/ios";
+    import { AppButton } from "app";
+    export const imported = <Button android={{ marker: "strip-import" }} ios={{ marker: "keep-ios" }} />;
+    export const member = <UI.Button android={{ marker: "strip-member" }} />;
+    ${body}
+  `;
+  const build = await rolldown({
+    input: "virtual.tsx",
+    plugins: [{ name: "source", resolveId: () => "virtual.tsx", load: () => source }, stripPlatformProps("ios")],
+    external: [/^@flyck\/ui/, /^react/, "app"],
+    platform: "neutral",
+  });
+  try {
+    const { output } = await build.generate({ format: "esm" });
+    const code = output[0].code;
+    expect(code).toContain("keep-local");
+    expect(code).toContain("keep-ios");
+    expect(code).not.toMatch(/strip-(import|member|type-scope)/);
+  } finally {
+    await build.close();
+  }
+});

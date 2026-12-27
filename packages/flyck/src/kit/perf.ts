@@ -1211,28 +1211,29 @@ export function profileFetch<F extends Fetch>(fetchImpl: F): F {
   };
   return profiled as F;
 }
-let fetchInstall: { target: { fetch?: Fetch }; original: Fetch; wrapped: Fetch; users: number } | undefined;
+const fetchInstalls = new WeakMap<{ fetch?: Fetch }, { original: Fetch; wrapped: Fetch; users: number }>();
 /**
  * Profiles the global `fetch` while at least one caller holds the returned release. Releasing the
  * last restores the original, unless something replaced the wrapper since, which is left alone.
  */
 export function installFetchProfiler(target: { fetch?: Fetch } = globalThis as { fetch?: Fetch }): () => void {
   if (!isDevelopment() || typeof target.fetch !== "function") return () => {};
-  if (fetchInstall === undefined || fetchInstall.target !== target) {
+  let install = fetchInstalls.get(target);
+  if (install === undefined) {
     const original = target.fetch;
     const wrapped = profileFetch(original);
     target.fetch = wrapped;
-    fetchInstall = { target, original, wrapped, users: 0 };
+    install = { original, wrapped, users: 0 };
+    fetchInstalls.set(target, install);
   }
-  const install = fetchInstall;
   install.users++;
   let released = false;
   return () => {
     if (released) return;
     released = true;
     if (--install.users > 0) return;
-    if (install.target.fetch === install.wrapped) install.target.fetch = install.original;
-    if (fetchInstall === install) fetchInstall = undefined;
+    if (target.fetch === install.wrapped) target.fetch = install.original;
+    fetchInstalls.delete(target);
   };
 }
 // network — end

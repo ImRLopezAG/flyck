@@ -105,6 +105,116 @@ describe("createRouter", () => {
     expect(router.state.location.pathname).toBe("/notes/5");
   });
 
+  it("a blocker that keeps the user inside the feed tab blocks a back that would leave the tabs", async () => {
+    const root = createRootRoute();
+    const home = createRoute({ getParentRoute: () => root, path: "/" });
+    const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+    const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+    const notes = createRoute({ getParentRoute: () => tabs, path: "notes" });
+    const router = createRouter({ routeTree: root.addChildren([home, (tabs as any).addChildren([feed, notes])]) });
+    await settle();
+    await router.navigate({ to: "/feed" } as never);
+    await settle();
+    const stop = router.history.block({
+      blockerFn: ({ nextLocation }) => !nextLocation.pathname.startsWith("/feed"),
+      enableBeforeUnload: false,
+    });
+    router.history.back();
+    await settle();
+    stop();
+    expect(router.state.location.pathname).toBe("/feed");
+  });
+
+  describe("letter case", () => {
+    /**
+     * `/` on the root stack and two tabs, each with a `compose` modal. The `feed` tab matches its
+     * own segment case-sensitively; the notes `compose` modal matches its own segment that way.
+     */
+    function caseTree() {
+      const root = createRootRoute();
+      const home = createRoute({ getParentRoute: () => root, path: "/" });
+      const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+      const feed = createRoute({ getParentRoute: () => tabs, path: "feed", caseSensitive: true } as never);
+      const post = createRoute({ getParentRoute: () => feed, path: "$id" } as never);
+      const feedCompose = createRoute({ getParentRoute: () => feed, path: "compose", presentation: "modal" } as never);
+      const notes = createRoute({ getParentRoute: () => tabs, path: "notes" } as never);
+      const notesCompose = createRoute({
+        getParentRoute: () => notes,
+        path: "compose",
+        presentation: "modal",
+        caseSensitive: true,
+      } as never);
+      return root.addChildren([
+        home,
+        (tabs as any).addChildren([
+          (feed as any).addChildren([post, feedCompose]),
+          (notes as any).addChildren([notesCompose]),
+        ]),
+      ]);
+    }
+
+    const top = (router: AnyRouter) => {
+      const main = (router as any).outlets.snapshot().outlets.main as { href: string; modal?: boolean }[];
+      return { href: main.at(-1)!.href, modal: main.at(-1)!.modal === true };
+    };
+
+    it("a route's caseSensitive applies to the segments it adds, as the router matches them", async () => {
+      const router = createRouter({ routeTree: caseTree() });
+      await settle();
+      // The parent matches exactly and the child ignores case: the modal shows.
+      await router.navigate({ href: "/feed/COMPOSE" } as never);
+      expect(router.state.matches.at(-1)!.routeId).toBe("/_tabs/feed/compose");
+      expect(top(router)).toEqual({ href: "/feed/COMPOSE", modal: true });
+      // The parent ignores case and the child matches exactly: the modal shows.
+      await router.navigate({ href: "/NOTES/compose" } as never);
+      expect(router.state.matches.at(-1)!.routeId).toBe("/_tabs/notes/compose");
+      expect(top(router)).toEqual({ href: "/NOTES/compose", modal: true });
+      // The case-sensitive parent doesn't match, so neither does its modal child.
+      await router.navigate({ href: "/FEED/compose" } as never);
+      expect(router.state.matches.at(-1)!.routeId).not.toBe("/_tabs/feed/compose");
+      expect(top(router)).toEqual({ href: "/FEED/compose", modal: false });
+    });
+
+    it("a router-level caseSensitive keeps an href in other letter case out of the tab", async () => {
+      const root = createRootRoute();
+      const home = createRoute({ getParentRoute: () => root, path: "/" });
+      const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+      const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+      const post = createRoute({ getParentRoute: () => feed, path: "$id" });
+      const tree = root.addChildren([home, (tabs as any).addChildren([(feed as any).addChildren([post])])]);
+      const insensitive = createRouter({ routeTree: tree });
+      await settle();
+      await insensitive.navigate({ href: "/FEED/2" } as never);
+      expect((insensitive as any).outlets.snapshot().outlets["/_tabs/feed"].map((entry: any) => entry.href)).toEqual([
+        "/feed",
+        "/FEED/2",
+      ]);
+      const sensitive = createRouter({ routeTree: tree, caseSensitive: true } as never);
+      await settle();
+      await sensitive.navigate({ href: "/FEED/2" } as never);
+      expect(top(sensitive)).toEqual({ href: "/FEED/2", modal: false });
+    });
+
+    it.each([false, true])("cold-starts at /FEED inside a stack with caseSensitive=%s", async (caseSensitive) => {
+      const root = createRootRoute();
+      const home = createRoute({ getParentRoute: () => root, path: "/" });
+      const tabs = createRoute({ getParentRoute: () => root, id: "_tabs", navigator: "tabs" } as never);
+      const feed = createRoute({ getParentRoute: () => tabs, path: "feed" });
+      const routeTree = root.addChildren([home, (tabs as any).addChildren([feed])]);
+      const router = createRouter({ routeTree, caseSensitive, linking: { getInitialUrl: () => "/FEED" } });
+      await router.launched;
+      await settle();
+
+      const { outlets } = router.outlets.snapshot();
+      expect(outlets["/_tabs/feed"]!.map((entry) => entry.href)).toEqual([caseSensitive ? "/feed" : "/FEED"]);
+      expect(outlets.main!.map((entry) => (entry.host ? "<tabs>" : entry.href))).toEqual(
+        caseSensitive ? ["/", "/FEED"] : ["<tabs>"],
+      );
+      expect(router.history.location.href).toBe("/FEED");
+      expect(router.history.canGoBack()).toBe(caseSensitive);
+    });
+  });
+
   it("useRouter outside the app root explains where it belongs", () => {
     function Probe() {
       useRouter();

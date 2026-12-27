@@ -210,9 +210,10 @@ export function createFrameScheduler(options: FrameSchedulerOptions = {}): Frame
   /** The label's measured cost once it has run, else the task's own estimate. */
   const estimate = (task: Task) => costs.get(task.label) ?? task.estimate;
 
-  function take(queue: Task[]) {
+  function take(queue: Task[], time: number) {
     while (queue.length > 0 && queue[0]!.cancelled) queue.shift();
-    return queue[0];
+    const overdue = queue.findIndex((task) => !task.cancelled && time >= task.due);
+    return queue[overdue === -1 ? 0 : overdue];
   }
 
   function slice() {
@@ -225,8 +226,8 @@ export function createFrameScheduler(options: FrameSchedulerOptions = {}): Frame
     let count = 0;
     for (;;) {
       const time = now();
-      const nextVisible = take(visible);
-      const nextBackground = take(background);
+      const nextVisible = take(visible, time);
+      const nextBackground = take(background, time);
       const visibleOverdue = nextVisible !== undefined && time >= nextVisible.due;
       const backgroundOverdue = nextBackground !== undefined && time >= nextBackground.due;
       let queue: Task[] | undefined;
@@ -250,7 +251,7 @@ export function createFrameScheduler(options: FrameSchedulerOptions = {}): Frame
         task = nextBackground;
       }
       if (task === undefined || queue === undefined) break;
-      queue.shift();
+      queue.splice(queue.indexOf(task), 1);
       const began = now();
       try {
         task.run();

@@ -288,3 +288,13 @@ describe("shared instance", () => {
     expect(getFrameScheduler()).toBe(replacement);
   });
 });
+
+it("runs an overdue background task behind a task still within its delay", () => {
+  const { scheduler, frame } = harness();
+  const log: string[] = [];
+  scheduler.reportPressure("test", 2, { recoverAfterMs: 0 });
+  scheduler.schedule(() => log.push("A"), { priority: "background", maxDelayMs: 2000 });
+  scheduler.schedule(() => log.push("B"), { priority: "background", maxDelayMs: 0 });
+  frame();
+  expect(log).toEqual(["B"]);
+});

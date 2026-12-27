@@ -164,6 +164,8 @@ export function takeIncomingShare(): IncomingShare | undefined {
   return nativeShare()?.takeIncoming();
 }
 
+const incomingListeners = new Set<(share: IncomingShare) => void>();
+
 /**
  * Calls `listener` each time another app shares to this one while it runs, after its files are
  * copied. A share that opened the app arrives before JavaScript listens: read it with
@@ -172,10 +174,23 @@ export function takeIncomingShare(): IncomingShare | undefined {
 export function onIncomingShare(listener: (share: IncomingShare) => void): () => void {
   const native = nativeShare();
   if (native === undefined) return () => {};
-  native.setIncomingListener((share) => {
-    // Taken here, so a later `takeIncomingShare()` does not return it again.
-    native.takeIncoming();
-    listener(share);
-  });
-  return () => native.setIncomingListener(undefined);
+  const own = (share: IncomingShare) => listener(share);
+  incomingListeners.add(own);
+  if (incomingListeners.size === 1) {
+    native.setIncomingListener((share) => {
+      // Taken here, so a later `takeIncomingShare()` does not return it again.
+      native.takeIncoming();
+      for (const receive of Array.from(incomingListeners)) {
+        try {
+          receive(share);
+        } catch (error) {
+          console.error("flyck: incoming share listener failed.", error);
+        }
+      }
+    });
+  }
+  return () => {
+    if (!incomingListeners.delete(own)) return;
+    if (incomingListeners.size === 0) native.setIncomingListener(undefined);
+  };
 }

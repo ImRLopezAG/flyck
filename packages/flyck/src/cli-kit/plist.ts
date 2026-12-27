@@ -83,7 +83,8 @@ export function parsePlist(xml: string): PlistValue {
       }
     }
     if (tag === "dict") {
-      const dict: Record<string, PlistValue> = {};
+      // Keys come from the file, so a key such as `__proto__` must land as an ordinary entry.
+      const dict: Record<string, PlistValue> = Object.create(null);
       for (;;) {
         skipText();
         const key = next();

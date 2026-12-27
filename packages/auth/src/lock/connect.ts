@@ -14,6 +14,12 @@ interface LockRouter {
   navigate(options: object): Promise<void>;
 }
 
+/** Whether `pathname` is the lock route. The router may add or drop a trailing slash of either. */
+const showsLock = (pathname: string, lockRoute: string) => {
+  const trim = (path: string) => path.replace(/\/+$/, "");
+  return trim(pathname) === trim(lockRoute);
+};
+
 const hostOf = (auth: AnyAuth | undefined) => auth?.lock as LockHost | undefined;
 
 /**
@@ -31,11 +37,11 @@ export function connectBiometricLock(router: LockRouter, auth: AnyAuth): () => v
     const lockRoute = lock.options.lockRoute;
     if (lockRoute === undefined) return;
     const location = router.state.location;
-    if (status === "locked" && location.pathname !== lockRoute) {
+    if (status === "locked" && !showsLock(location.pathname, lockRoute)) {
       void router
         .navigate({ to: lockRoute, search: { redirect: location.href }, replace: true })
         .then(() => lock.presented());
-    } else if (status === "unlocked" && location.pathname === lockRoute) {
+    } else if (status === "unlocked" && showsLock(location.pathname, lockRoute)) {
       void router.navigate({ href: safeRedirect(router, location.search.redirect), replace: true });
     }
   });
@@ -55,7 +61,7 @@ export async function lockGate(auth: AnyAuth, location: ParsedLocation): Promise
   if (lock === undefined || lock.status() === "unlocked") return;
   const lockRoute = lock.options.lockRoute;
   if (lockRoute === undefined) return lock.whenUnlocked();
-  if (location.pathname === lockRoute) return;
+  if (showsLock(location.pathname, lockRoute)) return;
   throw redirect({ to: lockRoute, search: { redirect: location.href }, replace: true } as never);
 }
 

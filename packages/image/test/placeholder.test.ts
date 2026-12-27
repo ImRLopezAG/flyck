@@ -62,3 +62,21 @@ describe("placeholders", () => {
     expect(call.buffer.byteLength).toBe(32 * 32 * 4);
   });
 });
+
+it.each(["", "AA==", "AAAA"])("rejects malformed thumbhash %j synchronously", (thumbhash) => {
+  const before = stubFactory.rawCalls.length;
+  expect(() => decodePlaceholder({ thumbhash })).toThrow(TypeError);
+  expect(() => placeholderImage({ thumbhash })).toThrow(TypeError);
+  expect(stubFactory.rawCalls).toHaveLength(before);
+});
+
+it.each([
+  [4, 4],
+  [2, 4],
+  [4, 2],
+])("accepts valid thumbhash dimensions %j", (width, height) => {
+  const hash = rgbaToThumbHash(width, height, new Uint8Array(width * height * 4).fill(255));
+  const pixels = decodePlaceholder({ thumbhash: toBase64(hash) });
+  expect(Math.sign(pixels.width - pixels.height)).toBe(Math.sign(width - height));
+  expect(pixels.rgba.length).toBe(pixels.width * pixels.height * 4);
+});
