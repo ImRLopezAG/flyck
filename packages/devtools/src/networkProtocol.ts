@@ -114,15 +114,16 @@ const queryKeys = (query: string | undefined) =>
 
 /**
  * Why a URL may not be mocked or replayed, or undefined when it may: only http(s), no user info in
- * the authority, and no query parameter whose name suggests a credential.
+ * the authority, no private path or nested URL, and no query parameter whose name suggests a credential.
  */
 export function urlRisk(url: string): "unsupportedUrl" | "sensitive" | undefined {
   const parts = splitUrl(url);
   if (parts === undefined || (parts.scheme !== "http" && parts.scheme !== "https") || parts.authority === "")
     return "unsupportedUrl";
-  if (parts.authority.includes("@") || privatePath(parts.path) || nestedStart(parts.path) !== -1) return "sensitive";
+  if (parts.authority.includes("@") || privatePath(parts.path) || previouslyWithheldStart(parts.path) !== -1)
+    return "sensitive";
   if (queryKeys(parts.query).some(isSensitiveKey)) return "sensitive";
-  return undefined;
+  return nestedStart(parts.path) === -1 ? undefined : "sensitive";
 }
 
 /** The key mocks match on: the URL without its fragment, with scheme and host lowercased. */
@@ -167,17 +168,40 @@ const decodeSegment = (segment: string) => {
  * in `/v1:batchGet`.
  */
 const PRIVATE_SCHEME = /(?:^|\/)[\s\p{Cc}]*(?:mailto|tel|sms|data|javascript):/iu;
+// Any scheme of two or more characters before `//`. A single slash completes only the schemes
+// whose URLs parsers repair that way; `root:/Reports` and `v1:/items` are ordinary paths.
+// Single-letter prefixes need a host or user info to distinguish them from drive letters.
+const NESTED_SCHEME = /(?:^|[^a-z0-9+.-])(?:[a-z][a-z0-9+.-]+:\/\/|(?:https?|wss?|ftp|file):\/)/i;
+const NESTED_HOST =
+  /^(?:(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}|localhost|\[[\da-f.]*:[\da-f.]*:[\da-f:.]*\])\.?(?::\d+)?$/i;
+const IPV4_HOST = /^(?:(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)\.?(?::\d+)?$/;
+const UTF8_ESCAPE =
+  /%(?:c[2-9a-f]|d[\da-f])%[89ab][\da-f]|%e[\da-f](?:%[89ab][\da-f]){2}|%f[0-4](?:%[89ab][\da-f]){3}/gi;
 
-/**
- * The first path segment of a nested URL, query or fragment that must stay hidden like the outer
- * URL's credentials and query values, or -1. Nested means encoded into a segment, such as a proxy's
- * `/proxy/https%3A%2F%2Fu%3Apw%40origin.dev%2Fa.png`, or written across segments with user info
- * after its `scheme://`, or a contact, data or script URI such as `/open/tel:+15551234567`. `@` and
- * `=` alone are ordinary, as in `/users/@me`. A nested URL written without encoding, user info or a
- * query stays visible on purpose, as in `/web/2020/https://example.com/a`.
- */
-function nestedStart(path: string): number {
-  // URL parsers read a backslash as a slash, so a nested URL can be written with either.
+/** Finds a protocol-relative host or an authority with user info, even after a drive letter. */
+function nestedAuthorityStart(segments: string[]): number {
+  const path = segments.join("/");
+  for (const match of path.matchAll(/(^|[^a-z0-9+.-])[a-z]:(\/+)(?=([^/?#]+))|(^|[^/])\/{2,}(?=([^/?#]+))/gi)) {
+    const [, beforeScheme, driveSlashes, afterScheme, beforeSlashes, afterSlashes] = match;
+    const authority = (afterScheme ?? afterSlashes)!;
+    if (
+      authority.indexOf("@", 1) === -1 &&
+      (driveSlashes === "/" || (!NESTED_HOST.test(authority) && !IPV4_HOST.test(authority)))
+    )
+      continue;
+    // If two slashes mark the URL, preserve the separator immediately before it.
+    const offset = match.index + (beforeScheme !== undefined ? beforeScheme.length : beforeSlashes!.length + 1);
+    let end = 0;
+    return segments.findIndex((segment) => {
+      end += segment.length + 1;
+      return end > offset;
+    });
+  }
+  return -1;
+}
+
+/** Preserve the redaction boundary of already withheld paths. */
+function previouslyWithheldStart(path: string): number {
   const segments = path.split("/").map((segment) => decodeSegment(segment).replaceAll("\\", "/"));
   let ahead = "";
   const nested = segments.findIndex((segment) => {
@@ -186,9 +210,7 @@ function nestedStart(path: string): number {
     ahead += `${segment}/`;
     return (
       /\/\/|[?#]|:\/[^]*@/.test(segment) ||
-      // URL parsers drop tabs and newlines anywhere, even inside the scheme.
       PRIVATE_SCHEME.test(segment.replace(/[\t\n\r]/g, "")) ||
-      // Proxies collapse `//`, so one slash after the scheme counts. Without a scheme, only a password tells.
       (/:\/+$/.test(lead) && authority.includes("@")) ||
       (lead.endsWith("//") && /:[^]*@/.test(authority))
     );
@@ -197,6 +219,32 @@ function nestedStart(path: string): number {
   // The scheme may sit in an earlier segment than the part that gave the URL away.
   const scheme = segments.findIndex((segment) => /:(?:\/|$)/.test(segment));
   return scheme === -1 ? nested : Math.min(scheme, nested);
+}
+
+/** The first original path segment to hide, or -1 when the path can be shown. */
+function nestedStart(path: string): number {
+  const slashes = path.split("/").map((segment) => decodeSegment(segment).replaceAll("\\", "/"));
+  const normalized = slashes.map((segment) =>
+    segment
+      .replace(UTF8_ESCAPE, (escape) => {
+        try {
+          return decodeURIComponent(escape);
+        } catch {
+          return escape;
+        }
+      })
+      .replace(/[\p{Cc}\s]/gu, ""),
+  );
+  const scheme = normalized.findIndex((segment, index) => {
+    // The next original path separator can complete a scheme written in its own segment.
+    // An empty segment after it is the second slash of `scheme://`.
+    const withSeparator =
+      index < normalized.length - 1 ? `${segment}/${normalized[index + 1] === "" ? "/" : ""}` : segment;
+    return NESTED_SCHEME.test(withSeparator) || PRIVATE_SCHEME.test(segment);
+  });
+  const authority = nestedAuthorityStart(normalized);
+  // A later legacy finding, such as an encoded query, can follow a plain nested URL.
+  return scheme === -1 ? authority : authority === -1 ? scheme : Math.min(scheme, authority);
 }
 
 const IDENTIFIER =
@@ -209,13 +257,16 @@ export function displayUrl(url: string): string {
   const host = parts.authority.includes("@")
     ? parts.authority.slice(parts.authority.lastIndexOf("@") + 1)
     : parts.authority;
+  const hidePath = privatePath(parts.path);
   const segments = parts.path.split("/");
-  const nested = nestedStart(parts.path);
+  const legacy = previouslyWithheldStart(parts.path);
+  const additional = hidePath ? -1 : nestedStart(parts.path);
+  const nested = legacy === -1 ? additional : additional === -1 ? legacy : Math.min(legacy, additional);
   const shown = (nested === -1 ? segments : segments.slice(0, nested)).map((segment) =>
     IDENTIFIER.test(decodeSegment(segment)) ? ":id" : segment,
   );
   if (nested !== -1) shown.push(":id");
-  const path = privatePath(parts.path) ? "/:private" : shown.join("/");
+  const path = hidePath ? "/:private" : shown.join("/");
   const keys = queryKeys(parts.query);
   const query =
     keys.length === 0 ? "" : `?${keys.map((key) => `${/^[a-z][a-z0-9_-]{0,23}$/i.test(key) ? key : "…"}=•`).join("&")}`;
