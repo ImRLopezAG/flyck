@@ -99,7 +99,6 @@ export function createAuth<TUser, TSignInOptions = void>(
   const userId = options.userId ?? defaultUserId;
   let state: AuthState<TUser> = LOADING;
   const listeners = new Set<(state: AuthState<TUser>, previous: AuthState<TUser>) => void>();
-  let refreshing: Promise<string | null> | undefined;
 
   const sameUser = (a: TUser, b: TUser) => {
     const id = userId(a);
@@ -111,8 +110,6 @@ export function createAuth<TUser, TSignInOptions = void>(
     // `signIn` sets the session the adapter's `onChange` may already have reported.
     if (session !== null && previous.session === session) return;
     state = session === null ? SIGNED_OUT : { status: "signedIn", user: session.user, session };
-    // A refresh started for the previous session must not be shared with, or end, this one.
-    refreshing = undefined;
     publishAuth(
       state.status === "signedIn"
         ? { status: "signedIn", userId: userId(state.user), expiresAt: state.session.expiresAt }
@@ -191,56 +188,107 @@ export function createAuth<TUser, TSignInOptions = void>(
       },
     );
 
+  // Mutations take their place at call time. A failed early wipe may reject the
+  // caller immediately, but the next mutation still waits for all earlier places.
+  let pendingLogins = 0;
+  let mutations: Promise<void> | undefined = ready;
+  void ready.then(() => {
+    if (mutations === ready) mutations = undefined;
+  });
+  let reading: { promise: Promise<string | null>; cancel: () => void } | undefined;
+  function mutate<T>(start: (previous: Promise<void>) => Promise<T>) {
+    reading?.cancel();
+    reading = undefined;
+    const previous = mutations ?? Promise.resolve();
+    const result = start(previous);
+    const tail = previous
+      .then(() => result)
+      .then(
+        () => {},
+        () => {},
+      );
+    mutations = tail;
+    const done = () => {
+      if (mutations === tail) mutations = undefined;
+    };
+    void result.then(done, () => tail.then(done));
+    return result;
+  }
   const getToken = () => {
-    if (refreshing !== undefined) return refreshing;
-    const session = state.session;
-    // biometric — begin
-    // No token leaves the adapter, and no refresh runs, while the app is locked.
-    const unlocked = lockHost?.status() === "locked" ? lockHost.whenUnlocked() : undefined;
-    const fetched = unlocked === undefined ? adapter.getToken() : unlocked.then(() => adapter.getToken());
-    // biometric — end
-    const refresh: Promise<string | null> = fetched.then(
-      (token) => {
-        if (refreshing === refresh) refreshing = undefined;
-        // A session whose token cannot be refreshed has ended.
-        if (token === null && state.status === "signedIn" && state.session === session) set(null);
-        return token;
-      },
-      (error: unknown) => {
-        if (refreshing === refresh) refreshing = undefined;
-        throw error;
-      },
-    );
-    refreshing = refresh;
-    return refresh;
+    if (reading) return reading.promise;
+    let resolve!: (token: string | null) => void;
+    let reject!: (error: unknown) => void;
+    const promise = new Promise<string | null>((ok, fail) => {
+      resolve = ok;
+      reject = fail;
+    });
+    const request = { promise, cancel: () => resolve(null) };
+    reading = request;
+    const read = async () => {
+      try {
+        if (mutations) await mutations;
+        if (reading !== request) return;
+        // biometric — begin
+        while (lockHost?.status() === "locked") {
+          await lockHost.whenUnlocked();
+          if (reading !== request) return;
+        }
+        // biometric — end
+        const token = await adapter.getToken();
+        if (reading !== request) return;
+        reading = undefined;
+        resolve(token);
+        if (token === null && state.status === "signedIn") set(null);
+      } catch (error) {
+        if (reading === request) reading = undefined;
+        reject(error);
+      }
+    };
+    void read();
+    return promise;
   };
 
   return {
     ready,
     state: () => state,
     context: () => ({ ...state, getToken }),
-    async signIn(signInOptions) {
-      await ready;
-      const session = await adapter.signIn(signInOptions);
-      if (session !== null) set(session);
-      // biometric — begin
-      // The session is signed in either way; a failed protected write leaves the privacy
-      // shield up, and the next `lock.refresh()` retries it.
-      if (session !== null)
-        await lockHost?.signedIn().catch(() => {
-          if (process.env.NODE_ENV !== "production") console.warn("flyck: protecting the session failed.");
-        });
-      // biometric — end
-      return state;
+    signIn: (signInOptions) => {
+      pendingLogins++;
+      return mutate(async (previous) => {
+        try {
+          await previous;
+          const session = await adapter.signIn(signInOptions);
+          if (session !== null) set(session);
+          // biometric — begin
+          if (session !== null)
+            await lockHost?.signedIn().catch(() => {
+              if (process.env.NODE_ENV !== "production") console.warn("flyck: protecting the session failed.");
+            });
+          // biometric — end
+          return state;
+        } finally {
+          pendingLogins--;
+        }
+      });
     },
-    async signOut() {
-      await ready;
-      await adapter.signOut();
-      set(null);
-      // biometric — begin
-      await lockHost?.signedOut();
-      // biometric — end
-    },
+    signOut: () =>
+      mutate(async (previous) => {
+        // biometric — begin
+        if (credentials?.signOutAfter) {
+          const pendingLogin = pendingLogins > 0;
+          if (state.status === "loading" && lockHost?.status() !== "locked") await ready;
+          await credentials.signOutAfter(previous, pendingLogin);
+        } else
+        // biometric — end
+        {
+          await previous;
+          await adapter.signOut();
+        }
+        set(null);
+        // biometric — begin
+        await lockHost?.signedOut();
+        // biometric — end
+      }),
     getToken,
     // biometric — begin
     lock: lockHost,

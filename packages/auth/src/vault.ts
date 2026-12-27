@@ -1,6 +1,6 @@
 import type { BiometricOutcome } from "./specs/AuthNative.nitro";
 import { biometricsBackend } from "./biometrics";
-import { secureStore } from "./native";
+import { secureStore, writeSecureItem } from "./native";
 
 /** How credentials are stored: without biometrics (null) or behind them. */
 export type CredentialProtection = { allowDeviceCredential: boolean } | null;
@@ -31,10 +31,16 @@ export interface AdapterCredentials {
    * so a sign-in can follow. Only a failed sign-out that found the vault locked leaves it locked.
    */
   wipe(): Promise<void>;
+  /** Drop protection only after the last credential was successfully removed. */
+  disableIfEmpty?(): boolean;
+  /** Wipe locked credentials immediately, then finish signing out after earlier mutations. */
+  signOutAfter?(previous: Promise<void>, pendingLogin: boolean): Promise<void>;
 }
 
 /** Decides whether the credentials an unlock read belong to the session the app shows. */
 export interface CredentialOwner {
+  /** Whether a missing protected item leaves a summary without credentials. */
+  missing?(): Promise<boolean>;
   matches(values: ReadonlyMap<string, string>): Promise<boolean>;
   /**
    * Runs after credentials that do not match were deleted and the vault was opened empty, so a
@@ -49,8 +55,10 @@ export interface CredentialOwner {
  * on unlock and held in memory until the app locks again; until then reads and writes wait.
  */
 export interface CredentialVault extends AdapterCredentials {
+  /** Whether reads and writes currently use the protected item. */
+  protected(): boolean;
   get(key: string): Promise<string | undefined>;
-  set(key: string, value: string): Promise<void>;
+  set(key: string, value: string, written?: () => void): Promise<void>;
   /** Deletes one credential. When the delete fails, the credential stays readable, so it can be tried again. */
   delete(key: string): Promise<void>;
   /** With `owner`, credentials that do not match are deleted instead of opened: `invalidated`. */
@@ -70,7 +78,15 @@ export interface CredentialVault extends AdapterCredentials {
  * A vault named `name` for the given `keys`. The protected item is stored under `name`, so no
  * key's unprotected copy is ever read once the vault is behind biometrics.
  */
-export function createCredentialVault(name: string, keys: readonly string[]): CredentialVault {
+export function createCredentialVault(
+  name: string,
+  keys: readonly string[],
+  shared?: {
+    key: string;
+    clearPlain: () => Promise<void>;
+    move: (run: () => Promise<void>) => Promise<void>;
+  },
+): CredentialVault {
   let protection: CredentialProtection = null;
   /** The unlocked credentials, while behind biometrics. */
   let cache: Map<string, string> | undefined;
@@ -138,9 +154,12 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
     return values;
   };
   const deletePlain = async () => {
-    for (const key of keys) await secureStore.delete(key);
+    for (const key of keys) {
+      if (shared?.key === key) await shared.clearPlain();
+      else await secureStore.delete(key);
+    }
   };
-  const persist = (values: ReadonlyMap<string, string>) => {
+  const persist = (values: ReadonlyMap<string, string>, written?: () => void) => {
     const settings = protection;
     const leftovers = dirty;
     // Before the first await: a lock asked for during the write must not find an empty vault.
@@ -151,10 +170,15 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
         if (settings === null) return;
         if (values.size === 0) await secureStore.delete(name);
         else
-          await secureStore.set(name, JSON.stringify(Object.fromEntries(values)), {
-            requireBiometric: true,
-            allowDeviceCredential: settings.allowDeviceCredential,
-          });
+          await writeSecureItem(
+            name,
+            JSON.stringify(Object.fromEntries(values)),
+            {
+              requireBiometric: true,
+              allowDeviceCredential: settings.allowDeviceCredential,
+            },
+            written,
+          );
         if (leftovers) await deletePlain();
         dirty = false;
         empty = values.size === 0;
@@ -191,6 +215,12 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       empty = false;
       if (next === null) releaseWaiting();
     },
+    protected: () => protection !== null,
+    disableIfEmpty() {
+      if (!empty || protection === null || busy > 0) return false;
+      vault.configure(null);
+      return true;
+    },
     locked: isLocked,
     whenUnlocked,
     async get(key) {
@@ -198,11 +228,16 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       // Read after the wait, which also ends when the protection is removed.
       return protection === null ? secureStore.get(key) : cache?.get(key);
     },
-    set(key, value) {
+    set(key, value, written) {
       return whileUnlocked(async () => {
-        if (protection === null) return secureStore.set(key, value);
-        cache!.set(key, value);
-        await persist(cache!);
+        if (protection === null) return writeSecureItem(key, value, undefined, written);
+        const before = cache!;
+        const values = new Map(before);
+        values.set(key, value);
+        await persist(values, () => {
+          if (cache === before) cache = values;
+          written?.();
+        });
       });
     },
     delete(key) {
@@ -326,9 +361,13 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
                       lockWhenIdle = false;
                     });
                     return "invalidated";
-                  case "missing":
+                  case "missing": {
+                    const orphaned = await owner?.missing?.();
+                    if (generation !== started) return stale();
+                    if (orphaned) return "invalidated";
                     missing = true;
                     return "missing";
+                  }
                   default:
                     return read.outcome;
                 }
@@ -342,44 +381,50 @@ export function createCredentialVault(name: string, keys: readonly string[]): Cr
       else cache = undefined;
     },
     async protect(next) {
-      if (next === null) {
-        if (protection === null) return;
-        return whileUnlocked(async () => {
+      const apply = async () => {
+        if (next === null) {
           if (protection === null) return;
-          const values = cache!;
-          await writes;
-          for (const [key, value] of values) await secureStore.set(key, value);
-          await secureStore.delete(name);
-          generation += 1;
-          protection = null;
-          cache = undefined;
-          lockWhenIdle = false;
-          // The app may have locked during the move; nothing is left to unlock.
-          releaseWaiting();
-        });
-      }
-      // The unprotected copies are the ones to move; otherwise the unlocked ones are.
-      const plain = () => protection === null || (cache === undefined && missing);
-      for (;;) {
-        if (!plain()) await whenUnlocked();
-        const done = await serially(async () => {
-          let values: Map<string, string>;
-          if (plain()) values = await readPlain();
-          // Locked again while waiting for the mutex: wait for the next unlock.
-          else if (cache === undefined) return false;
-          else values = cache;
-          generation += 1;
-          protection = next;
-          // An unlock that found nothing protected ends with this first write; any other change
-          // of the setting leaves a deferred lock in place.
-          if (missing) lockWhenIdle = false;
-          open(values);
-          await persist(values);
-          await deletePlain();
-          return true;
-        });
-        if (done) return;
-      }
+          return whileUnlocked(async () => {
+            if (protection === null) return;
+            const values = cache!;
+            await writes;
+            for (const [key, value] of values) await secureStore.set(key, value);
+            await secureStore.delete(name);
+            generation += 1;
+            protection = null;
+            cache = undefined;
+            lockWhenIdle = false;
+            // The app may have locked during the move; nothing is left to unlock.
+            releaseWaiting();
+          });
+        }
+        // The unprotected copies are the ones to move; otherwise the unlocked ones are.
+        const plain = () => protection === null || (cache === undefined && missing);
+        for (;;) {
+          if (!plain()) await whenUnlocked();
+          const done = await serially(async () => {
+            let values: Map<string, string>;
+            if (plain()) values = await readPlain();
+            // Locked again while waiting for the mutex: wait for the next unlock.
+            else if (cache === undefined) return false;
+            else values = cache;
+            generation += 1;
+            protection = next;
+            // An unlock that found nothing protected ends with this first write; any other change
+            // of the setting leaves a deferred lock in place.
+            if (missing) lockWhenIdle = false;
+            open(values);
+            await persist(values);
+            await deletePlain();
+            return true;
+          });
+          if (done) return;
+        }
+      };
+      if (!shared) return apply();
+      if (next === null && protection !== null) return vault.hold(() => shared.move(apply));
+      if (next !== null && (protection === null || missing)) return shared.move(apply);
+      return apply();
     },
   };
   return vault;

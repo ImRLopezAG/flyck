@@ -262,7 +262,10 @@ export function createBiometricLock(options: BiometricLockOptions, dependencies:
       };
     },
     async refresh() {
-      if (!dependencies.hasSession()) return;
+      if (!dependencies.hasSession()) {
+        if (!options.enabled()) credentials?.disableIfEmpty?.();
+        return;
+      }
       if (options.enabled()) {
         // The cover goes up first, so a failed write leaves the app covered.
         setShield(true);

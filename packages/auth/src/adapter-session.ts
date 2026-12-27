@@ -27,7 +27,16 @@ export function sessionAdapter<User, SignIn = void>(options: {
   vault?: CredentialVault;
   login: (input: SignIn) => Promise<StoredSession<User> | null>;
   refresh: (stored: StoredSession<User>) => Promise<StoredSession<User> | null>;
-  logout: (stored: StoredSession<User> | null) => Promise<void>;
+  logout: (stored: StoredSession<User> | null, cookie?: string) => Promise<void>;
+  cookies?: {
+    withLogin: <T>(
+      run: () => Promise<T | null>,
+      save: (data: T) => Promise<void>,
+      discard: (retry: boolean) => Promise<void>,
+    ) => Promise<T | null>;
+    take: () => Promise<string>;
+    wiping: (wipe: () => Promise<void>) => Promise<void>;
+  };
 }): AuthAdapter<User, SignIn> {
   const key = options.storageKey;
   // Behind biometrics, the user and expiry stay readable without a prompt, so the app knows a
@@ -83,13 +92,33 @@ export function sessionAdapter<User, SignIn = void>(options: {
       await secureStore.set(summaryKey, JSON.stringify({ session }));
     } else await secureStore.delete(summaryKey);
   };
-  const save = async (data: StoredSession<User> | null) => {
+  // A partially replaced login is never readable. A later mutation retries
+  // any failed deletion before another login can access the vault.
+  let cleanupPending = false;
+  const discard = async (retry = false) => {
+    cleanupPending = true;
+    for (const listener of listeners) listener(null);
+    try {
+      try {
+        await vault.delete(key);
+      } finally {
+        await deleteSummary();
+      }
+      cleanupPending = retry;
+    } finally {
+      if (cleanupPending) vault.lock();
+    }
+  };
+  const save = async (data: StoredSession<User> | null, onStored?: () => void) => {
     if (data) {
-      await vault.set(key, JSON.stringify(data));
+      await vault.set(key, JSON.stringify(data), onStored);
       await changeSummary(() => writeSummary(data.session));
     } else {
       await vault.delete(key);
+      for (const listener of listeners) listener(null);
       await deleteSummary();
+      cleanupPending = false;
+      return;
     }
     for (const listener of listeners) listener(data?.session ?? null);
   };
@@ -101,7 +130,48 @@ export function sessionAdapter<User, SignIn = void>(options: {
     }
     return stored;
   };
+  const wipe = () => (options.cookies ? options.cookies.wiping(() => vault.wipe()) : vault.wipe());
+  let pendingLogins = 0;
+  const signOut = (previous?: Promise<void>, queuedLogin = false) =>
+    vault.signingOut(async () => {
+      const locked = vault.locked();
+      // A preceding login can install cookies even if its session lookup later fails.
+      const revoke = !locked || queuedLogin || pendingLogins > 0;
+      if (locked) vault.lock();
+      const early = locked ? wipe() : undefined;
+      const finish = () => {
+        refreshing = undefined;
+        return serial(async () => {
+          await early;
+          await vault.hold(async () => {
+            const cookie = revoke ? await options.cookies?.take() : undefined;
+            const stored = await read();
+            await save(null);
+            if (!revoke) return;
+            try {
+              await options.logout(stored, cookie);
+            } catch {
+              if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
+            }
+          });
+        });
+      };
+      if (previous) {
+        await early;
+        await previous;
+        await finish();
+      } else {
+        // Reserve the direct caller's place now, even if an earlier read is waiting for the wipe.
+        await Promise.all([early, finish()]);
+      }
+    });
   const credentials: AdapterCredentials = {
+    signOutAfter: signOut,
+    disableIfEmpty() {
+      if (!vault.disableIfEmpty?.()) return false;
+      protection = null;
+      return true;
+    },
     configure(next) {
       protection = next;
       vault.configure(next);
@@ -119,10 +189,19 @@ export function sessionAdapter<User, SignIn = void>(options: {
     // user is never used. The vault asks before it opens, so no sign-out or sign-in runs between.
     unlock: (prompt) =>
       vault.unlock(prompt, {
+        async missing() {
+          // A summary can outlive a failed cleanup. Only plain credentials can justify migration.
+          return !!(await secureStore.get(summaryKey)) && !parse(await secureStore.get(key))?.accessToken;
+        },
         async matches(values) {
           const expected = await summary();
           const stored = parse(values.get(key));
-          return !expected || !stored || JSON.stringify(stored.session.user) === JSON.stringify(expected.user);
+          return (
+            !expected ||
+            (!!stored &&
+              typeof stored.accessToken === "string" &&
+              JSON.stringify(stored.session.user) === JSON.stringify(expected.user))
+          );
         },
         // Not queued with the other changes: one of them may be waiting for this unlock.
         forget: () => secureStore.delete(summaryKey),
@@ -130,13 +209,14 @@ export function sessionAdapter<User, SignIn = void>(options: {
     lock: () => vault.lock(),
     locked: () => vault.locked(),
     async wipe() {
-      await vault.wipe();
+      await wipe();
       await deleteSummary();
     },
   };
   return {
     getSession: () =>
       serial(async () => {
+        if (cleanupPending) return null;
         if (vault.locked()) return summary();
         return vault.hold(async () => {
           const stored = await read();
@@ -152,41 +232,48 @@ export function sessionAdapter<User, SignIn = void>(options: {
           }
         });
       }),
-    signIn: (input) =>
-      serial(() =>
-        vault.hold(async () => {
-          const data = await options.login(input);
-          if (data) await save(data);
-          return data?.session ?? null;
-        }),
-      ),
-    signOut: () =>
-      vault.signingOut(async () => {
-        // Signing out from the lock screen cannot read the locked tokens to revoke them; the
-        // local session ends anyway.
-        if (vault.locked()) {
-          // Applies only if the sign-out fails: the credentials it could not delete stay locked.
-          vault.lock();
-          await vault.wipe();
+    signIn(input) {
+      refreshing = undefined;
+      pendingLogins++;
+      return serial(async () => {
+        if (cleanupPending) {
+          await wipe();
+          await deleteSummary();
+          cleanupPending = false;
         }
-        await serial(() =>
-          vault.hold(async () => {
-            const stored = await read();
-            await save(null);
-            // The local session has ended; revoking it at the provider is best effort.
-            try {
-              await options.logout(stored);
-            } catch {
-              if (process.env.NODE_ENV !== "production") console.warn("flyck: the provider's sign-out failed.");
-            }
-          }),
-        );
-      }),
-    getToken() {
-      refreshing ??= serial(() => vault.hold(async () => (await current())?.accessToken ?? null)).finally(() => {
-        refreshing = undefined;
+        return vault.hold(async () => {
+          const login = () => options.login(input);
+          if (options.cookies) {
+            const data = await options.cookies.withLogin(login, save, discard);
+            return data?.session ?? null;
+          }
+          const data = await login();
+          if (!data) return null;
+          let replaced = false;
+          try {
+            await save(data, () => {
+              replaced = true;
+            });
+          } catch (error) {
+            if (replaced) await discard();
+            throw error;
+          }
+          return data.session;
+        });
+      }).finally(() => {
+        pendingLogins--;
       });
-      return refreshing;
+    },
+    signOut: () => signOut(),
+    getToken() {
+      if (refreshing) return refreshing;
+      const read = serial(() =>
+        cleanupPending ? Promise.resolve(null) : vault.hold(async () => (await current())?.accessToken ?? null),
+      ).finally(() => {
+        if (refreshing === read) refreshing = undefined;
+      });
+      refreshing = read;
+      return read;
     },
     onChange(listener) {
       listeners.add(listener);

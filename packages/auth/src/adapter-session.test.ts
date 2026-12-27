@@ -1,3 +1,4 @@
+import { createAuth } from "./createAuth";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { sessionAdapter } from "./adapter-session";
 import { biometricsBackend, setBiometricsBackend } from "./biometrics";
@@ -697,5 +698,342 @@ describe("changing users and failed sign-outs behind the lock", () => {
     restore();
     expect((await soon(adapter.signIn("bob"))) as unknown).toMatchObject({ user: { id: "bob" } });
     expect(await adapter.getToken()).toBe("access-bob");
+  });
+});
+
+describe("session operations in call order", () => {
+  const make = (refresh?: () => Promise<void>) =>
+    sessionAdapter<{ id: string }, string>({
+      storageKey: "ordered",
+      login: async (id) => ({
+        session: { user: { id }, expiresAt: refresh && id === "old" ? 1 : far() },
+        accessToken: id,
+      }),
+      refresh: async (stored) => {
+        await refresh?.();
+        return { session: { user: stored.session.user, expiresAt: far() }, accessToken: "rotated" };
+      },
+      logout: async () => {},
+    });
+  const protectedOptions = { biometric: { enabled: () => true } };
+  const permutations = (ops: string[]): string[][] =>
+    ops.length === 0
+      ? [[]]
+      : ops.flatMap((op) => permutations(ops.filter((other) => other !== op)).map((rest) => [op, ...rest]));
+  const cases = [
+    ...permutations(["read", "A", "out", "B"]),
+    ...permutations(["read", "A", "B"]),
+    ["read", "out", "B"],
+    ["out", "B"],
+    ["A", "out", "B"],
+    ["B", "out"],
+    ["read", "B"],
+    ["read", "B", "read"],
+  ];
+  for (const mode of ["plain", "protected", "locked", "retry", "starting"]) {
+    it.each(
+      cases
+        .filter((order) => mode !== "retry" || order.includes("out"))
+        .map((order) => ({ order, label: order.join(", ") })),
+    )(
+      mode + " $label",
+      async ({ order }) => {
+        mock = mockBiometrics();
+        const adapter = make();
+        const options = mode === "plain" || mode === "starting" ? {} : protectedOptions;
+        if (mode === "starting") await make().signIn("old");
+        const auth = createAuth(adapter, options);
+        if (mode !== "starting") {
+          await auth.ready;
+          await auth.signIn("old");
+        }
+        const locked = mode === "locked" || mode === "retry";
+        if (locked) auth.lock!.lock();
+        if (mode === "retry") {
+          const backend = biometricsBackend();
+          setBiometricsBackend({
+            ...backend,
+            deleteProtected: async (key) => {
+              if (key === "ordered.protected") {
+                setBiometricsBackend(backend);
+                throw new Error("locked delete");
+              }
+              await backend.deleteProtected(key);
+            },
+          });
+        }
+        // The retry is called after every operation in this turn. A failed wipe has no queued effect.
+        const calls = mode === "retry" ? [...order, "retry"] : order;
+        let user: string | null = locked && calls.includes("out") ? null : "old";
+        const expected: (string | null)[] = [];
+        for (const [index, op] of calls.entries()) {
+          if (op === "read") expected.push(calls.slice(index + 1).some((next) => next !== "read") ? null : user);
+          else if (op === "retry" || op === "out") {
+            if (op === "retry" || mode !== "retry") user = null;
+          } else user = op;
+        }
+        const reads: Promise<string | null>[] = [];
+        const operations = order.map((op) => {
+          if (op === "read") {
+            const read = auth.getToken();
+            reads.push(read);
+            return read;
+          }
+          if (op !== "out") return auth.signIn(op);
+          const out = auth.signOut();
+          return mode === "retry"
+            ? expect(out)
+                .rejects.toThrow("locked delete")
+                .then(() => auth.signOut())
+            : out;
+        });
+        if (locked && !order.includes("out")) await auth.lock!.unlock();
+        await Promise.all(operations);
+        expect(await Promise.all(reads)).toEqual(expected);
+        expect(auth.state().user?.id ?? null).toBe(user);
+        expect(await auth.getToken()).toBe(user);
+        const stored = [...mock.items.values(), ...mock.secureItems.values()].join();
+        if (user === null) expect(stored).toBe("");
+        else for (const id of ["old", "A", "B"]) expect(stored.includes('"' + id + '"')).toBe(id === user);
+        if (order.includes("out")) expect(mock.prompts).toHaveLength(0);
+      },
+      800,
+    );
+  }
+  it.each(["in", "out"])(
+    "a stalled custom token read never delays sign-%s",
+    async (op) => {
+      const auth = createAuth({ ...make(), getToken: () => new Promise<string | null>(() => {}) });
+      mock = mockBiometrics();
+      await auth.ready;
+      await auth.signIn("old");
+      const pending = auth.getToken();
+      await (op === "in" ? auth.signIn("B") : auth.signOut());
+      expect(await pending).toBeNull();
+    },
+    500,
+  );
+  it.each([true, false])("a deferred lock during direct refresh, switching accounts = %s", async (change) => {
+    mock = mockBiometrics();
+    let release!: () => void;
+    const adapter = make(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const auth = createAuth(adapter, protectedOptions);
+    await auth.ready;
+    await auth.signIn("old");
+    const direct = adapter.getToken();
+    await tick();
+    auth.lock!.lock();
+    const read = auth.getToken();
+    if (change) {
+      const login = auth.signIn("B");
+      await auth.lock!.unlock();
+      release();
+      await login;
+    } else {
+      release();
+      await direct;
+      await auth.lock!.unlock();
+    }
+    expect(await direct).toBe("rotated");
+    expect(await read).toBe(change ? null : "rotated");
+  });
+  it.each(["in", "out"])("a direct read after sign-%s cannot join an earlier refresh", async (op) => {
+    mock = mockBiometrics();
+    let release!: () => void;
+    const adapter = make(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+    );
+    await adapter.signIn("old");
+    const first = adapter.getToken();
+    await tick();
+    const mutation = op === "in" ? adapter.signIn("B") : adapter.signOut();
+    const second = adapter.getToken();
+    release();
+    await mutation;
+    expect(await first).toBe("rotated");
+    expect(await second).toBe(op === "in" ? "B" : null);
+  });
+  it.each([true, false])(
+    "summary deletion failure ends the session and can be retried, locked = %s",
+    async (locked) => {
+      mock = mockBiometrics();
+      const auth = createAuth(make(), protectedOptions);
+      await auth.ready;
+      await auth.signIn("old");
+      if (locked) auth.lock!.lock();
+      const items = mock.secureItems as Map<string, string>;
+      let fail = true;
+      setSecureItemsBackend({
+        get: async (key) => items.get(key),
+        set: async (key, value) => void items.set(key, value),
+        delete: async (key) => {
+          if (fail && key === "ordered.session") throw new Error("summary delete");
+          items.delete(key);
+        },
+      });
+      await expect(auth.signOut()).rejects.toThrow("summary delete");
+      expect(auth.state().status).toBe("signedOut");
+      expect(items.has("ordered.session")).toBe(true);
+      fail = false;
+      await auth.signOut();
+      expect(items.size).toBe(0);
+    },
+  );
+  it("a locked sign-out starts wiping during a cold prompt even before ready", async () => {
+    mock = mockBiometrics();
+    await createAuth(make(), protectedOptions).signIn("old");
+    mock.next("cancel");
+    const native = slowNative(mock);
+    const prompt = native.pause("getProtected", "ordered.protected");
+    const auth = createAuth(make(), protectedOptions);
+    await prompt.reached;
+    const login = auth.signIn("B");
+    const out = auth.signOut();
+    await tick();
+    const wiped = mock.items.size === 0;
+    prompt.release();
+    await Promise.all([auth.ready, login, out]);
+    expect(wiped).toBe(true);
+    expect(auth.state().status).toBe("signedOut");
+  }, 800);
+  it("a cancelled start settles mutations already waiting for ready", async () => {
+    mock = mockBiometrics();
+    await createAuth(make(), protectedOptions).signIn("old");
+    mock.next("cancel");
+    const auth = createAuth(make(), protectedOptions);
+    const read = auth.getToken();
+    await Promise.all([auth.signIn("A"), auth.signOut(), auth.signIn("B"), auth.ready]);
+    expect(await read).toBeNull();
+    expect(await auth.getToken()).toBe("B");
+  }, 800);
+  it("a failed early wipe leaves the earlier login waiting for ordinary unlock", async () => {
+    mock = mockBiometrics();
+    const auth = createAuth(make(), protectedOptions);
+    await auth.signIn("old");
+    auth.lock!.lock();
+    const backend = biometricsBackend();
+    setBiometricsBackend({
+      ...backend,
+      deleteProtected: async () => {
+        throw new Error("failed wipe");
+      },
+    });
+    const read = auth.getToken();
+    const login = auth.signIn("B");
+    expect(await read).toBeNull();
+    await expect(auth.signOut()).rejects.toThrow("failed wipe");
+    expect(auth.state().user?.id).toBe("old");
+    expect(auth.lock!.status()).toBe("locked");
+    setBiometricsBackend(backend);
+    await auth.lock!.unlock();
+    await login;
+    expect(await auth.getToken()).toBe("B");
+  }, 800);
+  it.each([true, false])(
+    "a failed summary after credential replacement cannot serve the next user's token, protected = %s",
+    async (enabled) => {
+      mock = mockBiometrics();
+      const auth = createAuth(make(), { biometric: { enabled: () => enabled } });
+      await auth.signIn("old");
+      const items = mock.secureItems as Map<string, string>;
+      let failed = false;
+      const check = (key: string) => {
+        if (!failed && key === "ordered.session") {
+          failed = true;
+          throw new Error("summary failed");
+        }
+      };
+      setSecureItemsBackend({
+        get: async (key) => items.get(key),
+        set: async (key, value) => {
+          check(key);
+          items.set(key, value);
+        },
+        delete: async (key) => {
+          check(key);
+          items.delete(key);
+        },
+      });
+      await expect(auth.signIn("B")).rejects.toThrow("summary failed");
+      expect(await auth.getToken()).toBeNull();
+      expect(auth.state().status).toBe("signedOut");
+      expect(mock.items.size + items.size).toBe(0);
+    },
+  );
+  it("a failed protected credential write leaves the previous token usable", async () => {
+    mock = mockBiometrics();
+    const auth = createAuth(make(), protectedOptions);
+    await auth.signIn("old");
+    setBiometricsBackend({
+      ...biometricsBackend(),
+      setProtected: async () => {
+        throw new Error("store failed");
+      },
+    });
+    await expect(auth.signIn("B")).rejects.toThrow("store failed");
+    expect(await auth.getToken()).toBe("old");
+    expect(auth.state().user?.id).toBe("old");
+  });
+  for (const enabled of [true, false]) {
+    it.each(["first write", "opposite copy removal"])(
+      "sign-in fails during %s, protection = " + enabled,
+      async (stage) => {
+        mock = mockBiometrics();
+        const auth = createAuth(make(), { biometric: { enabled: () => enabled } });
+        await auth.signIn("old");
+        const items = mock.secureItems as Map<string, string>;
+        const backend = biometricsBackend();
+        let failed = false;
+        const fail = (protectedCopy: boolean, key: string) => {
+          if (!failed && protectedCopy === enabled && key === (enabled ? "ordered.protected" : "ordered")) {
+            failed = true;
+            throw new Error("native failure");
+          }
+        };
+        setSecureItemsBackend({
+          get: async (key) => items.get(key),
+          set: async (key, value) => {
+            if (stage === "first write") fail(false, key);
+            items.set(key, value);
+          },
+          delete: async (key) => {
+            if (stage !== "first write") fail(true, key);
+            items.delete(key);
+          },
+        });
+        setBiometricsBackend({
+          ...backend,
+          setProtected: async (key, value, allow) => {
+            if (stage === "first write") fail(true, key);
+            await backend.setProtected(key, value, allow);
+          },
+          deleteProtected: async (key) => {
+            if (stage !== "first write") fail(false, key);
+            await backend.deleteProtected(key);
+          },
+        });
+        await expect(auth.signIn("B")).rejects.toThrow("native failure");
+        expect(await auth.getToken()).toBe(stage === "first write" ? "old" : null);
+        expect(auth.state().status).toBe(stage === "first write" ? "signedIn" : "signedOut");
+        if (stage !== "first write") expect(mock.items.size + items.size).toBe(0);
+      },
+    );
+  }
+  it("a cold start with only the summary starts signed out", async () => {
+    mock = mockBiometrics();
+    const first = createAuth(make(), protectedOptions);
+    await first.signIn("old");
+    (mock.items as Map<string, string>).clear();
+    const auth = createAuth(make(), protectedOptions);
+    await auth.ready;
+    expect(auth.state().status).toBe("signedOut");
   });
 });

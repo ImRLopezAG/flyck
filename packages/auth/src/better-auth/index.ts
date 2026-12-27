@@ -2,7 +2,7 @@ import { createAuthClient, type BetterAuthClientPlugin, type ClientStore } from 
 import { parseSetCookieHeader } from "better-auth/cookies/utils";
 import { authFetch, endpoint, sessionAdapter, type StoredSession } from "../adapter-session";
 import { openAuthSession, pkce, secureStore } from "../native";
-import { createCredentialVault } from "../vault";
+import { createCredentialVault, type CredentialVault } from "../vault";
 
 export interface BetterAuthOptions {
   /** The full Better Auth base URL, normally https://example.com/api/auth. */
@@ -26,21 +26,27 @@ export interface NativeClientPlugin {
   ) => { getCookie: () => Promise<string>; clearNativeSession: () => Promise<void> };
   fetchPlugins: NonNullable<BetterAuthClientPlugin["fetchPlugins"]>;
 }
+/**
+ * Without biometric protection this client shares the adapter's stored cookie and session.
+ * With the lock on, the adapter's session is protected. This client's plain cookie
+ * is removed whenever the vault cleans up, so it cannot keep a durable session of its own.
+ */
 export function nativeClient(options: BetterAuthOptions): NativeClientPlugin {
-  return createNativeClient(options, secureStore);
+  return createNativeClient(options).plugin;
 }
 
 const cookieKey = (options: BetterAuthOptions, base: string) =>
   `${options.storageKey ?? `flyck.better-auth:${base}`}:cookies`;
 
-interface CookieStore {
-  get(key: string): Promise<string | undefined>;
-  set(key: string, value: string): Promise<void>;
-  delete(key: string): Promise<void>;
+interface SentCookies {
+  generation: number;
+  values: Map<string, string>;
+  jar: JarState;
+  token?: string;
 }
 
 interface JarState {
-  /** Bumped as a clear is asked for and as its delete ends: a session cookie read before is an ended session's. */
+  /** Bumped as a clear begins and as its delete ends: a session cookie read before is an ended session's. */
   generation: number;
   /** Reads, merges and deletes of the jar run one at a time. */
   queue: Promise<unknown>;
@@ -54,76 +60,197 @@ function jarState(key: string): JarState {
   return state;
 }
 
-function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): NativeClientPlugin {
+const isToken = (name: string) => /[.-]session_token$/.test(name);
+const isData = (name: string) => /[.-]session_data(?:\.\d+)?$/.test(name);
+function parseCookies(raw: string | undefined): Record<string, Cookie> {
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+function cookieJars(key: string) {
+  const plain = jarState(JSON.stringify([key, false]));
+  const protectedJar = jarState(JSON.stringify([key, true]));
+  const wiping = async (remove: () => Promise<void>, jar: JarState) => {
+    jar.generation++;
+    try {
+      await remove();
+    } finally {
+      jar.generation++;
+    }
+  };
+  // A vault cleanup already owns the vault mutex. Never wait for a jar
+  // operation which may itself be waiting for that mutex.
+  const clearPlain = () => {
+    const deleting = wiping(() => secureStore.delete(key), plain);
+    plain.queue = Promise.allSettled([plain.queue, deleting]);
+    return deleting;
+  };
+  const move = (run: () => Promise<void>) => {
+    const next = Promise.all([plain.queue, protectedJar.queue]).then(run);
+    plain.queue = protectedJar.queue = next.catch(() => {});
+    return next;
+  };
+  return { plain, protectedJar, wiping, move, clearPlain };
+}
+function createNativeClient(options: BetterAuthOptions, vault?: CredentialVault) {
   const base = endpoint(options.baseURL, options.allowInsecureLocalhost).replace(/\/$/, "");
   const key = cookieKey(options, base);
   const prefix = options.cookiePrefix ?? "better-auth";
-  const jar = jarState(key);
-  const serially = <T>(fn: () => Promise<T>): Promise<T> => {
-    const next = jar.queue.then(fn);
-    jar.queue = next.catch(() => {});
-    return next;
+  const store = vault ?? secureStore;
+  const jars = cookieJars(key);
+  const currentJar = () => (vault?.protected() ? jars.protectedJar : jars.plain);
+  const serially = <T>(fn: (jar: JarState) => Promise<T>): Promise<T> => {
+    const jar = currentJar();
+    const next = jar.queue.then(async () => (jar === currentJar() ? { value: await fn(jar) } : undefined));
+    jar.queue = next.then(
+      () => {},
+      () => {},
+    );
+    return next.then((result) => (result ? result.value : serially(fn)));
   };
   let notify: (() => void) | undefined;
-  /** Only inside `serially`, as is `cookie`. */
-  const read = async (): Promise<Record<string, Cookie>> => {
-    const raw = await jarStore.get(key);
-    try {
-      return raw ? JSON.parse(raw) : {};
-    } catch {
-      return {};
-    }
+  const read = async () => parseCookies(await store.get(key));
+  const sentWith = new WeakMap<object, SentCookies>();
+  const wiping = (remove: () => Promise<void>, jar = currentJar()) => jars.wiping(remove, jar);
+  const remove = (jar: JarState) => wiping(() => store.delete(key), jar);
+  const clear = () => serially(remove);
+  const describe = (cookies: Record<string, Cookie>, jar: JarState) => {
+    const values = new Map(
+      Object.entries(cookies)
+        .filter(([, c]) => c.expires === undefined || c.expires > Date.now())
+        .map(([name, c]) => [name, c.value]),
+    );
+    const token = Array.from(values).find(([name]) => isToken(name))?.[1];
+    const stored = Array.from(values, ([name, value]) => name + "=" + value).join("; ");
+    return { stored, sent: { generation: jar.generation, values, token, jar } };
   };
-  /** The requests sent with a session cookie, by their fetch function, and the jar's generation when it was read. */
-  const sentWith = new WeakMap<object, number>();
-  /** Ends the session: responses to requests it sent no longer change the jar. */
-  const clear = () => {
-    jar.generation += 1;
-    // After a merge that is already writing, so its cookies are deleted too.
-    return serially(async () => {
-      try {
-        await jarStore.delete(key);
-      } finally {
-        // A request queued before this delete read the cookie after the first bump.
-        jar.generation += 1;
-      }
+  const snapshot = async (jar: JarState) => describe(await read(), jar);
+  const take = (expected?: string, headers?: Headers) =>
+    serially(async (jar) => {
+      const { stored, sent } = await snapshot(jar);
+      if (expected !== undefined && sent.token !== expected) return "";
+      if (stored) headers?.set("cookie", stored);
+      await remove(jar);
+      return stored;
     });
-  };
-  const cookie = async () =>
-    Object.entries(await read())
-      .filter(([, c]) => c.expires === undefined || c.expires > Date.now())
-      .map(([name, c]) => `${name}=${c.value}`)
-      .join("; ");
-  const merge = (header: string, sent?: number) => {
-    const ended = () => sent !== undefined && sent !== jar.generation;
-    return serially(async () => {
+  // The adapter serializes logins. Keep ownership through session verification
+  // and persistence, including rotations from the verification response.
+  let login: { initial?: string; verifying: boolean; installed?: { token: string; cookie: string } } | undefined;
+  async function withLogin<T>(
+    run: () => Promise<T | null>,
+    save: (data: T) => Promise<void>,
+    revoke: (cookie: string) => Promise<void>,
+    discard: (retry: boolean) => Promise<void>,
+  ) {
+    const attempt: NonNullable<typeof login> = { initial: (await serially(snapshot)).sent.token, verifying: false };
+    login = attempt;
+    let saved = false;
+    try {
+      const result = await run();
+      if (result !== null) {
+        await serially(async (jar) => {
+          const current = await snapshot(jar);
+          if (!attempt.installed || current.sent.token !== attempt.installed.token)
+            throw new Error("Better Auth login was replaced.");
+          await save(result);
+        });
+        saved = true;
+      }
+      return result;
+    } finally {
+      login = undefined;
+      if (!saved && attempt.installed) {
+        const { token, cookie } = attempt.installed;
+        let cleared = false;
+        try {
+          await take(token);
+          cleared = true;
+        } finally {
+          try {
+            await discard(!cleared);
+          } finally {
+            await revoke(cookie).catch(() => {});
+          }
+        }
+      }
+    }
+  }
+  const merge = (header: string, sent: SentCookies) =>
+    serially(async (jar) => {
+      if (jar !== sent.jar || jar.generation !== sent.generation) {
+        if (vault) throw new Error("Better Auth session ended during the request.");
+        return;
+      }
       const cookies = await read();
-      const sessionValues = () =>
-        JSON.stringify(
-          Object.entries(cookies)
-            .filter(([name]) => /session_(token|data)/.test(name))
-            .map(([name, cookie]) => [name, cookie.value])
-            .sort(([a], [b]) => a!.localeCompare(b!)),
-        );
-      const previous = sessionValues();
+      const before = describe(cookies, jar);
+      const matches = before.sent.token === sent.token;
+      let rejected = false;
+      let changed = false;
+      let sessionChanged = false;
+      let installed = false;
+      const data = new Set<string>();
       for (const [name, value] of parseSetCookieHeader(header)) {
         const normalized = name.replace(/^__(Secure|Host)-/, "");
-        if (!normalized.startsWith(`${prefix}.`) && !normalized.startsWith(`${prefix}-`)) continue;
+        if (!normalized.startsWith(prefix + ".") && !normalized.startsWith(prefix + "-")) continue;
+        const session = isToken(name) || isData(name);
+        if (session && !matches) {
+          rejected = true;
+          continue;
+        }
+        if (login && !login.verifying && isToken(name) && value.value === login.initial) continue;
         const expires =
           value["max-age"] !== undefined ? Date.now() + value["max-age"] * 1000 : value.expires?.getTime();
-        if (expires !== undefined && expires <= Date.now()) delete cookies[name];
-        else cookies[name] = { value: value.value, expires };
+        if (expires !== undefined && expires <= Date.now()) {
+          if (!sent.values.has(name) || sent.values.get(name) !== cookies[name]?.value) continue;
+          delete cookies[name];
+        } else {
+          if (isToken(name)) {
+            installed = true;
+            for (const old of Object.keys(cookies)) if (isToken(old) && old !== name) delete cookies[old];
+          }
+          if (isData(name)) data.add(name);
+          cookies[name] = { value: value.value, expires };
+        }
+        changed = true;
+        if (session && before.sent.values.get(name) !== cookies[name]?.value) sessionChanged = true;
       }
-      if (ended()) return;
-      await jarStore.set(key, JSON.stringify(cookies));
-      if (previous !== sessionValues()) notify?.();
+      // A login that leaves the token unchanged must not change any cookie.
+      if (login && !login.verifying && !installed && !rejected) return;
+      if (changed) {
+        // Cached session data belongs to the token it arrived with.
+        if (describe(cookies, jar).sent.token !== before.sent.token) {
+          for (const name of Object.keys(cookies)) if (isData(name) && !data.has(name)) delete cookies[name];
+        }
+        const after = describe(cookies, jar);
+        const token = after.sent.token;
+        const raw = JSON.stringify(cookies);
+        if (vault)
+          await vault.set(key, raw, () => {
+            if (!login || !installed || !token) return;
+            // Verification may rotate an already owned token. It never grants
+            // ownership of an existing session to an unsuccessful login.
+            if (login.verifying ? login.installed?.token === sent.token : token !== login.initial) {
+              login.installed = { token, cookie: after.stored };
+            }
+          });
+        else await secureStore.set(key, raw);
+        // A plain vault cleanup can bypass this queue while a native write is outstanding.
+        if (jar === jars.plain && sent.generation !== jar.generation) {
+          await remove(jar);
+          if (vault) throw new Error("Better Auth session ended during the write.");
+          return;
+        }
+        if (sessionChanged) notify?.();
+      }
+      if (vault && rejected) throw new Error("Better Auth session changed during the request.");
     });
-  };
-  return {
+  const plugin = {
     id: "flyck-native",
     getActions(_fetch: unknown, store: ClientStore) {
       notify = () => store.notify("$sessionSignal");
-      return { getCookie: () => serially(cookie), clearNativeSession: clear };
+      return { getCookie: () => serially(async (jar) => (await snapshot(jar)).stored), clearNativeSession: clear };
     },
     fetchPlugins: [
       {
@@ -145,8 +272,6 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
               ),
             ),
           );
-          const { sent, stored } = await serially(async () => ({ sent: jar.generation, stored: await cookie() }));
-          if (stored) headers.set("cookie", stored);
           headers.set("expo-origin", `${new URL(options.callbackURL).protocol}//`);
           headers.set("x-skip-oauth-proxy", "true");
           const body = request?.body;
@@ -162,9 +287,7 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
             });
             return authFetch(String(input), { method: init?.method, headers: fields, body: init?.body });
           };
-          // Without a session cookie, a response can only start a session, not bring an ended one back.
-          if (/session_token=/.test(stored)) sentWith.set(send, sent);
-          return {
+          const prepared = {
             url,
             options: {
               ...request,
@@ -174,29 +297,42 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
               redirect: "error" as const,
             },
           };
+          if (target.pathname === root.pathname + "/sign-out") {
+            await take(undefined, headers);
+            return prepared;
+          }
+          const { stored, sent } = await serially(snapshot);
+          if (login?.installed && sent.token !== login.installed.token)
+            throw new Error("Better Auth login was replaced.");
+          if (stored) headers.set("cookie", stored);
+          sentWith.set(send, sent);
+          return prepared;
         },
         hooks: {
           async onSuccess(context) {
-            const header = context.response.headers.get("set-cookie");
             const send: object | undefined = context.request.customFetchImpl;
-            if (header) await merge(header, send && sentWith.get(send));
+            const sent = send && sentWith.get(send);
+            // Sign-out consumed the jar before sending. Its response has no jar privileges.
+            if (!sent) return;
+            const header = context.response.headers.get("set-cookie");
             const path = new URL(context.request.url, base).pathname;
-            if (path.endsWith("/sign-out")) {
-              await clear();
-              return;
-            }
-            if (!path.endsWith("/sign-in/social") || !context.data?.url) return;
+            const social = path.endsWith("/sign-in/social");
+            if (header && (!login || !social)) await merge(header, sent);
+            if (!social || !context.data?.url) return;
             const body =
               typeof context.request.body === "string" ? JSON.parse(context.request.body) : context.request.body;
             const expected = new URL(body.callbackURL);
             if (!expected.searchParams.get("nr_state")) throw new Error("Missing native sign-in state.");
             const authorization = endpoint(context.data.url, options.allowInsecureLocalhost);
             const params = new URLSearchParams({ authorizationURL: authorization });
-            const cookies = await serially(read);
-            const oauthState = Object.entries(cookies).find(
-              ([name]) => name.replace(/^__(Secure|Host)-/, "") === `${prefix}.oauth_state`,
-            );
-            if (oauthState) params.set("oauthState", oauthState[1].value);
+            // Keep the adapter's authorization state local to this attempt.
+            // A cancelled browser must leave every cookie unchanged.
+            const isState = (name: string) => name.replace(/^__(Secure|Host)-/, "") === prefix + ".oauth_state";
+            const temporary =
+              login && header ? Array.from(parseSetCookieHeader(header)).find(([name]) => isState(name)) : undefined;
+            const oauthState =
+              temporary?.[1].value ?? Object.entries(await serially(read)).find(([name]) => isState(name))?.[1].value;
+            if (oauthState) params.set("oauthState", oauthState);
             const result = await openAuthSession(`${base}/expo-authorization-proxy?${params.toString()}`, {
               callback: options.callbackURL,
             });
@@ -213,12 +349,23 @@ function createNativeClient(options: BetterAuthOptions, jarStore: CookieStore): 
               throw new Error("Invalid Better Auth callback state.");
             const returned = callback.searchParams.get("cookie");
             if (!returned) throw new Error("Missing Better Auth session cookie.");
-            await merge(returned);
+            await merge(returned, sent);
           },
         },
       },
     ],
   } satisfies BetterAuthClientPlugin;
+  return {
+    plugin,
+    take,
+    wiping,
+    withLogin,
+    verify: () => {
+      if (!login?.installed) return false;
+      login.verifying = true;
+      return true;
+    },
+  };
 }
 
 export interface BetterAuthUser {
@@ -250,8 +397,14 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
   const storageKey = options.storageKey ?? `flyck.better-auth:${options.baseURL.replace(/\/$/, "")}`;
   // The session cookie is a credential too: it sits in the same vault as the session, so the
   // biometric lock protects both with one prompt.
-  const vault = createCredentialVault(`${storageKey}.protected`, [storageKey, cookieKey(options, base)]);
-  const plugin = createNativeClient(options, vault);
+  const key = cookieKey(options, base);
+  const jars = cookieJars(key);
+  const vault = createCredentialVault(storageKey + ".protected", [storageKey, key], {
+    key,
+    move: jars.move,
+    clearPlain: jars.clearPlain,
+  });
+  const { plugin, take, wiping, withLogin, verify } = createNativeClient(options, vault);
   const client = withoutGlobalRequest(() => createAuthClient({ baseURL: options.baseURL, plugins: [plugin] }));
   const session = async (): Promise<StoredSession<BetterAuthUser> | null> => {
     let response;
@@ -274,9 +427,29 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
     if (expiresAt <= Date.now()) return null;
     return { session: { user, expiresAt }, accessToken: current.token };
   };
+  const revoke = async (cookie?: string) => {
+    if (!cookie) return;
+    // The ordinary client would consume the jar again, possibly revoking a later login.
+    const response = await authFetch(base + "/sign-out", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "expo-origin": new URL(options.callbackURL).protocol + "//",
+        "x-skip-oauth-proxy": "true",
+        cookie,
+      },
+      body: "{}",
+    });
+    if (!response.ok) throw new Error("Better Auth sign-out failed.");
+  };
   return sessionAdapter<BetterAuthUser, BetterAuthSignIn>({
     storageKey,
     vault,
+    cookies: {
+      take: () => take(),
+      wiping: (remove) => wiping(remove, jars.protectedJar),
+      withLogin: (run, save, discard) => withLogin(run, save, revoke, discard),
+    },
     async login(input) {
       try {
         const result =
@@ -293,17 +466,9 @@ export function createBetterAuthAdapter(options: BetterAuthOptions) {
         const reason = cause instanceof Error && cause.message ? ` (${cause.message})` : "";
         throw new Error(`Better Auth sign-in failed.${reason}`, { cause });
       }
-      return session();
+      return verify() ? session() : null;
     },
     refresh: session,
-    async logout() {
-      try {
-        await client.signOut();
-      } catch {
-        throw new Error("Better Auth sign-out failed.");
-      } finally {
-        await client.clearNativeSession();
-      }
-    },
+    logout: (_stored, cookie) => revoke(cookie),
   });
 }

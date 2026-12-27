@@ -5,6 +5,7 @@ import { NitroModules } from "nitro-core";
 import { createOidcAdapter } from "./oidc";
 import { pkceChallenge, setSecureItemsBackend } from "./native";
 import { createAuth } from "./createAuth";
+import { biometricsBackend, setBiometricsBackend } from "./biometrics";
 import { mockBiometrics, type MockBiometrics } from "./mockBiometrics";
 
 const items = new Map<string, string>();
@@ -814,5 +815,900 @@ describe("the Better Auth cookie jar around a sign-out", () => {
       setSecureItemsBackend(undefined);
       await server.close();
     }
+  });
+});
+
+describe("Better Auth sessions shared across clients", () => {
+  let serial = 0;
+  let mock: MockBiometrics | undefined;
+  afterEach(() => {
+    mock?.restore();
+    mock = undefined;
+    setSecureItemsBackend(undefined);
+  });
+  function gate() {
+    let arrive!: () => void, release!: () => void;
+    const reached = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return {
+      reached,
+      release,
+      wait: async () => {
+        arrive();
+        await released;
+      },
+    };
+  }
+  const email = (id: string) => ({ email: id + "@example.com", password: "test" });
+  const setup = async () => {
+    vi.spyOn(NitroModules, "getHybridClass").mockReturnValue(Native as never);
+    const { createBetterAuthAdapter, nativeClient } = await import("./better-auth");
+    const { createAuthClient } = await import("better-auth/client");
+    const options = {
+      baseURL: "https://auth.example/api/auth",
+      callbackURL: "myapp://auth/callback",
+      storageKey: "client-" + ++serial,
+    };
+    const client = () => createAuthClient({ baseURL: options.baseURL, plugins: [nativeClient(options)] });
+    const first = client();
+    const second = client();
+    const adapter = () => createBetterAuthAdapter(options);
+    const revoked: string[] = [];
+    const sessions = new Map<string, { id: string; expires: number }>();
+    const issued = new Map<string, number>();
+    const issue = (id: string, token?: string) => {
+      if (!token) {
+        const count = (issued.get(id) ?? 0) + 1;
+        issued.set(id, count);
+        token = count === 1 ? id : id + "-" + count;
+      }
+      sessions.set(token, { id, expires: Date.now() + 3600000 });
+      return "better-auth.session_token=" + token + "; Path=/; HttpOnly";
+    };
+    const pauses = new Map<string, ReturnType<typeof gate>>();
+    const pause = (path: string) => {
+      const step = gate();
+      pauses.set(path, step);
+      return step;
+    };
+    const wait = async (path: string) => {
+      const step = pauses.get(path);
+      pauses.delete(path);
+      await step?.wait();
+    };
+    let callback = "";
+    browser = async () => {
+      await wait("callback");
+      if (server.cancel) return undefined;
+      const url = new URL(callback);
+      url.searchParams.set("cookie", issue("B"));
+      return url.href;
+    };
+    const server = {
+      cancel: false,
+      unchanged: false,
+      reject: false,
+      rotate: false,
+      data: false,
+      expire: false,
+      fail: false,
+      same: false,
+      session: "ok",
+    };
+    vi.spyOn(globalThis, "fetch").mockImplementation((async (
+      input: string,
+      init?: { headers?: Record<string, string>; body?: string },
+    ) => {
+      const path = new URL(String(input)).pathname.replace("/api/auth/", "");
+      const token = /session_token=([^;]+)/.exec(new Headers(init?.headers).get("cookie") ?? "")?.[1] ?? "";
+      const current = sessions.get(token);
+      const body = JSON.parse(String(init?.body || "{}"));
+      const reply = async (value: unknown, cookie?: string, status = 200) => {
+        await wait(path);
+        const headers = new Headers({ "content-type": "application/json" });
+        if (cookie) headers.set("set-cookie", cookie);
+        return new Response(JSON.stringify(value), { headers, status });
+      };
+      if (path === "sign-out") {
+        revoked.push(token);
+        if (server.fail) return reply({ message: "offline" }, undefined, 503);
+        sessions.delete(token);
+        return reply({ success: true }, "better-auth.session_token=; Max-Age=0");
+      }
+      if (path === "sign-in/social") {
+        callback = body.callbackURL;
+        return reply(
+          { url: "https://auth.example/authorize", redirect: false },
+          server.cancel ? "better-auth.oauth_state=temporary; Path=/" : undefined,
+        );
+      }
+      if (path === "sign-in/email" || path === "passkey/verify-authentication") {
+        if (server.reject) return reply({ message: "denied" }, undefined, 401);
+        if (server.unchanged)
+          return reply({}, current ? issue(current.id, token) + ", better-auth.session_data=unchanged" : undefined);
+        const id = body.email?.split("@")[0] ?? "B";
+        return reply({ user: { id }, token: id }, issue(id));
+      }
+      if (path !== "get-session") throw new Error(path);
+      if (server.session === "offline") return reply({ message: "offline" }, undefined, 503);
+      if (server.session === "invalid") return reply({ session: {}, user: {} });
+      if (server.session === "empty") return reply(null);
+      const expired = server.expire ? "better-auth.session_token=; Max-Age=0" : undefined;
+      if (!current || current.expires <= Date.now()) return reply(null, expired);
+      const cookie = server.data
+        ? "better-auth.session_data=updated"
+        : server.rotate
+          ? issue(current.id, token + "-rotated")
+          : server.same
+            ? issue(current.id, token)
+            : expired;
+      return reply(
+        {
+          user: { id: current.id, email: email(current.id).email },
+          session: { id: token, token, expiresAt: new Date(current.expires) },
+        },
+        cookie,
+      );
+    }) as never);
+    const storage = (op: "get" | "set" | "delete", suffix = ":cookies") => {
+      const gate = pause("storage");
+      setSecureItemsBackend({
+        get: async (key) => {
+          if (op === "get" && key.endsWith(suffix)) await wait("storage");
+          return items.get(key);
+        },
+        set: async (key, value) => {
+          if (op === "set" && key.endsWith(suffix)) await wait("storage");
+          items.set(key, value);
+        },
+        delete: async (key) => {
+          if (op === "delete" && key.endsWith(suffix)) await wait("storage");
+          items.delete(key);
+        },
+      });
+      return gate;
+    };
+    return { first, second, adapter, pause, storage, revoked, server, options };
+  };
+  it("a request during the adapter jar delete cannot rotate the old cookie", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await adapter.signIn(email("A"));
+    s.server.rotate = true;
+    const deleting = s.storage("delete");
+    const out = adapter.signOut();
+    await deleting.reached;
+    const read = s.second.getSession();
+    deleting.release();
+    await Promise.all([out, read]);
+    expect(await s.first.getCookie()).toBe("");
+  });
+  for (const kind of ["email", "social"]) {
+    it.each(["rotate", "same", "data"] as const)(
+      "a held " + kind + " login checks whether an earlier %s response changed the token",
+      async (action) => {
+        const s = await setup(),
+          adapter = s.adapter();
+        await adapter.signIn(email("A"));
+        const step = s.pause(kind === "email" ? "sign-in/email" : "callback");
+        const login = adapter.signIn(kind === "email" ? email("B") : { provider: "google" });
+        await step.reached;
+        s.server[action] = true;
+        await s.second.getSession();
+        s.server[action] = false;
+        step.release();
+        if (action === "rotate") {
+          await expect(login).rejects.toThrow();
+          expect(await s.first.getCookie()).toBe("better-auth.session_token=A-rotated");
+        } else {
+          expect((await login)?.user.id).toBe("B");
+          expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+        }
+      },
+    );
+    it.each(["rotate", "same", "data"] as const)(
+      "a held %s response for A cannot overwrite a completed " + kind + " login for B",
+      async (action) => {
+        const s = await setup(),
+          adapter = s.adapter();
+        await adapter.signIn(email("A"));
+        const step = s.pause("get-session");
+        s.server[action] = true;
+        const read = s.first.getSession();
+        await step.reached;
+        s.server[action] = false;
+        expect((await adapter.signIn(kind === "email" ? email("B") : { provider: "google" }))?.user.id).toBe("B");
+        step.release();
+        await read;
+        expect(await adapter.getToken()).toBe("B");
+        expect(await s.second.getCookie()).toBe("better-auth.session_token=B");
+      },
+    );
+  }
+  it("an empty-jar login cannot survive a clear while its response is pending", async () => {
+    const s = await setup();
+    const step = s.pause("sign-in/email");
+    const login = s.first.signIn.email(email("A"));
+    await step.reached;
+    await s.second.clearNativeSession();
+    step.release();
+    await login;
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it("invalid callback configuration leaves the unsent sign-out cookie intact", async () => {
+    const s = await setup();
+    await s.first.signIn.email(email("A"));
+    s.options.callbackURL = "invalid";
+    await expect(s.first.signOut()).rejects.toThrow();
+    expect(s.revoked).toEqual([]);
+    expect(await s.second.getCookie()).toBe("better-auth.session_token=A");
+  });
+  it.each(["offline", "empty", "invalid"])(
+    "a login with an %s session response removes and revokes its cookie",
+    async (outcome) => {
+      const s = await setup(),
+        adapter = s.adapter();
+      s.server.session = outcome;
+      const login = adapter.signIn(email("B"));
+      if (outcome === "empty") expect(await login).toBeNull();
+      else await expect(login).rejects.toThrow();
+      expect(await s.first.getCookie()).toBe("");
+      expect(s.revoked).toEqual(["B"]);
+      expect(await adapter.getSession()).toBeNull();
+    },
+  );
+  it("failed login cleanup preserves a newer login by the same user", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    const step = s.pause("get-session");
+    s.server.session = "offline";
+    const login = adapter.signIn(email("B"));
+    await step.reached;
+    await s.second.signIn.email(email("B"));
+    step.release();
+    await expect(login).rejects.toThrow();
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B-2");
+    expect(s.revoked).not.toContain("B-2");
+  });
+  it("a locked sign-out after failed session verification leaves no new cookie", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    auth.lock!.lock();
+    s.server.session = "offline";
+    const login = auth.signIn(email("B"));
+    const out = auth.signOut();
+    await expect(login).rejects.toThrow();
+    await out;
+    expect(auth.state().status).toBe("signedOut");
+    expect(mock.items.size).toBe(0);
+    expect(s.revoked.filter(Boolean)).toEqual(["B"]);
+  }, 800);
+  for (const shared of [true, false]) {
+    it.each([true, false])(
+      "rotation discards data belonging to the preceding token, data first = %s, same client = " + shared,
+      async (dataFirst) => {
+        const s = await setup();
+        await s.first.signIn.email(email("A"));
+        const step = s.pause("get-session");
+        s.server.rotate = true;
+        s.server.data = !dataFirst;
+        const first = s.first.getSession();
+        await step.reached;
+        s.server.data = dataFirst;
+        await (shared ? s.first : s.second).getSession();
+        step.release();
+        await first;
+        const cookie = await s.first.getCookie();
+        expect(cookie).toContain("session_token=A-rotated");
+        expect(cookie).not.toContain("session_data");
+      },
+    );
+    it.each(["email", "social", "passkey"])(
+      "a delayed client sign-out keeps a later %s login, same client = " + shared,
+      async (kind) => {
+        const s = await setup();
+        await s.first.signIn.email(email("A"));
+        const step = s.pause("sign-out");
+        const out = s.first.signOut();
+        await step.reached;
+        const client = shared ? s.first : s.second;
+        if (kind === "email") await client.signIn.email(email("B"));
+        else if (kind === "social")
+          await client.signIn.social({ provider: "google", callbackURL: s.options.callbackURL, disableRedirect: true });
+        else await client.$fetch("/passkey/verify-authentication", { method: "POST", body: {} });
+        step.release();
+        await out;
+        expect(await client.getCookie()).toBe("better-auth.session_token=B");
+      },
+    );
+    it.each(["", "A"])("expiry only removes the cookie sent (%s), same client = " + shared, async (id) => {
+      const s = await setup();
+      if (id) await s.first.signIn.email(email(id));
+      const step = s.pause("get-session");
+      s.server.expire = true;
+      const read = s.first.getSession();
+      await step.reached;
+      await (shared ? s.first : s.second).signIn.email(email("B"));
+      step.release();
+      await read;
+      expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+    });
+  }
+  it.each(["email", "social", "passkey"])("a delayed adapter sign-out keeps a later %s login", async (kind) => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await adapter.signIn(email("A"));
+    const step = s.pause("sign-out");
+    const out = adapter.signOut();
+    await step.reached;
+    if (kind === "email") await s.first.signIn.email(email("B"));
+    else if (kind === "social")
+      await s.first.signIn.social({ provider: "google", callbackURL: s.options.callbackURL, disableRedirect: true });
+    else await s.first.$fetch("/passkey/verify-authentication", { method: "POST", body: {} });
+    step.release();
+    await out;
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+  });
+  it("a login during the credential read never goes to the provider's sign-out", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await adapter.signIn(email("A"));
+    const step = s.storage("get", s.options.storageKey);
+    const out = adapter.signOut();
+    await step.reached;
+    await s.first.signIn.email(email("B"));
+    step.release();
+    await out;
+    expect(s.revoked).toEqual(["A"]);
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+  });
+  it("a second client sees an empty jar before the sign-out response", async () => {
+    const s = await setup();
+    await s.first.signIn.email(email("A"));
+    const step = s.pause("sign-out");
+    const out = s.first.signOut();
+    await step.reached;
+    s.server.rotate = true;
+    const cookie = await s.second.getCookie();
+    await s.second.getSession();
+    step.release();
+    await out;
+    expect(cookie).toBe("");
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it("a failed provider request leaves the client jar empty", async () => {
+    const s = await setup();
+    await s.first.signIn.email(email("A"));
+    s.server.fail = true;
+    await s.first.signOut();
+    expect(await s.second.getCookie()).toBe("");
+  });
+  it("a failed jar delete prevents sending sign-out and allows retry", async () => {
+    const s = await setup();
+    await s.first.signIn.email(email("A"));
+    setSecureItemsBackend({
+      get: async (key) => items.get(key),
+      set: async () => {},
+      delete: async () => {
+        throw new Error("delete failed");
+      },
+    });
+    await expect(s.first.signOut()).rejects.toThrow("delete failed");
+    setSecureItemsBackend(undefined);
+    expect(s.revoked).toEqual([]);
+    await s.first.signOut();
+    expect(s.revoked).toEqual(["A"]);
+  });
+  it("a queued sign-out sends the cookie created by the preceding login", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await Promise.all([adapter.signIn(email("A")), adapter.signOut()]);
+    expect(s.revoked).toEqual(["A"]);
+    expect(await adapter.getSession()).toBeNull();
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it("clearing during an adapter cookie write leaves no session", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    const step = s.storage("set");
+    const login = adapter.signIn(email("A"));
+    await step.reached;
+    const clear = s.second.clearNativeSession();
+    step.release();
+    await clear;
+    expect(await login.catch(() => null)).toBeNull();
+    expect(await adapter.getSession()).toBeNull();
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it.each(["email", "social"])("a dropped adapter %s login cannot claim the next session", async (kind) => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await s.first.signIn.email(email("A"));
+    const step = s.pause(kind === "email" ? "sign-in/email" : "callback");
+    const login = adapter.signIn(kind === "email" ? email("B") : { provider: "google" });
+    await step.reached;
+    await s.first.clearNativeSession();
+    await s.second.signIn.email(email("C"));
+    step.release();
+    expect(await login.catch(() => null)).toBeNull();
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=C");
+  });
+  it.each([true, false])(
+    "a locked wipe drops the held plain rotation, ordinary protected sign-out stays separate, locked = %s",
+    async (locked) => {
+      const s = await setup();
+      mock = mockBiometrics();
+      const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+      await auth.signIn(email("A"));
+      expect(await s.first.getCookie()).toBe("");
+      await s.first.signIn.email(email("B"));
+      const step = s.pause("get-session");
+      s.server.rotate = true;
+      const read = s.second.getSession();
+      await step.reached;
+      if (locked) auth.lock!.lock();
+      await auth.signOut();
+      step.release();
+      await read;
+      expect(s.revoked).toEqual(locked ? [] : ["A"]);
+      expect(await s.first.getCookie()).toBe(locked ? "" : "better-auth.session_token=B-rotated");
+      expect(mock.items.size).toBe(0);
+    },
+  );
+  it("app login and clear do not affect a held protected login under a deferred lock", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    const step = s.pause("sign-in/email");
+    const login = auth.signIn(email("B"));
+    await step.reached;
+    auth.lock!.lock();
+    const before = await s.first.getCookie();
+    await s.first.signIn.email(email("C"));
+    await s.second.clearNativeSession();
+    step.release();
+    await auth.lock!.unlock();
+    expect((await login).user?.id).toBe("B");
+    expect(before).toBe("");
+    expect(await s.first.getCookie()).toBe("");
+    await auth.signOut();
+    expect(s.revoked).toEqual(["B"]);
+  }, 800);
+  it("with protection off the app and adapter end the same session", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    await adapter.signIn(email("A"));
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=A");
+    await s.second.signIn.email(email("B"));
+    await adapter.signOut();
+    expect(s.revoked).toEqual(["B"]);
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it("a locked sign-out revokes a preceding queued login without sending the old cookie", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    auth.lock!.lock();
+    await Promise.all([auth.signIn(email("B")), auth.signOut()]);
+    expect(s.revoked).toEqual(["B"]);
+    expect(await s.first.getCookie()).toBe("");
+    expect(auth.state().status).toBe("signedOut");
+  }, 800);
+  it("a client login after a locked wipe survives delayed summary cleanup", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    auth.lock!.lock();
+    const step = s.storage("delete", ".session");
+    const out = auth.signOut();
+    await step.reached;
+    await s.first.signIn.email(email("B"));
+    step.release();
+    await out;
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+    expect(s.revoked.filter(Boolean)).toEqual([]);
+  });
+  it("a response expiring the value it sent removes that cookie", async () => {
+    const s = await setup();
+    await s.first.signIn.email(email("A"));
+    s.server.expire = true;
+    await s.second.getSession();
+    expect(await s.first.getCookie()).toBe("");
+  });
+  function plainBackend(device: MockBiometrics) {
+    const plain = device.secureItems as Map<string, string>;
+    return {
+      get: async (key: string) => plain.get(key),
+      set: async (key: string, value: string) => void plain.set(key, value),
+      delete: async (key: string) => void plain.delete(key),
+    };
+  }
+  async function failedMove(failure: string) {
+    const s = await setup();
+    mock = mockBiometrics();
+    let enabled = false;
+    const options = { biometric: { enabled: () => enabled } };
+    const auth = createAuth(s.adapter(), options);
+    await auth.signIn(email("A"));
+    enabled = true;
+    const backend = biometricsBackend();
+    const plain = plainBackend(mock);
+    if (failure === "write")
+      setBiometricsBackend({
+        ...backend,
+        setProtected: async () => {
+          throw new Error("move failed");
+        },
+      });
+    else
+      setSecureItemsBackend({
+        ...plain,
+        delete: async (key) => {
+          if (key.endsWith(":cookies")) throw new Error("move failed");
+          await plain.delete(key);
+        },
+      });
+    await expect(auth.lock!.refresh()).rejects.toThrow("move failed");
+    setBiometricsBackend(backend);
+    setSecureItemsBackend(plain);
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=A");
+    return { s, auth, options, device: mock };
+  }
+  it.each(["write", "delete"])(
+    "restart and sign-out remove an interrupted %s migration cookie",
+    async (failure) => {
+      const { s, options, device } = await failedMove(failure);
+      device.next("cancel");
+      const auth = createAuth(s.adapter(), options);
+      await auth.ready;
+      await auth.signOut();
+      expect(await s.first.getCookie()).toBe("");
+      expect(await auth.getToken()).toBeNull();
+      expect(device.items.size + device.secureItems.size).toBe(0);
+    },
+    800,
+  );
+  it("retrying protection deletes a rotated descendant of a failed move", async () => {
+    const { s, auth } = await failedMove("delete");
+    s.server.rotate = true;
+    await s.first.getSession();
+    expect(await s.first.getCookie()).toContain("A-rotated");
+    await auth.lock!.refresh();
+    auth.lock!.lock();
+    await auth.signOut();
+    expect(await s.first.getCookie()).toBe("");
+  });
+  it.each(["mismatch", "missing summary", "invalidated"])(
+    "protected cleanup removes the plain cookie after %s",
+    async (cause) => {
+      const s = await setup();
+      mock = mockBiometrics();
+      const options = { biometric: { enabled: () => true } };
+      const auth = createAuth(s.adapter(), options);
+      await auth.signIn(email("A"));
+      await s.first.signIn.email(email("B"));
+      const plain = mock.secureItems as Map<string, string>;
+      const key = s.options.storageKey + ".session";
+      if (cause === "mismatch") plain.set(key, JSON.stringify({ session: { user: { id: "C" } } }));
+      else if (cause === "invalidated") mock.changeEnrollment();
+      else plain.delete(key);
+      const next = createAuth(s.adapter(), options);
+      await next.ready;
+      expect(next.state().status).toBe("signedOut");
+      expect(await s.second.getCookie()).toBe("");
+      expect(mock.items.size).toBe(0);
+    },
+  );
+  it("a held app write cannot block an independent protected sign-out", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    const step = s.storage("set");
+    const login = s.first.signIn.email(email("B"));
+    await step.reached;
+    await auth.signOut();
+    step.release();
+    await login;
+    expect(s.revoked).toEqual(["A"]);
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+  }, 800);
+  it("a replacement during adapter session verification cannot publish stale credentials", async () => {
+    const s = await setup(),
+      adapter = s.adapter();
+    const step = s.pause("get-session");
+    const login = adapter.signIn(email("A"));
+    await step.reached;
+    await s.first.signIn.email(email("B"));
+    step.release();
+    expect(await login.catch(() => null)).toBeNull();
+    expect(await adapter.getSession()).toBeNull();
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+    expect(s.revoked).toEqual(["A"]);
+  });
+  it("a failed first summary read cannot block the app client", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    setSecureItemsBackend({
+      get: async (key) => {
+        if (key.endsWith(".session")) throw new Error("unavailable");
+        return items.get(key);
+      },
+      set: async (key, value) => void items.set(key, value),
+      delete: async (key) => void items.delete(key),
+    });
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.ready;
+    await s.first.signIn.email(email("A"));
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=A");
+  }, 800);
+  it("a recreated adapter cannot make a protected cookie readable through the app client", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    auth.lock!.lock();
+    const pending = s.first.getCookie();
+    s.adapter();
+    expect(await pending).toBe("");
+    await s.second.signIn.email(email("B"));
+    await auth.signOut();
+    expect(await s.first.getCookie()).toBe("");
+  }, 800);
+  it("an empty-jar response cannot replace a newer login even without a clear", async () => {
+    const s = await setup();
+    const step = s.pause("sign-in/email");
+    const login = s.first.signIn.email(email("A"));
+    await step.reached;
+    await s.second.signIn.email(email("B"));
+    step.release();
+    await login;
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+  });
+  for (const protectedStart of [true, false])
+    it.each([
+      "adapter app cleanup",
+      "adapter cleanup app",
+      "cleanup adapter app",
+      "cleanup app adapter",
+      "app adapter cleanup",
+      "app cleanup adapter",
+    ])(
+      "jar and vault operations settle in order %s, initially protected = " + protectedStart,
+      async (order) => {
+        const s = await setup();
+        mock = mockBiometrics();
+        const adapter = s.adapter();
+        const auth = createAuth(adapter, { biometric: { enabled: () => protectedStart } });
+        await auth.signIn(email("A"));
+        if (protectedStart) await s.first.signIn.email(email("C"));
+        const calls = order
+          .split(" ")
+          .map((op) =>
+            op === "adapter"
+              ? adapter.signIn(email("B"))
+              : op === "app"
+                ? s.first.getSession()
+                : adapter.credentials!.protect({ allowDeviceCredential: false }),
+          );
+        await Promise.all(calls);
+        expect(await auth.getToken()).toBe("B");
+      },
+      800,
+    );
+  for (const start of ["A", "empty"]) {
+    it.each(["cancel", "unchanged", "reject"] as const)(
+      "login outcome %s leaves " + start + " unchanged without writing or revoking",
+      async (kind) => {
+        const s = await setup();
+        mock = mockBiometrics();
+        const auth = createAuth(s.adapter());
+        await auth.ready;
+        if (start === "A") await auth.signIn(email(start));
+        const before = auth.state();
+        const plain = plainBackend(mock);
+        const writes: string[] = [];
+        setSecureItemsBackend({
+          ...plain,
+          set: async (key, value) => {
+            writes.push(key);
+            if (key === s.options.storageKey) throw new Error("store failed");
+            await plain.set(key, value);
+          },
+        });
+        s.server[kind] = true;
+        s.server.same = true;
+        const login = auth.signIn(kind === "cancel" ? { provider: "google" } : email("B"));
+        if (kind === "reject") await expect(login).rejects.toThrow();
+        else expect(await login).toBe(before);
+        expect(auth.state()).toBe(before);
+        expect(await auth.getToken()).toBe(start === "A" ? "A" : null);
+        expect(await s.first.getCookie()).toBe(start === "A" ? "better-auth.session_token=A" : "");
+        expect(writes).toEqual([]);
+        expect(s.revoked).toEqual([]);
+      },
+    );
+  }
+  it.each(["offline", "ok"])(
+    "a cancelled social login never owns a reissue during %s verification",
+    async (session) => {
+      const s = await setup();
+      mock = mockBiometrics();
+      const auth = createAuth(s.adapter());
+      await auth.signIn(email("A"));
+      const plain = plainBackend(mock);
+      setSecureItemsBackend({
+        ...plain,
+        set: async (key, value) => {
+          if (key === s.options.storageKey) throw new Error("store failed");
+          await plain.set(key, value);
+        },
+      });
+      s.server.cancel = true;
+      s.server.same = true;
+      s.server.session = session;
+      await auth.signIn({ provider: "google" }).catch(() => null);
+      expect(await s.first.getCookie()).toBe("better-auth.session_token=A");
+      expect(s.revoked).toEqual([]);
+      expect(await auth.getToken()).toBe("A");
+    },
+  );
+  for (const mode of ["plain", "protected", "wiped"]) {
+    it.each(["session", "credentials", "summary"])(
+      "failed %s after replacing a " + mode + " login ends both local credentials",
+      async (failure) => {
+        const s = await setup();
+        mock = mockBiometrics();
+        const auth = createAuth(s.adapter(), { biometric: { enabled: () => mode !== "plain" } });
+        await auth.signIn(email("A"));
+        if (mode === "wiped") auth.lock!.lock();
+        const plain = plainBackend(mock);
+        const backend = biometricsBackend();
+        const key = s.options.storageKey;
+        let failed = false;
+        const fail = () => {
+          failed = true;
+          throw new Error("save failed");
+        };
+        if (failure === "session") s.server.session = "offline";
+        setSecureItemsBackend({
+          ...plain,
+          set: async (k, value) => {
+            if (
+              !failed &&
+              ((failure === "summary" && k === key + ".session") || (failure === "credentials" && k === key))
+            )
+              fail();
+            await plain.set(k, value);
+          },
+          delete: async (k) => {
+            if (!failed && failure === "summary" && mode === "plain" && k === key + ".session") fail();
+            await plain.delete(k);
+          },
+        });
+        setBiometricsBackend({
+          ...backend,
+          setProtected: async (k, value, allow) => {
+            if (!failed && failure === "credentials" && JSON.parse(value)[key]?.includes('"accessToken":"B"')) fail();
+            await backend.setProtected(k, value, allow);
+          },
+        });
+        const login = auth.signIn(email("B"));
+        const out = mode === "wiped" ? auth.signOut() : undefined;
+        await expect(login).rejects.toThrow();
+        await out;
+        expect(auth.state().status).toBe("signedOut");
+        expect(await auth.getToken()).toBeNull();
+        expect(await s.first.getCookie()).toBe("");
+        expect(mock.items.size + mock.secureItems.size).toBe(0);
+        expect(s.revoked).toEqual(["B"]);
+      },
+      800,
+    );
+  }
+  it.each(["sign-in", "sign-out"])(
+    "failed cleanup hides both tokens until a later %s recovers",
+    async (recovery) => {
+      const s = await setup();
+      mock = mockBiometrics();
+      const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+      await auth.signIn(email("A"));
+      const backend = biometricsBackend();
+      const plain = plainBackend(mock);
+      setSecureItemsBackend({
+        ...plain,
+        set: async (key, value) => {
+          if (key.endsWith(".session")) throw new Error("summary failed");
+          await plain.set(key, value);
+        },
+      });
+      setBiometricsBackend({
+        ...backend,
+        deleteProtected: async (key) => {
+          if (key.endsWith(".protected")) throw new Error("delete failed");
+          await backend.deleteProtected(key);
+        },
+      });
+      await expect(auth.signIn(email("B"))).rejects.toThrow();
+      expect(await auth.getToken()).toBeNull();
+      expect(auth.state().status).toBe("signedOut");
+      setBiometricsBackend(backend);
+      setSecureItemsBackend(plain);
+      if (recovery === "sign-in") {
+        await auth.signIn(email("C"));
+        expect(await auth.getToken()).toBe("C");
+      }
+      await auth.signOut();
+      expect(mock.items.size + mock.secureItems.size).toBe(0);
+    },
+    800,
+  );
+  it.each(["first write", "opposite copy removal"])("a protected cookie fails at %s", async (stage) => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    const plain = plainBackend(mock),
+      backend = biometricsBackend();
+    let failed = false;
+    const fail = () => {
+      failed = true;
+      throw new Error("cookie failed");
+    };
+    setSecureItemsBackend({
+      ...plain,
+      delete: async (key) => {
+        if (!failed && key.endsWith(".protected") && stage !== "first write") fail();
+        await plain.delete(key);
+      },
+    });
+    setBiometricsBackend({
+      ...backend,
+      setProtected: async (key, value, allow) => {
+        if (!failed && stage === "first write") fail();
+        await backend.setProtected(key, value, allow);
+      },
+    });
+    await expect(auth.signIn(email("B"))).rejects.toThrow();
+    expect(await auth.getToken()).toBe(stage === "first write" ? "A" : null);
+    expect(auth.state().status).toBe(stage === "first write" ? "signedIn" : "signedOut");
+    expect(s.revoked).toEqual(stage === "first write" ? [] : ["B"]);
+    if (stage !== "first write") expect(mock.items.size + mock.secureItems.size).toBe(0);
+  });
+  it("a locked wipe ends a delayed plain cookie write without waiting for it", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => true } });
+    await auth.signIn(email("A"));
+    const step = s.storage("set");
+    const login = s.first.signIn.email(email("B"));
+    await step.reached;
+    auth.lock!.lock();
+    await auth.signOut();
+    step.release();
+    await login;
+    expect(await s.second.getCookie()).toBe("");
+  }, 800);
+  it("a signed-out lock refresh applies disabled protection to the next login", async () => {
+    const s = await setup();
+    mock = mockBiometrics();
+    let enabled = true;
+    const auth = createAuth(s.adapter(), { biometric: { enabled: () => enabled } });
+    await auth.signIn(email("A"));
+    await auth.signOut();
+    enabled = false;
+    await auth.lock!.refresh();
+    await auth.signIn(email("B"));
+    expect(await s.first.getCookie()).toBe("better-auth.session_token=B");
+    expect(mock.items.size).toBe(0);
   });
 });
